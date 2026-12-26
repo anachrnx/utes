@@ -10,9 +10,9 @@ const bezpecne=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt
 const html=md=>md.replace(/\r/g,'').replace(/ \(\[[0-9a-f]{7,}\]\([^)]*\)\)/g,'').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/[*_`]{2}|`/g,'')
  .split(/\n{2,}|\n(?=#|[*-] )/).map(b=>b.trim()).filter(b=>b&&!/^# /.test(b)).map(b=>{const t=bezpecne(b.replace(/^(#+|[*-]) +/,'').replace(/\s*\n\s*/g,' '));
   return/^#/.test(b)?`<h4>${t}</h4>`:/^[*-] /.test(b)?`<ul><li>${t}</li></ul>`:`<p>${t}</p>`}).join('').replace(/<\/ul><ul>/g,'');
-const cast=(nazev,obsah)=>`<details><summary>${nazev}</summary><div>${obsah}</div></details>`;
+// nahoře v Menu verze a tři tlačítka, každé otevře vlastní obrazovku místo Menu
+const STRANKY=[['novinky','Co je nového','CHANGELOG.md'],['licence','Licence','LICENSE'],['podminky','Podmínky','PODMINKY.md']];
 
-export const O_APLIKACI=`<hr><small id="p_verze">Útes ${VERZE}${commit?` · sestavení ${commit}`:''}</small>`
- +cast('Co je nového',html(cti('CHANGELOG.md')))
- +cast('Licence',html(cti('LICENSE')))
- +cast('Podmínky a soukromí',html(cti('PODMINKY.md')));
+export const O_APLIKACI={
+ nahore:`<div id="p_verze"><b>Útes ${VERZE}</b>${commit?`<small>sestavení ${commit}</small>`:''}</div><div class="n">${STRANKY.map(([k,n])=>`<button data-s="s_${k}">${n}</button>`).join('')}</div>`,
+ stranky:STRANKY.map(([k,n,f])=>`<div class="s" id="s_${k}" hidden><button data-s="pd">‹ Zpět</button><h3>${n}</h3>${html(cti(f))}</div>`).join('')};
