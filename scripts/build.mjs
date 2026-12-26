@@ -23,6 +23,7 @@ const SOURCES = [
   'shadows',
   'tiles',
   'scheduler',
+  'viewport',
   'frame',
   'ecosystem',
   'fish',

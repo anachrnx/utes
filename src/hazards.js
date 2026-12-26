@@ -669,9 +669,9 @@ const naObr = (p) => {
   return w < 8
     ? null
     : [
-        (((m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w) * 0.5 + 0.5) * innerWidth,
-        (0.5 - ((m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w) * 0.5) * innerHeight,
-        (Math.hypot(m[1], m[5], m[9]) / w) * 0.5 * innerHeight,
+        (((m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w) * 0.5 + 0.5) * PL.w,
+        (0.5 - ((m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w) * 0.5) * PL.h,
+        (Math.hypot(m[1], m[5], m[9]) / w) * 0.5 * PL.h,
       ];
 };
 function neporTuk(x, y) {
