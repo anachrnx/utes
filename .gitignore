@@ -1,0 +1,8 @@
+# osobní nastavení (poloha), nikdy do repozitáře
+nastaveni.js
+# výstupy sestavení
+/web/
+/utes-web.html
+# starší verze nainstalovaná v počítači
+/utes
+/utes.html

@@ -1,0 +1,11 @@
+import fs from'fs';import{balik,ROZBAL}from'./balic.mjs';const BAL={};for(const f of fs.readdirSync('data'))if(f.endsWith('.bin'))BAL[f.slice(0,-4)]=await balik(fs.readFileSync('data/'+f));
+const d=n=>BAL[n].t,j=n=>'data:image/jpeg;base64,'+fs.readFileSync('data/'+n+'.jpg').toString('base64');
+const ryba=['eko','ryby','obloha','zvuk','zivot','pohyb','sasanka','zelva','hoste','drobni','plankton','nepor','manta','panel'].map(f=>fs.readFileSync(f+'.js','utf8')).join('\n');
+fs.writeFileSync(process.argv[2],`<!doctype html><html lang="cs"><!-- Kareta: "Sea Turtle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, upraveno --><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Útes</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;cursor:none;user-select:none}canvas{width:100vw;height:100vh;display:block}img{display:none}</style><canvas id="c"></canvas><img id="kb" src="${j('koral_barva')}"><img id="kn" src="${j('koral_normaly')}">${['telo','telo_n','hlava','hlava_n','oko'].map((n,i)=>`<img id="z${i}" src="${j('zelva_'+n)}">`).join('')}
+<script>const DATA={koral:"${d('koral')}",utes:[${[0,1,2,3,4,5].map(i=>`"${d("utes"+i)}"`)}],tv:{${["vetev","mozek","talir","houba","klobouk","vejir","sasanka"].map(k=>`${k}:"${d(k)}"`)}},mista:${fs.readFileSync("data/mista.json","utf8")},mriz:"${d("mriz")}",stena:"${d('stena')}",dalka:"${d('dalka')}",trsy:"${d('trsy')}",zelva:"${d('zelva')}"};
+${ROZBAL};const POPIS=${JSON.stringify(Object.fromEntries(Object.entries(BAL).map(([k,v])=>[k,v.D])))};
+const rozbalData=async()=>{const U=async(o,k,n)=>{o[k]=await rozbal(o[k],POPIS[n])};await Promise.all([...["koral","mriz","stena","dalka","trsy","zelva"].map(k=>U(DATA,k,k)),...DATA.utes.map((x,i)=>U(DATA.utes,i,"utes"+i)),...Object.keys(DATA.tv).map(k=>U(DATA.tv,k,k))]);if(window.DD)DD.length=0};
+Promise.all([rozbalData(),...[...document.images].map(i=>i.decode())]).then(async()=>{if(location.protocol=='http:')try{window.UTES_STAV=await(await fetch('/stav')).json()}catch(e){}
+${fs.readFileSync('beh.js','utf8')}
+${ryba}
+requestAnimationFrame(smycka)})</script></html>`);console.log((fs.statSync(process.argv[2]).size/1e6).toFixed(1)+' MB')
