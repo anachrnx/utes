@@ -11,6 +11,7 @@ Tažením se posouvá stěna, klepnutím se krmí ryby, podržením se svolají.
 | [`/`](https://michtesar.github.io/utes/) | ukázka: útes po 60 dnech |
 | [`#hra`](https://michtesar.github.io/utes/#hra) | skutečná hra od prvního korálu, postup se ukládá v prohlížeči |
 | [`#noc`](https://michtesar.github.io/utes/#noc), [`#zapad`](https://michtesar.github.io/utes/#zapad), [`#hloubka`](https://michtesar.github.io/utes/#hloubka), [`#zpustly`](https://michtesar.github.io/utes/#zpustly) | další nálady |
+| [`#okus`](https://michtesar.github.io/utes/#okus), [`#proplav`](https://michtesar.github.io/utes/#proplav), [`#drbani`](https://michtesar.github.io/utes/#drbani), [`#kryt`](https://michtesar.github.io/utes/#kryt) | chování ryb u skály pořád dokola: okusování, proplutí za korálem, drbání o skálu, úkryt hejna ve větvích |
 
 ## Sestavení
 

@@ -55,10 +55,10 @@ const OBD=(typ,p,rr,k)=>({dro:typ,p,rr,d:{vel:1},k:1,...k});
 function drobSeznam(){const o=[],v=(p,r)=>Math.abs(p[1]-OKO[1])<24+r;for(const g of CERVI)if(g.je&&v(g.p,g.rr))o.push(OBD(0,g.p,g.rr,{g}));for(const J of JEZCI)if(DNU>=J.den){const q=naCeste(J.C,J.u),p=q.p.map((x,i)=>x+q.n[i]*J.k*.55);if(v(p,6))o.push(OBD(1,p,J.k*5.9,{M:matD(p,q.n,J.ot,J.k)}))}for(const P of PLZI)if(DNU>=P.den&&v(P.p,2))o.push(OBD(2,P.p,1.7*P.k+.3,{M:matD(P.p.map((x,i)=>x-P.n[i]*.05),P.n,1+P.den,P.k)}));if(DNU>=15)for(const K of KREV)if(v(K.a.p,4))o.push(OBD(3,K.a.p.map((x,i)=>x+K.a.n[i]*.5),4.4*K.k,{M:matD(K.a.p.map((x,i)=>x+K.a.n[i]*.30),norm(K.a.n.map((v,i)=>v+[0,.9,.1][i])),K.ot+Math.sin(T*.13+K.f)*.35,K.k),f:K.f}));return[...o,...neporSeznam()]}
 function drobKresli(s,F,pl){if(F.dro>3)return neporKresli(s,F,pl);gl.disable(gl.BLEND);sada(pDro,s,pl);un({uTyp:F.dro});if(F.dro==0){for(const w of F.g.w){un({uMF:w.M,uA:[w.e,0,0,0],uC1:w.b[0],uC2:w.b[1]});kresli(SIT.cerv)}return}un({uMF:F.M,uA:[1,F.f||0,0,0]});kresli([0,SIT.jezek,SIT.plz,SIT.kreveta][F.dro])}
 // ---------- skutečné chování: čistící stanice, hájení řas a noční úkryty
-let KLI=null,kliT=9,HON=null,honT=16;const CIST=()=>RYBY.find(F=>F.cist),volny=F=>!F.doma&&!F.cist&&!F.odch&&!F.mimo&&!F.zr&&F.vol===undefined&&!F.klient&&!F.hon;
+let KLI=null,kliT=9,HON=null,honT=16;const CIST=()=>RYBY.find(F=>F.cist),volny=F=>!F.doma&&!F.cist&&!F.odch&&!F.mimo&&!F.zr&&F.vol===undefined&&!F.klient&&!F.hon&&!F.usk;
 const spolu=(F,G)=>KLI&&(F.cist&&KLI.F===G||G.cist&&KLI.F===F);
 const vNoci=()=>(L.noc||0)>.6;
-function chovani(dt){const C=CIST(),klid=!UVOD&&!UKAZ&&!VOLA&&!vNoci()&&BOUR<.5;
+function chovani(dt){const C=CIST(),klid=!UVOD&&!UKAZ&&!VOLA&&!vNoci()&&BOUR<.5;uskalyKrok(dt,klid);
  if(KLI){KLI.t+=dt;if(!klid||KLI.F.odch||KLI.F.zr||RYBY.indexOf(KLI.F)<0||KLI.t>KLI.do||!KLI.tam&&KLI.t>18){KLI.F.klient=false;KLI.F.cil=null;KLI=null;kliT=28+rn()*45}}
  else if(C&&STAN&&klid&&(kliT-=dt)<0){const k=RYBY.filter(F=>volny(F)&&Math.hypot(...F.p.map((v,i)=>v-STAN.p[i]))<70).sort((a,b)=>(a.byl||0)-(b.byl||0))[0];if(k){k.klient=true;k.byl=T+1;KLI={F:k,t:0,do:40,tam:false,yaw:Math.cos(k.yaw||0)>0?.18:2.96}}else kliT=6}
  if(HON){HON.t-=dt;if(HON.t<0||!klid||HON.A.zr||HON.G.zr){HON.A.hon=HON.G.hon=null;HON.A.cil=HON.G.cil=null;HON=null;honT=28+rn()*40}}
@@ -69,6 +69,7 @@ function zijChovani(F,dt){
  if(F.cist)return zijCistic(F,dt),true;
  if(F.klient&&KLI){const c=kStanici(F),l=Math.hypot(...c.map((v,i)=>v-F.p[i]));if(!KLI.tam&&l>4)pluj(F,c,dt,mez(2,F.rych*1.15,1.5+l*.4),{kUkolu:1});else{if(!KLI.tam){KLI.tam=true;KLI.t=0;KLI.do=11+rn()*7}visi(F,c,KLI.yaw,dt,3,.30)}pohon(F,dt,1);return true}
  if(F.hon&&HON){const A=HON.A,G=HON.G,d=norm(G.p.map((v,i)=>v-A.p[i]));if(F===A)pluj(F,G.p.map((v,i)=>v+G.f[i]*2),dt,F.rych*2.1,{kUkolu:1});else pluj(F,F.p.map((v,i)=>v+d[i]*24*(i==1?.5:1)+(i==0?-4:0)),dt,F.rych*2.0,{kUkolu:1});pohon(F,dt);return true}
+ if(F.usk&&zijUskaly(F,dt))return true;
  F.spi=(F.spi||0)+((F.ukr&&F.usnul?1:0)-(F.spi||0))*(1-Math.exp(-dt*.25));
  if(!vNoci()||F.doma){F.ukr=null;F.usnul=false;return false}
  if(!F.ukr)F.ukr=ukryt(F);const c=F.ukr.p,l=Math.hypot(...c.map((v,i)=>v-F.p[i]));F.cil=c;F.pase=false;F.lhuta=20;if(l>(F.usnul?6:3)){F.usnul=false;pluj(F,c,dt,mez(1.2,F.rych*.75,1+l*.3),{tesne:1})}else{F.usnul=true;visi(F,c,F.ukr.yaw,dt,1.6,.06)}pohon(F,dt,.2);return true}
@@ -79,7 +80,9 @@ function ukryt(F){let b=null,bs=-1e9;const vid=RYBY.filter(G=>G!==F&&G.ukr&&Math
 // když se útes otevře v noci, ryby už spí na svých místech
 function uspi(){for(const F of RYBY)if(!F.doma&&!F.cist){F.ukr=ukryt(F);F.p=[...F.ukr.p];priprav(F);F.yaw=F.vy=F.ukr.yaw;F.v=.3;F.usnul=true;F.spi=1;F.f=[Math.cos(F.yaw),0,Math.sin(F.yaw)]}for(const h of HEJNA)if(!h.hlub)for(const F of h.F){const p=hnizdo(h,F);if(p){F.p=[...p];F.spi=1}}}
 // hejno spí mezi větvemi korálů, každá rybka má své místo
-function hnizdo(h,F){if(F.hn!==undefined&&F.hnD==DNU)return F.hn;F.hnD=DNU;const K=KOR.filter(c=>c.v>.5&&(c.jm=='koral'||c.jm=='vetev')&&c.p[1]>-34&&c.p[2]>-22);if(!K.length)return F.hn=null;const i=h.F.indexOf(F),v=K.map(c=>c.r*c.v*(c.hl?1.6:1)),S=v.reduce((a,b)=>a+b,0);let x=(i*.618034%1)*S,j=0;while(x>v[j]&&j<K.length-1)x-=v[j++];const c=K[j],a=i*2.4,r=Math.sqrt((i*.755%1))*c.r*c.v*(c.hl?.78:.62),y=c.hl?6.2+(i*.37%1)*3.2:c.r*c.v*(.62+.30*(i*.37%1)),q=Math.abs(c.u[1])<.95?norm(cross([0,1,0],c.u)):[1,0,0],z=cross(q,c.u);return F.hn=c.p.map((v,k)=>v+c.u[k]*y+(q[k]*Math.cos(a)+z[k]*Math.sin(a))*r)}
+function hnizdo(h,F){if(F.hn!==undefined&&F.hnD==DNU)return F.hn;F.hnD=DNU;const K=KOR.filter(c=>c.v>.5&&(c.jm=='koral'||c.jm=='vetev')&&c.p[1]>-34&&c.p[2]>-22);if(!K.length)return F.hn=null;return F.hn=vVetvich(K,h.F.indexOf(F))}
+// i-té místo mezi větvemi korálů K, rozdělené podle jejich velikosti
+function vVetvich(K,i){const v=K.map(c=>c.r*c.v*(c.hl?1.6:1)),S=v.reduce((a,b)=>a+b,0);let x=(i*.618034%1)*S,j=0;while(x>v[j]&&j<K.length-1)x-=v[j++];const c=K[j],a=i*2.4,r=Math.sqrt((i*.755%1))*c.r*c.v*(c.hl?.78:.62),y=c.hl?6.2+(i*.37%1)*3.2:c.r*c.v*(.62+.30*(i*.37%1)),q=Math.abs(c.u[1])<.95?norm(cross([0,1,0],c.u)):[1,0,0],z=cross(q,c.u);return c.p.map((v,k)=>v+c.u[k]*y+(q[k]*Math.cos(a)+z[k]*Math.sin(a))*r)}
 function zijCistic(F,dt){if(!STAN)return;const dom=STAN.p.map((v,i)=>v+STAN.n[i]*4.5+(i==2?2:0));
  if(vNoci()){visi(F,STAN.p.map((v,i)=>v+STAN.n[i]*1.9),.3,dt,1.5);pohon(F,dt,.1);return}
  if(KLI&&KLI.tam){const G=KLI.F;F.ct=(F.ct||0)-dt;if(F.ct<0||!F.cm){F.ct=2.2+rn()*2.2;F.cm=[(rn()*1.7-.75)*G.dl*.85,(rn()*1.2-.45)*G.dl*.42,rn()<.75?1:-1]}const m=G.MF,k=G.d.vel*G.k,r=1.25*G.d.vel+.95,c=[0,1,2].map(i=>G.p[i]+(m[i]*F.cm[0]+m[4+i]*F.cm[1]+m[8+i]*F.cm[2]*r*Math.sign(m[10]||1))/k),l=Math.hypot(...c.map((v,i)=>v-F.p[i]));if(l>2.2)pluj(F,c,dt,mez(3,11,2.5+l*1.3),{kUkolu:1,tesne:1});else visi(F,c,G.yaw+(F.cm[0]>0?2.7:.4)+Math.sin(T*5)*.12,dt,5)}
