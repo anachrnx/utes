@@ -273,7 +273,7 @@ let BOUR = 0; // 0 klid, 1 bouřka: ryby jdou níž, ke skále a drží se u seb
 function matice(F) {
   const f = F.f,
     s0 = norm(cross(f, [0, 1, 0])),
-    kl = mez(-0.4, 0.4, -F.ot * 0.8),
+    kl = mez(-0.4, 0.4, -F.ot * 0.8) + (F.nak || 0),
     u0 = cross(s0, f),
     up = [0, 1, 2].map((k) => u0[k] * Math.cos(kl) + s0[k] * Math.sin(kl)),
     sd = cross(f, up),
@@ -412,7 +412,16 @@ function dohled(dt) {
   let b = null,
     bd = 1e9;
   for (const F of RYBY) {
-    if (F.doma || F.cist || F.klient || F.ukr || F.odch || OKO[1] < F.pasmo[0] - 14 || OKO[1] > F.pasmo[1] + 14)
+    if (
+      F.doma ||
+      F.cist ||
+      F.klient ||
+      F.usk ||
+      F.ukr ||
+      F.odch ||
+      OKO[1] < F.pasmo[0] - 14 ||
+      OKO[1] > F.pasmo[1] + 14
+    )
       continue;
     const d = Math.abs(F.p[1] - OKO[1]) + Math.abs(F.p[0] + 8);
     if (d < bd) {
@@ -585,6 +594,7 @@ function zivotKresli(s) {
       }
   planktonBody();
   neporBody();
+  uskalyBody();
   const nov = L.noc || 0;
   for (const h of HEJNA)
     if (h.hlub)
