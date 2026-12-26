@@ -127,6 +127,7 @@ const ekoNum = () => EKO.h,
 function ekoPase(F) {
   const q = [0, 1, 2].map((i) => F.p[i] + F.f[i] * F.dl),
     i = e01(Math.floor((56 - q[1]) / 19), 0, 11);
+  zvukJev('pase', q);
   EKO.r[i] = e01(EKO.r[i] - 0.006, 0.06, 0.97);
   EKO.s = e01(EKO.s + 0.012 * (1 - EKO.s));
   const b = EKO.sp.find((s) => Math.hypot(s[0] - q[0], s[1] - q[1], s[2] - q[2]) < 4);

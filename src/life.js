@@ -241,6 +241,7 @@ function krm(sx, sy) {
   if (neporTuk(sx, sy)) return;
   const c = predStenou(sx, sy);
   drobLekni(c);
+  zvukJev('krm', c);
   for (let i = 0; i < 9; i++)
     ZRNA.push({
       p: [c[0] + (rn() - 0.5) * 13, c[1] + (rn() - 0.5) * 6, c[2] + (rn() - 0.5) * 7],
@@ -436,7 +437,7 @@ function krokZivota(dt) {
     const z = ZRNA[i];
     z.t += dt;
     if (z.pryc || z.t > 60) {
-      z.pryc ? ekoSnez() : ekoZbytek();
+      z.pryc ? (ekoSnez(), zvukJev('snez', z.p)) : ekoZbytek();
       ZRNA.splice(i, 1);
       continue;
     }
@@ -654,6 +655,7 @@ addEventListener('pointerdown', (e) => {
       dr.vola = true;
       VOLA = predStenou(dr.px, dr.py);
       volej();
+      zvukJev('vola', VOLA);
     }
   }, 420);
 });
@@ -721,7 +723,8 @@ addEventListener('keydown', (e) => {
 // ---- nastavení z příkazu utes: soubor vedle stránky se čte každé dvě vteřiny
 let UTES_NAST = {},
   FPS = cis('fps', 0),
-  HLAS = 0;
+  HLAS = 0,
+  HHUD = 0;
 const nactiNast = () => {
   if (WEB || H.has('t') || H.has('stav') || H.has('mereni')) return;
   const s = document.createElement('script');
@@ -737,9 +740,13 @@ const nactiNast = () => {
       pocasi().then(() => noveSvetlo(4));
     }
     FPS = PANEL && +NAS.fps ? +NAS.fps : n.fps || 0;
-    if (n.zvuk !== HLAS) {
+    if ((n.zvuk || 0) !== HLAS) {
       HLAS = n.zvuk || 0;
       zvukHlas(HLAS);
+    }
+    if ((n.hudba || 0) !== HHUD) {
+      HHUD = n.hudba || 0;
+      hudbaHlas(HHUD);
     }
   };
   document.head.append(s);

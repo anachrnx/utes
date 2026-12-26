@@ -64,6 +64,7 @@ function hostKresli(s, F) {
 function hostKrok(dt) {
   if (!HOST && T > hostKdy && !pohyb) {
     hostKdy = 1e9;
+    zvukJev(hostKdo);
     HOST = {
       manta: true,
       kdo: hostKdo,
