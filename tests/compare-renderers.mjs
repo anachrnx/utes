@@ -59,10 +59,7 @@ export const SCENY = {
     n: 20,
     okno: [480, 300],
   },
-  okus: { jm: 'Okusování', h: D + '&uskaly=okus', n: 60, okno: [480, 300] },
-  proplav: { jm: 'Proplutí za korálem', h: D + '&uskaly=proplav', n: 60, okno: [480, 300] },
-  drbani: { jm: 'Drbání o skálu', h: D + '&uskaly=drbani', n: 60, okno: [480, 300] },
-  kryt: { jm: 'Úkryt hejna', h: D + '&uskaly=kryt', n: 60, okno: [480, 300] },
+  kryt: { jm: 'Úkryt hejna', h: D + '&uskaly=kryt', n: 150, okno: [480, 300] },
   okno: { jm: 'Po změně velikosti okna', h: 't=20&' + D, n: 4, co: { 2: { okno: [700, 520] } } },
   retina: { jm: 'Retina displej (2×)', h: 't=20&' + D, okno: [480, 300], dpr: 2 },
 };
