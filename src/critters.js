@@ -139,20 +139,44 @@ const SIT = {};
     }),
     20,
     0,
+  ); // řitní váček nahoře
+  soustruh(
+    V,
+    I,
+    [
+      [0.15, 0.69],
+      [0.135, 0.79],
+      [0.085, 0.86],
+      [0.001, 0.885],
+    ],
+    14,
+    0,
   );
-  const N = 190;
-  for (let k = 0; k < N; k++) {
-    const y = 1 - (1.42 * (k + 0.5)) / N,
-      r = Math.sqrt(1 - y * y),
-      a = k * 2.39996,
-      d = [Math.cos(a) * r, y, Math.sin(a) * r],
-      b = V.length / 10,
-      s = (k * 0.618) % 1;
-    for (let j = 0; j < 4; j++) for (const w of [-1, 1]) V.push(...d, ...d, j / 3, w, s, 1);
+  // pětičetná souměrnost: v pěti širokých pásech řady dlouhých trnů, v pěti úzkých jen krátké; uprostřed úzkého pásu zůstává holý pruh s modrou linkou
+  const trn = (th, y, z) => {
+    const r = Math.sqrt(1 - y * y),
+      d = [Math.cos(th) * r, y, Math.sin(th) * r],
+      b = V.length / 10;
+    for (let j = 0; j < 4; j++) for (const w of [-1, 1]) V.push(...d, ...d, j / 3, w, z, 1);
     for (let j = 0; j < 3; j++) {
       const q = b + j * 2;
       I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2);
     }
+  };
+  for (let m = 0; m < 5; m++) {
+    const st = m * 1.25664;
+    [-0.4, -0.14, 0.14, 0.4].forEach((u, c) => {
+      for (let h = 0; h < 8; h++) {
+        const n = m * 32 + c * 8 + h,
+          y = -0.4 + (h + (c % 2) * 0.5) * 0.17;
+        trn(st + u + Math.sin(n * 12.9) * 0.05, y + Math.sin(n * 7.3) * 0.04, (n * 0.618) % 1);
+      }
+    });
+    for (const u of [-0.11, 0.11])
+      for (let h = 0; h < 9; h++) {
+        const n = m * 18 + (u > 0 ? 9 : 0) + h;
+        trn(st + 0.62832 + u, -0.52 + h * 0.17, -1.1 + 0.35 * ((n * 0.618) % 1));
+      }
   }
   SIT.jezek = sitD(V, I);
 }
@@ -505,11 +529,11 @@ const cervUmisti = () => {
     g.rr = Math.max(...g.w.map((w) => Math.hypot(...w.p.map((v, j) => v - g.p[j])))) + 2;
   }
 };
-const cesta = (a, cil, krok, n) => {
+const cesta = (a, cil, krok, n, f = () => true) => {
   const C = [a];
   for (let i = 0; i < n; i++) {
     const t = C.at(-1),
-      o = okolA(t.p, krok, (b) => !C.includes(b) && dot(b.n, t.n) > 0.2);
+      o = okolA(t.p, krok, (b) => !C.includes(b) && dot(b.n, t.n) > 0.2 && f(b));
     let b = null,
       bs = -1e9;
     for (const q of o) {
@@ -534,6 +558,51 @@ const naCeste = (C, u) => {
   const t = ss(0, 1, (s - D[i - 1]) / (D[i] - D[i - 1] || 1));
   return { p: lerp(C[i - 1].p, C[i].p, t), n: norm(lerp(C[i - 1].n, C[i].n, t)), d: D.at(-1) };
 };
+// ježek má kolem sebe dlouhé trny: celý jejich dosah musí zůstat mimo korály, i dorostlé, a to po celé cestě. Měří se k vrcholům skutečných tvarů
+const TRNY = (() => {
+  const d0 = DNU,
+    M = {},
+    O = [];
+  DNU = 199;
+  rust();
+  for (const c of KOR) {
+    if (c.hl || c.jm == 'sasanka') {
+      O.push({ p: c.hl ? [0, 4.5, 0] : c.p, r: c.r, B: [c.hl ? [0, 4.5, 0] : c.p], t: c.r });
+      continue;
+    }
+    if (!M[c.jm]) {
+      const u = b64(c.jm == 'koral' ? DATA.koral : DATA.tv[c.jm]),
+        d = new DataView(u.buffer),
+        n = d.getUint32(0, true),
+        mer = d.getFloat32(8, true);
+      M[c.jm] = [];
+      for (let k = 0; k < n; k += 12)
+        M[c.jm].push([0, 2, 4].map((i) => (d.getInt16(20 + k * 20 + i, true) / 32767) * mer));
+    }
+    const m = c.M,
+      B = M[c.jm].map((q) => [0, 1, 2].map((j) => m[j] * q[0] + m[4 + j] * q[1] + m[8 + j] * q[2] + m[12 + j])),
+      p = [0, 1, 2].map((j) => m[12 + j]);
+    O.push({ p, r: Math.max(...B.map((q) => Math.hypot(...q.map((v, j) => v - p[j])))), B, t: 0 });
+  }
+  DNU = d0;
+  rust();
+  return O;
+})();
+const mimoKoraly = (a, k) => {
+  const q = a.p.map((v, i) => v + a.n[i] * k * 0.55),
+    R = k * 5;
+  return TRNY.every(
+    (c) =>
+      Math.hypot(q[0] - c.p[0], q[1] - c.p[1], q[2] - c.p[2]) > c.r + R ||
+      c.B.every((b) => {
+        const x = b[0] - q[0],
+          y = b[1] - q[1],
+          z = b[2] - q[2];
+        return Math.hypot(x, y, z) > R + c.t || x * a.n[0] + y * a.n[1] + z * a.n[2] < -1.2;
+      }),
+  );
+};
+// šest míst po stěně: co nejblíž zamýšlenému, ale s volným okolím a tak, aby bylo ježka vidět
 const JEZCI = [
   [-14, -8],
   [8, -24],
@@ -543,9 +612,24 @@ const JEZCI = [
   [-20, -108],
 ]
   .map(([x, y], i) => {
-    const o = okolA([x, y, 0], 14, (a) => a.O < 0.38 && a.n[2] > 0.05 && a.p[2] > -20);
+    const r = dn(),
+      k = 0.9 + dn() * 0.2,
+      ot = dn() * 6,
+      volne = (a) => mimoKoraly(a, k);
+    const o = ANK.filter(
+      (a) =>
+        Math.abs(a.p[1] - y) < 14 &&
+        Math.abs(a.p[0] - x) < 18 &&
+        a.p[2] > -12 &&
+        a.n[2] > 0.05 &&
+        a.O < 0.6 &&
+        volne(a) &&
+        odkryte(a),
+    )
+      .sort((a, b) => a.O - b.O)
+      .slice(0, 12);
     if (!o.length) return null;
-    const a = o[(dn() * o.length) | 0];
+    const a = o[(r * o.length) | 0];
     return {
       C: cesta(
         a,
@@ -553,10 +637,11 @@ const JEZCI = [
           q.O * 1.2 + q.n[1] * 0.5 + q.n[2] * 0.3 + Math.min(12, Math.hypot(...q.p.map((v, j) => v - z.p[j]))) * 0.09,
         4.2,
         7,
+        volne,
       ),
       u: 0,
-      k: 1.25 + dn() * 0.45,
-      ot: dn() * 6,
+      k,
+      ot,
       den: 8 + i * 5,
     };
   })
