@@ -18,8 +18,8 @@ const pocitej = (d) => {
 const TUK = { n: 0, t: 0, hotovo: null };
 function tukni(x, y) {
   if (!TUK.hotovo) return false;
-  const w = innerWidth,
-    h = innerHeight,
+  const w = PL.vw,
+    h = PL.vh,
     rx = Math.min(170, w * 0.27),
     ry = Math.min(170, h * 0.2),
     l = x < rx,
@@ -46,13 +46,19 @@ if (PANEL) {
   const st = document.createElement('style');
   st.textContent = `#pn{position:fixed;z-index:9;top:max(10px,env(safe-area-inset-top));right:10px;width:min(300px,calc(100vw - 20px));color:#eaf6fb;font:15px/1.35 system-ui,sans-serif;cursor:default;touch-action:auto;user-select:none}
 #pn button,#pn select{font:inherit;color:inherit;background:rgba(255,255,255,.13);border:0;border-radius:9px;min-height:44px;padding:0 12px}#pn select option{color:#000}#pn .h{display:flex;justify-content:flex-end}#pn .h button{background:rgba(4,22,34,.66);font-variant-numeric:tabular-nums;font-weight:600}
-#pn .t{background:rgba(4,22,34,.82);border-radius:14px;margin-top:8px;padding:12px 14px;max-height:calc(100vh - 90px);overflow:auto}#pn label{display:grid;grid-template-columns:1fr auto;align-items:center;min-height:44px;gap:0 10px}#pn input[type=range]{grid-column:1/3;width:100%;height:28px;accent-color:#ffd23f;margin:0}#pn output{font-variant-numeric:tabular-nums;opacity:.8}#pn hr{border:0;border-top:1px solid rgba(255,255,255,.16);margin:12px 0 4px}#pn .d{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}#pn .d button{padding:0 6px}#ek{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;align-items:center;font-size:14px;margin:4px 0 6px}#ek i{display:block;height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}#ek b{display:block;height:100%;border-radius:4px;background:#ffd23f;transform-origin:0 50%}#pn small{display:block;opacity:.75;font-size:13px}#pn[data-z="1"] .t{display:none}`;
+#pn .t{background:rgba(4,22,34,.82);border-radius:14px;margin-top:8px;padding:12px 14px;max-height:calc(100vh - 90px);overflow:auto}#pn label{display:grid;grid-template-columns:1fr auto;align-items:center;min-height:44px;gap:0 10px}#pn input[type=range]{grid-column:1/3;width:100%;height:28px;accent-color:#ffd23f;margin:0}#pn output{font-variant-numeric:tabular-nums;opacity:.8}#pn hr{border:0;border-top:1px solid rgba(255,255,255,.16);margin:12px 0 4px}#pn .d{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}#pn .d button{padding:0 6px}#ek{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;align-items:center;font-size:14px;margin:4px 0 6px}#ek i{display:block;height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}#ek b{display:block;height:100%;border-radius:4px;background:#ffd23f;transform-origin:0 50%}#pn small{display:block;opacity:.75;font-size:13px}#pn[data-z="1"] .t{display:none}#pb svg{display:none}
+/* skrytá nabídka (panel=tajne): tlačítko je vidět jen s otevřenou nabídkou a zavírá ji; zavřenou znovu otevře gesto */
+#pn[data-tajne][data-z="1"],html:not(.duo) #pn[data-tajne] #p_skr{display:none}
+#pn[data-tajne] #pb,.duo #pb{width:48px;height:48px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(30,30,30,.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.22),inset 0 1px 1px rgba(255,255,255,.12)}#pn[data-tajne] #pb:active,.duo #pb:active{background:rgba(90,90,90,.6)}#pn[data-tajne] #pb span,.duo #pb span{display:none}#pn[data-tajne] #pb svg.x,.duo #pn:not([data-tajne]) #pb svg.m{display:block}
+/* vnější displej Dua: tlačítko sedí ve sloupci vedle tlačítek Safari, stejně velké a ve stejné ose, nad dvojicí + a panely. Nabídka zůstává v okně stránky. */
+.duo #pn{position:absolute;top:0;left:0;right:auto;width:0}.duo #pb{position:absolute;left:calc(var(--w) - 72px);top:calc(var(--h) - 196px)}.duo #pn .t{position:absolute;box-sizing:border-box;margin:0;top:10px;width:min(300px,calc(var(--vw) - 20px));left:calc(var(--vw) - min(300px,var(--vw) - 20px) - 10px);max-height:calc(var(--vh) - 20px)}`;
   document.head.append(st);
   const p = document.createElement('div');
   p.id = 'pn';
   p.dataset.z = 1;
   p.hidden = H.get('panel') == 'tajne';
-  p.innerHTML = `<div class="h"><button id="pb" >Menu · – FPS</button></div><div class="t"><small id="pi"></small>
+  if (p.hidden) p.dataset.tajne = 1;
+  p.innerHTML = `<div class="h"><button id="pb" aria-label="Menu"><span id="pbt">Menu · – FPS</span><svg class="m" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 8h9M18 8h3M3 16h3M12 16h9"/><circle cx="15" cy="8" r="3"/><circle cx="9" cy="16" r="3"/></svg><svg class="x" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="t"><small id="pi"></small>
 <label>Denní doba<output id="o_cas"></output><input type="range" id="p_cas" min="0" max="23.75" step=".25"></label>
 <label>Měsíc<select id="p_mes"><option value="">Skutečný</option><option value="1">Úplněk</option><option value="0">Nov</option></select></label>
 <label>Počasí<select id="p_poc"><option value="">Skutečné</option><option value="0">Jasno</option><option value="1">Zataženo</option><option value="2">Bouřka</option></select></label>
@@ -65,10 +71,11 @@ if (PANEL) {
 <label>Rozlišení<select id="pm"><option value="0">Automaticky</option><option value="1">Plné</option><option value=".8">Vysoké</option><option value=".56">Střední</option><option value=".4">Nízké</option></select></label>
 <div id="pr"></div><button id="pz" style="width:100%;margin-top:8px">Vrátit výchozí</button><button id="p_skr" style="width:100%;margin-top:8px">Skrýt menu</button><small style="margin-top:10px">Model karety: „Sea Turtle“, vinish.dev, CC BY 4.0, upraveno</small></div>`;
   document.body.append(p);
+  if (p.dataset.tajne) p.querySelector('#pb').ariaLabel = 'Zavřít menu';
   for (const e of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'keydown'])
     p.addEventListener(e, (x) => x.stopPropagation());
   TUK.hotovo = () => {
-    if (!p.hidden) return;
+    if (!p.hidden && !(p.dataset.tajne && p.dataset.z == '1')) return;
     try {
       navigator.vibrate && navigator.vibrate(18);
     } catch (e) {}
@@ -301,8 +308,9 @@ if (PANEL) {
   pocKresli = (f, m) => {
     if (p.hidden) return;
     ekUkaz();
-    $('pb').textContent = 'Menu · ' + Math.round(f) + ' FPS';
-    $('pi').textContent = `Nejdelší snímek ${m.toFixed(0)} ms · obraz ${cv.width}×${cv.height}`;
+    $('pbt').textContent = 'Menu · ' + Math.round(f) + ' FPS';
+    $('pi').textContent =
+      `${PL.duo || p.dataset.tajne ? Math.round(f) + ' FPS · ' : ''}Nejdelší snímek ${m.toFixed(0)} ms · obraz ${cv.width}×${cv.height}`;
   };
   ukaz();
   pouzij();

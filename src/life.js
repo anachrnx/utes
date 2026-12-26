@@ -222,7 +222,7 @@ const naPlose = (sx, sy, z) => {
         w = m[3] * X + m[7] * Y + m[11] * Z + m[15];
       return [0, 1, 2].map((i) => (m[i] * X + m[4 + i] * Y + m[8 + i] * Z + m[12 + i]) / w);
     },
-    q = a((sx / innerWidth) * 2 - 1, 1 - (sy / innerHeight) * 2, 0.9),
+    q = a((sx / PL.w) * 2 - 1, 1 - (sy / PL.h) * 2, 0.9),
     d = norm(q.map((v, i) => v - OKO[i])),
     t = (z - OKO[2]) / d[2];
   return OKO.map((v, i) => v + d[i] * t);
@@ -678,8 +678,8 @@ addEventListener('pointermove', (e) => {
   }
   if (dr.m > 12) {
     const xx = Math.sign(x) * Math.max(0, Math.abs(x) - Math.max(20, Math.abs(y) * 0.4));
-    kam.cx = mez(-1, 1, dr.a - (xx / innerWidth) * 2.2);
-    kam.cy = mez(DOLE, NAHORE, dr.b + (y / innerHeight) * 2 * TGY * 74);
+    kam.cx = mez(-1, 1, dr.a - (xx / PL.w) * 2.2);
+    kam.cy = mez(DOLE, NAHORE, dr.b + (y / PL.h) * 2 * TGY * 74);
   }
 });
 const pust = (e) => {
@@ -691,8 +691,8 @@ const pust = (e) => {
   } else if (dr.m <= 12 && e.type == 'pointerup') tukni(dr.x, dr.y) || krm(dr.x, dr.y);
   else if (performance.now() - dr.lt < 70)
     setr = [
-      Math.abs(dr.vx) < Math.abs(dr.vy) * 0.7 ? 0 : mez(-3, 3, ((-dr.vx * 1000) / innerWidth) * 2.2),
-      mez(-150, 150, ((dr.vy * 1000) / innerHeight) * 2 * TGY * 74),
+      Math.abs(dr.vx) < Math.abs(dr.vy) * 0.7 ? 0 : mez(-3, 3, ((-dr.vx * 1000) / PL.w) * 2.2),
+      mez(-150, 150, ((dr.vy * 1000) / PL.h) * 2 * TGY * 74),
     ];
   dr = null;
 };
