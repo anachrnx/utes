@@ -20,6 +20,14 @@ npm run build
 
 Stačí Node, nic se neinstaluje. Výsledek je ve složce `web/`. Každý push do `main` web sestaví a nasadí (`.github/workflows/web.yml`).
 
+## Verze
+
+Verze běžící stránky, seznam změn, licence a podmínky jsou v Menu (obtáhni čtyři rohy od levého horního po směru hodin). Historie je v [CHANGELOG.md](CHANGELOG.md), pravidla verzování v [AGENTS.md](AGENTS.md).
+
+## Licence
+
+Kód je pod [licencí MIT](LICENSE). [Podmínky a soukromí](PODMINKY.md).
+
 ## Použité modely
 
 - Korál: *Acropora secale*, USNM 268, Smithsonian National Museum of Natural History, CC0

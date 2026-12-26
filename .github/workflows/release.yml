@@ -1,0 +1,17 @@
+# Z commitů v main udržuje release PR (verze + CHANGELOG.md); jeho sloučením vznikne tag a vydání.
+name: Release
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v5
