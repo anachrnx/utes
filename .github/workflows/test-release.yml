@@ -1,0 +1,20 @@
+# DOČASNÉ: zkouška release-please proti větvi test-release. Před sloučením odstranit.
+name: Zkouška release
+on:
+  push:
+    branches: [claude/hopeful-meitner-fxj1ax]
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+jobs:
+  zkouska:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/heads/test-release -f sha="$GITHUB_SHA"
+      - uses: googleapis/release-please-action@v5
+        with:
+          target-branch: test-release
+          skip-github-release: true
