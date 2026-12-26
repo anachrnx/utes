@@ -35,6 +35,7 @@ const SOURCES = [
   'visitors',
   'critters',
   'plankton',
+  'jellyfish',
   'hazards',
   'manta',
   'panel',
