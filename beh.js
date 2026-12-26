@@ -345,7 +345,19 @@ const JEDN=new Map([[STENA,1.6],[DALKA,4],[KORAL,.28],...UTES.map(u=>[u,.75]),..
 // skutečný tvar útesu z místa kamery, jen hloubka
 function tvar(){gl.bindFramebuffer(gl.FRAMEBUFFER,R.pf);gl.viewport(0,0,W,Hh);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.depthFunc(gl.LEQUAL);gl.clear(gl.DEPTH_BUFFER_BIT);VYR=[-1,1,-1,1];jed(pStin);un({uVP:VP,uM:JED});const k=s=>{const j=s.jd;un({uMer:j.mer});kresli(j)};gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);for(const u of UTES)if(videt(u.y0,u.y1,-15,45))k(u);k(STENA);k(DALKA);gl.disable(gl.CULL_FACE);
  for(const c of KOR){if(c.jm=='sasanka'||!c.v||!videt(c.p[1]-c.r*1.9-4,c.p[1]+c.r*1.9+4,c.p[2],c.r*1.9,c.p[0]-c.r*1.9-3,c.p[0]+c.r*1.9+3))continue;un({uM:c.M});k(c.jm=='koral'?KORAL:TV[c.jm])}gl.disable(gl.DEPTH_TEST)}
-function snimek(dt=0){predem();while(KUZE.length)KUZE.shift()();const w=Math.round(innerWidth*devicePixelRatio*MERIT),h=Math.round(innerHeight*devicePixelRatio*MERIT);if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h}const nove=platna();kamera();if(nove){ZOBR=PROL=null;prace=null;zadej(Ld,0);pracuj(true);L={...Ld};Lt=1}
+// ---------- plocha: jak velké je plátno (w,h) a kolik z něj je okno stránky (vw,vh), v bodech CSS
+// Vnější displej iPhonu Duo: Safari dá stránce jen část obrazovky, vpravo a dole má ovládání. Pod něj pustí obsah, jen když je dokument větší než okno, takže plátno přesahuje až k okraji skla.
+// Okno se měří přes clientWidth, innerWidth by se přesahem mohlo zvětšit. Poměr stran obrazovky odliší Duo od jiných iPhonů se zvětšenou stránkou; po rozevření je okno širší než screen.width a přesah zmizí
+const PL={w:innerWidth,h:innerHeight,vw:innerWidth,vh:innerHeight,duo:false},JE_IPHONE=/iPhone/.test(navigator.userAgent);
+function zmerOkno(){const e=document.documentElement,vw=e.clientWidth,vh=e.clientHeight,dx=screen.width-vw,dy=screen.height-vh,duo=JE_IPHONE&&screen.width/screen.height>.6&&screen.width<screen.height&&dx>=40&&dx<=200&&dy>=0&&dy<=200;
+ if(duo!=PL.duo){PL.duo=duo;e.classList.toggle('duo',duo);for(const x of[e,document.body])x.style.overflow=duo?'visible':'';if(!duo){cv.style.width=cv.style.height=e.style.backgroundColor=document.body.style.backgroundColor='';scrollTo(0,0)}}
+ const w=duo?screen.width:innerWidth,h=duo?screen.height:innerHeight;if(duo&&(w!=PL.w||h!=PL.h||!cv.style.width)){cv.style.width=w+'px';cv.style.height=h+'px'}PL.w=w;PL.h=h;PL.vw=duo?vw:w;PL.vh=duo?vh:h;if(duo)for(const k of['w','h','vw','vh'])if(e.style.getPropertyValue('--'+k)!=PL[k]+'px')e.style.setProperty('--'+k,PL[k]+'px')}
+addEventListener('scroll',()=>{if(PL.duo&&(scrollX||scrollY))scrollTo(0,0)});
+// pojistka: kam Safari obsah nepustí, tam dá barvu pozadí stránky. Bere se průměr obrazu u pravého okraje okna; čte se přes buffer až příště, ať to nebrzdí
+let okB=null,okN=0,okT=0;function okraj(){const t=performance.now();if(!PL.duo||t-okT<(okN?1500:0))return;okT=t;
+ if(!okB)okB=gl.createBuffer();gl.bindBuffer(gl.PIXEL_PACK_BUFFER,okB);if(okN){const d=new Uint8Array(okN*4);gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,d);const c=[0,0,0];for(let i=0;i<d.length;i++)if(i%4<3)c[i%4]+=d[i]/okN;document.documentElement.style.backgroundColor=document.body.style.backgroundColor=`rgb(${c.map(Math.round)})`}
+ okN=Hh;gl.bufferData(gl.PIXEL_PACK_BUFFER,okN*4,gl.STREAM_READ);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(Math.min(W-1,Math.round(W*PL.vw/PL.w)),0,1,Hh,gl.RGBA,gl.UNSIGNED_BYTE,0);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null)}
+function snimek(dt=0){zmerOkno();predem();while(KUZE.length)KUZE.shift()();const w=Math.round(PL.w*devicePixelRatio*MERIT),h=Math.round(PL.h*devicePixelRatio*MERIT);if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h}const nove=platna();kamera();if(nove){ZOBR=PROL=null;prace=null;zadej(Ld,0);pracuj(true);L={...Ld};Lt=1}
  if(Lt<1){const k=Lt*Lt*(3-2*Lt);for(const q in Ld)if(q!='jm')L[q]=lerp(Lz[q],Ld[q],k);L.S=norm(L.S)}
  if(pohyb){dtP+=(Math.min(.05,dt||.008)-dtP)*.1;kusy(dt);pracujPohyb()}else{predchystej();pracuj(false)}
  if(PROL){PROL.t+=dt/PROL.dur*(prace&&!prace.po?6:1);if(PROL.t>=1){for(const m of OBRAZY)m.w8=m==ZOBR?1:0;PROL=null}}
@@ -355,4 +367,4 @@ function snimek(dt=0){predem();while(KUZE.length)KUZE.shift()();const w=Math.rou
  post(R.fp1,R.qw,R.qh,pPap,{...s,uIVP:HL_.IVP,uWz:HL_.pres,uHl:HL_.d});for(const m of[1,2.4]){post(R.fp2,R.qw,R.qh,pRoH,{uX:R.p1,uD:[m/R.qw,0]});post(R.fp1,R.qw,R.qh,pRoH,{uX:R.p2,uD:[0,m/R.qh]})}
  const u={...s,uIVP:HL_.IVP,uWz:HL_.pres,uHl:HL_.d,uSi:1+1.1*(window.UTES_PROUD||0),uPa:R.p1,uDes:Math.min(1,POC.dest/3),uVit:Math.min(1,POC.vitr/50)};
  if(DVA){let a,b,q;if(PROL){a=PROL.a;b=PROL.b;const k=PROL.t;q=k*k*(3-2*k)}else{b=ST_[0];a=ST_[1].w8>0?ST_[1]:b;if(E){b=E;a=ST_.find(m=>m!=E)}q=a==b?1:b.w8/(a.w8+b.w8)}post(null,W,Hh,pFin2,{...u,uZ0:a.v0,uZ1:a.v1,uVPa:a.VP,uHa:a.d,uA:b.S,uKA:lerp1(a.kau,b.kau,q),uW0:b.v0,uW1:b.v1,uVPb:b.VP,uHb:b.d,uMk:b.mk,uGa:b.g1,uDet:T_DET,uPr:q})}else if(!X('konec'))post(null,W,Hh,pFin,{...u,uZ0:Z.v0,uZ1:Z.v1,uMk:Z.mk,uA:Z.S,uKA:Z.kau});
- SNIM++;if(window.rybaVrstva&&!X('ryba0'))zivotKresli({...s,uVPc:HL_.VP,uHl:HL_.d,uPa:R.p1})}
+ SNIM++;if(window.rybaVrstva&&!X('ryba0'))zivotKresli({...s,uVPc:HL_.VP,uHl:HL_.d,uPa:R.p1});okraj()}
