@@ -12,6 +12,11 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
         run: |
           if ! grep -Eq '^(feat|fix|perf|revert|refactor|docs|chore|test|build|ci|style)(\([a-z0-9-]+\))?!?: .+' <<<"$TITLE"; then
-            echo "::error::Název PR musí být ve tvaru 'typ: popis' (Conventional Commits), viz AGENTS.md."
+            echo "::error::The PR title must be 'type: description' (Conventional Commits), see AGENTS.md."
+            exit 1
+          fi
+          # čeština se pozná podle háčků a čárek
+          if grep -q '[áčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]' <<<"${TITLE//Útes/}"; then
+            echo "::error::The PR title must be in English, see AGENTS.md."
             exit 1
           fi

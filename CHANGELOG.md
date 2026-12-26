@@ -1,9 +1,9 @@
-# Seznam změn
+# Changelog
 
 ## 0.1.0 (2026-12-26)
 
-Stav před zavedením verzí.
+State before versioning was introduced.
 
-* Živý korálový útes ve WebGL2 s denní dobou, měsícem, počasím a hosty
-* Hra od prvního korálu s postupem uloženým v prohlížeči
-* Skryté Menu, které se otevírá obtažením rohů
+* Living WebGL2 coral reef with time of day, moon, weather and visitors
+* A game starting from the first coral, with progress saved in the browser
+* Hidden Menu, opened by tapping the four corners

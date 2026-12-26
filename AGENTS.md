@@ -1,42 +1,48 @@
-# Pokyny pro agenty
+# Agent guidelines
 
-## Verze
+## Language
 
-Útes používá [sémantické verzování](https://semver.org/lang/cs/) a [Conventional Commits](https://www.conventionalcommits.org/cs/). Za správné verzování odpovídá agent, který změnu dělá: zvolí typ commitu, z něj pak [release-please](https://github.com/googleapis/release-please) spočítá verzi.
+Everything on GitHub is written in **English**: PR titles and descriptions, commit messages, review comments and replies, issues. No exceptions, even when the conversation with the owner is in Czech.
 
-### Kdy se verze zvedá
+The app itself (UI, `PODMINKY.md`, `README.md`) stays Czech. PR titles end up in `CHANGELOG.md`, so the changelog is English.
 
-| Změna | Typ | Do 1.0.0 | Od 1.0.0 |
+## Versioning
+
+Útes uses [Semantic Versioning](https://semver.org) and [Conventional Commits](https://www.conventionalcommits.org). The agent making a change is responsible for versioning it: pick the commit type, and [release-please](https://github.com/googleapis/release-please) computes the version from it.
+
+### When the version goes up
+
+| Change | Type | Before 1.0.0 | From 1.0.0 |
 |---|---|---|---|
-| Nekompatibilní | `feat!:` / `fix!:` + patička `BREAKING CHANGE:` | minor | major |
-| Nová věc, kterou hráč pozná | `feat:` | minor | minor |
-| Oprava chyby | `fix:` | patch | patch |
-| Zrychlení | `perf:` | patch | patch |
-| Vrácení změny | `revert:` | patch | patch |
-| Nic, co by hráč poznal | `refactor:`, `docs:`, `chore:`, `test:`, `build:`, `ci:`, `style:` | nic | nic |
+| Incompatible | `feat!:` / `fix!:` + `BREAKING CHANGE:` footer | minor | major |
+| Something new a player notices | `feat:` | minor | minor |
+| Bug fix | `fix:` | patch | patch |
+| Speed-up | `perf:` | patch | patch |
+| Revert | `revert:` | patch | patch |
+| Nothing a player would notice | `refactor:`, `docs:`, `chore:`, `test:`, `build:`, `ci:`, `style:` | none | none |
 
-Nekompatibilní znamená, že hráč o něco přijde: uložený postup nebo nastavení (`localStorage` klíče `utes`, `utes-panel`) se nenačtou, zmizí některá adresa (`#hra`, `#noc`…) nebo se změní formát `nastaveni.js`.
+Incompatible means a player loses something: saved progress or settings (`localStorage` keys `utes`, `utes-panel`) no longer load, a URL (`#hra`, `#noc`…) disappears, or the `nastaveni.js` format changes.
 
-Na 1.0.0 se přechází jen na pokyn majitele (patička `Release-As: 1.0.0`).
+Move to 1.0.0 only when the owner asks for it (footer `Release-As: 1.0.0`).
 
-### Commity a PR
+### Commits and PRs
 
-- Název PR i commit: `typ: popis` česky, např. `feat: rejnoci u dna`. Typ je anglicky.
-- Popis u `feat`, `fix`, `perf` a `revert` se ukáže hráčům v Menu pod „Co je nového“. Piš, co se pro ně mění, ne jak je to uvnitř uděláno.
-- PR se slučuje přes **Squash and merge** a do `main` jde název PR. PR s více commity tedy musí mít v názvu nejvyšší typ z nich; `BREAKING CHANGE:` patří i do těla squash commitu.
-- Jeden PR, jedna věc. Když jich je víc, rozděl je, ať má každá vlastní řádek v seznamu změn.
+- PR title and commit subject: `type: description` in English, e.g. `feat: rays near the bottom`.
+- For `feat`, `fix`, `perf` and `revert` the description is shown to players in the Menu under "Co je nového". Say what changes for them, not how it works inside.
+- PRs are merged with **Squash and merge**, and the PR title becomes the commit in `main`. A PR with several commits takes the highest type among them; a `BREAKING CHANGE:` footer also goes into the squash commit body.
+- One PR, one thing. Split unrelated changes so each gets its own changelog line.
 
-### Vydání
+### Releasing
 
-1. Po každém sloučení do `main` release-please otevře nebo doplní PR „chore(main): release x.y.z“.
-2. Jeho sloučením se zapíše verze do `package.json` a `CHANGELOG.md`, vznikne tag `vx.y.z` a vydání na GitHubu a web se nasadí.
+1. After every merge into `main`, release-please opens or updates the PR "chore(main): release x.y.z".
+2. Merging it writes the version to `package.json` and `CHANGELOG.md`, creates the tag `vx.y.z` and a GitHub release, and deploys the site.
 
-Ručně neupravuj verzi v `package.json`, `.release-please-manifest.json` ani nové oddíly v `CHANGELOG.md` a netaguj.
+Never edit the version in `package.json` or `.release-please-manifest.json`, never add `CHANGELOG.md` sections and never tag by hand.
 
-Menu ukazuje verzi i commit sestavení: mezi vydáními běží na webu novější commit se starým číslem verze.
+The Menu shows the version and the build commit: between releases the site runs a newer commit under the old version number.
 
-## Sestavení
+## Build
 
-`npm run build` sestaví web do `web/` a zkontroluje ho. Verzi, seznam změn, licenci a podmínky do Menu skládá `verze.mjs`.
+`npm run build` builds the site into `web/` and checks it. `verze.mjs` puts the version, changelog, licence and terms into the Menu.
 
-Když změníš, co útes ukládá nebo kam se připojuje, uprav i `PODMINKY.md`. Nový cizí model nebo jiný materiál musí mít uvedeného autora a licenci v `PODMINKY.md` i v `README.md`.
+If you change what the app stores or where it connects, update `PODMINKY.md`. A new third-party model or other material needs its author and licence in both `PODMINKY.md` and `README.md`.
