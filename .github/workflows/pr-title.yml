@@ -1,7 +1,9 @@
 # Název PR se při „Squash and merge“ stane commit message v main, ze které se počítá verze.
 name: Název PR
+# pull_request by na release PR od robota čekal na ruční schválení a po sloučení zčervenal, pull_request_target se pro něj nespustí.
+# Bezpečné jen proto, že se tu nestahuje ani nespouští kód z PR a běh nemá žádná oprávnění.
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, edited, reopened, synchronize]
 permissions: {}
 jobs:
