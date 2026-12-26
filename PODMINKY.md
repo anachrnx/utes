@@ -1,0 +1,22 @@
+# Podmínky a soukromí
+
+## Používání
+
+Útes je zdarma a bez záruky, tak jak je. Může se kdykoli změnit, přestat běžet nebo ztratit uložený postup.
+
+Zdrojový kód je pod licencí MIT (soubor LICENSE). Modely od jiných autorů mají vlastní licence, které licence MIT nemění.
+
+## Soukromí
+
+Útes nemá účty, reklamy, cookies ani měření návštěvnosti.
+
+Postup hry a nastavení z Menu se ukládají jen v tvém prohlížeči. Smažeš je smazáním dat stránky.
+
+Web hostuje GitHub Pages. GitHub při návštěvě zpracovává technické údaje včetně IP adresy podle svých vlastních zásad.
+
+Verze spuštěná v počítači s nastavenou polohou se ptá služby open-meteo.com na počasí a posílá jí polohu zaokrouhlenou na desetinu stupně. Webová verze to nedělá.
+
+## Modely od jiných autorů
+
+* Korál: Acropora secale, USNM 268, Smithsonian National Museum of Natural History, CC0
+* Kareta: „Sea Turtle“ od vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), upraveno

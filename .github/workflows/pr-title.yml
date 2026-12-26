@@ -1,0 +1,26 @@
+# Název PR se při „Squash and merge“ stane commit message v main, ze které se počítá verze.
+name: Název PR
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+permissions: {}
+jobs:
+  nazev:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if ! grep -Eq '^(feat|fix|perf|revert|refactor|docs|chore|test|build|ci|style)(\([a-z0-9-]+\))?!?: .+' <<<"$TITLE"; then
+            echo "::error::The PR title must be 'type: description' (Conventional Commits), see AGENTS.md."
+            exit 1
+          fi
+          # čeština se pozná podle háčků a čárek
+          if grep -q '[áčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]' <<<"${TITLE//Útes/}"; then
+            echo "::error::The PR title must be in English, see AGENTS.md."
+            exit 1
+          fi
+          if [ "${#TITLE}" -gt 80 ] || [[ "$TITLE" == *. ]]; then
+            echo "::error::The PR title is release-note text: at most 80 characters, no full stop, see AGENTS.md."
+            exit 1
+          fi
