@@ -12,6 +12,8 @@ Tažením se posouvá stěna, klepnutím se krmí ryby, podržením se svolají.
 | [`#hra`](https://michtesar.github.io/utes/#hra) | skutečná hra od prvního korálu, postup se ukládá v prohlížeči |
 | [`#noc`](https://michtesar.github.io/utes/#noc), [`#zapad`](https://michtesar.github.io/utes/#zapad), [`#hloubka`](https://michtesar.github.io/utes/#hloubka), [`#zpustly`](https://michtesar.github.io/utes/#zpustly) | další nálady |
 
+Nabídku otevře obťuknutí čtyř rohů po směru hodin od levého horního. [Jak to vypadá na jednotlivých zařízeních](snimky/README.md)
+
 ## Sestavení
 
 ```bash
