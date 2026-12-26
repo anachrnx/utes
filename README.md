@@ -8,7 +8,7 @@ Tažením se posouvá stěna, klepnutím se krmí ryby, podržením se svolají.
 
 | Adresa | Co ukáže |
 |---|---|
-| [`/`](https://michtesar.github.io/utes/) | ukázka: útes po 60 dnech, s menu |
+| [`/`](https://michtesar.github.io/utes/) | ukázka: útes po 60 dnech |
 | [`#hra`](https://michtesar.github.io/utes/#hra) | skutečná hra od prvního korálu, postup se ukládá v prohlížeči |
 | [`#noc`](https://michtesar.github.io/utes/#noc), [`#zapad`](https://michtesar.github.io/utes/#zapad), [`#hloubka`](https://michtesar.github.io/utes/#hloubka), [`#zpustly`](https://michtesar.github.io/utes/#zpustly) | další nálady |
 
