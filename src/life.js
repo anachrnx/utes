@@ -450,6 +450,7 @@ function krokZivota(dt) {
   }
   window.UTES_PROUD = BOUR;
   planktonKrok(dt);
+  medKrok(dt);
   neporKrok(dt);
   ekoTik(dt);
   hostKrok(dt);
@@ -532,14 +533,21 @@ function zivotKresli(s) {
         }
       }
   } // překrývající se ryby sdílejí plátno
+  const med = medVrstvy(s);
   for (const g of G.sort((a, b) => b.z - a.z)) {
     if (zelva && g.z < hlo_(zelva)) {
+      med(hlo_(zelva));
       rybaVrstva(s, [zelva]);
       zelva = null;
     }
+    med((g.z + g.y) / 2);
     rybaVrstva(s, g.sk);
   }
-  if (zelva) rybaVrstva(s, [zelva]);
+  if (zelva) {
+    med(hlo_(zelva));
+    rybaVrstva(s, [zelva]);
+  }
+  med(0);
   nb = 0;
   const PRO = proud(OKO, T, 1.2),
     bh = ut_(OKO[1]);
@@ -584,6 +592,7 @@ function zivotKresli(s) {
         }
       }
   planktonBody();
+  medBody();
   neporBody();
   const nov = L.noc || 0;
   for (const h of HEJNA)
@@ -614,7 +623,6 @@ function zivotKresli(s) {
     gl.bindVertexArray(null);
     gl.disable(gl.BLEND);
   }
-  medKresli(s);
 }
 let SVIT = 0;
 const mesNoc = () => {
