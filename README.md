@@ -18,7 +18,24 @@ Tažením se posouvá stěna, klepnutím se krmí ryby, podržením se svolají.
 npm run build
 ```
 
-Stačí Node, nic se neinstaluje. Výsledek je ve složce `web/`. Každý push do `main` web sestaví a nasadí (`.github/workflows/web.yml`).
+Stačí Node, nic se neinstaluje. Vzniknou dvě podoby ze stejných zdrojů:
+
+- `web/` – pro GitHub Pages. Data a obrázky jsou zvlášť a v adrese mají otisk obsahu, takže po změně kódu se znovu stáhne jen stránka. Otevírá se přes server, například `npx serve web`.
+- `utes-web.html` – všechno v jednom souboru, stačí ho otevřít.
+
+Každý push do `main` web sestaví a nasadí (`.github/workflows/web.yml`).
+
+## Kde co je
+
+| Složka | Obsah |
+|---|---|
+| `src/` | kód stránky. Soubory se při sestavení lepí za sebe a sdílejí jména; pořadí určuje `SOURCES` v `scripts/build.mjs` |
+| `scripts/` | sestavení (`build`, `check`, `pack`, `presets`) a jednorázová příprava dat (`prepare-reef`, `prepare-turtle`) |
+| `data/` | připravené sítě a textury; jejich názvy v kódu převádí `scripts/assets.mjs` |
+| `scans/` | původní sken korálu |
+| `drafts/` | odložené poznámky, do sestavení nevstupují |
+
+Kód je formátovaný Prettierem (`npx prettier --write src scripts`).
 
 ## Použité modely
 

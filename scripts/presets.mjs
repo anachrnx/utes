@@ -1,0 +1,30 @@
+// Adresy webu: co se spustí pro danou část za #. Klíče jsou veřejné odkazy, proto se nepřekládají.
+const DEN = 'cas=2026-12-26T11:30:00&mraky=0&dni=60';
+const NOC = 'cas=2027-01-07T23:30:00&mraky=0&dni=60';
+const PANEL = '&panel=tajne';
+
+export const PRESETS = {
+  vychozi: DEN + PANEL,
+  adresy: {
+    hra: 'panel=tajne',
+    lahev: DEN + PANEL + '&nep=lahev',
+    sit: DEN + PANEL + '&nep=sit',
+    hvezda: DEN + PANEL + '&nep=hvezda',
+    hlina: DEN + PANEL + '&nep=hlina',
+    zpustly: DEN + PANEL + '&pust=45',
+    hladina: DEN + PANEL + '&kam=0,36',
+    cistic: DEN + PANEL + '&kam=0,-10',
+    slaby: DEN + PANEL + '&pust=60',
+    cisto: DEN,
+    zapad: 'cas=2026-12-26T18:00:00&mraky=.1&dni=60',
+    den: 'stav=0&dni=60',
+    noc: NOC + PANEL,
+    hloubka: NOC + '&kam=0,-108' + PANEL,
+    rust: 'stav=0&dni=190&kam=0,-20',
+    zelva: 'stav=0&dni=190&zelva=.2',
+    manta: DEN + PANEL + '&manta=1',
+    ukazka: 'stav=0&dni=12&ukaz=1',
+    boure: 'cas=2026-06-20T14:00:00&mraky=1&dest=5&vitr=55&dni=60',
+    prvni: 'stav=0&dni=0&uvod=1',
+  },
+};

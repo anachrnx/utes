@@ -2,6 +2,6 @@
   "name": "utes",
   "private": true,
   "scripts": {
-    "build": "node sestav.mjs utes-web.html && node web.mjs utes-web.html web && node kontrola.mjs web"
+    "build": "node scripts/build.mjs --single utes-web.html --web web && node scripts/check.mjs web"
   }
 }
