@@ -57,6 +57,7 @@ if (PANEL) {
 <label>Měsíc<select id="p_mes"><option value="">Skutečný</option><option value="1">Úplněk</option><option value="0">Nov</option></select></label>
 <label>Počasí<select id="p_poc"><option value="">Skutečné</option><option value="0">Jasno</option><option value="1">Zataženo</option><option value="2">Bouřka</option></select></label>
 <label>Zvuk<output id="o_zv"></output><input type="range" id="p_zv" min="0" max="100" step="5"></label>
+<label>Hudba<output id="o_hu"></output><input type="range" id="p_hu" min="0" max="100" step="5"></label>
 <label>Stáří útesu<output id="o_den"></output><input type="range" id="p_den" min="0" max="800" step="1"></label>
 <div class="d"><button id="p_zel">Přivolat karetu</button><button id="p_man">Přivolat mantu</button><button id="p_cis">Čištění ryb</button><button id="p_mra">Přihnat mrak</button><button id="p_oku">Okusování</button><button id="p_prp">Proplutí za korálem</button><button id="p_drb">Drbání o skálu</button><button id="p_kry">Úkryt hejna</button><button id="p_hv">Trnová koruna</button><button id="p_la">Shodit lahev</button><button id="p_si">Rybářská síť</button><button id="p_hl">Hlína po dešti</button></div><hr>
 <label>Čas ekosystému<select id="p_ry"><option value="1">Skutečný</option><option value="3600">1 h za vteřinu</option><option value="43200">Půl dne za vteřinu</option></select></label>
@@ -97,6 +98,8 @@ if (PANEL) {
       }
       $('p_zv').value = NAS.zvuk;
       $('o_zv').textContent = NAS.zvuk ? NAS.zvuk + ' %' : 'Ticho';
+      $('p_hu').value = NAS.hudba;
+      $('o_hu').textContent = NAS.hudba ? NAS.hudba + ' %' : 'Ticho';
       $('pf').value = NAS.fps;
       $('pm').value = NAS.mer;
       const t = TED();
@@ -165,7 +168,17 @@ if (PANEL) {
     zvukHlas(NAS.zvuk);
     uloz();
   };
+  $('p_hu').oninput = (e) => {
+    NAS.hudba = +e.target.value;
+    hudbaHlas(NAS.hudba);
+    uloz();
+  };
+  zvukUkaz = (v) => {
+    NAS.zvuk = NAS.hudba = v;
+    uloz();
+  };
   if (NAS.zvuk) zvukHlas(NAS.zvuk);
+  if (NAS.hudba) hudbaHlas(NAS.hudba);
   const pouzij = () => {
     FPS = +NAS.fps;
     MERPEV = +NAS.mer;
@@ -284,6 +297,7 @@ if (PANEL) {
   $('pz').onclick = () => {
     Object.assign(NAS, NAS0);
     zvukHlas(0);
+    hudbaHlas(0);
     NEPO = null;
     pouzij();
     ROZD = ROZ0;

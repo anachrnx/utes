@@ -1,17 +1,36 @@
 // ---------- zvuk: všechno se počítá, nic se nestahuje; ve výchozím stavu ticho
+// hlasC hlasitost útesu a efektů, hudC hlasitost hudby; zvukUkaz dá panelu vědět, že je přepnula klávesa m
 let AU = null,
-  hlasC = 0;
+  hlasC = 0,
+  hudC = 0,
+  zvukUkaz = () => {};
 const zvukHlas = (v) => {
     hlasC = v / 100;
     if (v && !AU) zvukZaloz();
   },
-  zvukPrepni = () => zvukHlas(hlasC ? 0 : 45);
-function zvukZaloz() {
-  const a = new AudioContext({ latencyHint: 'playback' }),
-    sr = a.sampleRate,
-    g = a.createGain();
+  hudbaHlas = (v) => {
+    hudC = v / 100;
+    if (v && !AU) zvukZaloz();
+  },
+  zvukPrepni = () => {
+    const v = hlasC || hudC ? 0 : 45;
+    zvukHlas(v);
+    hudbaHlas(v);
+    zvukUkaz(v);
+  };
+function zvukZaloz(a = new AudioContext({ latencyHint: 'playback' })) {
+  const sr = a.sampleRate,
+    g = a.createGain(),
+    om = a.createDynamicsCompressor(),
+    ven = a.createGain();
   g.gain.value = 0;
-  g.connect(a.destination);
+  om.threshold.value = -9;
+  om.knee.value = 0;
+  om.ratio.value = 12;
+  om.attack.value = 0.004;
+  om.release.value = 0.3;
+  ven.gain.value = 0.57;
+  g.connect(om).connect(ven).connect(a.destination); // omezovač proti přebuzení; ven vrací zesílení, které si přidává sám
   const sum = (s, hn) => {
     const b = a.createBuffer(2, sr * s, sr);
     for (let c = 0; c < 2; c++) {
@@ -57,14 +76,19 @@ function zvukZaloz() {
   const pr = f('bandpass', 3800, 0.9),
     prg = gn(0.0);
   pr.connect(prg).connect(g);
-  AU = { a, g, hl, hlg, vl, vlg, de, deg, pr, prg, dal: 0 };
-  const ob = () => a.state == 'suspended' && a.resume();
-  addEventListener('pointerdown', ob);
-  addEventListener('keydown', ob);
+  AU = { a, g, om, hl, hlg, vl, vlg, de, deg, pr, prg, dal: 0 };
+  hudbaZaloz();
+  // prohlížeč pustí zvuk až po doteku (u prstu až po zvednutí); skrytá stránka mlčí
+  const ob = () => {
+    if (a.state != 'running' && !document.hidden) a.resume().catch(() => {});
+  };
+  for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, ob, true);
+  document.addEventListener('visibilitychange', () => (document.hidden ? a.suspend().catch(() => {}) : ob()));
   ob();
 }
 function zvukKrok(dt) {
   if (!AU) return;
+  hudbaKrok(dt);
   const { a, g } = AU,
     t = a.currentTime,
     n = (p, v, c = 0.6) => p.setTargetAtTime(v, t, c),

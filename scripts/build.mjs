@@ -28,6 +28,7 @@ const SOURCES = [
   'fish',
   'sky',
   'sound',
+  'music',
   'life',
   'fish-movement',
   'anemone',

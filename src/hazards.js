@@ -568,6 +568,7 @@ function neporPoloha(dt) {
     N.n = smes(N.typ == 'lahev' ? vl : norm([vl[0] * 0.4, 1, vl[2] * 0.4]), N.os, smooth01((u - 0.72) / 0.28));
     if (u >= 1) {
       N.st = 'lezi';
+      zvukJev(N.typ, N.cil);
       for (let i = 0; i < 14; i++)
         PRACH.push({
           p: N.cil.map((v) => v + (rn() - 0.5) * 4),
@@ -584,7 +585,8 @@ function neporPoloha(dt) {
     N.n = smes(N.os, N.typ == 'lahev' ? norm([Math.sin(N.t * 1.3) * 0.35, 1, 0.2]) : [0, 1, 0], smooth01(N.t / 3));
     N.zv = Math.min(1, N.t / 3.5);
     if (rn() < dt * 9)
-      BUBL.push({ p: N.p.map((v) => v + (rn() - 0.5) * 2.4), t: 0, r: 0.1 + rn() * 0.16, f: rn() * 6 });
+      (zvukJev('bublina', N.p),
+        BUBL.push({ p: N.p.map((v) => v + (rn() - 0.5) * 2.4), t: 0, r: 0.1 + rn() * 0.16, f: rn() * 6 }));
   } else {
     N.p = N.cil;
     N.n = N.os;
@@ -704,6 +706,7 @@ function neporTuk(x, y) {
   return false;
 }
 function sfoukni(c) {
+  zvukJev('fuk', c.p);
   EKO.oc[c.i] = 1;
   ekoPece(0.08);
   drobLekni(c.p);
@@ -735,6 +738,7 @@ function neporPryc() {
   if (!N) return;
   N.st = 'pryc';
   N.t = 0;
+  zvukJev('fuk', N.cil);
   N.p = [...N.p];
   ekoPece(0.4);
   LAKA = { p: N.cil.map((v, i) => v + [0, 5, 7][i]), t: T + 90 };
