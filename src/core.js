@@ -1,11 +1,13 @@
 'use strict';
 const cv = document.getElementById('c'),
-  gl = (await jadroWebGPU(cv)) || cv.getContext('webgl2', {
-    antialias: false,
-    alpha: false,
-    powerPreference: 'high-performance',
-    preserveDrawingBuffer: false,
-  });
+  gl =
+    (await jadroWebGPU(cv)) ||
+    cv.getContext('webgl2', {
+      antialias: false,
+      alpha: false,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: false,
+    });
 if (!gl.getExtension('EXT_color_buffer_float')) console.error('chybí float buffer');
 gl.getExtension('OES_texture_float_linear');
 const AN = gl.getExtension('EXT_texture_filter_anisotropic');

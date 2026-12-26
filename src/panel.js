@@ -103,7 +103,9 @@ if (PANEL) {
       $('pb').setAttribute('aria-expanded', true);
       ukaz();
       dal();
-      ((e && e.key) || (e && e.detail === 0) ? $('z_' + tab.dataset.s) || $('p_zpet') : tab).focus({ preventScroll: true });
+      ((e && e.key) || (e && e.detail === 0) ? $('z_' + tab.dataset.s) || $('p_zpet') : tab).focus({
+        preventScroll: true,
+      });
     };
   TUK.hotovo = () => {
     if (otevreno()) return;
@@ -285,11 +287,14 @@ if (PANEL) {
                       : 'Korálům se nedaří',
               ]
             : STRANKY.has(s)
-              ? [STRANKY.get(s), `Útes ${O_APLIKACI.verze}${O_APLIKACI.commit ? ', sestavení ' + O_APLIKACI.commit : ''}`]
+              ? [
+                  STRANKY.get(s),
+                  `Útes ${O_APLIKACI.verze}${O_APLIKACI.commit ? ', sestavení ' + O_APLIKACI.commit : ''}`,
+                ]
               : [
-                fpsS ? Math.round(fpsS) + ' FPS' : 'Obraz',
-                fpsS ? `${gl.jadro || 'WebGL2'}, ${fpsM.toFixed(0)} ms, ${cv.width}×${cv.height}` : '',
-              ];
+                  fpsS ? Math.round(fpsS) + ' FPS' : 'Obraz',
+                  fpsS ? `${gl.jadro || 'WebGL2'}, ${fpsM.toFixed(0)} ms, ${cv.width}×${cv.height}` : '',
+                ];
     $('na_h').textContent = a;
     $('na_p').textContent = b;
   };

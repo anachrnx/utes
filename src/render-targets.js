@@ -106,7 +106,18 @@ const pamet = (w, h, sp) => {
   m.v1 = m.z1;
   return m;
 };
-const NAS0 = { paprsky: 1, odlesky: 1, ostrost: 1, castice: 1, ryby: 1, zvuk: 0, hudba: 0, fps: '0', mer: '0', scena: '' },
+const NAS0 = {
+    paprsky: 1,
+    odlesky: 1,
+    ostrost: 1,
+    castice: 1,
+    ryby: 1,
+    zvuk: 0,
+    hudba: 0,
+    fps: '0',
+    mer: '0',
+    scena: '',
+  },
   NAS = { ...NAS0 };
 let MERPEV = 0,
   MERIT = cis('mer', 0.8);
