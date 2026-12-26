@@ -17,7 +17,7 @@ const W = path.dirname(fileURLToPath(import.meta.url)) + '/../web';
 const srv = http.createServer((q, r) => {
   const u = q.url.split('?')[0],
     f = W + (u == '/' ? '/index.html' : u);
-  if (!/^\/[\w.]*$/.test(u) || !fs.existsSync(f)) {
+  if (!/^\/(images\/)?[\w.-]*$/.test(u) || !fs.existsSync(f)) {
     r.statusCode = 404;
     return r.end();
   }
@@ -29,10 +29,6 @@ const srv = http.createServer((q, r) => {
       .replace(
         'requestAnimationFrame(smycka)})</script>',
         "window.__jadro=gl.jadro||'WebGL2';window.__sn=()=>SNIM;requestAnimationFrame(smycka)})</script>",
-      )
-      .replace(
-        'requestAnimationFrame(smycka)})',
-        "window.__jadro=gl.jadro||'WebGL2';window.__sn=()=>SNIM;requestAnimationFrame(smycka)})",
       );
   r.setHeader('content-type', f.endsWith('.js') ? 'text/javascript' : 'text/html');
   r.end(t);
