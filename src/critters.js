@@ -850,12 +850,14 @@ let KLI = null,
   HON = null,
   honT = 16;
 const CIST = () => RYBY.find((F) => F.cist),
-  volny = (F) => !F.doma && !F.cist && !F.odch && !F.mimo && !F.zr && F.vol === undefined && !F.klient && !F.hon;
+  volny = (F) =>
+    !F.doma && !F.cist && !F.odch && !F.mimo && !F.zr && F.vol === undefined && !F.klient && !F.hon && !F.usk;
 const spolu = (F, G) => KLI && ((F.cist && KLI.F === G) || (G.cist && KLI.F === F));
 const vNoci = () => (L.noc || 0) > 0.6;
 function chovani(dt) {
   const C = CIST(),
     klid = !UVOD && !UKAZ && !VOLA && !vNoci() && BOUR < 0.5;
+  uskalyKrok(dt, klid);
   if (KLI) {
     KLI.t += dt;
     if (!klid || KLI.F.odch || KLI.F.zr || RYBY.indexOf(KLI.F) < 0 || KLI.t > KLI.do || (!KLI.tam && KLI.t > 18)) {
@@ -944,6 +946,7 @@ function zijChovani(F, dt) {
     pohon(F, dt);
     return true;
   }
+  if (F.usk && zijUskaly(F, dt)) return true;
   F.spi = (F.spi || 0) + ((F.ukr && F.usnul ? 1 : 0) - (F.spi || 0)) * (1 - Math.exp(-dt * 0.25));
   if (!vNoci() || F.doma) {
     F.ukr = null;
@@ -1028,8 +1031,11 @@ function hnizdo(h, F) {
   F.hnD = DNU;
   const K = KOR.filter((c) => c.v > 0.5 && (c.jm == 'koral' || c.jm == 'vetev') && c.p[1] > -34 && c.p[2] > -22);
   if (!K.length) return (F.hn = null);
-  const i = h.F.indexOf(F),
-    v = K.map((c) => c.r * c.v * (c.hl ? 1.6 : 1)),
+  return (F.hn = vVetvich(K, h.F.indexOf(F)));
+}
+// i-té místo mezi větvemi korálů K, rozdělené podle jejich velikosti
+function vVetvich(K, i) {
+  const v = K.map((c) => c.r * c.v * (c.hl ? 1.6 : 1)),
     S = v.reduce((a, b) => a + b, 0);
   let x = ((i * 0.618034) % 1) * S,
     j = 0;
@@ -1040,7 +1046,7 @@ function hnizdo(h, F) {
     y = c.hl ? 6.2 + ((i * 0.37) % 1) * 3.2 : c.r * c.v * (0.62 + 0.3 * ((i * 0.37) % 1)),
     q = Math.abs(c.u[1]) < 0.95 ? norm(cross([0, 1, 0], c.u)) : [1, 0, 0],
     z = cross(q, c.u);
-  return (F.hn = c.p.map((v, k) => v + c.u[k] * y + (q[k] * Math.cos(a) + z[k] * Math.sin(a)) * r));
+  return c.p.map((v, k) => v + c.u[k] * y + (q[k] * Math.cos(a) + z[k] * Math.sin(a)) * r);
 }
 function zijCistic(F, dt) {
   if (!STAN) return;

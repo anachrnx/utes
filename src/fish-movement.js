@@ -600,7 +600,8 @@ function zijHejno(h, dt) {
   for (const F of h.F) {
     priprav(F);
     const pr = odchod(F, h);
-    const hn = !pr && !h.hlub && noc > 0.6 && !VOLA && hnizdo(h, F);
+    const hn = !pr && !h.hlub && noc > 0.6 && !VOLA && hnizdo(h, F),
+      kr = !pr && !hn && !VOLA && krytMisto(h, F);
     F.spi =
       (F.spi || 0) +
       ((hn && F.p.reduce((s, v, i) => s + (v - hn[i]) ** 2, 0) < 9 ? 1 : 0) - (F.spi || 0)) * (1 - Math.exp(-dt * 0.6));
@@ -612,7 +613,7 @@ function zijHejno(h, dt) {
     }
     let q = null,
       qd = 22;
-    if (F.fz % 1 < 0.45 && (F.syt || 0) < 1)
+    if (!kr && F.fz % 1 < 0.45 && (F.syt || 0) < 1)
       for (const z of ZRNA)
         if (!z.pryc && (!z.kdo || z.kdo.zr !== z)) {
           const e = Math.hypot(...z.p.map((v, i) => v - F.p[i])) * (1 + ((F.fz * z.r * 37) % 1));
@@ -621,7 +622,7 @@ function zijHejno(h, dt) {
             q = z;
           }
         }
-    if (!q && !h.hlub && !pr && noc < 0.5) {
+    if (!q && !kr && !h.hlub && !pr && noc < 0.5) {
       F.lt = (F.lt === undefined ? rn() * 5 : F.lt) - dt;
       if (F.lov) {
         F.lov.z += dt;
@@ -648,8 +649,8 @@ function zijHejno(h, dt) {
         ? [-125, V.p[1] + F.of[1], -46]
         : q
           ? q.p
-          : hn
-            ? hn
+          : hn || kr
+            ? hn || kr
             : [
                 V.p[0] + F.of[0] * s + Math.sin(T * 0.31 + F.fz * 3) * 1.5,
                 V.p[1] + F.of[1] * s + Math.sin(T * 0.43 + F.fz * 5) * 0.9,
@@ -657,8 +658,8 @@ function zijHejno(h, dt) {
               ];
     F.cv = F.cv || [0, 0, 0];
     const zp = 0.55 + 0.5 * (F.fz % 1),
-      w = t.map((v, i) => V.f[i] * V.v * (q || hn ? 0 : 1) + (v - F.p[i]) * (q ? 1.1 : 0.42));
-    if (!q && !hn) {
+      w = t.map((v, i) => V.f[i] * V.v * (q || hn || kr ? 0 : 1) + (v - F.p[i]) * (kr ? 2.4 : q ? 1.1 : 0.42));
+    if (!q && !hn && !kr) {
       const e = medKryje(...F.p, F.dl * 1.3, F.dl * 1.1);
       if (e[0] > 0) {
         const k = 2 + 9 * e[0];
@@ -666,7 +667,7 @@ function zijHejno(h, dt) {
         w[1] += e[2] * k;
       }
     }
-    const o = hn ? 9 : odstup(...F.p);
+    const o = hn || kr ? 9 : odstup(...F.p);
     if (o < 3.2) {
       const g = grad(...F.p);
       for (let i = 0; i < 3; i++) w[i] += g[i] * (3.2 - o) * 2;
@@ -683,7 +684,7 @@ function zijHejno(h, dt) {
           b = F.p[1] - G.p[1],
           e = F.p[2] - G.p[2],
           d = a * a + b * b * 1.6 + e * e;
-        if (d < 14 && d > 0.01 && !(hn && F.spi > 0.5)) {
+        if (d < 14 && d > 0.01 && !(hn && F.spi > 0.5) && !kr) {
           const k = ((14 - d) * 0.1) / Math.sqrt(d);
           w[0] += a * k;
           w[1] += b * k;
@@ -691,9 +692,9 @@ function zijHejno(h, dt) {
         }
       }
     const m = Math.hypot(...w),
-      mx = h.rych * (q ? 1.7 : 1.35),
+      mx = h.rych * (kr ? 2.5 : q ? 1.7 : 1.35),
       k = m > mx ? mx / m : 1;
-    for (let i = 0; i < 3; i++) F.cv[i] += (w[i] * k - F.cv[i]) * (1 - Math.exp(-dt * 1.9 * zp));
+    for (let i = 0; i < 3; i++) F.cv[i] += (w[i] * k - F.cv[i]) * (1 - Math.exp(-dt * (kr ? 5 : 1.9) * zp));
     const vv = Math.hypot(...F.cv),
       jd = ss(0.8, 2.2, vv),
       hy = Math.atan2(F.cv[2] * jd + V.f[2] * (1 - jd), F.cv[0] * jd + V.f[0] * (1 - jd)),

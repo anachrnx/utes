@@ -34,6 +34,7 @@ const SOURCES = [
   'turtle',
   'visitors',
   'critters',
+  'reef-behaviors',
   'plankton',
   'jellyfish',
   'hazards',

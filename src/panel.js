@@ -58,7 +58,7 @@ if (PANEL) {
 <label>Počasí<select id="p_poc"><option value="">Skutečné</option><option value="0">Jasno</option><option value="1">Zataženo</option><option value="2">Bouřka</option></select></label>
 <label>Zvuk<output id="o_zv"></output><input type="range" id="p_zv" min="0" max="100" step="5"></label>
 <label>Stáří útesu<output id="o_den"></output><input type="range" id="p_den" min="0" max="800" step="1"></label>
-<div class="d"><button id="p_zel">Přivolat karetu</button><button id="p_man">Přivolat mantu</button><button id="p_cis">Čištění ryb</button><button id="p_mra">Přihnat mrak</button><button id="p_hv">Trnová koruna</button><button id="p_la">Shodit lahev</button><button id="p_si">Rybářská síť</button><button id="p_hl">Hlína po dešti</button></div><hr>
+<div class="d"><button id="p_zel">Přivolat karetu</button><button id="p_man">Přivolat mantu</button><button id="p_cis">Čištění ryb</button><button id="p_mra">Přihnat mrak</button><button id="p_oku">Okusování</button><button id="p_prp">Proplutí za korálem</button><button id="p_drb">Drbání o skálu</button><button id="p_kry">Úkryt hejna</button><button id="p_hv">Trnová koruna</button><button id="p_la">Shodit lahev</button><button id="p_si">Rybářská síť</button><button id="p_hl">Hlína po dešti</button></div><hr>
 <label>Čas ekosystému<select id="p_ry"><option value="1">Skutečný</option><option value="3600">1 h za vteřinu</option><option value="43200">Půl dne za vteřinu</option></select></label>
 <div id="ek"></div><div class="d"><button id="p_bez">Týden bez péče</button><button id="p_pec">Týden péče</button><button id="p_mes0">Měsíc bez péče</button><button id="p_mes1">Měsíc péče</button></div><hr>
 <label>Strop FPS<select id="pf"><option value="0">Bez stropu</option><option>120</option><option>60</option><option>30</option></select></label>
@@ -251,6 +251,16 @@ if (PANEL) {
     }
     p.dataset.z = 1;
   };
+  for (const [i, k] of [
+    ['oku', 'okus'],
+    ['prp', 'proplav'],
+    ['drb', 'drbani'],
+    ['kry', 'kryt'],
+  ])
+    $('p_' + i).onclick = () => {
+      uskalyHned(k);
+      p.dataset.z = 1;
+    };
   $('p_mra').onclick = () => {
     mrakOd = T;
     p.dataset.z = 1;
