@@ -1,6 +1,6 @@
 'use strict';
 const cv = document.getElementById('c'),
-  gl = cv.getContext('webgl2', {
+  gl = (await jadroWebGPU(cv)) || cv.getContext('webgl2', {
     antialias: false,
     alpha: false,
     powerPreference: 'high-performance',

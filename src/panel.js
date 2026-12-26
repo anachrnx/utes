@@ -302,7 +302,8 @@ if (PANEL) {
     if (p.hidden) return;
     ekUkaz();
     $('pb').textContent = 'Menu · ' + Math.round(f) + ' FPS';
-    $('pi').textContent = `Nejdelší snímek ${m.toFixed(0)} ms · obraz ${cv.width}×${cv.height}`;
+    $('pi').textContent =
+      `Nejdelší snímek ${m.toFixed(0)} ms · obraz ${cv.width}×${cv.height} · ${gl.jadro || 'WebGL2'}`;
   };
   ukaz();
   pouzij();

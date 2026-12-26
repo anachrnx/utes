@@ -10,6 +10,8 @@ import { PRESETS } from './presets.mjs';
 
 // Soubory se lepí za sebe do jedné funkce a sdílejí jména, takže na pořadí záleží.
 const SOURCES = [
+  'glsl-to-wgsl',
+  'webgpu',
   'core',
   'glsl-common',
   'gl',
