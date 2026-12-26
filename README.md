@@ -6,6 +6,17 @@
 
 Tažením se posouvá stěna, klepnutím se krmí ryby, podržením se svolají.
 
+## Menu
+
+Na obraz se nic nepíše, menu je schované. Otevře ho obťuknutí čtyř rohů po směru hodin od levého horního, na počítači i klávesa Esc. Zavře ho šipka, Esc nebo na telefonu stažení dolů. Zůstane po něm bublina, která ho otevře znovu, a když ji nikdo nechce, za chvíli odplave.
+
+| Záložka | Co v ní je |
+|---|---|
+| Moře | denní doba (táhne se slunce), počasí, měsíc, zvuk |
+| Přivolat | kareta, manta, čistič a co se může přihodit |
+| Útes | stáří, stav ekosystému, rychlost jeho času, péče |
+| Obraz | FPS, rozlišení, světelné jevy, počet ryb, výchozí nastavení |
+
 | Adresa | Co ukáže |
 |---|---|
 | [`/`](https://michtesar.github.io/utes/) | ukázka: útes po 60 dnech |
