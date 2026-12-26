@@ -52,6 +52,17 @@ export const SCENY = {
   },
   krmeni: { jm: 'Krmení ryb klepnutím', h: D, n: 90, co: { 4: tuk(0.45, 0.5), 30: tuk(0.4, 0.45) } },
   pohyb: { jm: 'Dvě vteřiny plavání', h: D, n: 120 },
+  meduzy: { jm: 'Medúzy ve dne', h: D + '&kam=0,-20', n: 20, okno: [480, 300] },
+  meduzynoc: {
+    jm: 'Svítící medúzy v noci',
+    h: 'cas=2027-01-07T23:30:00&mraky=0&dni=60&kam=0,-60',
+    n: 20,
+    okno: [480, 300],
+  },
+  okus: { jm: 'Okusování', h: D + '&uskaly=okus', n: 60, okno: [480, 300] },
+  proplav: { jm: 'Proplutí za korálem', h: D + '&uskaly=proplav', n: 60, okno: [480, 300] },
+  drbani: { jm: 'Drbání o skálu', h: D + '&uskaly=drbani', n: 60, okno: [480, 300] },
+  kryt: { jm: 'Úkryt hejna', h: D + '&uskaly=kryt', n: 60, okno: [480, 300] },
   okno: { jm: 'Po změně velikosti okna', h: 't=20&' + D, n: 4, co: { 2: { okno: [700, 520] } } },
   retina: { jm: 'Retina displej (2×)', h: 't=20&' + D, okno: [480, 300], dpr: 2 },
 };
