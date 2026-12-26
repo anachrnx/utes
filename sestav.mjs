@@ -6,6 +6,6 @@ fs.writeFileSync(process.argv[2],`<!doctype html><html lang="cs"><!-- Kareta: "S
 ${ROZBAL};const POPIS=${JSON.stringify(Object.fromEntries(Object.entries(BAL).map(([k,v])=>[k,v.D])))};
 const rozbalData=async()=>{const U=async(o,k,n)=>{o[k]=await rozbal(o[k],POPIS[n])};await Promise.all([...["koral","mriz","stena","dalka","trsy","zelva"].map(k=>U(DATA,k,k)),...DATA.utes.map((x,i)=>U(DATA.utes,i,"utes"+i)),...Object.keys(DATA.tv).map(k=>U(DATA.tv,k,k))]);if(window.DD)DD.length=0};
 Promise.all([rozbalData(),...[...document.images].map(i=>i.decode())]).then(async()=>{if(location.protocol=='http:')try{window.UTES_STAV=await(await fetch('/stav')).json()}catch(e){}
-${fs.readFileSync('beh.js','utf8')}
+${['glsl','webgpu','beh'].map(f=>fs.readFileSync(f+'.js','utf8')).join('\n')}
 ${ryba}
 requestAnimationFrame(smycka)})</script></html>`);console.log((fs.statSync(process.argv[2]).size/1e6).toFixed(1)+' MB')

@@ -32,4 +32,4 @@ $('p_den').oninput=()=>$('o_den').textContent=$('p_den').value+'. den';$('p_den'
 for(const[k]of R_)$('r_'+k).oninput=e=>{NAS[k]=+e.target.value;uloz()};$('r_ostrost').onchange=()=>zadej(Ld,.4);
 $('pf').onchange=e=>{NAS.fps=e.target.value;pouzij();uloz()};$('pm').onchange=e=>{NAS.mer=e.target.value;pouzij();uloz()};
 $('pz').onclick=()=>{Object.assign(NAS,NAS0);zvukHlas(0);NEPO=null;pouzij();ROZD=ROZ0;POC={...POC0};$('p_mes').value=$('p_poc').value='';EKO=EKO0();ekoRych=1;$('p_ry').value='1';ekoT=0;uloz();if(DNU!=DNU0){$('p_den').value=DNU0;vek();ukaz()}svetlo()};$('pb').onclick=()=>{p.dataset.z=p.dataset.z=='1'?0:1};
-pocKresli=(f,m)=>{ekUkaz();$('pb').textContent='Menu · '+Math.round(f)+' FPS';$('pi').textContent=`Nejdelší snímek ${m.toFixed(0)} ms · obraz ${cv.width}×${cv.height}`};ukaz();pouzij()}
+pocKresli=(f,m)=>{ekUkaz();$('pb').textContent='Menu · '+Math.round(f)+' FPS';$('pi').textContent=`Nejdelší snímek ${m.toFixed(0)} ms · obraz ${cv.width}×${cv.height} · ${gl.jadro||'WebGL2'}`};ukaz();pouzij()}

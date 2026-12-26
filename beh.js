@@ -1,5 +1,5 @@
 'use strict';
-const cv=document.getElementById('c'),gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
+const cv=document.getElementById('c'),gl=await jadroWebGPU(cv)||cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false}); // webgpu.js
 if(!gl.getExtension('EXT_color_buffer_float'))console.error('chybí float buffer');gl.getExtension('OES_texture_float_linear');const AN=gl.getExtension('EXT_texture_filter_anisotropic');
 const H=new URLSearchParams(location.hash.slice(1)),cis=(k,d)=>H.has(k)?+H.get(k):d;
 const V3=(a,b,c)=>[a,b,c],norm=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],lerp=(a,b,t)=>Array.isArray(a)?a.map((x,i)=>lerp(x,b[i],t)):a+(b-a)*t;
@@ -250,7 +250,7 @@ let L={...STAVY[cis('stav',0)]},Lz=L,Ld=STAVY[cis('stav',0)],Lt=1,idx=cis('stav'
 // ---------- plátna
 const SB=1536,SBH=3584,SD=1024,mapa=(a,b)=>{const t=tex(a,b,gl.DEPTH_COMPONENT24,0,0,{stin:1});return{t,f:fbo(null,t)}};let SM=mapa(SB,SBH),SM2=mapa(SB,SBH),SV=mapa(SD,SD),SV2=mapa(SD,SD);const SR=1024,T_SR=tex(SR,SR,gl.DEPTH_COMPONENT24,0,0,{stin:1}),F_SR=fbo(null,T_SR);
 for(const f of[SM.f,SM2.f,SV.f,SV2.f,F_SR]){gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)}
-let W=0,Hh=0,R={},RY={};const T_NIC=tex(1,1,gl.RGBA8);const zrus=o=>{for(const k in o){const x=o[k];if(x===T_NIC)continue;x instanceof WebGLTexture?gl.deleteTexture(x):x instanceof WebGLFramebuffer?gl.deleteFramebuffer(x):x instanceof WebGLRenderbuffer?gl.deleteRenderbuffer(x):x&&x.z0&&zrus(x)}};
+let W=0,Hh=0,R={},RY={};const T_NIC=tex(1,1,gl.RGBA8);const zrus=o=>{for(const k in o){const x=o[k];if(x===T_NIC)continue;x instanceof(gl.Textura||WebGLTexture)?gl.deleteTexture(x):x instanceof(gl.Ramec||WebGLFramebuffer)?gl.deleteFramebuffer(x):x instanceof WebGLRenderbuffer?gl.deleteRenderbuffer(x):x&&x.z0&&zrus(x)}};
 const ok=n=>{if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!=gl.FRAMEBUFFER_COMPLETE)console.error('plátno',n)};
 const fbo2=(a,b,d)=>{const f=fbo(a,d);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,b,0);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);ok('dvojité');return f};
 const msaa=(w,h,F,N=4)=>{const f=gl.createFramebuffer(),r=[];F.forEach((i,k)=>{const x=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,x);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,N,i,w,h);r.push(x);gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,i==gl.DEPTH_COMPONENT24?gl.DEPTH_ATTACHMENT:gl.COLOR_ATTACHMENT0+k,gl.RENDERBUFFER,x)});if(F.length>2)gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);ok('msaa');return{f,r}};
