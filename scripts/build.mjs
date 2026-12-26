@@ -7,9 +7,12 @@ import { createHash } from 'crypto';
 import { pack, UNPACK_SOURCE } from './pack.mjs';
 import { MESHES, IMAGES, SITES_FILE, meshPath } from './assets.mjs';
 import { PRESETS } from './presets.mjs';
+import { ABOUT } from './about.mjs';
 
 // Soubory se lepí za sebe do jedné funkce a sdílejí jména, takže na pořadí záleží.
 const SOURCES = [
+  'glsl-to-wgsl',
+  'webgpu',
   'core',
   'glsl-common',
   'gl',
@@ -41,6 +44,7 @@ const SOURCES = [
   'jellyfish',
   'hazards',
   'manta',
+  'menu',
   'panel',
 ];
 const REEF_PARTS = [0, 1, 2, 3, 4, 5];
@@ -65,8 +69,9 @@ function page({ mesh, image, web, head = '', scripts = '', layouts }) {
     .join('');
   const code = SOURCES.map((f) => fs.readFileSync(`src/${f}.js`, 'utf8')).join('\n');
 
-  return `<!doctype html><html lang="cs"><!-- Kareta: "Sea Turtle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, upraveno --><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Útes</title>${head}<style>${STYLE}</style><canvas id="c"></canvas>${images}
+  return `<!doctype html><html lang="cs"><!-- Útes ${ABOUT.verze} · Copyright (c) 2026 Michael Tesar · licence MIT · podrobnosti v Menu --><!-- Kareta: "Sea Turtle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, upraveno --><meta charset="utf-8"><meta name="version" content="${ABOUT.verze}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Útes</title>${head}<style>${STYLE}</style><canvas id="c"></canvas>${images}
 ${scripts}<script>const WEB=${JSON.stringify(web)};
+const O_APLIKACI=${JSON.stringify(ABOUT).replace(/</g, '\\x3c')};
 const DATA=${data};
 ${UNPACK_SOURCE}
 const POPIS=${JSON.stringify(layouts)};

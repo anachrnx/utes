@@ -27,9 +27,9 @@ const zrus = (o) => {
   for (const k in o) {
     const x = o[k];
     if (x === T_NIC) continue;
-    x instanceof WebGLTexture
+    x instanceof (gl.Textura || WebGLTexture)
       ? gl.deleteTexture(x)
-      : x instanceof WebGLFramebuffer
+      : x instanceof (gl.Ramec || WebGLFramebuffer)
         ? gl.deleteFramebuffer(x)
         : x instanceof WebGLRenderbuffer
           ? gl.deleteRenderbuffer(x)

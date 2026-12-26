@@ -20,4 +20,6 @@ const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 if (inline.length != 1) throw Error('čekám právě jeden vložený skript, je jich ' + inline.length);
 new vm.Script(inline[0][1], { filename: 'index.html' });
 if (/"misto"\s*:/.test(html)) throw Error('ve webu je osobní poloha');
-console.log('v pořádku');
+const { version } = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+if (!html.includes(`<meta name="version" content="${version}">`)) throw Error('ve webu chybí verze ' + version);
+console.log('v pořádku, verze ' + version);
