@@ -10,7 +10,7 @@ Zdrojový kód je pod licencí MIT (soubor LICENSE). Modely od jiných autorů m
 
 Útes nemá účty, reklamy, cookies ani měření návštěvnosti.
 
-Postup hry a nastavení z Menu se ukládají jen v tvém prohlížeči. Smažeš je smazáním dat stránky.
+Postup hry a nastavení z Menu se ukládají jen v tvém prohlížeči. Prohlížeč si také nechává stažené modely a obrázky, aby je příště nestahoval znovu. Všechno smažeš smazáním dat stránky.
 
 Web hostuje GitHub Pages. GitHub při návštěvě zpracovává technické údaje včetně IP adresy podle svých vlastních zásad.
 
