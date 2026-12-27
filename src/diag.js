@@ -55,16 +55,18 @@ if (new URLSearchParams(location.search).has('diag')) {
           .join(' '),
     );
   }
-  const GE = {};
+  const GE = {},
+    C = { fr: 0, p25: 0, p50: 0, mx: 0, cek: 0, stal: 0, kus: 9, fps: 999, hot: 9, okna: 0, prvni: 0 };
   let n = 0,
     t0 = performance.now(),
-    m = 0,
     sl = 0,
     cek = 0,
     pohybu = 0,
     mx = 0,
     pos = t0,
-    ge = '';
+    ge = '',
+    py = 0,
+    bylPohyb = false;
   const smy = (t) => {
     requestAnimationFrame(smy);
     const d = t - pos;
@@ -73,17 +75,35 @@ if (new URLSearchParams(location.search).has('diag')) {
     mx = Math.max(mx, d);
     if (pohyb) {
       pohybu++;
+      C.fr++;
       if (d > 1.5 * hz) sl++;
-      if (stoji) cek++;
+      if (d > 25) C.p25++;
+      if (d > 50) C.p50++;
+      if (d > C.mx) C.mx = d;
+      if (!bylPohyb) C.prvni = C.prvni || d;
+      if (stoji) {
+        cek++;
+        C.cek++;
+      }
+      if (Math.abs(kam.y - py) < 1e-6 && Math.abs(kam.cy - kam.y) > 0.5) C.stal++;
+      C.kus = Math.min(C.kus, KUSU);
+      C.hot = Math.min(C.hot, OBRAZY.filter((o) => o.hot).length);
     }
+    bylPohyb = pohyb;
+    py = kam.y;
     if (t - t0 < 1000) return;
+    if (pohybu > 20) {
+      C.okna++;
+      C.fps = Math.min(C.fps, (pohybu * 1000) / (t - t0));
+    }
     if (!gl.jadro) for (let c; (c = gl.getError());) GE[c] = (GE[c] || 0) + 1;
     ge = Object.keys(GE).length ? ' GL chyby ' + JSON.stringify(GE) : '';
     const hot = OBRAZY.filter((o) => o.hot).length;
     e.textContent =
       `${gl.jadro || 'WebGL2'} ${W}x${Hh} dpr ${devicePixelRatio} mer ${MERIT} duo ${PL.duo ? 1 : 0}\n` +
-      `fps ${((n * 1000) / (t - t0)).toFixed(0)} nejhorsi ${mx.toFixed(0)} ms, obnovovaci ${(1000 / hz).toFixed(0)} Hz, KUSU ${KUSU}\n` +
-      `posun: ${pohybu} snimku, pomalych ${sl}, kamera cekala ${cek}; obrazy ${hot}/${OBRAZY.length}${ge}\n` +
+      `ted: fps ${((n * 1000) / (t - t0)).toFixed(0)} nejhorsi ${mx.toFixed(0)} ms, obnovovaci ${(1000 / hz).toFixed(0)} Hz, KUSU ${KUSU}, posun ${pohybu} snimku, pomalych ${sl}, kamera cekala ${cek}, obrazy ${hot}/${OBRAZY.length}${ge}\n` +
+      `od startu v posunu: ${C.fr} snimku, nad 25 ms ${C.p25}, nad 50 ms ${C.p50}, nejhorsi ${C.mx.toFixed(0)} ms, prvni snimek posunu ${C.prvni.toFixed(0)} ms\n` +
+      `kamera cekala ${C.cek}x, kamera stala ${C.stal}x, nejnizsi KUSU ${C.kus}, nejnizsi fps v posunu ${C.okna ? C.fps.toFixed(0) : '-'}, nejmene obrazu ${C.hot}\n` +
       meze.join('\n') +
       '\n' +
       ch.join('\n');
