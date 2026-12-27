@@ -16,6 +16,8 @@ const ZNACKY = Object.fromEntries(
     ryba: '<path d="M2.750 8.250c1.500 2.500 1.500 5 0 7.500 3 0 4.250-1.250 5.500-2.500 2 2.750 4.500 4 7.250 4 2.750 0 4.750-2.250 6-5.250-1.250-3-3.250-5.250-6-5.250-2.750 0-5.250 1.250-7.250 4-1.250-1.250-2.500-2.500-5.500-2.500z"/><path d="M17 10.750v.010"/>',
     koral:
       '<path d="M12 21.500V13M12 17c-3.500 0-5.250-1.500-5.250-5V8.500M6.750 12C4.500 12 3.500 11 3.500 9M12 15c3.500 0 5.250-1.500 5.250-5V6M17.250 11c2.250 0 3.250-1 3.250-3M12 13c-1.500-1.500-1.750-3-1.750-5V4M10.250 8c2 0 3-1 3-3M7.500 21.500h9"/>',
+    atlas:
+      '<path d="M12 6.500C10 4.750 7 4.250 3 4.500v13.250c4-.25 7 .25 9 2 2-1.750 5-2.250 9-2V4.500c-4-.25-7 .25-9 2zM12 6.500v13.250"/>',
     obraz:
       '<path d="M3 7.500h9.500M18 7.500h3M3 16.500h3M11.500 16.500H21"/><circle cx="15.250" cy="7.500" r="2.750"/><circle cx="8.750" cy="16.500" r="2.750"/>',
     dolu: '<path d="m6 9.500 6 6 6-6"/>',
@@ -28,7 +30,17 @@ const vyber = (id, n, m, v) =>
   tahlo = (id, o, n, a, b, s) =>
     `<label class="ra ta"><span>${n}</span><input type="range" id="${id}" min="${a}" max="${b}" step="${s}"><output id="${o}" for="${id}"></output></label>`,
   vec_ = (id, k, n, p) =>
-    `<button type="button" id="${id}" aria-label="${p}">${KRESBY[k].replace('<svg ', '<svg aria-hidden="true" ')}<span>${n}</span></button>`;
+    `<button type="button" id="${id}" aria-label="${p}">${kresbaAtlas(k).replace('<svg ', '<svg aria-hidden="true" ')}<span>${n}</span></button>`;
+// ryby, které jde přivolat; popisy mají v atlasu
+const RYBY_MENU = [
+  ['zluty', 'Bodlok žlutý'],
+  ['modry', 'Bodlok pestrý'],
+  ['klaun', 'Klaun očkatý'],
+  ['klipka', 'Zobec obecný'],
+  ['pomec', 'Pomec císařský'],
+  ['beloprsy', 'Bodlok běloprsý'],
+  ['ploskozubec', 'Plosko&shy;zubec'],
+];
 const MENU_HTML =
   () => `<button type="button" id="pb" aria-label="Otevřít menu" aria-expanded="false" aria-controls="pt">${ZNACKY.more}</button>
 <section id="pt" role="dialog" tabindex="-1" aria-label="Menu útesu" data-s="more">
@@ -61,7 +73,8 @@ const MENU_HTML =
       '',
     ),
   )}${tahlo('p_zv', 'o_zv', 'Zvuk', 0, 100, 5)}${tahlo('p_hu', 'o_hu', 'Hudba', 0, 100, 5)}</div>
-<div id="s_ryba" role="tabpanel" aria-labelledby="z_ryba" hidden><div class="ho">${vec_('p_zel', 'zelva', 'Kareta', 'Kareta, přivolat')}${vec_('p_man', 'manta', 'Manta', 'Manta, přivolat')}${vec_('p_cis', 'cistic', 'Čistič', 'Čistič, čištění ryb')}</div><h3>Co se může přihodit</h3><div class="pr">${vec_('p_mra', 'mrak', 'Mrak', 'Mrak, přihnat')}${vec_('p_hv', 'hvezda', 'Hvězdice', 'Hvězdice, trnová koruna')}${vec_('p_la', 'lahev', 'Lahev', 'Lahev, shodit')}${vec_('p_si', 'sit', 'Síť', 'Síť, rybářská')}${vec_('p_hl', 'hlina', 'Hlína', 'Hlína po dešti')}</div><h3>Ryby u skály</h3><div class="dv dva"><button type="button" id="p_oku">Okusování</button><button type="button" id="p_prp">Proplutí</button><button type="button" id="p_drb">Drbání</button><button type="button" id="p_kry">Úkryt hejna</button><button type="button" id="p_nar">Náraz do korálu</button></div></div>
+<div id="s_ryba" role="tabpanel" aria-labelledby="z_ryba" hidden><div class="ho dva">${vec_('p_zel', 'zelva', 'Kareta', 'Kareta, přivolat')}${vec_('p_man', 'manta', 'Manta', 'Manta, přivolat')}</div><h3>Ryby</h3><div class="ho ryb">${RYBY_MENU.map(([k, n]) => vec_('p_f_' + k, k, n, n + ', přivolat')).join('')}${vec_('p_cis', 'cistic', 'Čistič', 'Čistič, čištění ryb')}</div><h3>Co se může přihodit</h3><div class="pr">${vec_('p_mra', 'mrak', 'Mrak', 'Mrak, přihnat')}${vec_('p_hv', 'hvezda', 'Hvězdice', 'Hvězdice, trnová koruna')}${vec_('p_la', 'lahev', 'Lahev', 'Lahev, shodit')}${vec_('p_si', 'sit', 'Síť', 'Síť, rybářská')}${vec_('p_hl', 'hlina', 'Hlína', 'Hlína po dešti')}</div><h3>Ryby u skály</h3><div class="dv dva"><button type="button" id="p_oku">Okusování</button><button type="button" id="p_prp">Proplutí</button><button type="button" id="p_drb">Drbání</button><button type="button" id="p_kry">Úkryt hejna</button><button type="button" id="p_nar">Náraz do korálu</button></div></div>
+<div id="s_atlas" role="tabpanel" aria-labelledby="z_atlas" hidden>${ATLAS_HTML()}</div>
 <div id="s_koral" role="tabpanel" aria-labelledby="z_koral" hidden>${tahlo('p_den', 'o_den', 'Stáří', 0, 800, 1)}<div id="ek"></div>${radek(
     'Čas',
     vyber(
@@ -109,6 +122,7 @@ ${O_APLIKACI.stranky.map((s) => `<div id="s_${s.k}" class="cte" role="region" ar
 <nav role="tablist" aria-label="Části menu">${[
     ['more', 'Moře'],
     ['ryba', 'Přivolat'],
+    ['atlas', 'Atlas'],
     ['koral', 'Útes'],
     ['obraz', 'Obraz'],
   ]
@@ -153,13 +167,17 @@ const MENU_CSS = `#pn{--pena:#eef8fa;--tlum:rgba(226,243,247,.78);--zluta:#ffd23
 #pn .ho{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#pn .ho button,#pn .pr button{display:grid;justify-items:center;align-content:center;font-size:13px;line-height:18px}#pn .ho button{height:112px;gap:8px;border-radius:20px;background:linear-gradient(rgba(160,224,238,.24),rgba(160,224,238,.08));overflow:hidden;font-size:15px;line-height:20px}#pn .ho svg{width:80px;height:50px}#pn .ho svg,#pn .pr svg{transition:transform .5s var(--klid)}
 #pn #s_koral h3{margin-bottom:0}#pn h3{margin:16px 0 8px;font-size:13px;line-height:18px;font-weight:400;color:var(--tlum)}#pn .pr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 -8px 4px}#pn .pr button{height:76px;gap:6px;border-radius:16px}#pn .pr svg{width:36px;height:36px}
 #pn .ho button:active svg,#pn .pr button:active svg{transform:scale(.92)}#pn .ho .plave svg{transform:translateX(120px);transition:transform .38s cubic-bezier(.5,0,.9,.5)}#pn .pr .plave svg{transform:translateY(-10px) scale(1.12);transition:transform .3s var(--klid)}
+#pn .ho.dva{grid-template-columns:repeat(2,minmax(0,1fr))}#pn .ho.ryb{grid-template-columns:repeat(4,minmax(0,1fr))}#pn .ho.ryb button{height:104px;gap:4px;padding:0 4px;align-content:start;padding-top:10px;font-size:13px;line-height:16px;border-radius:16px}#pn .ho.ryb svg{width:72px;height:45px;max-width:100%}
+/* atlas: řádek s kresbou, po rozkliknutí popis */
+#pn details{border-radius:16px}#pn summary{display:grid;grid-template-columns:56px minmax(0,1fr) auto;column-gap:12px;align-items:center;min-height:56px;padding:4px 0;border-radius:16px;list-style:none;cursor:pointer;touch-action:manipulation}#pn summary::-webkit-details-marker{display:none}#pn summary svg{width:56px;height:40px}#pn summary span{display:grid;min-width:0}#pn summary b{font-weight:600}#pn summary i{font-size:13px;line-height:18px;color:var(--tlum)}#pn summary em{max-width:76px;font-style:normal;font-size:12px;line-height:16px;text-align:right;color:var(--tlum)}#pn summary em.je{color:#8fe0d2}
+#pn details[open]{margin:4px -12px;padding:0 12px 12px;background:var(--plo)}#pn details p{margin:4px 0 8px;font-size:14px;line-height:20px}#pn dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0 0 4px;font-size:13px;line-height:18px}#pn dt{color:var(--tlum)}#pn dd{margin:0}#pn details .dv{margin-top:12px}#pn #s_atlas h3:first-child{margin-top:0}
 /* stav útesu */
 #ek{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px;padding:8px 0 12px;font-size:13px;line-height:18px}#ek div{display:grid;gap:4px}#ek i{display:block;height:4px;border-radius:2px;background:rgba(214,240,247,.18);overflow:hidden}#ek b{display:block;height:100%;border-radius:2px;background:#8fe0d2;transform-origin:0 50%;transition:transform .5s var(--klid)}#ek .zle b{background:#ff9a62}
 #pn small{display:block;margin:12px 0 4px;font-size:12px;line-height:16px;color:var(--tlum);text-align:center;text-wrap:balance}
 #s_obraz .ta,#s_obraz .ra{min-height:48px}#s_obraz .ta{grid-template-columns:116px minmax(0,1fr) 48px}#s_obraz .dv{margin-top:8px}
 /* záložky zůstávají dole pod palcem, tabule roste nahoru */
-#pn nav{position:relative;flex:none;margin-top:auto;display:grid;grid-template-columns:repeat(4,1fr);padding:0 12px 8px}#pn nav button{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;height:56px;border-radius:18px;font-size:12px;line-height:16px;color:var(--tlum);transition:color .2s}#pn nav button[aria-selected=true]{color:var(--zluta)}
-@media(hover:hover){#pn .dv button:hover,#p_skr:hover{background:rgba(214,240,247,.2)!important}#pn .ho button:hover svg{transform:translateX(4px) scale(1.06)}#pn .pr button:hover{background:var(--plo)}#pn .pr button:hover svg{transform:translateY(-3px)}#pn nav button:hover{color:var(--pena)}#pn nav button[aria-selected=true]:hover{color:var(--zluta)}#pb:hover{transform:translateY(-3px)}}
+#pn nav{position:relative;flex:none;margin-top:auto;display:grid;grid-template-columns:repeat(5,1fr);padding:0 12px 8px}#pn nav button{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;height:56px;border-radius:18px;font-size:12px;line-height:16px;color:var(--tlum);transition:color .2s}#pn nav button[aria-selected=true]{color:var(--zluta)}
+@media(hover:hover){#pn .dv button:hover,#p_skr:hover{background:rgba(214,240,247,.2)!important}#pn .ho button:hover svg{transform:translateX(4px) scale(1.06)}#pn .pr button:hover,#pn details:not([open]) summary:hover{background:var(--plo)}#pn .pr button:hover svg{transform:translateY(-3px)}#pn nav button:hover{color:var(--pena)}#pn nav button[aria-selected=true]:hover{color:var(--zluta)}#pb:hover{transform:translateY(-3px)}}
 /* telefon na výšku: tabule vyplave zespodu a dá se stáhnout dolů */
 @media(max-width:599px){#pt{left:8px;right:8px;width:auto;max-width:480px;margin:0 auto;bottom:max(8px,env(safe-area-inset-bottom));max-height:calc(100% - 64px)}#pn[data-z="1"] #pt{transform:translateY(calc(100% + 24px));opacity:1}#pb{left:calc(50% - 28px)}#uch{display:block;position:absolute;z-index:1;top:0;left:25%;right:25%;height:44px;touch-action:none;cursor:grab}#uch::before{content:"";position:absolute;top:8px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:rgba(238,248,250,.5)}#pn header{height:76px;padding-top:20px}}
 @media(max-width:359px){#pn .ra:not(.ta){grid-template-columns:minmax(0,1fr);padding:4px 0}#pn .ob{padding-left:12px;padding-right:12px}#pn header{padding-left:12px}#pn .vy span,#pn .pr button{font-size:12px}#pn .ho svg{width:68px;height:42px}}

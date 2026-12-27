@@ -23,7 +23,8 @@ Nothing is written over the sea, so the menu is hidden. To open it, tap all four
 | Tab | What's inside |
 |---|---|
 | Moře (Sea) | version, news, licence and terms; time of day (you drag the sun), weather, moon, sound and music |
-| Přivolat (Summon) | turtle, manta, cleaner fish, events and how the fish behave around the rock |
+| Přivolat (Summon) | turtle, manta, eight kinds of fish, events and how the fish behave around the rock. A fish that doesn't live on the reef comes for a four-minute visit |
+| Atlas | a small encyclopedia: who lives on the reef, how big they are, what they eat, what makes them interesting and whether they are here right now |
 | Útes (Reef) | age, state of the ecosystem, how fast its time runs, care |
 | Obraz (Picture) | FPS and renderer, resolution, light effects, number of fish, reset to defaults |
 
