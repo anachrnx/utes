@@ -1,0 +1,6 @@
+name: utes
+description: Cloudflare hosting of Útes (Pages project, its two domains and their DNS records)
+runtime:
+  name: nodejs
+  options:
+    typescript: false
