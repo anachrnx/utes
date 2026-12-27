@@ -24,9 +24,10 @@ const srv = http.createServer((q, r) => {
   let t = fs.readFileSync(f);
   if (u == '/') {
     t = t.toString();
-    // test neporovnává pixely, jen start a přepnutí jádra: bez načítací clony a s menšími texturami pečenými při startu
+    // test neporovnává pixely, jen start a přepnutí jádra, proto s menšími texturami pečenými při startu
     for (const [a, b] of [
-      [/<div id="nacitani"[\s\S]*?<\/div>/, ''],
+      // načítací obrazovku nechá jen případům s ?clona, jinak její animace softwarové vykreslování brzdí
+      ...(/[?&]clona/.test(q.url) ? [] : [[/<div id="nacitani"[\s\S]*?<\/div>/, '']]),
       ['PEC = 4096', 'PEC = 256'],
       ['const TW = D.kuze || 1536,', 'const TW = 256,'],
       ['const x = tex(1024, 1024,', 'const x = tex(256, 256,'],
@@ -46,8 +47,8 @@ const srv = http.createServer((q, r) => {
 });
 await new Promise((r) => srv.listen(0, r));
 const Z = [
-  ['s WebGPU', '', 'WebGPU', null],
-  ['adresa ?webgl', '?webgl', 'WebGL2', null],
+  ['s WebGPU a načítací obrazovkou', '?clona', 'WebGPU', null],
+  ['adresa ?webgl s načítací obrazovkou', '?webgl&clona', 'WebGL2', null],
   [
     'prohlížeč bez WebGPU',
     '',
@@ -122,8 +123,23 @@ const zk = async ([jm, q, ma, f]) => {
     const ch = [];
     p.on('pageerror', (e) => ch.push(e.message));
     if (f) await p.addInitScript(f);
+    await p.addInitScript(() => {
+      window.__pripraveno = [];
+      const o = CSSStyleDeclaration.prototype.setProperty;
+      CSSStyleDeclaration.prototype.setProperty = function (k, v, ...z) {
+        if (k == '--pripraveno') __pripraveno.push(+v);
+        return o.call(this, k, v, ...z);
+      };
+    });
     await p.goto(`http://localhost:${srv.address().port}/${q}#cisto`);
     await p.waitForFunction((m) => window.__jadro == m && __sn() > 1, ma, { polling: 200 });
+    if (/clona/.test(q)) {
+      // průběh načítání dojde do konce a obrazovka sama zmizí
+      await p.waitForFunction(() => !document.getElementById('nacitani'), null, { polling: 200 });
+      const v = await p.evaluate(() => window.__pripraveno);
+      if (!(v.length > 20 && v.at(-1) == 1 && v.every((x, i) => !i || x >= v[i - 1])))
+        throw Error('průběh načítání: ' + v.join(' '));
+    }
     const ok = !ch.length;
     if (!ok) zle++;
     console.log(ok ? 'OK   ' : 'CHYBA', jm, '->', await p.evaluate(() => __jadro), ch.join(' | '));
