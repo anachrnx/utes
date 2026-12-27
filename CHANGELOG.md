@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/michtesar/utes/compare/v0.6.0...v0.6.1) (2026-12-27)
+
+
+### Fixes
+
+* scrolling no longer stutters or gets stuck on phones ([#41](https://github.com/michtesar/utes/issues/41)) ([e5c3929](https://github.com/michtesar/utes/commit/e5c392942b6fa164c3119216838d7d0e9c068e1a))
+
 ## [0.6.0](https://github.com/michtesar/utes/compare/v0.5.0...v0.6.0) (2026-12-27)
 
 
