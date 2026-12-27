@@ -439,6 +439,7 @@ function dohled(dt) {
 function krokZivota(dt) {
   chovani(dt);
   for (const F of RYBY) zijRyba(F, dt);
+  hosteOdchod();
   for (const h of HEJNA) if (Math.abs(h.c[1] - OKO[1]) < 75 || VOLA) zijHejno(h, dt);
   rozestup(dt);
   drobKrok(dt);
@@ -516,7 +517,7 @@ function zivotKresli(s) {
         const sf = sasPriprav(),
           D = [],
           V = [];
-        for (const F of RYBY.slice(0, Math.max(1, Math.round(RYBY.length * NAS.ryby))))
+        for (const F of RYBY.filter((F, i) => F.host || i < zobrazenych()))
           if (!F.mimo) (sf && Math.hypot(...F.p.map((v, i) => v - sf.p[i])) < sf.rr + F.dl ? D : V).push(F);
         return [...V.map((F) => [F]), ...(sf ? [[sf, ...D]] : [])];
       })(),
