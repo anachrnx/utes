@@ -18,7 +18,7 @@ No accounts, no ads, no tracking.
 
 ## Menu
 
-Nothing is written over the sea, so the menu is hidden. To open it, tap all four corners clockwise within five seconds, starting top left. On a computer, Esc is enough. Close it with the arrow, Esc or, on a phone, a swipe down. It leaves a bubble behind that opens it again, and if nobody wants it, the bubble soon floats away.
+The menu button stays on screen and adapts its look and position to the device: bottom-left on desktops, tablets and the inner display of an unfolded phone, bottom-right on phones, and in Safari's right-hand control strip on the iPhone Duo outer display. On a computer, `Esc` also opens and closes it. Close it with the arrow, `Esc` or, on a phone, a swipe down.
 
 | Tab | What's inside |
 |---|---|

@@ -62,10 +62,11 @@ if (PANEL) {
     p.addEventListener(e, (x) => {
       if (!dr) x.stopPropagation();
     });
-  // ---- otevření a zavření. Po zavření zůstane u dna bublina, a když ji nikdo nechce, za chvíli odplave a obraz je zase čistý
+  // ---- otevření a zavření. V tajném režimu bublina po zavření odplave; jinak zůstává a na počítači pohyb myší probudí kurzor
   let odT = 0,
     prT = 0,
-    stah = null;
+    stah = null,
+    nadPb = false;
   const otevreno = () => p.dataset.z == '0',
     zavri = (e) => {
       if (!otevreno()) return;
@@ -80,7 +81,7 @@ if (PANEL) {
       if (kl) $('pb').focus();
       odplav();
     },
-    odplav = () => {
+    odplav = (ms = TAJNE ? 6000 : 3000) => {
       clearTimeout(odT);
       odT = setTimeout(() => {
         KOREN.classList.remove('menu');
@@ -90,7 +91,7 @@ if (PANEL) {
           p.hidden = true;
           delete p.dataset.pryc;
         }, 1500);
-      }, 6000);
+      }, ms);
     },
     otevri = (e) => {
       clearTimeout(odT);
@@ -107,24 +108,33 @@ if (PANEL) {
         preventScroll: true,
       });
     };
-  TUK.hotovo = () => {
-    if (otevreno()) return;
-    zvukOdemkni();
-    try {
-      navigator.vibrate && navigator.vibrate(18);
-    } catch (e) {}
-    setTimeout(() => otevri(), 150);
-  };
+  if (TAJNE)
+    TUK.hotovo = () => {
+      if (otevreno()) return;
+      zvukOdemkni();
+      try {
+        navigator.vibrate && navigator.vibrate(18);
+      } catch (e) {}
+      setTimeout(() => otevri(), 150);
+    };
   $('pb').onclick = (e) => {
     zvukOdemkni();
     otevri(e);
   };
   $('pb').onpointerenter = () => {
+    nadPb = true;
     if (!p.dataset.pryc) clearTimeout(odT);
   };
   $('pb').onpointerleave = () => {
+    nadPb = false;
     if (!otevreno() && !p.dataset.pryc) odplav();
   };
+  if (!TAJNE)
+    addEventListener('pointermove', (e) => {
+      if (e.pointerType != 'mouse' || otevreno()) return;
+      KOREN.classList.add('menu');
+      if (!nadPb) odplav(3000);
+    });
   $('p_skr').onclick = zavri;
   for (const k of [p, window])
     k.addEventListener('keydown', (e) => {
