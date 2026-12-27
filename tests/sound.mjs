@@ -86,16 +86,10 @@ const PRIPRAV = ({ iphone, nast }) => {
     return { stav: an.context.state, db: slysi ? Math.round(10 * Math.log10(s + 1e-12)) : -120, rezim: rezim.type };
   };
 };
-// obtah čtyř rohů, kterým se otevírá menu, a tah prstem po táhle
-const rohy = async (p) => {
-  const { width: w, height: h } = p.viewportSize();
-  for (const [x, y] of [
-    [20, 20],
-    [w - 20, 20],
-    [w - 20, h - 20],
-    [20, h - 20],
-  ])
-    await p.touchscreen.tap(x, y);
+// otevření menu tlačítkem a tah prstem po táhle
+const otevriMenu = async (p) => {
+  const r = await p.locator('#pb').boundingBox();
+  await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
   await p.waitForFunction(() => document.getElementById('pn').dataset.z == '0');
   await p.waitForTimeout(900);
 };
@@ -118,7 +112,7 @@ const Z = [
     `iPhone, tah po táhle: ${n}`,
     { iphone: true },
     async (p) => {
-      await rohy(p);
+      await otevriMenu(p);
       await tah(p, id, 0.05, 0.6);
       await slysi(p);
       await tah(p, id, 0.6, 0);

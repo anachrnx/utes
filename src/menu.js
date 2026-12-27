@@ -24,6 +24,7 @@ const ZNACKY = Object.fromEntries(
       '<path d="M12 6.500C10 4.750 7 4.250 3 4.500v13.250c4-.25 7 .25 9 2 2-1.750 5-2.250 9-2V4.500c-4-.25-7 .25-9 2zM12 6.500v13.250"/>',
     obraz:
       '<path d="M3 7.500h9.500M18 7.500h3M3 16.500h3M11.500 16.500H21"/><circle cx="15.250" cy="7.500" r="2.750"/><circle cx="8.750" cy="16.500" r="2.750"/>',
+    menu: '<path d="M4.5 7h15M4.5 12h15M4.5 17h15"/>',
     dolu: '<path d="m6 9.500 6 6 6-6"/>',
   }).map(([k, d]) => [k, `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`]),
 );
@@ -46,7 +47,7 @@ const RYBY_MENU = [
   ['ploskozubec', 'Plosko&shy;zubec'],
 ];
 const MENU_HTML =
-  () => `<button type="button" id="pb" aria-label="Otevřít menu" aria-expanded="false" aria-controls="pt">${ZNACKY.more}</button>
+  () => `<button type="button" id="pb" aria-label="Otevřít menu" aria-expanded="false" aria-controls="pt">${ZNACKY.menu}<span>Menu</span></button>
 <section id="pt" role="dialog" tabindex="-1" aria-label="Menu útesu" data-s="more">
 <div id="ob"><svg id="ob_k" aria-hidden="true"></svg><input type="range" id="p_cas" min="0" max="23.75" step=".25" aria-label="Denní doba"></div>
 <header><div id="uch"></div><div class="na"><b id="na_h"></b><span id="na_p"></span></div><button type="button" id="p_ted" hidden>Teď</button><button type="button" id="p_zpet" data-s="more" hidden>‹ Zpět</button><button type="button" id="p_skr" aria-label="Zavřít menu">${ZNACKY.dolu}</button></header>
@@ -149,12 +150,43 @@ ${O_APLIKACI.stranky.map((s) => `<div id="s_${s.k}" class="cte" role="region" ar
 const MENU_CSS = `#pn{--pena:#eef8fa;--tlum:rgba(226,243,247,.78);--zluta:#ffd23f;--plo:rgba(214,240,247,.12);--klid:cubic-bezier(.22,.9,.24,1);position:fixed;inset:0;z-index:9;pointer-events:none;color:var(--pena);font:15px/20px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 #pn[hidden],#pn [hidden]{display:none!important}#pn *{box-sizing:border-box}html.menu{cursor:default}
 #pn button,#pn input{font:inherit;color:inherit;margin:0;touch-action:manipulation}#pn button{border:0;background:none;padding:0;cursor:pointer}#pn svg{display:block}
-#pn nav svg,#pb svg,#p_skr svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#pn nav svg,#p_skr svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 #pn :focus-visible,#pn .vy input:focus-visible+span{outline:2px solid var(--zluta);outline-offset:2px}
 #pn #pt:focus{outline:none}
-/* bublina: po zavření chvíli počká u dna a pak odplave */
-#pb{position:absolute;left:max(24px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;display:grid;place-items:center;pointer-events:auto;background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.55) 0 5%,rgba(255,255,255,0) 17%),radial-gradient(circle at 50% 50%,rgba(8,58,80,.62) 52%,rgba(120,205,226,.5) 100%)!important;box-shadow:inset 0 0 0 1px rgba(226,248,252,.45),0 6px 20px rgba(2,20,32,.28);transition:transform .4s var(--klid),opacity .25s,visibility .4s}
-#pn[data-z="1"]:not([data-pryc]) #pb{transition:transform .4s var(--klid),opacity .25s}#pb:active{transform:scale(.92)}#pn[data-z="0"] #pb{opacity:0;visibility:hidden;transform:scale(.4)}#pn[data-pryc] #pb{opacity:0;transform:translateY(-96px) scale(.7);transition:transform 1.5s cubic-bezier(.4,0,.7,.6),opacity 1.5s ease-in}
+/* tlačítko menu: vždy viditelné, poloha a podoba podle zařízení (data-zar z viewport.js) */
+#pn #pb{position:absolute;left:max(20px,env(safe-area-inset-left));bottom:max(20px,env(safe-area-inset-bottom));display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;padding:0 14px 0 11px;border-radius:999px;pointer-events:auto;color:rgba(244,251,255,.96);font-size:13.5px;line-height:1;font-weight:500;letter-spacing:-.005em;transition:transform .35s var(--klid),opacity .25s,visibility .35s,background-color .18s,box-shadow .18s,border-color .18s}
+#pn #pb svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#pn[data-z="1"]:not([data-pryc]) #pb{transition:transform .35s var(--klid),opacity .25s,background-color .18s,box-shadow .18s,border-color .18s}
+#pn[data-z="0"] #pb{opacity:0;visibility:hidden;transform:scale(.72)}
+#pn[data-pryc] #pb{opacity:0;transform:translateY(-96px) scale(.7);transition:transform 1.5s cubic-bezier(.4,0,.7,.6),opacity 1.5s ease-in}
+/* Apple Liquid Glass: macOS, iPad, vnitřní i vnější displej Dua, iPhone */
+:is([data-zar=mac],[data-zar=ipad],[data-zar=iphone],[data-zar=duo]) #pn #pb{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.06) 52%,rgba(255,255,255,.11)),rgba(8,36,52,.44);-webkit-backdrop-filter:blur(22px) saturate(1.85);backdrop-filter:blur(22px) saturate(1.85);box-shadow:inset 0 1px .5px rgba(255,255,255,.55),inset 0 -.5px .5px rgba(255,255,255,.16),inset 0 0 0 .5px rgba(255,255,255,.28),0 6px 20px rgba(0,12,24,.3),0 1px 3px rgba(0,12,24,.2)}
+:is([data-zar=mac],[data-zar=ipad],[data-zar=iphone],[data-zar=duo]) #pn #pb svg{stroke-width:1.9;stroke-linecap:round}
+:is([data-zar=mac],[data-zar=ipad],[data-zar=iphone],[data-zar=duo]) #pn #pb:active{transform:scale(.93)}
+[data-zar=mac] #pn #pb{font-size:13px}
+[data-zar=ipad] #pn #pb{height:44px;padding:0 17px 0 14px;gap:8px;font-size:15px}
+[data-zar=ipad] #pn #pb svg{width:19px;height:19px}
+[data-zar=iphone] #pn #pb{left:auto;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:44px;height:44px;padding:0;border-radius:50%}
+[data-zar=iphone] #pn #pb span,[data-zar=duo] #pn #pb span,[data-zar=android] #pn #pb span{display:none}
+:is([data-zar=iphone],[data-zar=duo]) #pn #pb svg{width:20px;height:20px}
+/* vnější displej iPhonu Duo: mezi horními a dolními ovládacími prvky v pravém pruhu Safari */
+[data-zar=duo] #pn #pb{left:calc(var(--vw) + (var(--w) - var(--vw) - 44px)/2);right:auto;top:calc(var(--vh)/2 - 22px);bottom:auto;width:44px;height:44px;padding:0;border-radius:50%}
+/* Android Material 3: telefon = FAB vpravo dole, tablet / rozložený skládací = rozšířený FAB vlevo dole */
+:is([data-zar=android],[data-zar=android-velky]) #pn #pb{font-family:Roboto,"Google Sans",system-ui,sans-serif;background:rgba(16,68,92,.86);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);color:#d8f4fc;border-radius:16px;box-shadow:inset 0 0 0 1px rgba(176,232,246,.2),0 4px 8px 3px rgba(0,10,18,.24),0 1px 3px rgba(0,10,18,.38)}
+:is([data-zar=android],[data-zar=android-velky]) #pn #pb svg{stroke-width:2.1;stroke-linecap:butt}
+:is([data-zar=android],[data-zar=android-velky]) #pn #pb:active{transform:scale(.95);background:rgba(24,86,114,.92)}
+[data-zar=android] #pn #pb{left:auto;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:56px;height:56px;padding:0}
+[data-zar=android] #pn #pb svg{width:24px;height:24px}
+[data-zar=android-velky] #pn #pb{height:48px;padding:0 20px 0 16px;gap:10px;font-size:14px;letter-spacing:.01em}
+[data-zar=android-velky] #pn #pb svg{width:20px;height:20px}
+/* Windows 11 Fluent 2 */
+[data-zar=win] #pn #pb{font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;border-radius:6px;font-size:14px;font-weight:400;background:rgba(14,40,54,.74);-webkit-backdrop-filter:blur(24px) saturate(1.25);backdrop-filter:blur(24px) saturate(1.25);border:1px solid rgba(255,255,255,.14);border-top-color:rgba(255,255,255,.26);box-shadow:0 2px 6px rgba(0,0,0,.28)}
+[data-zar=win] #pn #pb svg{width:16px;height:16px;stroke-width:1.5;stroke-linecap:butt}
+[data-zar=win] #pn #pb:active{transform:scale(.98);background:rgba(12,34,46,.82);color:rgba(244,251,255,.78)}
+/* Linux / Adwaita */
+[data-zar=linux] #pn #pb{font-family:Cantarell,"Noto Sans",Ubuntu,system-ui,sans-serif;border-radius:10px;font-size:14px;background:rgba(12,44,60,.78);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(220,242,248,.22);box-shadow:0 2px 8px rgba(0,10,18,.3)}
+[data-zar=linux] #pn #pb svg{width:16px;height:16px;stroke-width:1.85;stroke-linecap:round}
+[data-zar=linux] #pn #pb:active{transform:scale(.97);background:rgba(18,56,76,.88)}
 /* tabule */
 #pt{position:absolute;left:max(24px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));width:384px;max-height:calc(100% - 48px);display:flex;flex-direction:column;overflow:hidden;border-radius:28px;pointer-events:auto;background:var(--voda,rgba(9,56,76,.78));-webkit-backdrop-filter:blur(22px) saturate(1.35);backdrop-filter:blur(22px) saturate(1.35);box-shadow:0 18px 50px rgba(1,16,28,.38);transform-origin:28px calc(100% - 28px);transition:transform .42s var(--klid),opacity .22s,background-color .8s,visibility .42s}
 #pt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(214,242,248,.16),inset 0 1px 0 rgba(240,252,255,.28)}
@@ -193,13 +225,14 @@ const MENU_CSS = `#pn{--pena:#eef8fa;--tlum:rgba(226,243,247,.78);--zluta:#ffd23
 #s_obraz .ta,#s_obraz .ra{min-height:48px}#s_obraz .ta{grid-template-columns:116px minmax(0,1fr) 48px}#s_obraz .dv{margin-top:8px}
 /* záložky zůstávají dole pod palcem, tabule roste nahoru */
 #pn nav{position:relative;flex:none;margin-top:auto;display:grid;grid-template-columns:repeat(5,1fr);padding:0 12px 8px}#pn nav button{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;height:56px;border-radius:18px;font-size:12px;line-height:16px;color:var(--tlum);transition:color .2s}#pn nav button[aria-selected=true]{color:var(--zluta)}
-@media(hover:hover){#pn .dv button:hover,#p_skr:hover{background:rgba(214,240,247,.2)!important}#pn .ho button:hover svg{transform:translateX(4px) scale(1.06)}#pn .pr button:hover,#pn details:not([open]) summary:hover{background:var(--plo)}#pn .pr button:hover svg{transform:translateY(-3px)}#pn nav button:hover{color:var(--pena)}#pn nav button[aria-selected=true]:hover{color:var(--zluta)}#pb:hover{transform:translateY(-3px)}}
+@media(hover:hover){#pn .dv button:hover,#p_skr:hover{background:rgba(214,240,247,.2)!important}#pn .ho button:hover svg{transform:translateX(4px) scale(1.06)}#pn .pr button:hover,#pn details:not([open]) summary:hover{background:var(--plo)}#pn .pr button:hover svg{transform:translateY(-3px)}#pn nav button:hover{color:var(--pena)}#pn nav button[aria-selected=true]:hover{color:var(--zluta)}:is([data-zar=mac],[data-zar=ipad],[data-zar=iphone],[data-zar=duo]) #pn #pb:hover{background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.1) 52%,rgba(255,255,255,.15)),rgba(12,48,68,.52)}:is([data-zar=android],[data-zar=android-velky]) #pn #pb:hover{background:rgba(24,84,110,.92)}[data-zar=win] #pn #pb:hover{background:rgba(24,56,74,.82);border-top-color:rgba(255,255,255,.32)}[data-zar=linux] #pn #pb:hover{background:rgba(20,60,80,.86);border-color:rgba(220,242,248,.32)}}
+@media(pointer:coarse){:is([data-zar=mac],[data-zar=win],[data-zar=linux]) #pn #pb{height:42px;padding:0 16px 0 13px}}
 /* telefon na výšku: tabule vyplave zespodu a dá se stáhnout dolů */
-@media(max-width:599px){#pt{left:8px;right:8px;width:auto;max-width:480px;margin:0 auto;bottom:max(8px,env(safe-area-inset-bottom));max-height:calc(100% - 64px)}#pn[data-z="1"] #pt{transform:translateY(calc(100% + 24px));opacity:1}#pb{left:calc(50% - 28px)}#uch{display:block;position:absolute;z-index:1;top:0;left:25%;right:25%;height:44px;touch-action:none;cursor:grab}#uch::before{content:"";position:absolute;top:8px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:rgba(238,248,250,.5)}#pn header{height:76px;padding-top:20px}}
+@media(max-width:599px){#pt{left:8px;right:8px;width:auto;max-width:480px;margin:0 auto;bottom:max(8px,env(safe-area-inset-bottom));max-height:calc(100% - 64px)}#pn[data-z="1"] #pt{transform:translateY(calc(100% + 24px));opacity:1}:is([data-zar=mac],[data-zar=win],[data-zar=linux]) #pn #pb{left:12px;bottom:12px}#uch{display:block;position:absolute;z-index:1;top:0;left:25%;right:25%;height:44px;touch-action:none;cursor:grab}#uch::before{content:"";position:absolute;top:8px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:rgba(238,248,250,.5)}#pn header{height:76px;padding-top:20px}}
 @media(max-width:359px){#pn .ra:not(.ta){grid-template-columns:minmax(0,1fr);padding:4px 0}#pn .ob{padding-left:12px;padding-right:12px}#pn header{padding-left:12px}#pn .vy span,#pn .pr button{font-size:12px}#pn .ho svg{width:68px;height:42px}}
-@media(max-height:480px){#pt{bottom:12px;max-height:calc(100% - 24px)}#ob,#pt[data-s=more] header{height:136px}#pn .ra{min-height:48px}#pn nav button{height:52px}#pn nav{padding-bottom:4px}}
+@media(max-height:480px){#pt{bottom:12px;max-height:calc(100% - 24px)}:is([data-zar=ipad],[data-zar=android-velky],[data-zar=mac],[data-zar=win],[data-zar=linux]) #pn #pb{bottom:max(12px,env(safe-area-inset-bottom))}#ob,#pt[data-s=more] header{height:136px}#pn .ra{min-height:48px}#pn nav button{height:52px}#pn nav{padding-bottom:4px}}
 @media(prefers-reduced-motion:reduce){#pn *,#pn *::before,#pt{transition-duration:.01s!important}#pn[data-pryc] #pb{transform:none}}
-@media(prefers-reduced-transparency:reduce){#pt{background:#0a3a50;-webkit-backdrop-filter:none;backdrop-filter:none}}`;
+@media(prefers-reduced-transparency:reduce){#pt{background:#0a3a50;-webkit-backdrop-filter:none;backdrop-filter:none}#pn #pb{background:#0a3a50;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid rgba(226,248,252,.45)}}`;
 // ---- obloha nad hladinou: křivka je skutečná výška slunce v ten den i s protaženým zimním večerem, pod hladinou je noc
 const OBL = {
   den: [
