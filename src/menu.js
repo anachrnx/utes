@@ -169,7 +169,7 @@ const MENU_CSS = `#pn{--pena:#eef8fa;--tlum:rgba(226,243,247,.78);--zluta:#ffd23
 [data-zar=iphone] #pn #pb{left:auto;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:44px;height:44px;padding:0;border-radius:50%}
 [data-zar=iphone] #pn #pb span,[data-zar=duo] #pn #pb span,[data-zar=android] #pn #pb span{display:none}
 [data-zar=iphone] #pn #pb svg{width:20px;height:20px}
-/* vnější displej iPhonu Duo: tlačítko musí být uvnitř okna stránky, pravý pruh Safari dotyky stránce nedává. Leží vlevo nahoře a vypadá jako tlačítka Safari vedle něj: stejný průměr 48, stejný odstup 24 od skla, světlé sklo a tmavá kresba. Nad tmavou vodou (data-tma z viewport.js) se sklo i kresba obrátí */
+/* vnější displej iPhonu Duo: tlačítko musí být uvnitř okna stránky, pravý pruh Safari dotyky stránce nedává. Leží vlevo nahoře a vypadá jako tlačítka Safari vedle něj: stejný průměr 48, stejný odstup 24 od skla, světlé sklo a tmavá kresba. Nad tmavou vodou (data-tma z edge-color.js) se sklo i kresba obrátí */
 [data-zar=duo] #pn #pb{left:24px;top:24px;bottom:auto;width:48px;height:48px;padding:0;border-radius:50%;color:#0b0d0e;background:rgba(236,232,218,.42);-webkit-backdrop-filter:blur(7px) saturate(1.5);backdrop-filter:blur(7px) saturate(1.5);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.5),inset 0 1px 1px rgba(255,255,255,.35),0 0 0 .5px rgba(30,40,40,.28),0 2px 10px rgba(0,12,24,.12)}
 [data-zar=duo] #pn #pb svg{width:26px;height:26px}
 [data-zar=duo][data-tma] #pn #pb{color:#f6fbfc;background:rgba(40,52,60,.5);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.24),inset 0 1px 1px rgba(255,255,255,.16),0 0 0 .5px rgba(0,8,14,.4),0 2px 10px rgba(0,12,24,.2)}

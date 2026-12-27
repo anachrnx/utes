@@ -27,7 +27,7 @@ const SOURCES = [
   'shadows',
   'tiles',
   'scheduler',
-  'viewport',
+  'edge-color',
   'frame',
   'ecosystem',
   'fish',
@@ -127,6 +127,7 @@ const WEB_HEAD =
 const STYLE =
   'html,body{margin:0;height:100%;background:#03121c;overflow:hidden;touch-action:none;cursor:none;user-select:none}' +
   'canvas{width:100vw;height:100vh;display:block}img{display:none}' +
+  '.duo,.duo body{overflow:visible}.duo #c{width:var(--w);height:var(--h)}' +
   LOADING_CSS;
 
 // files: co má stránka načíst (src/loader.js), images: atributy pro <img>; na webu obrázek doplní až načítání
@@ -135,9 +136,10 @@ function page({ files, imageAttrs = () => '', web, head = '', layouts }) {
     .map((id) => `<img id="${id}"${imageAttrs(id)}>`)
     .join('');
   const code = SOURCES.map((f) => fs.readFileSync(`src/${f}.js`, 'utf8')).join('\n');
+  const viewport = fs.readFileSync('src/viewport.js', 'utf8');
   const loader = fs.readFileSync('src/loader.js', 'utf8');
 
-  return `<!doctype html><html lang="cs"><!-- Útes ${ABOUT.verze} · Copyright (c) 2026 Michael Tesar · licence MIT · podrobnosti v Menu --><!-- Kareta: "Sea Turtle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, upraveno --><meta charset="utf-8"><meta name="version" content="${ABOUT.verze}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Útes</title>${head}<style>${STYLE}</style><canvas id="c"></canvas>${LOADING_HTML}${images}
+  return `<!doctype html><html lang="cs"><!-- Útes ${ABOUT.verze} · Copyright (c) 2026 Michael Tesar · licence MIT · podrobnosti v Menu --><!-- Kareta: "Sea Turtle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, upraveno --><meta charset="utf-8"><meta name="version" content="${ABOUT.verze}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Útes</title>${head}<style>${STYLE}</style><script>${viewport}</script><canvas id="c"></canvas>${LOADING_HTML}${images}
 <script>const SOUBORY=${JSON.stringify(files)};
 ${loader}</script>
 <script>const WEB=${JSON.stringify(web)};

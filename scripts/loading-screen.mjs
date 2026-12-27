@@ -35,6 +35,7 @@ const LIGHT =
 export const LOADING_CSS =
   '#nacitani{position:fixed;inset:0;z-index:10;overflow:hidden;pointer-events:none;background:linear-gradient(#0a3247,#062131 45%,#03121c);transition:opacity 1.4s ease-in-out}' +
   '#nacitani.pryc{opacity:0}' +
+  '.duo #nacitani{position:absolute;inset:0 auto auto 0;width:var(--w);height:var(--h)}' +
   `#nacitani::before{${LIGHT}animation:svita 14s cubic-bezier(.2,.6,.4,1) both}` +
   `#nacitani::after{${LIGHT}opacity:calc(.35*var(--nacteno,0) + .45*var(--pripraveno,0));transition:opacity .8s ease-out}` +
   '#nacitani u{position:absolute;top:-12%;height:85%;transform-origin:50% 0;background:radial-gradient(50% 100% at 50% 0,rgba(170,228,240,.32),rgba(130,205,225,.13) 50%,rgba(120,200,220,0));animation:paprsek 7s ease-in-out infinite alternate}' +
