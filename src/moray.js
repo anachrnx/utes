@@ -415,27 +415,6 @@ const DSIT = sitD(
   [0, 1, 2, 2, 1, 3],
 );
 PREDEM.push(pMur, pDir);
-// ---- kde má díry: tmavé kouty s tlustou skálou za sebou, volnou vodou před sebou a dobrým výhledem pro diváka
-const DIRY = (() => {
-  const K = [];
-  for (const a of ANK) {
-    if (a.O > 0.64 || a.n[2] < 0.2 || a.p[2] < -20 || a.p[1] > 4 || a.p[1] < -104 || a.p[0] < -16 || a.p[0] > 15)
-      continue;
-    if (MZ(...posun(a.p, a.n, -9)) > -3 || (STAN && vzdal(a.p, STAN.p) < 10) || vzdal(a.p, SAS.p) < 13 || !odkryte(a))
-      continue;
-    let b = null;
-    for (const s of [-1, 1]) {
-      const g = norm([s, 0.12, 0.42]),
-        v = Math.min(...[6, 12, 18].map((t) => MZ(...posun(posun(a.p, a.n, 3.5), g, t))));
-      if (a.p[0] + s * 21 < -26 || a.p[0] + s * 21 > 22) continue; // celý výpad musí zůstat v obraze
-      if (!b || v > b.v) b = { g, v };
-    }
-    if (b && b.v > 2) K.push({ ...a, ...b, sk: Math.min(6, b.v) * 0.12 - a.O + a.n[2] * 0.3 });
-  }
-  const D = [];
-  for (const a of K.sort((a, b) => b.sk - a.sk)) if (D.length < 5 && D.every((b) => vzdal(a.p, b.p) > 17)) D.push(a);
-  return D.sort((a, b) => b.p[1] - a.p[1]).map((d, i) => ({ ...d, r: 2.9, f: i * 1.7 }));
-})();
 let MUR = null,
   LOV = null; // právě probíhající lov
 const murNova = (i) => ({
@@ -634,6 +613,16 @@ function murKrok(dt) {
     }
     d[0] += 0.2 * Math.sin(T * 0.9);
   }
+  // ježek má kolem sebe trny, do kterých se muréna nesmí zapíchnout: hlava se mu obloukem vyhne a tělo jde za ní
+  if (!m.uvnitr)
+    for (const J of JEZCI) {
+      if (DNU < J.den) continue;
+      const q = naCeste(J.C, J.u),
+        o = m.hl.map((v, i) => v - q.p[i] - q.n[i] * J.k * 0.55),
+        l = Math.hypot(...o),
+        R = J.k * 5.9 + 11;
+      if (l < R) d = norm(posun(d, norm(o), (1 - l / R) * 3));
+    }
   m.f = norm(lerp(m.f, norm(d), 1 - Math.exp(-dt * (m.blizko ? 5 : 2.4))));
   m.v += ((m.uvnitr ? 17 : 12.5) - m.v) * (1 - Math.exp(-dt * 1.5));
   m.hl = posun(m.hl, m.f, m.v * dt);

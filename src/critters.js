@@ -602,6 +602,49 @@ const mimoKoraly = (a, k) => {
       }),
   );
 };
+// stanice čističe: vyvýšené, dobře viditelné místo, kam si ryby chodí pro očištění
+const STAN = (() => {
+  let b = null,
+    bs = -1e9;
+  for (const a of ANK) {
+    const [x, y, z] = a.p;
+    if (y > -4 || y < -26 || x < -22 || x > 6 || z < -6 || a.n[2] < 0.2 || a.n[1] < 0.2) continue;
+    const q = a.p.map((v, i) => v + a.n[i] * 9 + (i == 2 ? 3 : 0)),
+      s =
+        a.O +
+        a.n[1] * 0.5 +
+        z * 0.02 +
+        Math.min(8, odstup(...q)) * 0.12 +
+        Math.min(16, Math.hypot(...a.p.map((v, i) => v - SAS.p[i]))) * 0.06;
+    if (s > bs) {
+      bs = s;
+      b = a;
+    }
+  }
+  return b;
+})();
+// kde má díry muréna (moray.js): tmavé kouty s tlustou skálou za sebou, volnou vodou před sebou a dobrým výhledem pro diváka
+const DIRY = (() => {
+  const K = [];
+  for (const a of ANK) {
+    if (a.O > 0.64 || a.n[2] < 0.2 || a.p[2] < -20 || a.p[1] > 4 || a.p[1] < -104 || a.p[0] < -16 || a.p[0] > 15)
+      continue;
+    if (MZ(...posun(a.p, a.n, -9)) > -3 || (STAN && vzdal(a.p, STAN.p) < 10) || vzdal(a.p, SAS.p) < 13 || !odkryte(a))
+      continue;
+    let b = null;
+    for (const s of [-1, 1]) {
+      const g = norm([s, 0.12, 0.42]),
+        v = Math.min(...[6, 12, 18].map((t) => MZ(...posun(posun(a.p, a.n, 3.5), g, t))));
+      if (a.p[0] + s * 21 < -26 || a.p[0] + s * 21 > 22) continue; // celý výpad musí zůstat v obraze
+      if (!b || v > b.v) b = { g, v };
+    }
+    if (b && b.v > 2) K.push({ ...a, ...b, sk: Math.min(6, b.v) * 0.12 - a.O + a.n[2] * 0.3 });
+  }
+  const D = [];
+  for (const a of K.sort((a, b) => b.sk - a.sk)) if (D.length < 5 && D.every((b) => vzdal(a.p, b.p) > 17)) D.push(a);
+  return D.sort((a, b) => b.p[1] - a.p[1]).map((d, i) => ({ ...d, r: 2.9, f: i * 1.7 }));
+})();
+const JEZ_ODSTUP = 16; // před dírou, kde muréna vyhlíží, ježek nesedí ani tudy nechodí
 // šest míst po stěně: co nejblíž zamýšlenému, ale s volným okolím a tak, aby bylo ježka vidět
 const JEZCI = [
   [-14, -8],
@@ -615,7 +658,7 @@ const JEZCI = [
     const r = dn(),
       k = 0.9 + dn() * 0.2,
       ot = dn() * 6,
-      volne = (a) => mimoKoraly(a, k);
+      volne = (a) => mimoKoraly(a, k) && DIRY.every((d) => vzdal(a.p, d.p) > JEZ_ODSTUP);
     const o = ANK.filter(
       (a) =>
         Math.abs(a.p[1] - y) < 14 &&
@@ -673,27 +716,6 @@ const PLZI = [
     };
   })
   .filter(Boolean);
-// stanice čističe: vyvýšené, dobře viditelné místo, kam si ryby chodí pro očištění
-const STAN = (() => {
-  let b = null,
-    bs = -1e9;
-  for (const a of ANK) {
-    const [x, y, z] = a.p;
-    if (y > -4 || y < -26 || x < -22 || x > 6 || z < -6 || a.n[2] < 0.2 || a.n[1] < 0.2) continue;
-    const q = a.p.map((v, i) => v + a.n[i] * 9 + (i == 2 ? 3 : 0)),
-      s =
-        a.O +
-        a.n[1] * 0.5 +
-        z * 0.02 +
-        Math.min(8, odstup(...q)) * 0.12 +
-        Math.min(16, Math.hypot(...a.p.map((v, i) => v - SAS.p[i]))) * 0.06;
-    if (s > bs) {
-      bs = s;
-      b = a;
-    }
-  }
-  return b;
-})();
 const KREV = STAN
   ? (() => {
       const o = okolA(STAN.p, 17, (a) => a.n[1] > 0.25 && a.n[2] > 0.05 && a.O > 0.5 && a.p[2] > -8 && odkryte(a)).sort(

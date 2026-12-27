@@ -22,7 +22,9 @@ const V3 = (a, b, c) => [a, b, c],
   },
   cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
   dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
-  lerp = (a, b, t) => (Array.isArray(a) ? a.map((x, i) => lerp(x, b[i], t)) : a + (b - a) * t);
+  lerp = (a, b, t) => (Array.isArray(a) ? a.map((x, i) => lerp(x, b[i], t)) : a + (b - a) * t),
+  vzdal = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]),
+  posun = (a, b, k) => a.map((v, i) => v + b[i] * k);
 const mul = (a, b) => {
   const o = new Float32Array(16);
   for (let c = 0; c < 4; c++)
