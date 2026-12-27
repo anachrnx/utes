@@ -65,7 +65,7 @@ function page({ files, imageAttrs = () => '', web, head = '', layouts }) {
   const code = SOURCES.map((f) => fs.readFileSync(`src/${f}.js`, 'utf8')).join('\n');
   const loader = fs.readFileSync('src/loader.js', 'utf8');
 
-  return `<!doctype html><html lang="cs"><!-- Útes ${ABOUT.verze} · Copyright (c) 2026 Michael Tesar · licence MIT · podrobnosti v Menu --><!-- Kareta: "Sea Turtle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, upraveno --><meta charset="utf-8"><meta name="version" content="${ABOUT.verze}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Útes</title>${head}<style>${STYLE}</style><canvas id="c"></canvas>${images}
+  return `<!doctype html><html lang="cs"><!-- Reef ${ABOUT.verze} · Copyright (c) 2026 Michael Tesar · licence MIT · podrobnosti v Menu --><!-- Kareta: "Sea Turtle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, upraveno --><meta charset="utf-8"><meta name="version" content="${ABOUT.verze}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reef</title>${head}<style>${STYLE}</style><canvas id="c"></canvas>${images}
 <script>const SOUBORY=${JSON.stringify(files)};
 ${loader}</script>
 <script>const WEB=${JSON.stringify(web)};

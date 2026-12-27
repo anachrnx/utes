@@ -293,7 +293,7 @@ if (PANEL) {
             : STRANKY.has(s)
               ? [
                   STRANKY.get(s),
-                  `Útes ${O_APLIKACI.verze}${O_APLIKACI.commit ? ', sestavení ' + O_APLIKACI.commit : ''}`,
+                  `Reef ${O_APLIKACI.verze}${O_APLIKACI.commit ? ', sestavení ' + O_APLIKACI.commit : ''}`,
                 ]
               : [
                   fpsS ? Math.round(fpsS) + ' FPS' : 'Obraz',

@@ -8,7 +8,7 @@ Everything on GitHub is written in **English**: PR titles and descriptions, comm
 
 ## Versioning
 
-Útes uses [Semantic Versioning](https://semver.org) and [Conventional Commits](https://www.conventionalcommits.org). The agent making a change is responsible for versioning it: pick the commit type, and [release-please](https://github.com/googleapis/release-please) computes the version from it.
+Reef uses [Semantic Versioning](https://semver.org) and [Conventional Commits](https://www.conventionalcommits.org). The agent making a change is responsible for versioning it: pick the commit type, and [release-please](https://github.com/googleapis/release-please) computes the version from it.
 
 ### When the version goes up
 

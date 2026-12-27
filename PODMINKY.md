@@ -2,13 +2,13 @@
 
 ## Používání
 
-Útes je zdarma a bez záruky, tak jak je. Může se kdykoli změnit, přestat běžet nebo ztratit uložený postup.
+Reef je zdarma a bez záruky, tak jak je. Může se kdykoli změnit, přestat běžet nebo ztratit uložený postup.
 
 Zdrojový kód je pod licencí MIT (soubor LICENSE). Modely od jiných autorů mají vlastní licence, které licence MIT nemění.
 
 ## Soukromí
 
-Útes nemá účty, reklamy, cookies ani měření návštěvnosti.
+Reef nemá účty, reklamy, cookies ani měření návštěvnosti.
 
 Postup hry a nastavení z Menu se ukládají jen v tvém prohlížeči. Prohlížeč si také nechává stažené modely a obrázky, aby je příště nestahoval znovu. Všechno smažeš smazáním dat stránky.
 

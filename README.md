@@ -1,6 +1,6 @@
-# Útes
+# Reef
 
-A patch of coral sea that lives in your browser. Fish nibble at the corals and hide among the branches, jellyfish glow after dark and day slowly turns into night. *Útes* is Czech for reef, and the app itself speaks Czech.
+A patch of coral sea that lives in your browser. Fish nibble at the corals and hide among the branches, jellyfish glow after dark and day slowly turns into night. The app itself speaks Czech.
 
 **[Dive in →](https://michtesar.github.io/utes/)**
 
@@ -42,7 +42,7 @@ The browser makes all of it (Web Audio) in `src/sound.js` and `src/music.js`: no
 
 ## Under the surface
 
-The rest is for the curious and for anyone who wants to get into the code. Útes is written without a single library.
+The rest is for the curious and for anyone who wants to get into the code. Reef is written without a single library.
 
 ### Renderer
 
