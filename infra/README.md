@@ -120,6 +120,12 @@ This repository is public and so are its Actions logs.
 
 **When a token leaks**, or you only suspect it: [roll or delete it](https://dash.cloudflare.com/profile/api-tokens) in Cloudflare first, because removing it from git does not help. Then store the new one, look through the account's audit log and the list of deployments, and redeploy if anything is not yours.
 
+### Error 1050 on every address
+
+Cloudflare can block every hostname in the account that has no Access application: *Zero Trust → Access controls → Access settings → Block traffic to all domains in this account*. While it is on, the site answers 403 with `error code: 1050` and its certificates may not be issued. Exempting `mtesar.com` was not enough, because the site also runs on `pages.dev`, so the setting has to be **off**.
+
+With it off, every proxied hostname, Worker and Pages project in the account is public unless it has an Access application of its own. Give anything private its own application before deploying it.
+
 ## Checks
 
 ```bash
