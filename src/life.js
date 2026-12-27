@@ -700,6 +700,8 @@ const pust = (e) => {
       Math.abs(dr.vx) < Math.abs(dr.vy) * 0.7 ? 0 : mez(-3, 3, ((-dr.vx * 1000) / PL.w) * 2.2),
       mez(-150, 150, ((dr.vy * 1000) / PL.h) * 2 * TGY * 74),
     ];
+  kam.cx = mez(-1, 1, kam.cx + setr[0] / 2.6);
+  setr[0] = 0;
   dr = null;
 };
 addEventListener('pointerup', pust);
@@ -721,8 +723,8 @@ addEventListener('keydown', (e) => {
   if (e.key == 'm') zvukPrepni();
   const k = { ArrowDown: -14, ArrowUp: 14, PageDown: -40, PageUp: 40 }[e.key];
   if (k) kam.cy = mez(DOLE, NAHORE, kam.cy + k);
-  if (e.key == 'ArrowLeft') kam.cx = mez(-1, 1, kam.cx - 0.3);
-  if (e.key == 'ArrowRight') kam.cx = mez(-1, 1, kam.cx + 0.3);
+  if (e.key == 'ArrowLeft') kam.cx = mez(-1, 1, kam.cx - 0.5);
+  if (e.key == 'ArrowRight') kam.cx = mez(-1, 1, kam.cx + 0.5);
 });
 // ---- nastavení z příkazu utes: soubor vedle stránky se čte každé dvě vteřiny
 let UTES_NAST = {},
@@ -767,7 +769,8 @@ let merI = 0,
 const hlidej = (d) => {
   pocitej(d);
   if (H.has('mer') || MERPEV || document.hidden) return;
-  if (pohyb || dr) {
+  // chystání obrazů snímky zdrží, ale není to důvod ubírat rozlišení
+  if (pohyb || dr || prace) {
     okno = [];
     return;
   }
@@ -830,19 +833,23 @@ function krok(dt) {
     const u = Math.exp(-dt * 2.6);
     setr = [setr[0] * u, setr[1] * u];
   }
+  // do strany se kamera po puštění usadí na nejbližší sloupec: tam obraz drží jedna svislá řada a při posouvání nahoru a dolů se nemusí skládat
+  if (!dr && Math.abs(setr[0]) <= 0.002)
+    kam.cx = SLOUPY.reduce((a, b) => (Math.abs(b - kam.cx) < Math.abs(a - kam.cx) ? b : a));
+  if (Math.abs(kam.cx - kam.x) < 0.0008 && OKO) kam.x = kam.cx;
   const k = 1 - Math.exp(-dt * (dr ? 18 : 9)),
     dx = kam.cx - kam.x,
-    dy = kam.cy - kam.y,
-    bylo = pohyb;
+    dy = kam.cy - kam.y;
   pohyb = Math.abs(dx) + Math.abs(dy) * 0.05 > 0.0008;
   if (pohyb) {
-    const ky = brzda(kam.y, dy * k),
-      kx = brzdaX(dx * k);
+    stoji = false;
+    const kx = brzda(SLOUPY, kam.x, dx * k, (x) => smiNa(x, kam.y)),
+      ky = brzda(RADY, kam.y, dy * k, (y) => smiNa(kam.x + kx, y));
     kam.x += kx;
     kam.y += ky;
     kam.vx = kx / Math.max(dt, 0.001);
     kam.vy = ky / Math.max(dt, 0.001);
-  } else if (bylo) zadej(Ld, 0.3, true);
+  } else kam.vx = kam.vy = 0;
   if (OKO) {
     let r = dt;
     while (r > 1e-4) {

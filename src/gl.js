@@ -152,91 +152,10 @@ function sit(u8) {
     va,
     m,
     b,
-    cpu: { u8, n, m, ib },
     vid: d.getUint32(16, true),
     mer,
     t: ib == 2 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT,
   };
-}
-// zjednodušený tvar: vrcholy v jedné buňce se slijí do toho, který je nejblíž jejich středu. Barvu nese obraz, tvar jen určuje, kam patří
-function zjednodus(s, bun) {
-  const { u8, n, m, ib } = s.cpu,
-    k = u8.slice(20),
-    P = new Int16Array(k.buffer, 0, n * 10),
-    I = ib == 2 ? new Uint16Array(k.buffer, n * 20, m) : new Uint32Array(k.buffer, n * 20, m),
-    q = s.mer / 32767 / bun,
-    H = 1 << 20,
-    hl = new Int32Array(H).fill(-1),
-    dal = [],
-    kl = [],
-    bu = new Int32Array(n),
-    S = [];
-  for (let i = 0; i < n; i++) {
-    const x = P[i * 10] * q,
-      y = P[i * 10 + 1] * q,
-      z = P[i * 10 + 2] * q,
-      K = (Math.floor(x) + 2048) * 16777216 + (Math.floor(y) + 2048) * 4096 + Math.floor(z) + 2048,
-      h =
-        (Math.imul(Math.floor(x), 73856093) ^ Math.imul(Math.floor(y), 19349663) ^ Math.imul(Math.floor(z), 83492791)) &
-        (H - 1);
-    let j = hl[h];
-    while (j >= 0 && kl[j] != K) j = dal[j];
-    if (j < 0) {
-      j = kl.length;
-      kl.push(K);
-      dal.push(hl[h]);
-      hl[h] = j;
-      S.push(0, 0, 0, 0);
-    }
-    bu[i] = j;
-    S[j * 4] += x;
-    S[j * 4 + 1] += y;
-    S[j * 4 + 2] += z;
-    S[j * 4 + 3]++;
-  }
-  const r = new Int32Array(kl.length),
-    rd = new Float32Array(kl.length).fill(1e9);
-  for (let i = 0; i < n; i++) {
-    const j = bu[i],
-      c = S[j * 4 + 3],
-      d = Math.hypot(
-        P[i * 10] * q - S[j * 4] / c,
-        P[i * 10 + 1] * q - S[j * 4 + 1] / c,
-        P[i * 10 + 2] * q - S[j * 4 + 2] / c,
-      );
-    if (d < rd[j]) {
-      rd[j] = d;
-      r[j] = i;
-    }
-  }
-  const V = [],
-    I2 = [],
-    nv = new Int32Array(kl.length).fill(-1),
-    M = s.vid || m,
-    c = (j) => {
-      if (nv[j] < 0) {
-        nv[j] = V.length / 3;
-        V.push(P[r[j] * 10], P[r[j] * 10 + 1], P[r[j] * 10 + 2]);
-      }
-      return nv[j];
-    };
-  for (let i = 0; i < M; i += 3) {
-    const a = bu[I[i]],
-      e = bu[I[i + 1]],
-      f = bu[I[i + 2]];
-    if (a != e && e != f && a != f) I2.push(c(a), c(e), c(f));
-  }
-  const va = gl.createVertexArray();
-  gl.bindVertexArray(va);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Int16Array(V), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 3, gl.SHORT, true, 6, 0);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(I2), gl.STATIC_DRAW);
-  gl.bindVertexArray(null);
-  s.cpu = null;
-  return (s.jd = { va, m: I2.length, t: gl.UNSIGNED_INT, mer: s.mer });
 }
 const kresliDil = (s, n, i, z) => {
   const t = Math.floor(n / 3),

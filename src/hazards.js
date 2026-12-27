@@ -729,7 +729,7 @@ function sfoukni(c) {
     });
   }
   EKV = ekoVid();
-  if (!pohyb) zadej(Ld, 0.7);
+  zadej(Ld, 0.7);
   if (KOR.filter((q) => q.v).every((q) => (EKO.oc[q.i] || 0) > 0.6)) EKO.hl = 0;
   ekoUloz();
 }

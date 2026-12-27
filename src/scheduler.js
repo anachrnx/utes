@@ -1,18 +1,25 @@
-// ---------- rozvrh: v klidu se útes nepočítá. Při posouvání se každý snímek nakreslí skutečný tvar útesu (jen hloubka)
-// a barvy se na něj promítnou ze dvou nejbližších hotových obrazů v plné kvalitě. Další obraz se po dílech chystá ve směru pohybu
+// ---------- rozvrh: útes je uložený v obrazech z pevných míst (mřížka SLOUPY × RADY). Každý snímek se nakreslí skutečný tvar útesu
+// (jen hloubka) a barvy se na něj promítnou z obrazů kolem kamery. Výsledek závisí jen na poloze kamery, nikdy na tom, jestli se hýbe:
+// po zastavení se proto nic nepřekreslí. Další obrazy se chystají po dílech dřív, než na ně dojde, a kamera do nehotového místa nevjede
+const SLOUPY = [-1, -0.5, 0, 0.5, 1],
+  RADY = [DOLE, -108, -96, -84, -72, -60, -48, -36, -24, -12, 0, 12, 24, NAHORE];
 let prace = null,
-  PROL = null,
+  PROL = null, // prolínání dvou světel: { a, b } jsou čísla vydání
   pohyb = false,
-  dtP = 1 / 120,
   KUSU = 1,
   kusZ = 0,
   kusD = 0,
-  kusS = 0;
+  kusS = 0,
+  VYD = 0, // vydání útesu (světlo, růst), které je právě vidět
+  vydN = 0,
+  SVL = null, // světlo tohoto vydání
+  chci = null, // novější podoba, která čeká, až se kamera zastaví
+  stoji = false; // kamera čeká na obraz
 const sPohledem = (p, f) => {
   const a = [VP, IVP, OKO];
   if (!p.pohled) {
     PRES = PRESAH;
-    kamera(...(p.kam || []));
+    kamera(...p.kam);
     p.pohled = [VP, IVP, OKO];
   }
   PRES = PRESAH;
@@ -21,28 +28,45 @@ const sPohledem = (p, f) => {
   PRES = [1, 1];
   [VP, IVP, OKO] = a;
 };
-// klid=true: jen se dokresluje místo, kde se kamera zastavila; jinak se změnilo světlo nebo útes a ostatní obrazy už neplatí
-const lerp1 = (a, b, k) => a + (b - a) * k,
-  zadej = (l, dur, klid) => {
-    if (!klid) for (const m of OBRAZY) if (m != ZOBR && !(PROL && PROL.a == m) && m.w8 < 0.01) m.hot = false;
-    prace = { l: { ...l, S: [...l.S] }, k: 0, dur };
-  };
-const dal = (m) => Math.abs(m.OKO[1] - OKO[1]) + Math.abs(m.OKO[0] - OKO[0]),
-  tady = (m) => m.hot && dal(m) < 1e-3;
-const volnyObraz = () => {
+// mezi kterými dvěma místy osy v leží a jak daleko od prvního (0..1); přesně na místě stačí jedno
+const naOse = (O, v) => {
+  let i = 0;
+  while (i < O.length - 2 && v >= O[i + 1]) i++;
+  const q = mez(0, 1, (v - O[i]) / (O[i + 1] - O[i]));
+  return q < 1e-5 ? [i, i, 0] : q > 1 - 1e-5 ? [i + 1, i + 1, 0] : [i, i + 1, q];
+};
+const klic = (s, r) => s * 100 + r,
+  potreba = (x, y) => {
+    const [a, b] = naOse(SLOUPY, x),
+      [c, d] = naOse(RADY, y);
+    return [...new Set([klic(a, c), klic(a, d), klic(b, c), klic(b, d)])];
+  },
+  obrazZ = (k, v) => OBRAZY.find((m) => m.hot && m.klic == k && m.vyd == v),
+  vidVyd = () => (PROL ? [PROL.a, PROL.b] : [VYD]);
+// smí kamera na (x,y)? Všechny obrazy odtud musí být hotové, i ty, které se teprve kreslí v novém světle
+const smiNa = (x, y) =>
+  potreba(x, y).every(
+    (k) => vidVyd().every((v) => obrazZ(k, v)) && (!prace || !prace.klice || prace.klice.includes(k)),
+  );
+// nová podoba útesu; ukáže se prolnutím za dur vteřin, nejdřív až se kamera zastaví
+const zadej = (l, dur) => {
+  chci = { l: { ...l, S: [...l.S] }, dur };
+};
+// obraz, který teď není vidět ani na něj nečeká kamera
+const volnyObraz = (chran) => {
+  const vid = potreba(kam.x, kam.y),
+    v = vidVyd();
   let b = null,
     bs = -1;
   for (const m of OBRAZY) {
-    if (m == ZOBR || m.w8 > 0.02 || (PROL && (PROL.a == m || PROL.b == m))) continue;
-    const s = m.hot ? dal(m) : 1e6;
+    if (m.hot && ((v.includes(m.vyd) && vid.includes(m.klic)) || chran(m))) continue;
+    const s = !m.hot || !v.includes(m.vyd) ? 1e6 : Math.abs(m.OKO[1] - OKO[1]) + Math.abs(m.OKO[0] - OKO[0]);
     if (s > bs) {
       bs = s;
       b = m;
     }
   }
-  if (!b) b = OBRAZY.filter((m) => m != ZOBR).sort((a, c) => a.w8 - c.w8)[0];
-  b.hot = false;
-  b.w8 = 0;
+  if (b) b.hot = false;
   return b;
 };
 const DILY = (n) => {
@@ -72,107 +96,115 @@ const DILY = (n) => {
   for (const c of [1, 2, 3]) K.push((p) => dokonci(p.m, p.l, c));
   return K;
 };
+// jeden díl obrazu; true = obraz je hotový
 function dil(p) {
   if (!p.K) p.K = DILY((p.l.noc || 0) > 0.3 ? 5 : 2);
   sPohledem(p, () => p.K[p.k](p));
-  return ++p.k >= p.K.length;
+  if (++p.k < p.K.length) return false;
+  p.m.klic = p.klic;
+  p.m.vyd = p.vyd;
+  return true;
 }
-function pracuj(vse) {
-  if (!vse && PROL && prace && prace.k == 0) return;
-  while (prace) {
-    const p = prace;
+const zacni = (p, k, m) => {
+  p.m = m;
+  p.klic = k;
+  p.kam = [SLOUPY[Math.floor(k / 100)], RADY[k % 100]];
+  p.pohled = null;
+  p.k = 0;
+};
+// které obrazy mají být po ruce, od nejpotřebnějšího; víc než jich je v paměti nemá cenu chtít
+function poruce() {
+  const { x, y } = kam,
+    dx = kam.cx - x,
+    s = kam.cy < y - 0.02 ? -1 : kam.cy > y + 0.02 ? 1 : (kam.vy || 0) < 0 ? -1 : 1,
+    [a, b] = naOse(RADY, y),
+    V = potreba(x, y),
+    r = (i) => {
+      if (i >= 0 && i < RADY.length) V.push(...potreba(x, RADY[i]));
+    };
+  if (Math.abs(dx) > 1e-3) {
+    const [c, d] = naOse(SLOUPY, x),
+      n = dx < 0 ? (c == d ? c - 1 : c) : c == d ? c + 1 : d;
+    if (n >= 0 && n < SLOUPY.length) V.push(...potreba(SLOUPY[n], y));
+  }
+  r(s < 0 ? a - 1 : b + 1);
+  if (pohyb && Math.abs(kam.vy || 0) > 25) r(s < 0 ? a - 2 : b + 2);
+  r(s < 0 ? b + 1 : a - 1);
+  return [...new Set(V)].slice(0, OBRAZY.length);
+}
+// jeden krok práce; false = není co dělat
+function pracuj() {
+  if (chci && !prace && !PROL && !pohyb && !dr) {
+    prace = { ...chci, klice: potreba(kam.x, kam.y), i: 0, vyd: ++vydN };
+    chci = null;
+  }
+  const p = prace;
+  if (p && p.klice) {
     if (!p.st) {
-      if (!stinyKrok(p.l)) {
-        if (vse) continue;
-        return;
-      }
-      p.st = true;
-      p.m = volnyObraz();
+      p.st = stinyKrok(p.l);
+      return true;
+    }
+    if (!p.m) {
+      const m = volnyObraz((o) => o.vyd == p.vyd);
+      if (!m) return false;
+      zacni(p, p.klice[p.i], m);
     }
     if (dil(p)) {
-      prace = null;
-      if (p.po) return;
-      if (ZOBR && tady(ZOBR) && p.dur > 0) PROL = { a: ZOBR, b: p.m, t: 0, dur: p.dur };
-      else if (!ZOBR || tady(ZOBR)) p.m.w8 = 1;
-      ZOBR = p.m;
-      return;
-    }
-    if (!vse) return;
-  }
-}
-const chystej = (x, y) => {
-  prace = {
-    po: true,
-    st: true,
-    k: 0,
-    l: { ...L, S: [...L.S] },
-    m: volnyObraz(),
-    kam: [mez(-1, 1, x), mez(DOLE, NAHORE, y)],
-  };
-};
-// je v okolí (x,y) hotový obraz?
-const mame = (x, y, r) =>
-  OBRAZY.some((m) => m.hot && Math.abs(m.OKO[1] - 5.5 - y) < r && Math.abs(m.OKO[0] + 4 - x * 17) < 2);
-function pracujPohyb() {
-  if (PROL) {
-    PROL.a.w8 = 1 - PROL.t;
-    PROL.b.w8 = PROL.t;
-    PROL = null;
-  }
-  if (prace && !prace.po) prace = null;
-  kusZ = Math.min(kusZ + KUSU, Math.max(1, KUSU));
-  for (; kusZ >= 1; kusZ--) {
-    if (!prace) {
-      const vx = kam.vx || 0,
-        vy = kam.vy || 0,
-        t = Math.min(0.5, (((L.noc || 0) > 0.3 ? 35 : 23) / KUSU) * dtP),
-        x = mez(-1, 1, kam.x + vx * t);
-      if (Math.abs(vx) * 17 > Math.abs(vy)) {
-        const y = mez(DOLE, NAHORE, kam.y + vy * t);
-        if (mame(x, y, 3)) return;
-        chystej(x, y);
-      } else {
-        const s = vy < 0 ? -1 : 1,
-          o = mez(9, Math.max(26, TGY * 52), Math.abs(vy) * t * 1.7 + 7),
-          y = mez(DOLE, NAHORE, kam.y + s * o);
-        if (mame(kam.x, y, o * 0.55)) return;
-        chystej(kam.x, y);
+      p.m = null;
+      if (++p.i >= p.klice.length) {
+        prace = null;
+        if (p.dur > 0) PROL = { a: VYD, b: p.vyd, t: 0, dur: p.dur, l: p.l };
+        else {
+          VYD = p.vyd;
+          SVL = p.l;
+        }
       }
     }
-    if (dil(prace)) {
-      prace = null;
-      return;
-    }
+    return true;
   }
-}
-// v klidu se vždy připraví i sousední místa nahoře a dole, aby posunutí mělo z čeho brát hned od prvního snímku
-const SOUS = () => mez(TGY * 79 * 1.05, 18, 34);
-function predchystej() {
-  if (Lt < 1 || PROL || prace) return;
-  for (const s of [-1, 1]) {
-    const y = mez(DOLE, NAHORE, kam.y + s * SOUS());
-    if (Math.abs(y - kam.y) > 4 && !mame(kam.x, y, 5)) {
-      chystej(kam.x, y);
-      return;
-    }
+  if (PROL) return false;
+  const V = poruce();
+  if (p && !V.includes(p.klic)) prace = null;
+  if (!prace) {
+    const k = V.find((q) => !obrazZ(q, VYD));
+    if (k == null) return false;
+    const m = volnyObraz((o) => o.vyd == VYD && V.includes(o.klic));
+    if (!m) return false;
+    prace = { l: SVL, vyd: VYD };
+    zacni(prace, k, m);
   }
+  if (dil(prace)) prace = null;
+  return true;
 }
-// kam až sahají hotové obrazy: kamera je nikdy nepředběhne, jen se před okrajem plynule přibrzdí
-function brzdaX(dx) {
-  const h = (TGX * 79 * (1 / PRESAH[0] - 1)) / 17,
-    s = dx < 0 ? -1 : 1;
-  let e = -1e9;
-  for (const m of OBRAZY)
-    if (m.hot && Math.abs(m.OKO[1] - 5.5 - kam.y) < 8) e = Math.max(e, s * ((m.OKO[0] + 4) / 17 - kam.x) + h);
-  return e < -1e8 ? dx : s * Math.min(Math.abs(dx), Math.max(0.002, e * 0.22));
+// první obraz a nová velikost plátna: všechno potřebné hned
+function pracujHned() {
+  prace = PROL = chci = null;
+  for (const m of OBRAZY) m.hot = false;
+  SVL = { ...Ld, S: [...Ld.S] };
+  VYD = ++vydN;
+  while (!stinyKrok(SVL));
+  while (!smiNa(kam.x, kam.y)) pracuj();
 }
-function brzda(y0, dy) {
-  const h = TGY * 79 * (1 / PRESAH[1] - 1) * 0.92,
-    s = dy < 0 ? -1 : 1;
-  let e = -1e9;
-  for (const m of OBRAZY)
-    if (m.hot && Math.abs(m.OKO[0] + 4 - kam.x * 17) < 4) e = Math.max(e, s * (m.OKO[1] - 5.5 - y0) + h);
-  return e < -1e8 ? dy : s * Math.min(Math.abs(dy), Math.max(0.02, e * 0.22));
+function pracujPohyb(dt) {
+  kusy(dt);
+  kusZ = Math.min(kusZ + KUSU, Math.max(1, KUSU));
+  for (; kusZ >= 1; kusZ--) if (!pracuj()) return;
+}
+// posun po jedné ose, nejdál tam, kam jsou obrazy hotové; před nehotovým místem kamera plynule přibrzdí
+function brzda(O, v, d, smi) {
+  if (!d) return 0;
+  const s = d < 0 ? -1 : 1,
+    [a, b] = naOse(O, v);
+  let i = s < 0 ? a : b,
+    mam = Math.abs(O[i] - v);
+  for (; O[i + s] != null && mam <= Math.abs(d) * 5; i += s) {
+    if (!smi((O[i] + O[i + s]) / 2)) break;
+    mam = Math.abs(O[i + s] - v);
+  }
+  // před krajem útesu není proč brzdit, tam míří už sama kamera
+  const e = Math.min(Math.abs(d), mam, O[i + s] == null ? mam : Math.max(0.02, mam * 0.22));
+  if (e < Math.abs(d) * 0.5) stoji = true;
+  return mam - e < 1e-4 ? O[i] - v : s * e;
 }
 // kolik dílů za snímek: stíhá-li se obnovovací frekvence, přidá se, jinak se ubere. Kvalita se nemění, jen četnost
 function kusy(dt) {
@@ -184,28 +216,17 @@ function kusy(dt) {
   else if (!kusS) KUSU = KUSU < 1 ? 1 : Math.min(c > 0.012 ? 4 : 1, KUSU + 1);
   kusD = kusS = 0;
 }
-// váhy obrazů: nejbližší nad a pod kamerou, plynule
-function vahy(dt) {
-  const H_ = OBRAZY.filter((m) => m.hot),
-    E = ZOBR && tady(ZOBR) ? ZOBR : H_.find(tady);
-  let A = null,
-    B = null;
-  if (!E) {
-    const bl = H_.filter((m) => Math.abs(m.OKO[0] - OKO[0]) < 3),
-      V = bl.length ? bl : H_;
-    for (const m of V) {
-      const d = m.OKO[1] - OKO[1];
-      if (d <= 0 && (!A || d > A.OKO[1] - OKO[1])) A = m;
-      if (d > 0 && (!B || d < B.OKO[1] - OKO[1])) B = m;
+// z čeho se skládá snímek: vydání × sloupec, každý kus kryje předchozí silou al
+function vrstvy() {
+  const [a, b, q] = naOse(SLOUPY, kam.x),
+    [c, d, r] = naOse(RADY, kam.y),
+    h = (k) => k * k * (3 - 2 * k),
+    V = [];
+  for (const v of vidVyd())
+    for (const s of a == b ? [a] : [a, b]) {
+      const m = obrazZ(klic(s, c), v),
+        n = obrazZ(klic(s, d), v);
+      if (m && n) V.push({ a: m, b: n, q: r, al: (s == a ? 1 : h(q)) * (PROL && v == PROL.b ? h(PROL.t) : 1) });
     }
-  }
-  const k = 1 - Math.exp(-dt * (E ? 16 : 22)),
-    c = A && B ? (OKO[1] - A.OKO[1]) / (B.OKO[1] - A.OKO[1]) : A ? 0 : 1;
-  for (const m of OBRAZY) {
-    const t = m == E ? 1 : E ? 0 : m == A ? 1 - c : m == B ? c : 0;
-    m.w8 = m.hot ? m.w8 + (t - m.w8) * k : 0;
-    if (E && m.w8 < 0.012) m.w8 = 0;
-  }
-  if (E && !OBRAZY.some((m) => m != E && m.w8)) E.w8 = 1;
-  return E;
+  return V;
 }

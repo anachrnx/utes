@@ -183,7 +183,6 @@ function dokonci(m, l, cast = 0) {
   m.OKO = OKO;
   m.pres = PRES;
   m.hot = true;
-  m.w8 = 0;
 }
 const pMen2 = prog(
   VQ,

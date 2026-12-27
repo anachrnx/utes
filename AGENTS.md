@@ -63,6 +63,6 @@ The Menu shows the version and the build commit: between releases the site runs 
 
 ## Build
 
-`npm run build` builds the site into `web/` and checks it. After a change to rendering or shaders also run `npm run test:renderers` and `npm run test:fallback`. `scripts/about.mjs` puts the version, changelog, licence and terms into the Menu.
+`npm run build` builds the site into `web/` and checks it. After a change to rendering or shaders also run `npm run test:renderers`, `npm run test:fallback` and `npm run test:still`. The picture may depend only on where the camera is, never on whether it is moving. `scripts/about.mjs` puts the version, changelog, licence and terms into the Menu.
 
 If you change what the app stores or where it connects, update `PODMINKY.md`. A new third-party model or other material needs its author and licence in both `PODMINKY.md` and `README.md`.

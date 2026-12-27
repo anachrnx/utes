@@ -7,6 +7,7 @@
     "build": "node scripts/build.mjs --single utes-web.html --web web && node scripts/check.mjs web",
     "test:renderers": "node tests/compare-renderers.mjs",
     "test:fallback": "node tests/webgl-fallback.mjs",
-    "test:sound": "node tests/sound.mjs"
+    "test:sound": "node tests/sound.mjs",
+    "test:still": "node tests/still-after-scroll.mjs"
   }
 }

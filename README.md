@@ -53,6 +53,7 @@ npm run test:renderers              # both renderers on the same scenes, image p
 npm run test:renderers -- den zapad # selected scenes only, the list is in tests/compare-renderers.mjs
 npm run test:fallback               # startup without WebGPU and when it fails
 npm run test:sound                  # music and effects reach the output, iPhone restrictions included
+npm run test:still                  # once scrolling stops, not a single pixel may change
 ```
 
 The tests need [Playwright](https://playwright.dev/) with Chrome and a finished build.

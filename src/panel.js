@@ -436,7 +436,7 @@ if (PANEL) {
     UVOD = false;
     UKAZ = null;
     osazeni();
-    if (!pohyb) zadej(Ld, 0.5);
+    zadej(Ld, 0.5);
     ukaz();
   };
   $('p_cas').oninput = (e) => casNa(+e.target.value);

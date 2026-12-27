@@ -98,7 +98,6 @@ const pamet = (w, h, sp) => {
   m.fg2 = sp.fg2;
   m.g1 = tex(m.c, m.e, gl.RGBA16F);
   m.fg1 = fbo(m.g1);
-  m.w8 = 0;
   m.hot = false;
   m.mk = tex(w >> 2, h >> 2, gl.R8);
   m.fm = fbo(m.mk);
@@ -121,8 +120,7 @@ const NAS0 = {
   NAS = { ...NAS0 };
 let MERPEV = 0,
   MERIT = cis('mer', 0.8);
-let OBRAZY = [],
-  ZOBR = null;
+let OBRAZY = [];
 const PRESAH = [0.9, 0.8]; // obraz útesu je o kus větší než okno, hlavně nahoře a dole
 function platna() {
   const w = cv.width,
