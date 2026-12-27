@@ -4,7 +4,7 @@
 
 Everything on GitHub is written in **English**: PR titles and descriptions, commit messages, review comments and replies, issues. No exceptions, even when the conversation with the owner is in Czech.
 
-The app itself (UI, `PODMINKY.md`, `README.md`) stays Czech. PR titles end up in `CHANGELOG.md`, so the changelog is English.
+`README.md` is in English too. The app itself (UI, `PODMINKY.md`) stays Czech. PR titles end up in `CHANGELOG.md`, so the changelog is English.
 
 ## Versioning
 
