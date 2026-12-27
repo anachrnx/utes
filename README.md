@@ -13,7 +13,8 @@ Na obraz se nic nepíše, menu je schované. Otevře ho obťuknutí čtyř rohů
 | Záložka | Co v ní je |
 |---|---|
 | Moře | verze, novinky, licence a podmínky; denní doba (táhne se slunce), počasí, měsíc, zvuk a hudba |
-| Přivolat | kareta, manta, čistič, příhody a chování ryb u skály |
+| Přivolat | kareta, manta, osm druhů ryb, příhody a chování ryb u skály. Ryba, která na útesu nežije, připluje na čtyři minuty na návštěvu |
+| Atlas | malá encyklopedie: kdo na útesu žije, jak je velký, co žere, čím je zajímavý a jestli tu právě je |
 | Útes | stáří, stav ekosystému, rychlost jeho času, péče |
 | Obraz | FPS a vykreslovací jádro, rozlišení, světelné jevy, počet ryb, výchozí nastavení |
 

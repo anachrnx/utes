@@ -61,6 +61,7 @@ export const SCENY = {
   },
   kryt: { jm: 'Úkryt hejna', h: D + '&uskaly=kryt', n: 150, okno: [480, 300] },
   okno: { jm: 'Po změně velikosti okna', h: 't=20&' + D, n: 4, co: { 2: { okno: [700, 520] } } },
+  navsteva: { jm: 'Ryby na přivolání', h: 't=20&' + D + '&prehlidka=pomec,beloprsy,ploskozubec' },
   retina: { jm: 'Retina displej (2×)', h: 't=20&' + D, okno: [480, 300], dpr: 2 },
 };
 const ZAC = () => {

@@ -3,6 +3,9 @@
 const uhel = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
   VEJIR = [0, 0.22, -0.22, 0.45, -0.45, 0.75, -0.75, 1.15, -1.15, 1.7, -1.7, 2.4, -2.4, 3.1];
 // ryby odplouvají, když je útes slabý nebo hladový, a vracejí se samy. První žlutý bodlok odplouvá poslední a vrátí se hned, jak někdo nakrmí
+// ryby přivolané z menu (F.host = čas, kdy zase odplují) jsou v seznamu vždy až za domácími
+const domacich = () => RYBY.findLastIndex((F) => !F.host) + 1,
+  zobrazenych = () => Math.max(1, Math.round(domacich() * NAS.ryby));
 const odchod = (F, h) =>
   F.doma
     ? EKO.zp > 0.72
@@ -12,9 +15,11 @@ const odchod = (F, h) =>
         ? (h.hlub
             ? (0.35 + 0.65 * eS(0.1, 0.5, EKO.p)) * (1 - eS(0.5, 1, EKO.zp))
             : 0.38 * (1 - eS(0.4, 0.9, EKO.zp)) + 0.62 * EKO.h) < F.por
-        : RYBY.indexOf(F) == 0
-          ? EKO.zp > 0.85 && EKO.pe < 0.1
-          : EKO.h < 0.36 + (0.52 * RYBY.indexOf(F)) / Math.max(1, RYBY.length - 1) - (F.odch ? 0 : 0.05);
+        : F.host
+          ? T > F.host
+          : RYBY.indexOf(F) == 0
+            ? EKO.zp > 0.85 && EKO.pe < 0.1
+            : EKO.h < 0.36 + (0.52 * RYBY.indexOf(F)) / Math.max(1, domacich() - 1) - (F.odch ? 0 : 0.05);
 const priprav = (F) => {
   if (F.yaw !== undefined) return;
   F.yaw = Math.atan2(F.f[2], F.f[0]);
@@ -35,6 +40,9 @@ const PLAVE = [
   { oc: 0.16, hz: 4.6, pr: 3.2, pa: 0.7, kol: 0.3, sk: 1 },
   { oc: 0.18, hz: 4.2, pr: 2.8, pa: 0.6, kol: 0.3, sk: 1 },
   { oc: 0.14, hz: 3.2, pr: 3.4, pa: 1.1, kol: 0.45, sk: 0.7 },
+  { oc: 0.24, hz: 1.7, pr: 1.6, pa: 0.9, kol: 0.28, sk: 0.45 },
+  { oc: 0.2, hz: 2, pr: 2.1, pa: 1, kol: 0.22, sk: 0.4 },
+  { oc: 0.12, hz: 1.8, pr: 1.9, pa: 1.2, kol: 0.3, sk: 0.5 },
 ];
 // záběr ocasem: série kmitů zrychlí, pak tělo ztuhne a klouže. Vrací násobek cílové rychlosti
 function zaber(F, dt, vd, e) {
@@ -107,7 +115,7 @@ function volbaSmeru(F, g, opt) {
         }
       }
     }
-    if (!F.maly)
+    if (!F.maly && !opt.zvana)
       for (const h of HEJNA) {
         if (!h.V || h.hlub || (h.F[0].mimo && h.F.at(-1).mimo)) continue;
         for (const t of [0.8, 2.2]) {
@@ -140,7 +148,7 @@ function volbaSmeru(F, g, opt) {
         r = 0.17;
       if (q < r) s -= (1 - q / r) * 1.9;
     }
-    if (!F.doma && !F.cist)
+    if (!F.doma && !F.cist && !opt.zvana)
       for (const t of [0.6, 1.8, 3.4]) {
         const h = F.hej,
           o = medKryje(
@@ -244,7 +252,7 @@ function dokonciPohyb(F, dt) {
 // další cíl leží přibližně před rybou, stranou od ostatních a s volnou cestou
 function novyCil(F) {
   priprav(F);
-  const vz = F.vzaber;
+  const vz = F.vzaber || T < F.pozvan;
   F.vzaber = false;
   F.pase = false;
   if (F.doma) {
@@ -277,6 +285,21 @@ function novyCil(F) {
     }
     F.cil = b;
     F.lhuta = 7 + rn() * 4;
+    return;
+  }
+  if (T < F.pozvan && !vidiSe(F)) {
+    // pozvaná ryba míří nejdřív doprostřed obrazu, tam, kde je před stěnou nejvíc místa
+    let bo = -1e9;
+    for (let i = 0; i < 16; i++) {
+      const p = [OKO[0] + rn() * 8 - 3, OKO[1] - 2.5 + (rn() - 0.5) * 12, 6 + rn() * 18],
+        o = Math.min(F.dl * 1.5, odstup(...p));
+      if (o > bo) {
+        bo = o;
+        F.cil = p;
+      }
+    }
+    F.lhuta = 12;
+    F.jite = 0;
     return;
   }
   let [y0, y1] = F.pasmo;
@@ -453,16 +476,62 @@ function zijRyba(F, dt) {
       F.v += ((o > 0.9 ? 1.1 : 0.15) - F.v) * (1 - Math.exp(-dt * 3.5));
       dokonciPohyb(F, dt);
       if (F.jite > 2.4 || o < 0.1) {
-        if (F.n != 'klipka' && F.jite > 0.5) ekoPase(F);
+        if (!BEZ_RAS.has(F.n) && F.jite > 0.5) ekoPase(F);
         novyCil(F);
       }
     } else pluj(F, F.cil, dt, mez(1.8, F.rych * ti, 1.2 + l * 0.32), { tesne: 1 });
   } else {
-    pluj(F, F.cil, dt, F.rych * ti);
+    const spech = T < F.pozvan && !vidiSe(F); // pozvaná ryba míří do záběru přímo, hejna ani medúzy neobplouvá
+    pluj(F, F.cil, dt, F.rych * ti * (spech ? 1.4 : 1), { kUkolu: spech, zvana: spech });
     if (l < F.dl * 1.5 + 2) novyCil(F);
   }
   if (F.lhuta < 0) novyCil(F);
   pohon(F, dt);
+}
+// přivolání z menu: nejbližší volná ryba toho druhu připluje do záběru, a když tu žádná není, přijde nová na návštěvu
+const NAVSTEVA = 240,
+  RYCH = { zluty: 4.6, modry: 6.2, klipka: 3.2, pomec: 4.4, beloprsy: 6, ploskozubec: 5 };
+function privolejRybu(n) {
+  UVOD = false;
+  const V = RYBY.filter((F, i) => F.n == n && !F.odch && !F.mimo && (F.host || i < zobrazenych())),
+    dal = (F) => Math.hypot(...F.p.map((v, i) => v - OKO[i]));
+  let F = V.filter(volny).sort((a, b) => dal(a) - dal(b))[0];
+  if (!F && V.some(vidiSe)) return; // je v záběru a má práci u skály nebo u čističe
+  if (!F) RYBY.push((F = nova(n, { host: 1, rych: RYCH[n], p: [-200, 0, 0] })));
+  if (F.host) F.host = T + NAVSTEVA;
+  F.pozvan = T + 45;
+  F.pasmo = [Math.min(F.pasmo[0], OKO[1] - 16), Math.max(F.pasmo[1], OKO[1] + 8)];
+  F.ukr = null;
+  F.usnul = false;
+  if (!vidiSe(F)) {
+    // začíná těsně za levým okrajem obrazu, tam, kde je nejvíc volné vody
+    CIZI = true;
+    let b = null,
+      bo = -1e9;
+    for (let i = 0; i < 24; i++) {
+      const z = 8 + rn() * 16,
+        p = [OKO[0] - 1.5 - TGX * (OKO[2] - z) - F.dl * 1.4, OKO[1] - 2.5 + (rn() - 0.5) * 18, z],
+        o = Math.min(F.dl * 2, odstup(...p));
+      if (o > bo) {
+        bo = o;
+        b = p;
+      }
+    }
+    priprav(F);
+    F.p = b;
+    F.yaw = F.vy = F.pit = F.om = F.pr = 0;
+    F.f = [1, 0, 0];
+    F.dr = [0, 0, 0];
+    F.v = F.rych;
+  }
+  novyCil(F);
+}
+function hosteOdchod() {
+  for (let i = RYBY.length - 1; i >= 0 && RYBY[i].host; i--)
+    if (RYBY[i].mimo) {
+      RYBY[i].zr = null;
+      RYBY.splice(i, 1);
+    }
 }
 function volej() {
   for (const F of RYBY) F.vol = undefined;
@@ -716,7 +785,7 @@ function zijHejno(h, dt) {
   }
 }
 // ---- ryby jsou pevná těla: tři koule podél páteře. S předstihem se odtlačí a přibrzdí, a kdyby to nestačilo, dál prostě nemohou
-const TLOUST = { cistic: 0.16, klaun: 0.27, drobna: 0.25, bleskova: 0.25 },
+const TLOUST = { ploskozubec: 0.29, cistic: 0.16, klaun: 0.27, drobna: 0.25, bleskova: 0.25 },
   telo = (F) => F.dl * (TLOUST[F.n] || 0.34);
 function rozestup(dt) {
   const V = [];
