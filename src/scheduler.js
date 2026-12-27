@@ -74,7 +74,7 @@ const volnyObraz = (chran) => {
 const DILY = (n) => {
   const K = [];
   for (let i = 0; i < 4; i++) {
-    const d = (p, fa) => dilek(p.m, (i & 1) * R.tw, (i >> 1) * R.th, p.l, 1, 1, fa);
+    const d = (p, fa) => dilek(p.m, (i & 1) * R.tw, (i >> 1) * R.th, p.l, 1, 1, fa, p.jz);
     for (let j = 0; j < n; j++)
       K.push((p) => {
         CAST = { k: [j, n], nc: j > 0 };
@@ -174,7 +174,7 @@ function pracuj() {
     if (k == null) return false;
     const m = volnyObraz((o) => o.vyd == VYD && V.includes(o.klic));
     if (!m) return false;
-    prace = { l: SVL, vyd: VYD };
+    prace = { l: SVL, vyd: VYD, jz: JIZVY };
     zacni(prace, k, m);
   }
   if (dil(prace)) prace = null;

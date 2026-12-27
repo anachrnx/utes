@@ -763,13 +763,23 @@ const MERY = [0.8, 0.68, 0.56, 0.45];
 let merI = 0,
   okno = [],
   klid = 0,
-  hz = 8.4,
+  hz = 16.7,
+  hzR = [],
   dobre = 0,
   cekani = 24,
   zkous = false; // po půl minutě klidu zkusí o stupeň ostřejší obraz
 const hlidej = (d) => {
   pocitej(d);
-  if (H.has('mer') || MERPEV || document.hidden) return;
+  if (document.hidden) return;
+  // rychlejší obrazovka (120/144 Hz) se pozná hned za pár snímků, i při posouvání nebo pevném měřítku
+  if (d >= 4 && d < hz - 1.5) {
+    hzR.push(d);
+    if (hzR.length >= 4) {
+      hz = Math.max(4, Math.max(...hzR));
+      hzR = [];
+    }
+  } else hzR = [];
+  if (H.has('mer') || MERPEV) return;
   // chystání obrazů snímky zdrží, ale není to důvod ubírat rozlišení
   if (pohyb || dr || prace) {
     okno = [];

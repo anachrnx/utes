@@ -71,7 +71,7 @@ let post = (f, w, h, p, u) => {
 };
 // nakreslí výřez útesu (dx,dy) do pracovního plátna a uloží ho na místo v paměti m
 let RPUL = -1; // která polovina řas se kreslí, -1 = všechny
-function dilek(m, dx, dy, l, podil, tl, fa = 0) {
+function dilek(m, dx, dy, l, podil, tl, fa = 0, jz = JIZVY) {
   const s = svet(l);
   s.noc = l.noc;
   s.uDt = 1;
@@ -87,7 +87,7 @@ function dilek(m, dx, dy, l, podil, tl, fa = 0) {
   if (fa < 2 || fa == 4) {
     if (!CAST.nc) gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.CULL_FACE);
-    if (!X('koral')) koraly(s);
+    if (!X('koral')) koraly(s, jz);
   }
   gl.enable(gl.CULL_FACE);
   gl.cullFace(gl.BACK);

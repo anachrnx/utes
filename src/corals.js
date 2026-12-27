@@ -218,7 +218,7 @@ const bled = (c) => {
   },
   hliC = (c) => EKV.hl * (1 - (EKV.oc[c.i] || 0)); // každý korál bledne trochu jinak brzy; sežraný hvězdicí nebo zastíněný odpadem i sám za sebe
 let CAST = CELE; // kolikátá část korálů a skály se právě kreslí
-function koraly(s) {
+function koraly(s, jz = EKV.jz) {
   let b = '',
     ci = 0;
   for (const c of KOR) {
@@ -250,7 +250,7 @@ function koraly(s) {
         uBle: bled(c),
         uC1: c.hl ? BK[0] : BK[Math.floor(c.b * 4)],
         uPat: c.hl ? 0 : 1,
-        ...lomy(c),
+        ...lomy(c, jz),
       });
       kresli(KORAL);
       slupky(c, KORAL, s, 1.25, 0.26);
@@ -276,7 +276,7 @@ function koraly(s) {
         uPru: c.jm == 'klobouk' ? 0.45 : 0,
         uSh: 0,
         uMas: c.jm == 'klobouk' ? 2.6 : c.jm == 'vejir' ? 0.75 : 0,
-        ...lomy(c),
+        ...lomy(c, jz),
       });
       kresli(t);
       const h = POLY[c.jm];
