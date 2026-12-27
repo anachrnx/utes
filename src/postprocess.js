@@ -7,10 +7,9 @@ const pPap = prog(
     `in vec2 q;
 out vec4 o;
 uniform mat4 uIVP;
-uniform vec2 uWz;
 uniform sampler2D uHl;
 void main(){
-  vec2 u=(q-.5)*uWz+.5;
+  vec2 u=q;
   vec4 a=uIVP*vec4(u*2.-1.,textureLod(uHl,u,0.).r*2.-1.,1.);
   vec3 v=a.xyz/a.w-uOko;
   float L=min(length(v),620.);
@@ -227,48 +226,54 @@ vec3 hladina(vec3 d,float t){
   return mlha(r,s);
 }
 `;
-const fin = (dve) =>
-  prog(
-    VQ,
-    (dve ? HL.replace('#version 300 es', '#version 300 es\n#define DVE') : HL) +
-      VODA +
-      STIN +
-      HLADINA +
-      FILM +
-      `in vec2 q;
+// útes se skládá ze dvou obrazů, řady pod kamerou (a) a nad ní (b); uPr = kde mezi nimi kamera je
+const pFin = prog(
+  VQ,
+  HL +
+    VODA +
+    STIN +
+    HLADINA +
+    FILM +
+    `in vec2 q;
 out vec4 o;
 uniform sampler2D uZ0,uZ1,uHl,uMk,uPa;
 uniform mat4 uIVP,uVPn;
 uniform vec3 uA;
 uniform float uKA,uSi,uMr;
-uniform vec2 uWz;
-#ifdef DVE
-uniform sampler2D uW0,uW1,uHa,uHb,uGa,uDet;
+uniform sampler2D uW0,uW1,uHa,uHb,uGa,uGb,uMl,uDet;
 uniform mat4 uVPa,uVPb;
-uniform vec3 uB;
-uniform float uKB,uPr;
+uniform vec3 uOa,uOb;
+uniform float uPr,uAl;
 float li(float z){
   return 35200./(2208.-(z*2.-1.)*2192.);
 }
-vec3 kam(mat4 m,sampler2D h,vec3 p){
+// nejbližší hloubka v okolí r bodů: na hraně blízké věci je v barvě i kousek z ní a na pozadí by po ní zůstal obrys. Vezme se, jen když není nic lepšího
+float nejbliz(sampler2D h,vec2 a,float r){
+  vec2 t=r/vec2(textureSize(h,0)),y=vec2(t.x,-t.y);
+  return min(textureLod(h,a,0.).r,min(min(textureLod(h,a+t,0.).r,textureLod(h,a-t,0.).r),min(textureLod(h,a+y,0.).r,textureLod(h,a-y,0.).r)));
+}
+// kde je bod p v uloženém obrazu a jestli ho odtamtud bylo vidět. Zblízka se obraz kryje s pohledem, ať je hloubka jakákoli (řasy v ní nejsou), proto l
+vec3 kam(mat4 m,sampler2D h,vec3 p,float l){
   vec4 k=m*vec4(p,1.);
   vec2 a=k.xy/k.w*.5+.5;
-  float r=pow(max(1.,k.w/70.),1.6),e=(k.w-li(textureLod(h,a,0.).r))/r;
+  float r=pow(max(1.,k.w/70.),1.6),e=(k.w-li(textureLod(h,a,0.).r))/r*l,j=(k.w-li(nejbliz(h,a,1.5)))/r*l;
   vec2 g=smoothstep(vec2(0.),vec2(.012),min(a,1.-a));
-  return vec3(a,k.w<1.?0.:g.x*g.y*(1.-smoothstep(2.6,4.6,e))*mix(1.,.12,smoothstep(3.,9.,-e)));
+  return vec3(a,k.w<1.?0.:g.x*g.y*(1.-smoothstep(.6,1.4,e))*(1.-.97*smoothstep(2.6,4.6,j*.6))*(1.-smoothstep(1.5,4.,-e)));
 }
-#endif
+const float DAL=220.;
+float pusto(sampler2D h,vec2 a){
+  vec2 g=smoothstep(vec2(0.),vec2(.012),min(a,1.-a));
+  return g.x*g.y*smoothstep(110.,150.,li(nejbliz(h,a,2.)));
+}
+vec2 vlni(float mk){
+  if(mk<.004)return vec2(0.);
+  float as=float(textureSize(uPa,0).x)/float(textureSize(uPa,0).y);
+  vec2 w=(q-.5)*vec2(as,1.)*40.+uOko.xy;
+  vec3 pr=proud(vec3(w,0.),.7);
+  return vec2(.0062/as*pr.x,.0045*pr.y)*uSi*mk;
+}
 void main(){
-  vec2 u=(q-.5)*uWz+.5,du=vec2(0.);
-#ifndef DVE
-  float mk=texture(uMk,u).r;
-  if(mk>.004){
-    float as=float(textureSize(uPa,0).x)/float(textureSize(uPa,0).y);
-    vec2 w=(q-.5)*vec2(as,1.)*40.+uOko.xy;
-    vec3 pr=proud(vec3(w,0.),.7);
-    u-=vec2(.0062/as*pr.x,.0045*pr.y)*uSi*mk;
-  }
-#endif
+  vec2 u=q,du;
   float z=textureLod(uHl,u,0.).r;
   vec4 h=uIVP*vec4(u*2.-1.,z*2.-1.,1.);
   vec3 p=h.xyz/h.w;
@@ -276,40 +281,41 @@ void main(){
   float st=1.,lo=max(1.1,log2(d*.018)),sl=smoothstep(520.,140.,d);
   vec4 s;
   vec3 c;
-#ifdef DVE
   if(z>.99999){
-    c=voda((p-uOko)/d);
+    // voda: rozostřený okraj vzdálené skály přesahuje i přes ni, bere se z obrazů tam, kde kolem není nic blízkého
+    vec3 v=(p-uOko)/d,x=uOko+v*DAL;
+    vec4 a=uVPa*vec4(x,1.),e=uVPb*vec4(x,1.);
+    a.xy=a.xy/a.w*.5+.5;
+    e.xy=e.xy/e.w*.5+.5;
+    float k=smoothstep(0.,1.,uPr),wa=pusto(uHa,a.xy)*(1.-k),wb=pusto(uHb,e.xy)*k;
+    c=voda(v)*(1.-wa-wb)+texture(uZ0,a.xy).rgb*wa+texture(uW0,e.xy).rgb*wb;
     s=vec4(0.);
   } else{
-    vec3 a=kam(uVPa,uHa,p),e=kam(uVPb,uHb,p);
-    float mk=texture(uMk,e.xy).r;
-    if(mk>.004){
-      float as=float(textureSize(uPa,0).x)/float(textureSize(uPa,0).y);
-      vec2 w=(q-.5)*vec2(as,1.)*40.+uOko.xy;
-      vec3 pr=proud(vec3(w,0.),.7);
-      du=vec2(.0062/as*pr.x,.0045*pr.y)*uSi*mk;
-    }
-    float wa=a.z*(1.-uPr)+a.z*.004,wb=e.z*uPr+e.z*.004,w=wa+wb,f=smoothstep(.0008,.004,w);
+    vec3 a=kam(uVPa,uHa,p,min(distance(uOko,uOa)/8.,1.)),e=kam(uVPb,uHb,p,min(distance(uOko,uOb)/8.,1.));
+    // ra, rb: na místě jednoho obrazu nesmí být po druhém ani stopa, tam se totiž vymění za další
+    float ra=smoothstep(0.,.12,1.-uPr),rb=smoothstep(0.,.12,uPr),k=smoothstep(0.,1.,uPr);
+    du=vlni(mix(texture(uMk,a.xy).r,texture(uMl,e.xy).r,k));
+    float wa=a.z*(1.-k+.004*ra),wb=e.z*(k+.004*rb),w=wa+wb,f=smoothstep(.0008,.004,w);
     wa/=max(w,1e-6);
     wb/=max(w,1e-6);
     s=(texture(uZ1,a.xy-du)*wa+texture(uW1,e.xy-du)*wb)*f;
-    vec2 em=clamp(e.xy,.03,.97);
-    float ven=smoothstep(.0,.06,length(em-e.xy)),
+    vec2 am=clamp(a.xy,.03,.97),em=clamp(e.xy,.03,.97);
+    float ven=smoothstep(.0,.06,mix(length(am-a.xy),length(em-e.xy),k)),
       dt=texture(uDet,(p.xy+p.zz*.6)*.035).g*.65+texture(uDet,(p.yx-p.zz*.4)*.11).g*.35;
-    c=f>.999?vec3(0.):mix(mlha(vec3(.085,.075,.07)*(uNah*.42+uHor*1.6+uSl*.012)*(.3+1.4*dt)*ut(p.y),p),texture(uGa,em).rgb*(.35+1.3*dt),.10+.80*ven);
+    c=f>.999?vec3(0.):mix(mlha(vec3(.085,.075,.07)*(uNah*.42+uHor*1.6+uSl*.012)*(.3+1.4*dt)*ut(p.y),p),mix(texture(uGa,am).rgb,texture(uGb,em).rgb,k)*(.35+1.3*dt),.10+.80*ven);
     if(f<.999){
       vec4 g=vec4(0.);
       float asp=float(textureSize(uZ0,0).y)/float(textureSize(uZ0,0).x),
         j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),dp=length(p-uOko),
         tl_=2.5*pow(max(1.,dp/70.),1.6);
-      for(int i=0;i<10;i++){
-        float n=(float(i)+j)/10.,an=float(i)*2.39996+j*1.3;
-        vec2 v=vec2(cos(an)*asp,sin(an))*(.006+.13*n*n);
+      for(int i=0;i<28;i++){
+        float n=(float(i)+.5)/28.,an=float(i)*2.39996+j*6.28;
+        vec2 v=vec2(cos(an)*asp,sin(an))*(.004+.16*n*n);
         for(int k=0;k<2;k++){
           vec2 x=(k==0?e.xy:a.xy)+v;
           if(any(lessThan(x,vec2(.01)))||any(greaterThan(x,vec2(.99))))continue;
           float D=li(k==0?textureLod(uHb,x,0.).r:textureLod(uHa,x,0.).r);
-          float w1=(1.-smoothstep(tl_,tl_*3.,abs(D-dp)))/(.02+n);
+          float w1=(1.-smoothstep(tl_,tl_*3.,abs(D-dp)))/(.02+n)*(k==0?rb:ra);
           if(w1>.01){
             vec3 y=k==0?textureLod(uW0,x,0.).rgb+textureLod(uW1,x,0.).rgb*.45:textureLod(uZ0,x,0.).rgb+
               textureLod(uZ1,x,0.).rgb*.45;
@@ -317,14 +323,10 @@ void main(){
           }
         }
       }
-      c=mix(c,g.rgb/max(g.a,1e-4),smoothstep(.3,2.,g.a));
+      c=mix(c,g.rgb/max(g.a,1e-4),smoothstep(.1,.8,g.a));
     }
     c=mix(c,texture(uZ0,a.xy-du).rgb*wa+texture(uW0,e.xy-du).rgb*wb,f);
   }
-#else
-  s=texture(uZ1,u);
-  c=texture(uZ0,u).rgb;
-#endif
   if(s.r+s.g+s.b>.0008){
     st=mix(1.,stinR(p),.88)*uMr;
     c+=s.rgb*kaus(p,lo+s.a*4.2,uA,uKA*sl*(1.-smoothstep(.06,.32,s.a)))*st;
@@ -353,12 +355,10 @@ void main(){
   }
   c=film(c*mix(.88,1.,uMr),q);
   float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
-  o=vec4(c+n/255.,1.);
+  o=vec4(c+n/255.,uAl);
 }`,
-    'konec',
-  );
-const pFin = fin(false),
-  pFin2 = fin(true);
+  'konec',
+);
 const pVrs = prog(
   VQ,
   `#version 300 es

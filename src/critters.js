@@ -851,8 +851,20 @@ let KLI = null,
   honT = 16;
 const CIST = () => RYBY.find((F) => F.cist),
   volny = (F) =>
-    !F.doma && !F.cist && !F.odch && !F.mimo && !F.zr && F.vol === undefined && !F.klient && !F.hon && !F.usk;
-const spolu = (F, G) => KLI && ((F.cist && KLI.F === G) || (G.cist && KLI.F === F));
+    !F.doma &&
+    !F.mlade &&
+    !(F.drav && (F.n != 'kanic' || tedLovi(F))) &&
+    !F.cist &&
+    !F.odch &&
+    !F.mimo &&
+    !F.zr &&
+    F.vol === undefined &&
+    !F.klient &&
+    !F.hon &&
+    !F.usk;
+const spolu = (F, G) =>
+  (LOV && ((LOV.D === F && LOV.K === G) || (LOV.D === G && LOV.K === F))) ||
+  (KLI && ((F.cist && KLI.F === G) || (G.cist && KLI.F === F)));
 const vNoci = () => (L.noc || 0) > 0.6;
 function chovani(dt) {
   const C = CIST(),
@@ -948,7 +960,7 @@ function zijChovani(F, dt) {
   }
   if (F.usk && zijUskaly(F, dt)) return true;
   F.spi = (F.spi || 0) + ((F.ukr && F.usnul ? 1 : 0) - (F.spi || 0)) * (1 - Math.exp(-dt * 0.25));
-  if (!vNoci() || F.doma) {
+  if (!vNoci() || F.doma || T < F.pozvan) {
     F.ukr = null;
     F.usnul = false;
     return false;
@@ -1005,7 +1017,7 @@ function ukryt(F) {
 // když se útes otevře v noci, ryby už spí na svých místech
 function uspi() {
   for (const F of RYBY)
-    if (!F.doma && !F.cist) {
+    if (!F.doma && !F.cist && !F.drav) {
       F.ukr = ukryt(F);
       F.p = [...F.ukr.p];
       priprav(F);
@@ -1031,7 +1043,7 @@ function hnizdo(h, F) {
   F.hnD = DNU;
   const K = KOR.filter((c) => c.v > 0.5 && (c.jm == 'koral' || c.jm == 'vetev') && c.p[1] > -34 && c.p[2] > -22);
   if (!K.length) return (F.hn = null);
-  return (F.hn = vVetvich(K, h.F.indexOf(F)));
+  return (F.hn = vVetvich(K, (h.od || 0) + h.F.indexOf(F)));
 }
 // i-té místo mezi větvemi korálů K, rozdělené podle jejich velikosti
 function vVetvich(K, i) {
@@ -1112,6 +1124,7 @@ if (H.has('prehlidka')) {
   zijRyba = (F, dt) => {
     const i = F.stat;
     F.p = [-14 + (i % 2) * 20, kam.y + 10 - (i >> 1) * 11, 30];
+    priprav(F);
     F.f = norm([1, 0, 0.12]);
     F.v = 4;
     pohon(F, dt);

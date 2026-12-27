@@ -213,7 +213,14 @@ function zvukJev(j, p) {
     hSum(t, 2200, 1500, 2, 0.05 * v, 0.002, 0.04, pan);
   } else if (j == 'pase')
     for (let i = 0; i < 4; i++) hSum(t + i * hN(0.06, 0.1), hN(1800, 3200), 1600, 3, 0.07 * v, 0.003, 0.05, pan);
-  else if (j == 'naraz') {
+  else if (j == 'vypad') {
+    // výpad dravce: tupý úder vody a krátké zašumění
+    hTon(HU.ef, t, 96, 0.2 * v, { nb: 0.004, dl: 0.16, pan, do_: 44 });
+    hSum(t, 420, 160, 0.8, 0.22 * v, 0.006, 0.2, pan);
+  } else if (j == 'kousnuti') {
+    hSum(t, 1500, 700, 2.2, 0.13 * v, 0.002, 0.05, pan);
+    hTon(HU.ef, t, 170, 0.12 * v, { nb: 0.002, dl: 0.07, pan, do_: 80 });
+  } else if (j == 'naraz') {
     // tupá rána a za ní prasknutí a sypání písku
     hTon(HU.ef, t, 118, 0.2 * v, { nb: 0.003, dl: 0.2, pan, do_: 52 });
     hSum(t, 420, 160, 1.1, 0.3 * v, 0.003, 0.16, pan);

@@ -1,3 +1,5 @@
+![Útes — A patch of coral sea that lives in your browser](icons/social.png)
+
 # Útes
 
 A patch of coral sea that lives in your browser. Fish nibble at the corals and hide among the branches, jellyfish glow after dark and day slowly turns into night. *Útes* is Czech for reef, and the app itself speaks Czech.
@@ -16,14 +18,15 @@ No accounts, no ads, no tracking.
 
 ## Menu
 
-Nothing is written over the sea, so the menu is hidden. To open it, tap all four corners clockwise within five seconds, starting top left. On a computer, Esc is enough. Close it with the arrow, Esc or, on a phone, a swipe down. It leaves a bubble behind that opens it again, and if nobody wants it, the bubble soon floats away.
+The menu button stays on screen and adapts its look and position to the device: bottom-left on desktops, tablets and the inner display of an unfolded phone, bottom-right on phones, and top-left on the iPhone Duo outer display, where it matches Safari's own buttons. On a computer, `Esc` also opens and closes it. Close it with the arrow, `Esc` or, on a phone, a swipe down.
 
 | Tab | What's inside |
 |---|---|
 | Moře (Sea) | version, news, licence and terms; time of day (you drag the sun), weather, moon, sound and music |
-| Přivolat (Summon) | turtle, manta, cleaner fish, events and how the fish behave around the rock |
-| Útes (Reef) | age, state of the ecosystem, how fast its time runs, care |
-| Obraz (Picture) | FPS and renderer, resolution, light effects, number of fish, reset to defaults |
+| Přivolat (Summon) | turtle, manta, eight kinds of fish, predators on the hunt, events and how the fish behave around the rock. A fish that doesn't live on the reef comes for a four-minute visit |
+| Atlas | a small encyclopedia: who lives on the reef, how big they are, what they eat, what makes them interesting and whether they are here right now |
+| Útes (Reef) | age, state of the ecosystem, how many of each species, how fast its time runs, care |
+| Obraz (Picture) | FPS and renderer, resolution, light effects, number of fish, blood during hunts (off), reset to defaults |
 
 ## Shortcuts to other moods
 
@@ -33,6 +36,20 @@ Nothing is written over the sea, so the menu is hidden. To open it, tap all four
 | [`#hra`](https://utes.mtesar.com/#hra) | the real game from the first coral, progress saved in the browser |
 | [`#noc`](https://utes.mtesar.com/#noc), [`#zapad`](https://utes.mtesar.com/#zapad), [`#hloubka`](https://utes.mtesar.com/#hloubka), [`#zpustly`](https://utes.mtesar.com/#zpustly) | night, sunset, the deep, a neglected reef |
 | [`#okus`](https://utes.mtesar.com/#okus), [`#proplav`](https://utes.mtesar.com/#proplav), [`#drbani`](https://utes.mtesar.com/#drbani), [`#kryt`](https://utes.mtesar.com/#kryt) | fish on repeat: nibbling, swimming behind a coral, scratching on the rock, the shoal hiding in the branches |
+| [`#lov`](https://utes.mtesar.com/#lov), [`#murena`](https://utes.mtesar.com/#murena), [`#kanic`](https://utes.mtesar.com/#kanic), [`#perutyn`](https://utes.mtesar.com/#perutyn), [`#kranas`](https://utes.mtesar.com/#kranas) | predators hunting on repeat, all of them or just one species |
+
+## Predators and balance
+
+| Predator | How it hunts | On the reef from |
+|---|---|---|
+| Lionfish *Pterois volitans* | creeps up with its fins spread and sucks the prey in; mostly at dusk | day 16 |
+| Coral grouper *Cephalopholis miniata* | waits by the rock, takes aim and darts out; likes anthias best | day 20 |
+| Whitemouth moray *Gymnothorax meleagris* | lives in a hole, chases nobody and strikes only at a fish that swims within its reach; now and then it moves to another hole | day 26 |
+| Bluefin trevally *Caranx melampygus* | comes in from open water and breaks up the shoal | day 34 |
+
+Only one hunt runs at a time. The predator picks a fish at the edge of the shoal, and the fish escapes if it reacts in time. The shoal scatters and hides between the coral branches.
+
+`src/ecosystem.js` works out how many of each species there are. Prey grows towards what the reef can feed and shelter (plankton, algae, healthy coral), and a few larvae always drift in from open water. Predators multiply when they have enough to eat. Rare prey hides among the corals, so nothing dies out; without predators the prey would outgrow its normal numbers by about a third. Every fish caught is subtracted and in time a young one replaces it. While the reef is open, fish are born faster than in nature, one minute counts as four hours, otherwise nobody would wait for them.
 
 ## Sound and music
 
@@ -53,9 +70,11 @@ npm run test:renderers              # both renderers on the same scenes, image p
 npm run test:renderers -- den zapad # selected scenes only, the list is in tests/compare-renderers.mjs
 npm run test:fallback               # startup without WebGPU and when it fails
 npm run test:sound                  # music and effects reach the output, iPhone restrictions included
+npm run test:still                  # once scrolling stops, not a single pixel may change
+npm run test:ecosystem              # balance of the species, needs only Node
 ```
 
-The tests need [Playwright](https://playwright.dev/) with Chrome and a finished build.
+All but the last test need [Playwright](https://playwright.dev/) with Chrome and a finished build.
 
 ### Build
 
@@ -70,17 +89,17 @@ Node is all you need, there is nothing to install. The same sources produce two 
 
 ### Hosting
 
-The site runs on Cloudflare Pages, connected to this repository:
+The site runs on Cloudflare Pages. GitHub Actions build it and upload the finished files:
 
-| Environment | Built from | Address |
+| Environment | Deployed | Address |
 |---|---|---|
-| dev | every pull request from a branch of this repository | its own preview, linked in a comment on the pull request |
-| staging | `main` | <https://utes-staging.mtesar.com/> |
-| production | `production`, moved to each new release by `.github/workflows/release.yml` | <https://utes.mtesar.com/> |
+| preview | from every pull request that is ready for review and changes the site | its own address, linked in the pull request |
+| staging | after a merge into `main` that changes the site | <https://utes-staging.mtesar.com/> |
+| production | with each release | <https://utes.mtesar.com/> |
 
-Each has its own address, so trying things out never touches the progress saved on the real site.
+Each has its own address, so trying things out never touches the progress saved on the real site. Drafts, changes to documentation or tests, and pull requests from forks get no preview.
 
-The settings live in the Cloudflare project: production branch `production`, build command `npm run build`, output directory `web`, environment variable `NODE_VERSION=26` (for both production and previews).
+`.github/workflows/deploy.yml` does the work; `web.yml` and `release.yml` call it. The Cloudflare project, its domains, DNS and tokens are described in [`infra/`](infra/README.md).
 
 ### What's where
 
@@ -88,8 +107,9 @@ The settings live in the Cloudflare project: production branch `production`, bui
 |---|---|
 | `src/` | code of the page. The build concatenates the files and they share names; `SOURCES` in `scripts/build.mjs` sets the order |
 | `scripts/` | the build (`build`, `check`, `pack`, `presets`) and one-off data preparation (`prepare-reef`, `prepare-turtle`) |
-| `tests/` | both renderers matching, the fallback startup and sound |
+| `tests/` | both renderers matching, the fallback startup, sound and the balance of the species |
 | `data/` | prepared meshes and textures; `scripts/assets.mjs` converts their names in the code |
+| `icons/` | app icons, favicons and social preview, generated by `scripts/icons.mjs` |
 | `scans/` | the original coral scan |
 | `drafts/` | notes set aside, not part of the build |
 

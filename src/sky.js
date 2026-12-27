@@ -163,5 +163,5 @@ function noveSvetlo(dur) {
   Ld = l;
   Lt = 0;
   DUR = dur;
-  if (!pohyb) zadej(Ld, dur * 0.97);
+  zadej(Ld, dur * 0.97);
 }

@@ -1,0 +1,59 @@
+# Náhled pro každý PR, který mění web, a staging z main. Ostrý web nasazuje release.yml.
+name: Web
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+    # package.json tu chybí schválně: mění ho release PR od robota, a tomu se běh nemá vůbec založit (viz pr-title.yml).
+    paths:
+      - src/**
+      - data/**
+      - icons/**
+      - scripts/**
+      - LICENSE
+      - PODMINKY.md
+      - .github/deploy/**
+      - .github/workflows/deploy.yml
+      - .github/workflows/web.yml
+  push:
+    branches: [main]
+    paths:
+      - src/**
+      - data/**
+      - icons/**
+      - scripts/**
+      - LICENSE
+      - PODMINKY.md
+      - package.json
+      - .github/deploy/**
+      - .github/workflows/deploy.yml
+      - .github/workflows/web.yml
+permissions:
+  contents: read
+concurrency:
+  group: web-${{ github.event.pull_request.number || 'staging' }}
+  cancel-in-progress: true
+jobs:
+  nahled:
+    # Rozpracované PR náhled nemají. PR z forku nedostane token, tak se ani nezkouší.
+    if: >-
+      github.event_name == 'pull_request' && !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    uses: ./.github/workflows/deploy.yml
+    with:
+      ref: ${{ github.event.pull_request.head.sha }}
+      environment: preview
+      branch: pr-${{ github.event.pull_request.number }}
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  staging:
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/deploy.yml
+    with:
+      ref: ${{ github.sha }}
+      environment: staging
+      branch: staging
+      url: https://utes-staging.mtesar.com/
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

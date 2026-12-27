@@ -62,10 +62,11 @@ if (PANEL) {
     p.addEventListener(e, (x) => {
       if (!dr) x.stopPropagation();
     });
-  // ---- otevření a zavření. Po zavření zůstane u dna bublina, a když ji nikdo nechce, za chvíli odplave a obraz je zase čistý
+  // ---- otevření a zavření. V tajném režimu bublina po zavření odplave; jinak zůstává a na počítači pohyb myší probudí kurzor
   let odT = 0,
     prT = 0,
-    stah = null;
+    stah = null,
+    nadPb = false;
   const otevreno = () => p.dataset.z == '0',
     zavri = (e) => {
       if (!otevreno()) return;
@@ -80,7 +81,7 @@ if (PANEL) {
       if (kl) $('pb').focus();
       odplav();
     },
-    odplav = () => {
+    odplav = (ms = TAJNE ? 6000 : 3000) => {
       clearTimeout(odT);
       odT = setTimeout(() => {
         KOREN.classList.remove('menu');
@@ -90,7 +91,7 @@ if (PANEL) {
           p.hidden = true;
           delete p.dataset.pryc;
         }, 1500);
-      }, 6000);
+      }, ms);
     },
     otevri = (e) => {
       clearTimeout(odT);
@@ -107,24 +108,33 @@ if (PANEL) {
         preventScroll: true,
       });
     };
-  TUK.hotovo = () => {
-    if (otevreno()) return;
-    zvukOdemkni();
-    try {
-      navigator.vibrate && navigator.vibrate(18);
-    } catch (e) {}
-    setTimeout(() => otevri(), 150);
-  };
+  if (TAJNE)
+    TUK.hotovo = () => {
+      if (otevreno()) return;
+      zvukOdemkni();
+      try {
+        navigator.vibrate && navigator.vibrate(18);
+      } catch (e) {}
+      setTimeout(() => otevri(), 150);
+    };
   $('pb').onclick = (e) => {
     zvukOdemkni();
     otevri(e);
   };
   $('pb').onpointerenter = () => {
+    nadPb = true;
     if (!p.dataset.pryc) clearTimeout(odT);
   };
   $('pb').onpointerleave = () => {
+    nadPb = false;
     if (!otevreno() && !p.dataset.pryc) odplav();
   };
+  if (!TAJNE)
+    addEventListener('pointermove', (e) => {
+      if (e.pointerType != 'mouse' || otevreno()) return;
+      KOREN.classList.add('menu');
+      if (!nadPb) odplav(3000);
+    });
   $('p_skr').onclick = zavri;
   for (const k of [p, window])
     k.addEventListener('keydown', (e) => {
@@ -281,28 +291,39 @@ if (PANEL) {
         ? [hodT(t), (posC ? '' : doba(t) + ', ') + pocS_()]
         : s == 'ryba'
           ? ['Přivolat', 'Klepni a připluje']
-          : s == 'koral'
-            ? [
-                stari($('p_den').value),
-                EKO.zp > 0.5
-                  ? 'Útes je zpustlý'
-                  : EKO.k > 0.7
-                    ? 'Korály jsou zdravé'
-                    : EKO.k > 0.45
-                      ? 'Korály slábnou'
-                      : 'Korálům se nedaří',
-              ]
-            : STRANKY.has(s)
+          : s == 'atlas'
+            ? ['Atlas útesu', `${ATLAS_VSE.length} druhů, teď je tu ${ATLAS_VSE.filter((a) => a.tu()).length}`]
+            : s == 'koral'
               ? [
-                  STRANKY.get(s),
-                  `Útes ${O_APLIKACI.verze}${O_APLIKACI.commit ? ', sestavení ' + O_APLIKACI.commit : ''}`,
+                  stari($('p_den').value),
+                  EKO.zp > 0.5
+                    ? 'Útes je zpustlý'
+                    : EKO.k > 0.7
+                      ? 'Korály jsou zdravé'
+                      : EKO.k > 0.45
+                        ? 'Korály slábnou'
+                        : 'Korálům se nedaří',
                 ]
-              : [
-                  fpsS ? Math.round(fpsS) + ' FPS' : 'Obraz',
-                  fpsS ? `${gl.jadro || 'WebGL2'}, ${fpsM.toFixed(0)} ms, ${cv.width}×${cv.height}` : '',
-                ];
+              : STRANKY.has(s)
+                ? [
+                    STRANKY.get(s),
+                    `Útes ${O_APLIKACI.verze}${O_APLIKACI.commit ? ', sestavení ' + O_APLIKACI.commit : ''}`,
+                  ]
+                : [
+                    fpsS ? Math.round(fpsS) + ' FPS' : 'Obraz',
+                    fpsS ? `${gl.jadro || 'WebGL2'}, ${fpsM.toFixed(0)} ms, ${cv.width}×${cv.height}` : '',
+                  ];
     $('na_h').textContent = a;
     $('na_p').textContent = b;
+  };
+  const atlasUkaz = () => {
+    if (tab.dataset.s != 'atlas') return;
+    for (const a of ATLAS_VSE) {
+      const e = $('a_' + a.k).querySelector('em'),
+        [t, je] = atlasStav(a);
+      if (e.textContent != t) e.textContent = t;
+      e.classList.toggle('je', !!je);
+    }
   };
   const ukaz = () => {
       for (const [k] of R_) {
@@ -313,6 +334,7 @@ if (PANEL) {
       $('o_zv').textContent = NAS.zvuk ? NAS.zvuk + ' %' : 'Ticho';
       na('p_hu', NAS.hudba);
       $('o_hu').textContent = NAS.hudba ? NAS.hudba + ' %' : 'Ticho';
+      vybNa('p_kr', +NAS.krev ? 1 : 0);
       vybNa('pf', NAS.fps);
       vybNa('pm', NAS.mer);
       const t = TED();
@@ -322,6 +344,7 @@ if (PANEL) {
       na('p_den', DNU);
       $('o_den').textContent = DNU;
       ekUkaz();
+      atlasUkaz();
       obloha();
       zahlavi();
     },
@@ -346,7 +369,32 @@ if (PANEL) {
   $('ek').innerHTML = EK.map(
     ([n, , z], i) => `<div${z ? ' class="zle"' : ''}><span>${n}</span><i><b id="e${i}"></b></i></div>`,
   ).join('');
-  const ekUkaz = () => EK.forEach(([, f], i) => ($('e' + i).style.transform = `scaleX(${f(EKO).toFixed(3)})`));
+  // početnost druhů: čárka uprostřed proužku by byl běžný stav, plný proužek je přemnožení. Číslo je skutečný počet ryb na útesu
+  const hej = (j) => () => (hejnoJ(j) ? hejnoJ(j).F.filter((F) => !F.pryc).length : 0),
+    dra = (j) => () =>
+      DNU < DRUHY_D[j].od ? 0 : j == 'murena' ? +jeTu(j) : RYBY.filter((F) => F.n == j && !F.odch).length,
+    EN = [
+      ['Chromis', 'c', hej('drobna')],
+      ['Anthias', 'a', hej('anthias')],
+      ['Hlubinné hejno', 'h', hej('bleskova')],
+      ['Býložravci', 'b', () => RYBY.filter((F) => !F.drav && !F.doma && !F.cist && !F.odch && !F.host).length],
+      ['Kanic', 'kan', dra('kanic'), 1],
+      ['Perutýn', 'per', dra('perutyn'), 1],
+      ['Kranas', 'kra', dra('kranas'), 1],
+      ['Muréna', 'mur', dra('murena'), 1],
+    ];
+  $('en').innerHTML = EN.map(
+    ([n, , , d], i) =>
+      `<div${d ? ' class="dr"' : ''}><span>${n} <span id="n${i}"></span></span><i><b id="m${i}"></b></i></div>`,
+  ).join('');
+  const ekUkaz = () => {
+    EK.forEach(([, f], i) => ($('e' + i).style.transform = `scaleX(${f(EKO).toFixed(3)})`));
+    EN.forEach(([, k, f], i) => {
+      const p = f();
+      $('n' + i).textContent = p;
+      $('m' + i).style.transform = `scaleX(${p ? mez(0, 1, EKO.n[k] / 1.4).toFixed(3) : 0})`;
+    });
+  };
   vybPri('p_ry', (v) => (ekoRych = +v));
   const tyden = (pece, dn = 7) => {
     for (let i = 0; i < dn; i++) {
@@ -438,7 +486,7 @@ if (PANEL) {
     UVOD = false;
     UKAZ = null;
     osazeni();
-    if (!pohyb) zadej(Ld, 0.5);
+    zadej(Ld, 0.5);
     ukaz();
   };
   $('p_cas').oninput = (e) => casNa(+e.target.value);
@@ -536,6 +584,39 @@ if (PANEL) {
       kam.cy = mez(DOLE, NAHORE, STAN.p[1] + 2);
     }
   });
+  for (const [k] of RYBY_MENU)
+    if (k == 'klaun')
+      privolej('p_f_klaun', () => {
+        // klaun ze sasanky neodplave, proto se k ní obrátí obraz; na mladém útesu ještě žádná s klaunem není
+        if (DNU < 6) {
+          $('p_den').value = 60;
+          vek();
+        }
+        UVOD = false;
+        kam.cx = 0;
+        kam.cy = mez(DOLE, NAHORE, SAS.p[1] + 2);
+      });
+    else privolej('p_f_' + k, () => privolejRybu(k));
+  for (const [i, k] of [
+    ['kan', 'kanic'],
+    ['per', 'perutyn'],
+    ['kra', 'kranas'],
+    ['mur', 'murena'],
+  ])
+    privolej('p_d_' + i, () => {
+      if (DNU < DRUHY_D[k].od) {
+        $('p_den').value = 60;
+        vek();
+      }
+      lovHned(k);
+      const D = k == 'murena' ? MUR && MUR.hl : k != 'kranas' && (RYBY.find((F) => F.n == k) || {}).p;
+      if (D) {
+        kam.cx = 0;
+        kam.cy = mez(DOLE, NAHORE, D[1] + 2);
+      }
+    });
+  for (const b of p.querySelectorAll('[data-pri]')) b.onclick = () => $(b.dataset.pri).click();
+  $('s_atlas').addEventListener('toggle', dal, true);
   privolej('p_mra', () => (mrakOd = T));
   privolej('p_hv', vec('hvezda'));
   privolej('p_la', vec('lahev'));
@@ -563,6 +644,10 @@ if (PANEL) {
       uloz();
     };
   $('r_ostrost').onchange = () => zadej(Ld, 0.4);
+  vybPri('p_kr', (v) => {
+    NAS.krev = +v;
+    uloz();
+  });
   vybPri('pf', (v) => {
     NAS.fps = v;
     pouzij();
@@ -580,6 +665,7 @@ if (PANEL) {
     hudbaHlas(0);
     NEPO = null;
     pouzij();
+    for (const F of RYBY) if (F.host) F.host = -1; // hosté odplují
     ROZD = ROZ0;
     posC = false;
     POC = { ...POC0 };
@@ -607,6 +693,7 @@ if (PANEL) {
     fpsM = m;
     if (!otevreno()) return;
     ekUkaz();
+    atlasUkaz();
     obloha();
     zahlavi();
   };

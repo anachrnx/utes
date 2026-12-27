@@ -11,6 +11,13 @@ void main(){
 void main(){}`,
   'stín',
 );
+// totéž z místa kamery: korálům musí chybět tytéž ulomené výběžky jako v uložených obrazech
+const pTvar = prog(
+  VS,
+  `#version 300 es
+void main(){}`,
+  'tvar',
+);
 // řasy podle výšky na stěně a spasená místa; .32 je běžný zdravý útes
 const RASF = `uniform vec4 uRs[3],uPas[8];
 float ras(vec3 p){

@@ -6,7 +6,11 @@ const USKALY = ['okus', 'proplav', 'drbani', 'kryt', 'naraz'],
     zluty: { okus: 0.56, proplav: 0.18, drbani: 0.2, naraz: 0.06 },
     klipka: { okus: 0.66, proplav: 0.3, naraz: 0.04 },
     modry: { proplav: 0.46, drbani: 0.46, naraz: 0.08 },
-  };
+    pomec: { okus: 0.46, proplav: 0.5, naraz: 0.04 },
+    beloprsy: { okus: 0.56, proplav: 0.18, drbani: 0.2, naraz: 0.06 },
+    ploskozubec: { okus: 0.76, proplav: 0.2, naraz: 0.04 },
+  },
+  BEZ_RAS = new Set(['klipka', 'pomec']); // u skály hledají drobné živočichy, řasy nechají být
 const STALE = USKALY.includes(H.get('uskaly')) ? H.get('uskaly') : null; // #uskaly=okus: jedno chování pořád dokola, pro ukázku
 let AKCE = null,
   CHCI = null,
@@ -312,12 +316,19 @@ function drobkyKrok(dt) {
       q.v[k] *= u;
       q.p[k] += q.v[k] * dt + (a[k] - b[k]) * 1.6;
     }
-    q.p[1] -= dt * 0.55;
+    q.p[1] -= dt * (q.mlha ? -0.1 : 0.55);
   }
 }
 const uskalyBody = () => {
   for (const q of DROBKY)
-    bodPridej(q.p, q.r + (q.rust || 0) * q.t, q.c, q.a * Math.min(1, q.t * 12) * Math.min(1, (q.do - q.t) * 1.2));
+    bodPridej(
+      q.p,
+      q.r + (q.rust || 0) * (q.mlha ? 1.6 * Math.sqrt(q.t) : q.t),
+      q.sup ? q.c.map((v) => v * (0.35 + 0.9 * Math.abs(Math.sin(q.t * 5 + q.sup)))) : q.c,
+      q.mlha
+        ? 2 + q.a * Math.min(1, q.t * 8) * (1 - ss(0.15, 1, q.t / q.do))
+        : q.a * Math.min(1, q.t * 12) * Math.min(1, (q.do - q.t) * 1.2),
+    );
 };
 // přesné vedení u skály: natočení se dolaďuje plynule, poloha se dopočítá od čenichu (N) nebo od středu těla (N=0)
 function primkni(F, bod, N, yaw, pit, nak, dt, k) {
@@ -389,7 +400,7 @@ const hraj = {
       A.kus = false;
       A.P = 0.75 + rn() * 0.9;
       if (--A.kousu <= 0) {
-        if (!A.a.c) ekoPase(F);
+        if (!A.a.c && !BEZ_RAS.has(F.n)) ekoPase(F);
         return false;
       }
       if (rn() < 0.45) vedle(F, A);
@@ -649,7 +660,7 @@ function krytMisto(h, F) {
   const z = (F.fz % 1) * 0.35,
     ven = k.do + ((F.fz * 2.71) % 1) * 4;
   if (k.t < z || k.t > ven) return null;
-  const i = h.F.indexOf(F),
+  const i = (h.od || 0) + h.F.indexOf(F),
     p = vVetvich(k.K, i),
     c = k.K[0],
     v = ss(ven - 2.2, ven - 0.6, k.t) * 2.2 + Math.max(0, Math.sin(k.t * 1.9 + F.fz * 4)) * 0.5;

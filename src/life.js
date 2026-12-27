@@ -135,6 +135,31 @@ const nova = (n, o) => {
 };
 const RYBY = [],
   HEJNA = [];
+// nová rybka v hejnu: dostane své místo kolem vedoucího bodu, dost daleko od ostatních
+const hejnuNova = (h, j) => {
+  const o = h,
+    F = nova(j, { mimo: false, maly: true, hejno: h, k: 0.85 + rn() * 0.3, rych: h.rych });
+  const a = rn() * 6.283,
+    q = Math.cbrt(rn()),
+    y = rn() * 2 - 1,
+    s = Math.sqrt(1 - y * y);
+  F.of = [Math.cos(a) * s * q * o.R[0], y * q * o.R[1], Math.sin(a) * s * q * o.R[2]];
+  for (
+    let u = 0;
+    u < 30 && h.F.some((G) => Math.hypot(...G.of.map((v, k) => (v - F.of[k]) * (k == 1 ? 1.4 : 1))) < 4.2);
+    u++
+  ) {
+    const a = rn() * 6.283,
+      q = Math.cbrt(rn()),
+      y = rn() * 2 - 1,
+      s = Math.sqrt(1 - y * y);
+    F.of = [Math.cos(a) * s * q * o.R[0], y * q * o.R[1], Math.sin(a) * s * q * o.R[2]];
+  }
+  F.fz = rn() * 6.283;
+  F.p = h.c.map((v, k) => v + F.of[k]);
+  for (let u = 0; u < 20 && MZ(...F.p) < 3; u++) F.p = F.p.map((v, k) => v + (h.c[k] - v) * 0.2);
+  return F;
+};
 const volno = (c, m) => {
   let b = c,
     bo = -99;
@@ -170,30 +195,8 @@ function osazeni() {
     }
   const he = (j, m, o) => {
     o.c = volno(o.c, o.R[1] + 3);
-    const h = { j, c: [...o.c], w: null, t: 0, ...o, F: [] };
-    for (let i = 0; i < m; i++) {
-      const F = nova(j, { mimo: false, maly: true, hejno: h, k: 0.85 + rn() * 0.3, rych: o.rych });
-      const a = rn() * 6.283,
-        q = Math.cbrt(rn()),
-        y = rn() * 2 - 1,
-        s = Math.sqrt(1 - y * y);
-      F.of = [Math.cos(a) * s * q * o.R[0], y * q * o.R[1], Math.sin(a) * s * q * o.R[2]];
-      for (
-        let u = 0;
-        u < 30 && h.F.some((G) => Math.hypot(...G.of.map((v, k) => (v - F.of[k]) * (k == 1 ? 1.4 : 1))) < 4.2);
-        u++
-      ) {
-        const a = rn() * 6.283,
-          q = Math.cbrt(rn()),
-          y = rn() * 2 - 1,
-          s = Math.sqrt(1 - y * y);
-        F.of = [Math.cos(a) * s * q * o.R[0], y * q * o.R[1], Math.sin(a) * s * q * o.R[2]];
-      }
-      F.fz = rn() * 6.283;
-      F.p = h.c.map((v, k) => v + F.of[k]);
-      for (let u = 0; u < 20 && MZ(...F.p) < 3; u++) F.p = F.p.map((v, k) => v + (h.c[k] - v) * 0.2);
-      h.F.push(F);
-    }
+    const h = { j, M: m, c: [...o.c], w: null, t: 0, ...o, F: [] };
+    for (let i = 0; i < Math.round(m * 1.35); i++) h.F.push(hejnuNova(h, j == 'anthias' && !i ? 'anthiasM' : j));
     for (const F of h.F) F.por = (F.fz * 7.31) % 1;
     HEJNA.push(h);
   };
@@ -204,6 +207,14 @@ function osazeni() {
       rych: 6.5,
       pasmo: [-14, 26],
     });
+  if (n >= 8)
+    he('anthias', Math.min(16, 5 + Math.floor((n - 8) / 3)), {
+      c: [-14, -6, 4],
+      R: [11, 6, 7],
+      rych: 6,
+      pasmo: [-46, 8],
+      od: 60,
+    });
   if (n >= 14)
     he('bleskova', Math.min(24, 8 + (n - 14)), {
       c: [-10, -104, -6],
@@ -212,6 +223,7 @@ function osazeni() {
       pasmo: [-128, -92],
       hlub: true,
     });
+  if (dravciHotovo) dravciOsad();
 }
 const ZRNA = [];
 let VOLA = null,
@@ -336,6 +348,13 @@ void main(){
     o=vec4(K.rgb*g*-K.w*(1.-r),0.);
     return;
   }
+  if(K.w>1.5){ // měkký oblak bez ostrého okraje
+    vec2 w=q+.35*sin(q.yx*3.1+P.xy*5.);
+    float c=.5+.5*sin(w.x*4.3+P.z*7.+2.*sin(w.y*3.7+P.x*3.)); // cáry
+    float g=(exp(-r*r*2.6)-.074)*1.08*(K.w-2.)*(.35+.75*c*c);
+    o=vec4(film(mlha(K.rgb*(uSl*.35+okoli(vec3(0.,1.,0.)))*ut(P.y),P),s)*g,g);
+    return;
+  }
   float z=sqrt(1.-r*r);
   vec3 n=vec3(q.x,-q.y,z);
   vec3 c=K.rgb*(uSl*max(dot(n,uS)*.7+.3,0.)*.55+okoli(n));
@@ -416,6 +435,7 @@ function dohled(dt) {
     if (
       F.doma ||
       F.cist ||
+      F.drav ||
       F.klient ||
       F.usk ||
       F.ukr ||
@@ -438,7 +458,10 @@ function dohled(dt) {
 }
 function krokZivota(dt) {
   chovani(dt);
+  lovKrok(dt);
+  murKrok(dt);
   for (const F of RYBY) zijRyba(F, dt);
+  hosteOdchod();
   for (const h of HEJNA) if (Math.abs(h.c[1] - OKO[1]) < 75 || VOLA) zijHejno(h, dt);
   rozestup(dt);
   drobKrok(dt);
@@ -512,11 +535,12 @@ function zivotKresli(s) {
   const G = [
       ...hej,
       ...drobSeznam().map((F) => [F]),
+      ...hadSeznam().map((F) => [F]),
       ...(() => {
         const sf = sasPriprav(),
           D = [],
           V = [];
-        for (const F of RYBY.slice(0, Math.max(1, Math.round(RYBY.length * NAS.ryby))))
+        for (const F of RYBY.filter((F, i) => F.host || i < zobrazenych()))
           if (!F.mimo) (sf && Math.hypot(...F.p.map((v, i) => v - sf.p[i])) < sf.rr + F.dl ? D : V).push(F);
         return [...V.map((F) => [F]), ...(sf ? [[sf, ...D]] : [])];
       })(),
@@ -701,6 +725,8 @@ const pust = (e) => {
       Math.abs(dr.vx) < Math.abs(dr.vy) * 0.7 ? 0 : mez(-3, 3, ((-dr.vx * 1000) / PL.w) * 2.2),
       mez(-150, 150, ((dr.vy * 1000) / PL.h) * 2 * TGY * 74),
     ];
+  kam.cx = mez(-1, 1, kam.cx + setr[0] / 2.6);
+  setr[0] = 0;
   dr = null;
 };
 addEventListener('pointerup', pust);
@@ -722,8 +748,8 @@ addEventListener('keydown', (e) => {
   if (e.key == 'm') zvukPrepni();
   const k = { ArrowDown: -14, ArrowUp: 14, PageDown: -40, PageUp: 40 }[e.key];
   if (k) kam.cy = mez(DOLE, NAHORE, kam.cy + k);
-  if (e.key == 'ArrowLeft') kam.cx = mez(-1, 1, kam.cx - 0.3);
-  if (e.key == 'ArrowRight') kam.cx = mez(-1, 1, kam.cx + 0.3);
+  if (e.key == 'ArrowLeft') kam.cx = mez(-1, 1, kam.cx - 0.5);
+  if (e.key == 'ArrowRight') kam.cx = mez(-1, 1, kam.cx + 0.5);
 });
 // ---- nastavení z příkazu utes: soubor vedle stránky se čte každé dvě vteřiny
 let UTES_NAST = {},
@@ -761,14 +787,25 @@ const MERY = [0.8, 0.68, 0.56, 0.45];
 let merI = 0,
   okno = [],
   klid = 0,
-  hz = 8.4,
+  hz = 16.7,
+  hzR = [],
   dobre = 0,
   cekani = 24,
   zkous = false; // po půl minutě klidu zkusí o stupeň ostřejší obraz
 const hlidej = (d) => {
   pocitej(d);
-  if (H.has('mer') || MERPEV || document.hidden) return;
-  if (pohyb || dr) {
+  if (document.hidden) return;
+  // rychlejší obrazovka (120/144 Hz) se pozná hned za pár snímků, i při posouvání nebo pevném měřítku
+  if (d >= 4 && d < hz - 1.5) {
+    hzR.push(d);
+    if (hzR.length >= 4) {
+      hz = Math.max(4, Math.max(...hzR));
+      hzR = [];
+    }
+  } else hzR = [];
+  if (H.has('mer') || MERPEV) return;
+  // chystání obrazů snímky zdrží, ale není to důvod ubírat rozlišení
+  if (pohyb || dr || prace) {
     okno = [];
     return;
   }
@@ -825,25 +862,30 @@ function krok(dt) {
     TK += dt * (0.75 + Math.min(1.1, POC.vitr / 38));
   }
   Lt = Math.min(1, Lt + dt / DUR);
-  if (!dr && (Math.abs(setr[0]) > 0.002 || Math.abs(setr[1]) > 0.05)) {
+  // pod desetinu bodu za snímek setrvačnost končí: poloha by se už neměnila viditelně, jen by se mihotaly hrany
+  if (!dr && (Math.abs(setr[0]) > 0.002 || Math.abs(setr[1]) > 0.8)) {
     kam.cx = mez(-1, 1, kam.cx + setr[0] * dt);
     kam.cy = mez(DOLE, NAHORE, kam.cy + setr[1] * dt);
     const u = Math.exp(-dt * 2.6);
     setr = [setr[0] * u, setr[1] * u];
   }
+  // do strany se kamera po puštění usadí na nejbližší sloupec: tam obraz drží jedna svislá řada a při posouvání nahoru a dolů se nemusí skládat
+  if (!dr && Math.abs(setr[0]) <= 0.002)
+    kam.cx = SLOUPY.reduce((a, b) => (Math.abs(b - kam.cx) < Math.abs(a - kam.cx) ? b : a));
+  if (Math.abs(kam.cx - kam.x) < 0.0008 && OKO) kam.x = kam.cx;
   const k = 1 - Math.exp(-dt * (dr ? 18 : 9)),
     dx = kam.cx - kam.x,
-    dy = kam.cy - kam.y,
-    bylo = pohyb;
+    dy = kam.cy - kam.y;
   pohyb = Math.abs(dx) + Math.abs(dy) * 0.05 > 0.0008;
   if (pohyb) {
-    const ky = brzda(kam.y, dy * k),
-      kx = brzdaX(dx * k);
+    stoji = false;
+    const kx = brzda(SLOUPY, kam.x, dx * k, (x) => smiNa(x, kam.y)),
+      ky = brzda(RADY, kam.y, dy * k, (y) => smiNa(kam.x + kx, y));
     kam.x += kx;
     kam.y += ky;
     kam.vx = kx / Math.max(dt, 0.001);
     kam.vy = ky / Math.max(dt, 0.001);
-  } else if (bylo) zadej(Ld, 0.3, true);
+  } else kam.vx = kam.vy = 0;
   if (OKO) {
     let r = dt;
     while (r > 1e-4) {

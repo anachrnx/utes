@@ -1,8 +1,13 @@
 // ---------- plocha: jak velké je plátno (w,h) a kolik z něj je okno stránky (vw,vh), v bodech CSS
 // Vnější displej iPhonu Duo: Safari dá stránce jen část obrazovky, vpravo a dole má ovládání. Pod něj pustí obsah, jen když je dokument větší než okno, takže plátno přesahuje až k okraji skla.
 // Okno se měří přes clientWidth, innerWidth by se přesahem mohlo zvětšit. Poměr stran obrazovky odliší Duo od jiných iPhonů se zvětšenou stránkou; po rozevření je okno širší než screen.width a přesah zmizí
-const PL = { w: innerWidth, h: innerHeight, vw: innerWidth, vh: innerHeight, duo: false },
-  JE_IPHONE = /iPhone/.test(navigator.userAgent);
+const PL = { w: innerWidth, h: innerHeight, vw: innerWidth, vh: innerHeight, duo: false, zar: '' },
+  UA = navigator.userAgent,
+  JE_IPHONE = /iPhone/.test(UA),
+  JE_IPAD = /iPad/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1),
+  JE_ANDROID = /Android/.test(UA),
+  JE_MAC = !JE_IPHONE && !JE_IPAD && /Macintosh|Mac OS X/.test(UA),
+  JE_WIN = /Windows/.test(UA);
 function zmerOkno() {
   const e = document.documentElement,
     vw = e.clientWidth,
@@ -36,6 +41,26 @@ function zmerOkno() {
   PL.h = h;
   PL.vw = duo ? vw : w;
   PL.vh = duo ? vh : h;
+  const velke = PL.vw >= 600,
+    zar = duo
+      ? 'duo'
+      : JE_IPHONE || JE_IPAD
+        ? velke
+          ? 'ipad'
+          : 'iphone'
+        : JE_ANDROID
+          ? velke
+            ? 'android-velky'
+            : 'android'
+          : JE_MAC
+            ? 'mac'
+            : JE_WIN
+              ? 'win'
+              : 'linux';
+  if (zar != PL.zar) {
+    PL.zar = zar;
+    e.dataset.zar = zar;
+  }
   if (duo)
     for (const k of ['w', 'h', 'vw', 'vh'])
       if (e.style.getPropertyValue('--' + k) != PL[k] + 'px') e.style.setProperty('--' + k, PL[k] + 'px');
@@ -51,6 +76,11 @@ function barvaOkraje(d) {
   const c = [0, 0, 0];
   for (let i = 0; i < d.length; i++) if (i % 4 < 3) c[i % 4] += (d[i] / d.length) * 4;
   document.documentElement.style.backgroundColor = document.body.style.backgroundColor = `rgb(${c.map(Math.round)})`;
+  // tlačítko menu se podle jasu obrazu přepne na tmavé sklo; dvě meze, ať na rozhraní nebliká
+  const e = document.documentElement,
+    j = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+  if (j < 60) e.dataset.tma = 1;
+  else if (j > 80) delete e.dataset.tma;
 }
 function okraj() {
   const t = performance.now();

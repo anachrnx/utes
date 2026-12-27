@@ -16,6 +16,30 @@ for (const [url, size] of Object.values(files)) {
 }
 if (html.includes('data:image/')) throw Error('v index.html zůstal vložený obrázek');
 
+const ICONS = [
+  'favicon.ico',
+  'favicon.svg',
+  'apple-touch-icon.png',
+  'icon-192.png',
+  'icon-512.png',
+  'icon-maskable-512.png',
+  'social.png',
+];
+for (const f of ICONS) {
+  if (fs.statSync(path.join(dir, f)).size < 100) throw Error('chybí nebo je prázdná ikona: ' + f);
+}
+const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.webmanifest'), 'utf8'));
+for (const i of manifest.icons || []) {
+  if (!fs.existsSync(path.join(dir, i.src))) throw Error('v manifestu chybí ikona: ' + i.src);
+}
+for (const ref of ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'manifest.webmanifest', 'social.png']) {
+  if (!html.includes(ref)) throw Error('v index.html chybí odkaz na ' + ref);
+}
+
+for (const f of ['_headers', '404.html']) {
+  if (!fs.existsSync(path.join(dir, f))) throw Error('chybí soubor pro Cloudflare Pages: ' + f);
+}
+
 const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 if (inline.length != 2) throw Error('čekám dva vložené skripty (načítání a útes), je jich ' + inline.length);
 for (const [, code] of inline) new vm.Script(code, { filename: 'index.html' });
