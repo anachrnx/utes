@@ -69,6 +69,10 @@ The Menu shows the version and the build commit: between releases staging runs a
 | staging | after a merge into `main` that changes the site | `utes-staging.mtesar.com` |
 | production | with a release, so only then do players get the change | `utes.mtesar.com` |
 
+- There is no separate "dev" environment. A preview shows one PR, staging shows everything in `main`.
+- A release ships **everything** in `main`; a single change cannot be released on its own. Do not merge what is not ready for players, or revert it before the release.
+- A preview lives at `https://pr-<number>.utes.pages.dev`; the PR links it as "View deployment". It is public and stays up after the PR is merged or closed.
+- To put production back to an older version, see "Going back to an older version" in `infra/README.md`.
 - Open PRs as **drafts**. A draft gets no preview. Mark it ready when there is something to try, and say in the description what to look at, with the address hash if there is one (e.g. `#noc`).
 - Push finished work once, not commit by commit: every push to a ready PR deploys again.
 - Put changes that do not touch the site (docs, tests, CI) into their own PR. One changed file in `src/` is enough to deploy on every later push.
