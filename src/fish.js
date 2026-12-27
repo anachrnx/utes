@@ -817,9 +817,21 @@ c*=sum0;`,
       BAR0 +
       `c=mix(vec3(.012,.015,.022),vec3(.03,.035,.048),rel);
 c=mix(c,vec3(.16,.2,.24),smoothstep(3.,1.,abs(rel-.36)*100.)*.5);
-c=mix(c,vec3(.75,.95,1.),smoothstep(1.1,.85,length((p-vec2(362.,442.))/vec2(19.,8.))));
+c=mix(c,vec3(.005,.006,.008),smoothstep(1.15,.9,organ(p)));
 c*=sum0;`,
   }),
+};
+
+// ---------- světelné orgány svítící ryby (Anomalops katoptron): pod každým okem jedna fazole plná svítících bakterií
+// Vzadu má orgán neprůsvitné zrcadlo, svítí tedy jen ven na svou stranu: zboku je vidět jedno světlo, zepředu obě a skrz tělo nic. Zhasne tak, že se otočí tmavou stranou ven
+const ORGAN = `
+float organ(vec2 u){vec2 q=u-vec2(362.,444.);q.y+=q.x*q.x*.016;return length(q/vec2(20.,7.5));}
+`;
+const organSviti = (F) => {
+  if (F.d.cis != 5) return 0;
+  const nov = L.noc || 0,
+    k = Math.sin(T * (1.1 + F.fz * 0.12) + F.fz * 5 + F.p[0] * 0.05);
+  return ss(-0.25, 0.05, k) * (0.3 + 0.7 * nov) * (1 - SVIT * nov * ss(0.12, 0.42, F.fz / 6.283) * 0.96);
 };
 
 const KUZE = []; // kůže čekající na vykreslení; shadery se zatím překládají
@@ -1035,6 +1047,7 @@ function druh(D) {
       VQ,
       HL +
         SUMG +
+        ORGAN +
         `in vec2 q;out vec4 o;uniform int uCo;uniform sampler2D uPr;
 vec3 pf(float x){return texture(uPr,vec2((x-270.)/640.,.5)).xyz;}
 // překrývající se šupiny: přední překrývá zadní, volný okraj míří k ocasu. Vrací výšku, vzdálenost od okraje a číslo šupiny
@@ -1231,7 +1244,9 @@ vec3 zare(vec3 p,vec3 n){
 const pTelo = prog(
   VR(0),
   FR +
+    ORGAN +
     `uniform sampler2D uKU,uKC;
+uniform float uOrg;
 void main(){
   zakryt();
   vec3 n0=normalize(N),v=normalize(uOko-P);
@@ -1310,9 +1325,64 @@ void main(){
   float fr=pow(1.-max(dot(n,v),0.),3.5);
   c+=okoli(reflect(-v,n))*(.022+.22*fr)*ao+alb*okoli(n)*fr*.35;
   o=hotovo(c,1.);
+  if(uOrg>0.){
+    float d=organ(U),w=clamp(fwidth(d),.14,1.);
+    o.rgb=mix(o.rgb,mix(vec3(.40,.86,1.),vec3(.80,.99,1.),smoothstep(1.,.2,d)),smoothstep(1.+w,1.-w,d)*min(uOrg,1.));
+  }
 }`,
   'tělo',
 );
+// záře orgánu ve vodě. Posouvá se kousek ke kameře, aby ji neřezala vlastní hlava; cizí ryba, která pluje před ní, ji zakryje
+const pZar = prog(
+  HL +
+    `uniform mat4 uVP,uVPc;
+uniform vec4 uBod;
+uniform float uBliz;
+uniform vec2 uRoz;
+uniform sampler2D uHl;
+flat out float J;
+void main(){
+  vec4 p=uVP*vec4(uBod.xyz,1.),b=uVP*vec4(uBod.xyz+normalize(uOko-uBod.xyz)*uBliz,1.);
+  gl_Position=vec4(p.xy/p.w,b.z/b.w,1.);
+  float r=uBod.w*uRoz.y/p.w*3.917;
+  gl_PointSize=clamp(r,1.6,400.);
+  J=1.-.9*smoothstep(60.,160.,r); // zblízka je vidět sám orgán, zdálky ho zastoupí jasný střed
+  vec4 c=uVPc*vec4(uBod.xyz,1.);
+  c.xyz=c.xyz/c.w*.5+.5;
+  if(c.z>textureLod(uHl,c.xy,0.).r+2e-5)gl_Position=vec4(2.,2.,2.,1.);
+}`,
+  HL +
+    `flat in float J;
+uniform float uOrg;
+out vec4 o;
+void main(){
+  float r=length(gl_PointCoord*2.-1.);
+  if(r>1.)discard;
+  o=vec4(vec3(.42,.86,1.)*(exp(-r*r*7.)*(.22+.33*J)+exp(-r*r*70.)*J)*uOrg*(1.-r),0.);
+}`,
+  'záře orgánu',
+);
+PREDEM.push(pZar);
+function zareOrganu(s, pl, sk) {
+  sada(pZar, s, pl);
+  gl.bindVertexArray(prazdne);
+  gl.depthMask(false);
+  for (const F of sk) {
+    const a = organSviti(F) * (1.3 - 0.75 * SVIT),
+      M = F.MF;
+    if (a < 0.02) continue;
+    for (const st of [-1, 1]) {
+      const p = [0, 1, 2].map((i) => M[12 + i] + M[i] * bx(362) + M[4 + i] * by(441) + M[8 + i] * st * 0.8),
+        v = norm(OKO.map((o, i) => o - p[i])),
+        ven = norm([0, 1, 2].map((i) => M[i] * 0.35 - M[4 + i] * 0.15 + M[8 + i] * st * 0.92)), // kam orgán míří: do strany, trochu dopředu a dolů
+        k = a * ss(-0.05, 0.4, ven[0] * v[0] + ven[1] * v[1] + ven[2] * v[2]);
+      if (k < 0.02) continue;
+      un({ uBod: [...p, 1.55 * F.k], uBliz: 2 * F.k, uOrg: k });
+      gl.drawArrays(gl.POINTS, 0, 1);
+    }
+  }
+  gl.depthMask(true);
+}
 const pPlou = prog(
   VR(0),
   FR +
@@ -1563,7 +1633,9 @@ window.rybaVrstva = (s, sk) => {
         uNoc: noc * (F.d.cis ? 0.3 + 0.4 * (F.spi || 0) : 0.35 + 0.65 * (F.spi || 0)),
         uTma: F.tma || 1,
         uMal: F.maly ? 1 : 0,
-      }));
+        uOrg: organSviti(F),
+      })),
+      svit = ryb.filter((F) => F.d.cis == 5);
     gl.disable(gl.BLEND);
     sada(pTelo, s, pl);
     let kd = null;
@@ -1581,6 +1653,7 @@ window.rybaVrstva = (s, sk) => {
       un(uni[i]);
       kresli(mala(F).PLOU);
     });
+    if (svit.length) zareOrganu(s, pl, svit);
   }
   gl.enable(gl.BLEND);
   gl.disable(gl.DEPTH_TEST);

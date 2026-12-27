@@ -1,8 +1,5 @@
 // Protějšek scripts/pack.mjs: ve stránce rozbalí data. Volá ho i pack.mjs, když po sobě kontroluje výsledek.
-const rozbal = async (t, D) => {
-  const s = atob(t),
-    c = new Uint8Array(s.length);
-  for (let i = 0; i < c.length; i++) c[i] = s.charCodeAt(i);
+const rozbal = async (c, D) => {
   const o = new Uint8Array(
     await new Response(new Blob([c]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(),
   );

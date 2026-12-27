@@ -99,80 +99,66 @@ const novaMed = (h, i) => {
   }
   return m;
 };
+// jen pár kusů ve volné vodě daleko za hranou útesu, kam ryby neplavou (ty zůstávají před z = -28)
 const SMECKY = [
-  { c: [-35, -3, -26], R: [15, 14, 22], n: 22 },
-  { c: [-27, -46, 20], R: [24, 18, 15], n: 14 },
-  { c: [-22, -99, 20], R: [24, 16, 15], n: 12 },
+  { c: [-47, 2, -57], R: [13, 12, 9], n: 6 },
+  { c: [-56, -50, -52], R: [11, 13, 9], n: 4 },
+  { c: [-55, -100, -52], R: [11, 13, 9], n: 4 },
 ].map((h, i) => {
   h.c = volno(h.c, 14);
   h.c0 = [...h.c];
+  h.uh = [0, 0, 0];
   h.f = i * 2.1;
   h.M = Array.from({ length: h.n }, (_, j) => novaMed(h, j));
   return h;
 });
-// kde v obraze hejno právě je: střed a poloměry v úhlech od oka. Ryby se té části obrazu vyhýbají, aby se hejna nepletla přes sebe
-function medObraz(h) {
-  let n = 0,
-    x = 0,
-    y = 0,
-    a = 0,
-    b = 0;
-  for (const m of h.M) {
-    if (m.al < 0.1) continue;
-    const d = OKO[2] - m.p[2],
-      u = (m.p[0] - OKO[0]) / d,
-      v = (m.p[1] - OKO[1]) / d;
-    n++;
-    x += u;
-    y += v;
-    a += u * u;
-    b += v * v;
-  }
-  h.ob =
-    n < 3
-      ? null
-      : [
-          (x /= n),
-          (y /= n),
-          2 * Math.sqrt(Math.max(0, a / n - x * x)) + 0.03,
-          2 * Math.sqrt(Math.max(0, b / n - y * y)) + 0.03,
-        ];
-}
-// jak moc by se rybí tělo (nebo hejno) o poloměrech rx, ry v bodě x,y,z překrývalo s medúzami: [0–1, směr ven]
-function medKryje(x, y, z, rx, ry) {
-  let o = [0, 0, 0];
-  const d = OKO[2] - z;
-  if (d < 8) return o;
-  for (const h of SMECKY)
-    if (h.ob) {
-      const a = ((x - OKO[0]) / d - h.ob[0]) / (h.ob[2] + rx / d),
-        b = ((y - OKO[1]) / d - h.ob[1]) / (h.ob[3] + ry / d),
-        l = Math.hypot(a, b);
-      if (1 - l > o[0]) o = [1 - l, a / (l || 1), b / (l || 1)];
-    }
-  return o;
+// je hejno aspoň zčásti v záběru? Na výšku je v dálce vidět mnohem víc vody nad sebou i pod sebou
+const medVidet = (h) => {
+  const d = OKO[2] - h.c[2];
+  return Math.abs(h.c[1] - OKO[1] + (2.5 * d) / 79) < TGY * d + h.R[1] + 12;
+};
+// ryby mají přednost: kam v obraze připlují, odtud hejno medúz pomalu odplave. Počítá se v úhlech od oka, vrací posun v centimetrech
+function medUhni(h) {
+  const d = OKO[2] - h.c[2],
+    o = [0, 0],
+    zkus = (p, rx, ry) => {
+      const e = OKO[2] - p[2];
+      if (e < 8) return;
+      const a = ((h.c[0] - OKO[0]) / d - (p[0] - OKO[0]) / e) / (h.R[0] / d + rx / e),
+        b = ((h.c[1] - OKO[1]) / d - (p[1] - OKO[1]) / e) / (h.R[1] / d + ry / e),
+        l = Math.hypot(a, b) || 1;
+      if (l < 1) {
+        o[0] += (a / l) * (1 - l);
+        o[1] += (b / l) * (1 - l);
+      }
+    };
+  for (const F of RYBY) if (!F.mimo && !F.doma && !F.cist) zkus(F.p, F.dl, F.dl);
+  for (const g of HEJNA) if (g.V && !g.F[0].mimo) zkus(g.V.p, g.R[0], g.R[1]);
+  const l = Math.hypot(...o);
+  return o.map((v) => (v * 16) / Math.max(1, l));
 }
 const VIRY = []; // drobky stržené prstencovým vírem, který medúza při každém stahu odhodí pod sebe
 function medKrok(dt) {
   const klid = ss(0.75, 0.35, BOUR),
     hust = mez(0.35, 1, 0.3 + EKO.p * 1.7);
   for (const h of SMECKY) {
-    const no = (L.noc || 0) * (h.c0[1] < -20 ? 9 : 2);
+    const no = (L.noc || 0) * (h.c0[1] < -20 ? 9 : 2),
+      uh = medVidet(h) ? medUhni(h) : [0, 0];
+    for (let j = 0; j < 2; j++) h.uh[j] += (uh[j] - h.uh[j]) * (1 - Math.exp(-dt * 0.25));
     for (let j = 0; j < 3; j++) {
       const c =
-        h.c0[j] + (j == 1 ? no - 14 * BOUR : 0) + Math.sin(T * [0.031, 0.023, 0.027][j] + h.f * (j + 1)) * [3, 3, 5][j];
+        h.c0[j] +
+        h.uh[j] +
+        (j == 1 ? no - 14 * BOUR : 0) +
+        Math.sin(T * [0.031, 0.023, 0.027][j] + h.f * (j + 1)) * [3, 3, 5][j];
       h.c[j] += mez(-1.2 * dt, 1.2 * dt, c - h.c[j]);
     }
-    if (Math.abs(h.c[1] - OKO[1]) > h.R[1] + 42) {
-      h.ob = null;
-      continue;
-    }
+    if (!medVidet(h)) continue;
     for (const m of h.M) {
       m.al += (((m.o + 0.5) / h.n < hust ? 1 : 0) * klid - m.al) * (1 - Math.exp(-dt * (m.t ? 0.35 : 60)));
       m.t = (m.t || 0) + dt;
       if (m.al > 0.01) medPluj(m, dt);
     }
-    medObraz(h);
     // dotyk dvou zvonů: odstrčí se a obě se odkloní
     for (let a = 0; a < h.M.length; a++)
       for (let b = a + 1; b < h.M.length; b++) {
@@ -491,7 +477,7 @@ function medVrstvy(s) {
   const v = VP,
     X_ = [];
   for (const h of SMECKY)
-    if (Math.abs(h.c[1] - OKO[1]) < h.R[1] + 42)
+    if (medVidet(h))
       for (const m of h.M) {
         if (m.al < 0.02) continue;
         const p = m.p,

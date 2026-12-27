@@ -628,20 +628,6 @@ function zivotKresli(s) {
   medBody();
   neporBody();
   uskalyBody();
-  const nov = L.noc || 0;
-  for (const h of HEJNA)
-    if (h.hlub)
-      for (const F of h.F) {
-        if (F.mimo) continue;
-        const k = Math.sin(T * (1.1 + F.fz * 0.12) + F.fz * 5 + F.p[0] * 0.05),
-          on = ss(-0.25, 0.05, k) * (0.3 + 0.7 * nov) * (1 - SVIT * nov * ss(0.12, 0.42, F.fz / 6.283) * 0.96);
-        if (on < 0.02) continue;
-        const o = ((0.062 * 17) / 3) * F.k * F.d.vel;
-        for (const sd of [-1, 1]) {
-          const p = [0, 1, 2].map((i) => F.p[i] + F.MF[i] * 5.25 + F.MF[4 + i] * -0.25 + F.MF[8 + i] * sd * 0.8);
-          bodPridej(p, -1.55 * F.k, [0.42, 0.86, 1], on * (1.3 - 0.75 * SVIT));
-        }
-      }
   if (nb) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, W, Hh);
