@@ -55,13 +55,15 @@ END_COMMIT_OVERRIDE
 ### Releasing
 
 1. After every merge into `main`, release-please opens or updates the PR "chore(main): release x.y.z".
-2. Merging it writes the version to `package.json` and `CHANGELOG.md`, creates the tag `vx.y.z` and a GitHub release. Cloudflare Pages deploys the site after every push to `main`.
+2. Merging it writes the version to `package.json` and `CHANGELOG.md`, creates the tag `vx.y.z` and a GitHub release. It also moves the `production` branch to the release, and Cloudflare Pages deploys the live site from it. Never push to `production` by hand.
 
 Never edit the version in `package.json` or `.release-please-manifest.json`, never add `CHANGELOG.md` sections and never tag by hand.
 
-The Menu shows the version and the build commit: between releases the site runs a newer commit under the old version number.
+The Menu shows the version and the build commit: between releases staging runs a newer commit under the old version number.
 
-## Preview
+## Environments
+
+Merging into `main` deploys only to staging (`utes-staging.mtesar.com`). Players get the change with the next release.
 
 Cloudflare Pages builds every PR from a branch of this repository and links the preview in a comment on the PR. The owner tries it there before merging, so say in the PR description what to look at, with the address hash if there is one (e.g. `#noc`).
 

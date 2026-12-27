@@ -1,4 +1,5 @@
-# Z commitů v main udržuje release PR (verze + CHANGELOG.md); jeho sloučením vznikne tag a vydání.
+# Z commitů v main udržuje release PR (verze + CHANGELOG.md); jeho sloučením vznikne tag a vydání
+# a větev production se posune na vydaný commit. Z ní Cloudflare Pages nasazuje ostrý web, z main staging.
 name: Release
 on:
   push:
@@ -14,4 +15,12 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: googleapis/release-please-action@v5
+      - id: release
+        uses: googleapis/release-please-action@v5
+      - if: steps.release.outputs.release_created == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.release.outputs.sha }}
+          fetch-depth: 0
+      - if: steps.release.outputs.release_created == 'true'
+        run: git push origin HEAD:refs/heads/production

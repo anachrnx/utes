@@ -70,9 +70,17 @@ Node is all you need, there is nothing to install. The same sources produce two 
 
 ### Hosting
 
-The site runs on Cloudflare Pages, connected to this repository. Every push to `main` builds and deploys <https://utes.mtesar.com/>. Every pull request from a branch of this repository gets its own preview, linked in a comment on the pull request. A preview has its own address, so it never touches the progress saved on the real site.
+The site runs on Cloudflare Pages, connected to this repository:
 
-The settings live in the Cloudflare project: production branch `main`, build command `npm run build`, output directory `web`, environment variable `NODE_VERSION=26`.
+| Environment | Built from | Address |
+|---|---|---|
+| dev | every pull request from a branch of this repository | its own preview, linked in a comment on the pull request |
+| staging | `main` | <https://utes-staging.mtesar.com/> |
+| production | `production`, moved to each new release by `.github/workflows/release.yml` | <https://utes.mtesar.com/> |
+
+Each has its own address, so trying things out never touches the progress saved on the real site.
+
+The settings live in the Cloudflare project: production branch `production`, build command `npm run build`, output directory `web`, environment variable `NODE_VERSION=26` (for both production and previews).
 
 ### What's where
 
