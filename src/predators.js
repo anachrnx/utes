@@ -28,7 +28,7 @@ let lovT = DR_ST ? 1.5 : 35,
 const tedLovi = (F) => LOV && (LOV.D === F || LOV.K === F),
   hejnoJ = (j) => HEJNA.find((h) => h.j == j),
   tlamaP = (F) => posun(F.p, F.f, cenich(F)),
-  schovany = (F) => RYBY.indexOf(F) >= Math.max(1, Math.round(RYBY.length * NAS.ryby)); // vypnutý posuvníkem Počet ryb
+  schovany = (F) => !F.host && RYBY.indexOf(F) >= zobrazenych(); // vypnutý posuvníkem Počet ryb
 function dravciOsad() {
   LOV = null;
   MUR = null;

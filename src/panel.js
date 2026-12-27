@@ -281,28 +281,39 @@ if (PANEL) {
         ? [hodT(t), (posC ? '' : doba(t) + ', ') + pocS_()]
         : s == 'ryba'
           ? ['Přivolat', 'Klepni a připluje']
-          : s == 'koral'
-            ? [
-                stari($('p_den').value),
-                EKO.zp > 0.5
-                  ? 'Útes je zpustlý'
-                  : EKO.k > 0.7
-                    ? 'Korály jsou zdravé'
-                    : EKO.k > 0.45
-                      ? 'Korály slábnou'
-                      : 'Korálům se nedaří',
-              ]
-            : STRANKY.has(s)
+          : s == 'atlas'
+            ? ['Atlas útesu', `${ATLAS_VSE.length} druhů, teď je tu ${ATLAS_VSE.filter((a) => a.tu()).length}`]
+            : s == 'koral'
               ? [
-                  STRANKY.get(s),
-                  `Útes ${O_APLIKACI.verze}${O_APLIKACI.commit ? ', sestavení ' + O_APLIKACI.commit : ''}`,
+                  stari($('p_den').value),
+                  EKO.zp > 0.5
+                    ? 'Útes je zpustlý'
+                    : EKO.k > 0.7
+                      ? 'Korály jsou zdravé'
+                      : EKO.k > 0.45
+                        ? 'Korály slábnou'
+                        : 'Korálům se nedaří',
                 ]
-              : [
-                  fpsS ? Math.round(fpsS) + ' FPS' : 'Obraz',
-                  fpsS ? `${gl.jadro || 'WebGL2'}, ${fpsM.toFixed(0)} ms, ${cv.width}×${cv.height}` : '',
-                ];
+              : STRANKY.has(s)
+                ? [
+                    STRANKY.get(s),
+                    `Útes ${O_APLIKACI.verze}${O_APLIKACI.commit ? ', sestavení ' + O_APLIKACI.commit : ''}`,
+                  ]
+                : [
+                    fpsS ? Math.round(fpsS) + ' FPS' : 'Obraz',
+                    fpsS ? `${gl.jadro || 'WebGL2'}, ${fpsM.toFixed(0)} ms, ${cv.width}×${cv.height}` : '',
+                  ];
     $('na_h').textContent = a;
     $('na_p').textContent = b;
+  };
+  const atlasUkaz = () => {
+    if (tab.dataset.s != 'atlas') return;
+    for (const a of ATLAS_VSE) {
+      const e = $('a_' + a.k).querySelector('em'),
+        [t, je] = atlasStav(a);
+      if (e.textContent != t) e.textContent = t;
+      e.classList.toggle('je', !!je);
+    }
   };
   const ukaz = () => {
       for (const [k] of R_) {
@@ -323,6 +334,7 @@ if (PANEL) {
       na('p_den', DNU);
       $('o_den').textContent = DNU;
       ekUkaz();
+      atlasUkaz();
       obloha();
       zahlavi();
     },
@@ -355,7 +367,7 @@ if (PANEL) {
       ['Chromis', 'c', hej('drobna')],
       ['Anthias', 'a', hej('anthias')],
       ['Hlubinné hejno', 'h', hej('bleskova')],
-      ['Býložravci', 'b', () => RYBY.filter((F) => !F.drav && !F.doma && !F.cist && !F.odch).length],
+      ['Býložravci', 'b', () => RYBY.filter((F) => !F.drav && !F.doma && !F.cist && !F.odch && !F.host).length],
       ['Kanic', 'kan', dra('kanic'), 1],
       ['Perutýn', 'per', dra('perutyn'), 1],
       ['Kranas', 'kra', dra('kranas'), 1],
@@ -562,6 +574,19 @@ if (PANEL) {
       kam.cy = mez(DOLE, NAHORE, STAN.p[1] + 2);
     }
   });
+  for (const [k] of RYBY_MENU)
+    if (k == 'klaun')
+      privolej('p_f_klaun', () => {
+        // klaun ze sasanky neodplave, proto se k ní obrátí obraz; na mladém útesu ještě žádná s klaunem není
+        if (DNU < 6) {
+          $('p_den').value = 60;
+          vek();
+        }
+        UVOD = false;
+        kam.cx = 0;
+        kam.cy = mez(DOLE, NAHORE, SAS.p[1] + 2);
+      });
+    else privolej('p_f_' + k, () => privolejRybu(k));
   for (const [i, k] of [
     ['kan', 'kanic'],
     ['per', 'perutyn'],
@@ -580,6 +605,8 @@ if (PANEL) {
         kam.cy = mez(DOLE, NAHORE, D[1] + 2);
       }
     });
+  for (const b of p.querySelectorAll('[data-pri]')) b.onclick = () => $(b.dataset.pri).click();
+  $('s_atlas').addEventListener('toggle', dal, true);
   privolej('p_mra', () => (mrakOd = T));
   privolej('p_hv', vec('hvezda'));
   privolej('p_la', vec('lahev'));
@@ -628,6 +655,7 @@ if (PANEL) {
     hudbaHlas(0);
     NEPO = null;
     pouzij();
+    for (const F of RYBY) if (F.host) F.host = -1; // hosté odplují
     ROZD = ROZ0;
     posC = false;
     POC = { ...POC0 };
@@ -655,6 +683,7 @@ if (PANEL) {
     fpsM = m;
     if (!otevreno()) return;
     ekUkaz();
+    atlasUkaz();
     obloha();
     zahlavi();
   };

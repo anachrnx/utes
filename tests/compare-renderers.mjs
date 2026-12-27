@@ -65,6 +65,7 @@ export const SCENY = {
   lov: { jm: 'Lov kanice', h: D + '&lov=kanic&kam=0,-20', n: 110, okno: [480, 300] },
   naraz: { jm: 'Náraz do korálu', h: D + '&uskaly=naraz', n: 700, okno: [480, 300] },
   okno: { jm: 'Po změně velikosti okna', h: 't=20&' + D, n: 4, co: { 2: { okno: [700, 520] } } },
+  navsteva: { jm: 'Ryby na přivolání', h: 't=20&' + D + '&prehlidka=pomec,beloprsy,ploskozubec' },
   retina: { jm: 'Retina displej (2×)', h: 't=20&' + D, okno: [480, 300], dpr: 2 },
 };
 const ZAC = () => {

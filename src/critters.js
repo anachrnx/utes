@@ -960,7 +960,7 @@ function zijChovani(F, dt) {
   }
   if (F.usk && zijUskaly(F, dt)) return true;
   F.spi = (F.spi || 0) + ((F.ukr && F.usnul ? 1 : 0) - (F.spi || 0)) * (1 - Math.exp(-dt * 0.25));
-  if (!vNoci() || F.doma) {
+  if (!vNoci() || F.doma || T < F.pozvan) {
     F.ukr = null;
     F.usnul = false;
     return false;

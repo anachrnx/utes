@@ -6,7 +6,11 @@ const USKALY = ['okus', 'proplav', 'drbani', 'kryt', 'naraz'],
     zluty: { okus: 0.56, proplav: 0.18, drbani: 0.2, naraz: 0.06 },
     klipka: { okus: 0.66, proplav: 0.3, naraz: 0.04 },
     modry: { proplav: 0.46, drbani: 0.46, naraz: 0.08 },
-  };
+    pomec: { okus: 0.46, proplav: 0.5, naraz: 0.04 },
+    beloprsy: { okus: 0.56, proplav: 0.18, drbani: 0.2, naraz: 0.06 },
+    ploskozubec: { okus: 0.76, proplav: 0.2, naraz: 0.04 },
+  },
+  BEZ_RAS = new Set(['klipka', 'pomec']); // u skály hledají drobné živočichy, řasy nechají být
 const STALE = USKALY.includes(H.get('uskaly')) ? H.get('uskaly') : null; // #uskaly=okus: jedno chování pořád dokola, pro ukázku
 let AKCE = null,
   CHCI = null,
@@ -396,7 +400,7 @@ const hraj = {
       A.kus = false;
       A.P = 0.75 + rn() * 0.9;
       if (--A.kousu <= 0) {
-        if (!A.a.c) ekoPase(F);
+        if (!A.a.c && !BEZ_RAS.has(F.n)) ekoPase(F);
         return false;
       }
       if (rn() < 0.45) vedle(F, A);
