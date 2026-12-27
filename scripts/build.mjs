@@ -45,6 +45,7 @@ const SOURCES = [
   'jellyfish',
   'hazards',
   'manta',
+  'collisions',
   'menu',
   'panel',
   'loading-screen',

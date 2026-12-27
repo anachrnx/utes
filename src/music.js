@@ -185,7 +185,7 @@ function hudbaDoba(t) {
   return HU.m.d * (1 + 0.12 * hl) * hN(0.985, 1.015);
 }
 // ---- zvuky událostí; p je místo na útesu, podle něj se určí strana a síla
-const HMEZ = { snez: 0.07, pase: 0.25, bublina: 0.05 };
+const HMEZ = { snez: 0.07, pase: 0.25, bublina: 0.05, strk: 0.3, cink: 0.12, naraz: 0.3 };
 function zvukJev(j, p) {
   if (!AU || !HU || AU.a.state != 'running') return;
   const t = AU.a.currentTime + 0.02;
@@ -213,6 +213,15 @@ function zvukJev(j, p) {
     hSum(t, 2200, 1500, 2, 0.05 * v, 0.002, 0.04, pan);
   } else if (j == 'pase')
     for (let i = 0; i < 4; i++) hSum(t + i * hN(0.06, 0.1), hN(1800, 3200), 1600, 3, 0.07 * v, 0.003, 0.05, pan);
+  else if (j == 'naraz') {
+    // tupá rána a za ní prasknutí a sypání písku
+    hTon(HU.ef, t, 118, 0.2 * v, { nb: 0.003, dl: 0.2, pan, do_: 52 });
+    hSum(t, 420, 160, 1.1, 0.3 * v, 0.003, 0.16, pan);
+    hSum(t + 0.02, 2600, 1300, 3, 0.1 * v, 0.002, 0.05, pan);
+    for (let i = 0; i < 5; i++)
+      hSum(t + 0.09 + i * hN(0.03, 0.08), hN(1500, 3000), 1100, 2, 0.035 * v, 0.004, 0.07, pan);
+  } else if (j == 'strk') hTon(HU.ef, t, hN(130, 170), 0.07 * v, { nb: 0.004, dl: 0.09, pan, do_: 82 });
+  else if (j == 'cink') hTon(HU.ef, t, hN(620, 900), 0.035 * v, { nb: 0.002, dl: 0.05, pan, do_: 420 });
   else if (j == 'bublina') hBubl(t, hN(380, 1300), hN(0.03, 0.09) * v, pan);
   else if (j == 'vola') {
     hTon(HU.ef, t, 196, 0.06, { nb: 0.12, dl: 1.1, pan, do_: 294 });

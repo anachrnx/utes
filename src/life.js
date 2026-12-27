@@ -274,7 +274,7 @@ let BOUR = 0; // 0 klid, 1 bouřka: ryby jdou níž, ke skále a drží se u seb
 function matice(F) {
   const f = F.f,
     s0 = norm(cross(f, [0, 1, 0])),
-    kl = mez(-0.4, 0.4, -F.ot * 0.8) + (F.nak || 0),
+    kl = mez(-0.4, 0.4, -F.ot * 0.8) + (F.nak || 0) + (F.kot || 0),
     u0 = cross(s0, f),
     up = [0, 1, 2].map((k) => u0[k] * Math.cos(kl) + s0[k] * Math.sin(kl)),
     sd = cross(f, up),
@@ -442,6 +442,7 @@ function krokZivota(dt) {
   for (const h of HEJNA) if (Math.abs(h.c[1] - OKO[1]) < 75 || VOLA) zijHejno(h, dt);
   rozestup(dt);
   drobKrok(dt);
+  ulomkyKrok(dt);
   for (let i = ZRNA.length - 1; i >= 0; i--) {
     const z = ZRNA[i];
     z.t += dt;
