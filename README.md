@@ -28,7 +28,7 @@ Na obraz se nic nepíše, menu je schované. Otevře ho obťuknutí čtyř rohů
 
 ## Zvuk a hudba
 
-Ve výchozím stavu je ticho. Klávesa `m` zapne a vypne obojí, v menu mají útes a hudba vlastní hlasitost.
+Ve výchozím stavu je ticho. Klávesa `m` zapne a vypne obojí, v menu mají útes a hudba vlastní hlasitost. Na iPhonu hraje zapnutý zvuk i v tichém režimu a zastaví hudbu z jiných aplikací.
 
 Všechno počítá prohlížeč (Web Audio) v `src/sound.js` a `src/music.js`: žádné nahrávky, samply ani cizí knihovny, takže se na zvuk neváže žádná cizí licence. Hudba se skládá za běhu: každý den útesu má vlastní motiv a tónina, tempo a hustota se řídí denní dobou, hloubkou, bouřkou a zdravím útesu.
 
@@ -40,6 +40,7 @@ Scéna a shadery (GLSL) existují jen jednou. `src/webgpu.js` nabízí útesu st
 npm run test:renderers              # obě jádra na stejných scénách, obraz po pixelech a stav ryb po snímcích
 npm run test:renderers -- den zapad # jen vybrané scény, seznam je v tests/compare-renderers.mjs
 npm run test:fallback               # náběh bez WebGPU a při jeho selhání
+npm run test:sound                  # hudba i efekty jdou na výstup, i s omezeními iPhonu
 ```
 
 Testy potřebují [Playwright](https://playwright.dev/) s Chromem a hotové sestavení.

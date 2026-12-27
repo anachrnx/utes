@@ -1,16 +1,41 @@
 // ---------- zvuk: všechno se počítá, nic se nestahuje; ve výchozím stavu ticho
 // hlasC hlasitost útesu a efektů, hudC hlasitost hudby; zvukUkaz dá panelu vědět, že je přepnula klávesa m
 let AU = null,
+  AKON = null,
+  tichoT = 0,
   hlasC = 0,
   hudC = 0,
   zvukUkaz = () => {};
-const zvukHlas = (v) => {
+const zvukHraje = () => (hlasC || hudC) && !document.hidden,
+  // iPhone bere Web Audio jako vedlejší zvuk a přepínač tichého režimu ho umlčí; „playback“ z něj udělá přehrávač.
+  // Jen když má něco hrát: přehrávač zastaví hudbu z jiných aplikací
+  zvukRezim = (t) => {
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = t;
+    } catch (e) {}
+  },
+  zvukKontext = () => AKON || (AKON = new AudioContext({ latencyHint: 'playback' })),
+  // tah po táhle iPhone nepovažuje za dotek, který smí pustit zvuk, proto se zvuk odemkne už klepnutím, které otevírá menu
+  zvukOdemkni = () => {
+    const a = zvukKontext();
+    if (a.state != 'running')
+      a.resume()
+        .then(() => zvukHraje() || a.suspend())
+        .catch(() => {});
+  },
+  zvukPust = () => {
+    if (!zvukHraje()) return;
+    zvukRezim('playback');
+    if (!AU) zvukZaloz();
+    AU.a.resume().catch(() => {}); // i když zrovna běží: mohlo by dobíhat uspání
+  },
+  zvukHlas = (v) => {
     hlasC = v / 100;
-    if (v && !AU) zvukZaloz();
+    zvukPust();
   },
   hudbaHlas = (v) => {
     hudC = v / 100;
-    if (v && !AU) zvukZaloz();
+    zvukPust();
   },
   zvukPrepni = () => {
     const v = hlasC || hudC ? 0 : 45;
@@ -18,7 +43,7 @@ const zvukHlas = (v) => {
     hudbaHlas(v);
     zvukUkaz(v);
   };
-function zvukZaloz(a = new AudioContext({ latencyHint: 'playback' })) {
+function zvukZaloz(a = zvukKontext()) {
   const sr = a.sampleRate,
     g = a.createGain(),
     om = a.createDynamicsCompressor(),
@@ -78,17 +103,21 @@ function zvukZaloz(a = new AudioContext({ latencyHint: 'playback' })) {
   pr.connect(prg).connect(g);
   AU = { a, g, om, hl, hlg, vl, vlg, de, deg, pr, prg, dal: 0 };
   hudbaZaloz();
-  // prohlížeč pustí zvuk až po doteku (u prstu až po zvednutí); skrytá stránka mlčí
-  const ob = () => {
-    if (a.state != 'running' && !document.hidden) a.resume().catch(() => {});
-  };
-  for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, ob, true);
-  document.addEventListener('visibilitychange', () => (document.hidden ? a.suspend().catch(() => {}) : ob()));
-  ob();
 }
+// prohlížeč pustí zvuk až po doteku (u prstu až po zvednutí); skrytá stránka mlčí
+for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, zvukPust, true);
+document.addEventListener('visibilitychange', () =>
+  document.hidden ? AKON && AKON.suspend().catch(() => {}) : zvukPust(),
+);
 function zvukKrok(dt) {
   if (!AU) return;
   hudbaKrok(dt);
+  // po ztlumení nechá doznít ozvěnu a pak zvuk uvolní ostatním aplikacím
+  if (zvukHraje()) tichoT = AU.a.currentTime;
+  else if (AU.a.currentTime - tichoT > 6 && AU.a.state == 'running') {
+    AU.a.suspend().catch(() => {});
+    zvukRezim('auto');
+  }
   const { a, g } = AU,
     t = a.currentTime,
     n = (p, v, c = 0.6) => p.setTargetAtTime(v, t, c),
