@@ -8,6 +8,7 @@ import { pack, round, UNPACK_SOURCE } from './pack.mjs';
 import { MESHES, IMAGES, SITES_FILE, meshPath } from './assets.mjs';
 import { PRESETS } from './presets.mjs';
 import { ABOUT } from './about.mjs';
+import { LOADING_HTML, LOADING_CSS } from './loading-screen.mjs';
 
 // Soubory se lepí za sebe do jedné funkce a sdílejí jména, takže na pořadí záleží.
 const SOURCES = [
@@ -46,6 +47,7 @@ const SOURCES = [
   'manta',
   'menu',
   'panel',
+  'loading-screen',
 ];
 const REEF_PARTS = [0, 1, 2, 3, 4, 5];
 const CORAL_SHAPES = ['vetev', 'mozek', 'talir', 'houba', 'klobouk', 'vejir', 'sasanka'];
@@ -54,8 +56,9 @@ const TOP_LEVEL = ['koral', 'mriz', 'stena', 'dalka', 'trsy', 'zelva'];
 const DESCRIPTION =
   'Živý korálový útes ve WebGL: tažením se posouvá stěna, klepnutím se krmí ryby, podržením se svolají.';
 const STYLE =
-  'html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;cursor:none;user-select:none}' +
-  'canvas{width:100vw;height:100vh;display:block}img{display:none}';
+  'html,body{margin:0;height:100%;background:#03121c;overflow:hidden;touch-action:none;cursor:none;user-select:none}' +
+  'canvas{width:100vw;height:100vh;display:block}img{display:none}' +
+  LOADING_CSS;
 
 // files: co má stránka načíst (src/loader.js), images: atributy pro <img>; na webu obrázek doplní až načítání
 function page({ files, imageAttrs = () => '', web, head = '', layouts }) {
@@ -65,7 +68,7 @@ function page({ files, imageAttrs = () => '', web, head = '', layouts }) {
   const code = SOURCES.map((f) => fs.readFileSync(`src/${f}.js`, 'utf8')).join('\n');
   const loader = fs.readFileSync('src/loader.js', 'utf8');
 
-  return `<!doctype html><html lang="cs"><!-- Útes ${ABOUT.verze} · Copyright (c) 2026 Michael Tesar · licence MIT · podrobnosti v Menu --><!-- Kareta: "Sea Turtle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, upraveno --><meta charset="utf-8"><meta name="version" content="${ABOUT.verze}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Útes</title>${head}<style>${STYLE}</style><canvas id="c"></canvas>${images}
+  return `<!doctype html><html lang="cs"><!-- Útes ${ABOUT.verze} · Copyright (c) 2026 Michael Tesar · licence MIT · podrobnosti v Menu --><!-- Kareta: "Sea Turtle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, upraveno --><meta charset="utf-8"><meta name="version" content="${ABOUT.verze}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Útes</title>${head}<style>${STYLE}</style><canvas id="c"></canvas>${LOADING_HTML}${images}
 <script>const SOUBORY=${JSON.stringify(files)};
 ${loader}</script>
 <script>const WEB=${JSON.stringify(web)};
