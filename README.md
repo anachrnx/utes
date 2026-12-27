@@ -1,14 +1,22 @@
 # Útes
 
-Živý korálový útes v prohlížeči (WebGPU, se zálohou na WebGL2, bez knihoven).
+Kousek korálového moře, který si žije v prohlížeči. Ryby okusují korály a schovávají se ve větvích, medúzy po tmě svítí a den se pomalu mění v noc.
 
-**https://michtesar.github.io/utes/**
+**[Ponořit se →](https://michtesar.github.io/utes/)**
 
-Tažením se posouvá stěna, klepnutím se krmí ryby, podržením se svolají.
+Ovládání je na tři věty. Tažením se rozhlížíš po skále. Klepnutím nasypeš rybám. Když podržíš prst, připlavou se podívat.
+
+## Vlastní útes
+
+Odkaz nahoře je ukázka, útes už má za sebou 60 dní. Na [`#hra`](https://michtesar.github.io/utes/#hra) začínáš od prvního korálu a postup zůstává uložený v prohlížeči.
+
+Když se dlouho neukážeš, útes zpustne. Nic v něm ale neumře a s péčí se zase vzpamatuje. A jednou za čas, obvykle po pár týdnech, může zrovna při tvé návštěvě připlout manta nebo kareta.
+
+Žádné účty, reklamy ani měření návštěvnosti.
 
 ## Menu
 
-Na obraz se nic nepíše, menu je schované. Otevře ho obťuknutí čtyř rohů po směru hodin od levého horního do pěti vteřin, na počítači i klávesa Esc. Zavře ho šipka, Esc nebo na telefonu stažení dolů. Zůstane po něm bublina, která ho otevře znovu, a když ji nikdo nechce, za chvíli odplave.
+Přes moře se nic nepíše, takže menu je schované. Otevře se, když do pěti vteřin ťukneš do všech čtyř rohů po směru hodin, začni vlevo nahoře. Na počítači stačí Esc. Zavře ho šipka, Esc nebo na telefonu stažení dolů. Zůstane po něm bublina, která ho otevře znovu, a když ji nikdo nechce, za chvíli odplave.
 
 | Záložka | Co v ní je |
 |---|---|
@@ -17,7 +25,7 @@ Na obraz se nic nepíše, menu je schované. Otevře ho obťuknutí čtyř rohů
 | Útes | stáří, stav ekosystému, rychlost jeho času, péče |
 | Obraz | FPS a vykreslovací jádro, rozlišení, světelné jevy, počet ryb, výchozí nastavení |
 
-## Adresy
+## Zkratky do různých nálad
 
 | Adresa | Co ukáže |
 |---|---|
@@ -32,7 +40,11 @@ Ve výchozím stavu je ticho. Klávesa `m` zapne a vypne obojí, v menu mají ú
 
 Všechno počítá prohlížeč (Web Audio) v `src/sound.js` a `src/music.js`: žádné nahrávky, samply ani cizí knihovny, takže se na zvuk neváže žádná cizí licence. Hudba se skládá za běhu: každý den útesu má vlastní motiv a tónina, tempo a hustota se řídí denní dobou, hloubkou, bouřkou a zdravím útesu.
 
-## Vykreslovací jádro
+## Pod hladinou
+
+Zbytek je pro zvědavé a pro ty, kdo chtějí do kódu. Útes je napsaný bez jediné knihovny.
+
+### Vykreslovací jádro
 
 Scéna a shadery (GLSL) existují jen jednou. `src/webgpu.js` nabízí útesu stejné příkazy jako WebGL2, ale kreslí přes WebGPU; `src/glsl-to-wgsl.js` při startu přeloží shadery do WGSL. Když prohlížeč WebGPU nemá nebo selže, útes sám naběhne na WebGL2. Které jádro běží, ukazuje Menu na záložce Obraz. Staré jádro jde vynutit adresou `?webgl`, třeba `/utes/?webgl#noc`.
 
@@ -45,7 +57,7 @@ npm run test:sound                  # hudba i efekty jdou na výstup, i s omezen
 
 Testy potřebují [Playwright](https://playwright.dev/) s Chromem a hotové sestavení.
 
-## Sestavení
+### Sestavení
 
 ```bash
 npm run build
@@ -58,20 +70,20 @@ Stačí Node, nic se neinstaluje. Vzniknou dvě podoby ze stejných zdrojů:
 
 Každý push do `main` web sestaví a nasadí (`.github/workflows/web.yml`).
 
-## Kde co je
+### Kde co je
 
 | Složka | Obsah |
 |---|---|
 | `src/` | kód stránky. Soubory se při sestavení lepí za sebe a sdílejí jména; pořadí určuje `SOURCES` v `scripts/build.mjs` |
 | `scripts/` | sestavení (`build`, `check`, `pack`, `presets`) a jednorázová příprava dat (`prepare-reef`, `prepare-turtle`) |
-| `tests/` | shoda obou vykreslovacích jader a náběh záložního |
+| `tests/` | shoda obou vykreslovacích jader, náběh záložního a zvuk |
 | `data/` | připravené sítě a textury; jejich názvy v kódu převádí `scripts/assets.mjs` |
 | `scans/` | původní sken korálu |
 | `drafts/` | odložené poznámky, do sestavení nevstupují |
 
 Kód je formátovaný Prettierem (`npx prettier --write src scripts tests`).
 
-## Verze
+### Verze
 
 Verze běžící stránky, seznam změn, licence a podmínky jsou v Menu na záložce Moře. Historie je v [CHANGELOG.md](CHANGELOG.md), pravidla verzování v [AGENTS.md](AGENTS.md).
 
