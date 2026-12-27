@@ -66,7 +66,7 @@ npm run build
 
 Node is all you need, there is nothing to install. The same sources produce two builds:
 
-- `web/` for GitHub Pages. Data and images are separate files with a content hash in the address, so after a code change only the page is downloaded again. Open it through a server, for example `npx serve web`.
+- `web/` for GitHub Pages. Data and images are separate files in `assets/` with a content hash in the name, and the page keeps them in its own cache (`src/loader.js`), so after a release only the page and files that really changed are downloaded again. The ordinary browser cache is not enough: GitHub Pages changes the ETag of every file on each deploy. Open it through a server, for example `npx serve web`.
 - `utes-web.html`, everything in one file. Just open it.
 
 Every push to `main` builds and deploys the site (`.github/workflows/web.yml`).

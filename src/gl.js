@@ -1,5 +1,6 @@
 // překlad jen odstartuje, na výsledek se čeká až při prvním použití: shadery se tak překládají souběžně
 gl.getExtension('KHR_parallel_shader_compile');
+const PROGRAMY = [];
 const prog = (v, f, jm) => {
   const p = gl.createProgram(),
     S_ = [];
@@ -33,12 +34,14 @@ const prog = (v, f, jm) => {
     return { p, U }.U;
   };
   let U_ = null;
-  return {
+  const o = {
     p,
     get U() {
       return U_ || (U_ = hotovo());
     },
   };
+  PROGRAMY.push(o);
+  return o;
 };
 // programy pro vzácné věci se dokončí předem, jeden za snímek, až je grafika hotová; první použití pak neškubne
 const PKO = gl.getExtension('KHR_parallel_shader_compile'),

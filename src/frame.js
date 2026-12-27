@@ -43,21 +43,25 @@ function tvar() {
   }
   gl.disable(gl.DEPTH_TEST);
 }
-function snimek(dt = 0) {
+function zmerPlatno() {
   zmerOkno();
-  predem();
-  while (KUZE.length) KUZE.shift()();
   const w = Math.round(PL.w * devicePixelRatio * MERIT),
     h = Math.round(PL.h * devicePixelRatio * MERIT);
   if (cv.width != w || cv.height != h) {
     cv.width = w;
     cv.height = h;
   }
+}
+function snimek(dt = 0) {
+  zmerPlatno();
+  predem();
+  while (KUZE.length) KUZE.shift()();
   const nove = platna();
   kamera();
   if (nove) {
     tvarK = '';
-    pracujHned();
+    odZacatku();
+    while (pripravuj());
     L = { ...Ld };
     Lt = 1;
   }

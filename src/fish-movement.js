@@ -140,18 +140,6 @@ function volbaSmeru(F, g, opt) {
         r = 0.17;
       if (q < r) s -= (1 - q / r) * 1.9;
     }
-    if (!F.doma && !F.cist)
-      for (const t of [0.6, 1.8, 3.4]) {
-        const h = F.hej,
-          o = medKryje(
-            F.p[0] + dx * v * t,
-            F.p[1] + dy * v * t,
-            F.p[2] + dz * v * t,
-            h ? h.R[0] : F.dl,
-            h ? h.R[1] : F.dl * 0.8,
-          )[0];
-        if (o > 0) s -= (0.35 + o) * (opt.kUkolu ? 0.6 : h ? 3 : 1.7);
-      }
     if (s > nej) {
       nej = s;
       F.vy = y;
@@ -334,10 +322,6 @@ function novyCil(F) {
         if (a < 24) s -= (1 - a / 24) * 1.1;
       }
     if (plno && vObr(p)) s -= 2.2;
-    {
-      const o = medKryje(...p, F.dl, F.dl)[0];
-      if (o > 0) s -= 1.5 + o * 2;
-    }
     if (SAS.v) {
       const a = Math.hypot(p[0] - SAS.p[0], p[1] - SAS.p[1] - 8);
       if (a < 19) s -= 1.6;
@@ -558,8 +542,7 @@ function pohledOka(F, dt) {
 function zijHejno(h, dt) {
   CIZI = true;
   const noc = L.noc || 0;
-  const V =
-    h.V || (h.V = { p: [...h.c], f: [1, 0, 0], v: 3, d: { vel: 1 }, dl: h.R[1] + 1, ot: 0, maly: true, hej: h });
+  const V = h.V || (h.V = { p: [...h.c], f: [1, 0, 0], v: 3, d: { vel: 1 }, dl: h.R[1] + 1, ot: 0, maly: true });
   h.t -= dt;
   const dal = h.w ? Math.hypot(...h.w.map((v, i) => v - V.p[i])) : 0;
   if (!h.w || h.t < 0 || dal < 9) {
@@ -580,8 +563,7 @@ function zijHejno(h, dt) {
             Math.abs(q[2]) * 0.02 +
             rn() * 0.6 +
             Math.min(30, Math.hypot(...q)) * 0.02 +
-            (h.hlub ? 0 : rojU(p) * 1.6) -
-            ((o) => (o > 0 ? 3 + 4 * o : 0))(medKryje(...p, h.R[0], h.R[1])[0]);
+            (h.hlub ? 0 : rojU(p) * 1.6);
         if (s > bs) {
           bs = s;
           h.w = p;
@@ -659,14 +641,6 @@ function zijHejno(h, dt) {
     F.cv = F.cv || [0, 0, 0];
     const zp = 0.55 + 0.5 * (F.fz % 1),
       w = t.map((v, i) => V.f[i] * V.v * (q || hn || kr ? 0 : 1) + (v - F.p[i]) * (kr ? 2.4 : q ? 1.1 : 0.42));
-    if (!q && !hn && !kr) {
-      const e = medKryje(...F.p, F.dl * 1.3, F.dl * 1.1);
-      if (e[0] > 0) {
-        const k = 2 + 9 * e[0];
-        w[0] += e[1] * k;
-        w[1] += e[2] * k;
-      }
-    }
     const o = hn || kr ? 9 : odstup(...F.p);
     if (o < 3.2) {
       const g = grad(...F.p);

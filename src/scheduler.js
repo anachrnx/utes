@@ -177,14 +177,18 @@ function pracuj() {
   if (dil(prace)) prace = null;
   return true;
 }
-// první obraz a nová velikost plátna: všechno potřebné hned
-function pracujHned() {
+// první obraz a nová velikost plátna: začne se od nuly a pripravuj() se volá, dokud není hotové všechno, co je z kamery vidět
+function odZacatku() {
   prace = PROL = chci = null;
   for (const m of OBRAZY) m.hot = false;
   SVL = { ...Ld, S: [...Ld.S] };
   VYD = ++vydN;
-  while (!stinyKrok(SVL));
-  while (!smiNa(kam.x, kam.y)) pracuj();
+}
+function pripravuj() {
+  if (!stinyKrok(SVL)) return true;
+  if (smiNa(kam.x, kam.y)) return false;
+  pracuj();
+  return true;
 }
 function pracujPohyb(dt) {
   kusy(dt);
