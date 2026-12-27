@@ -4,6 +4,7 @@ const PROGRAMY = [];
 const prog = (v, f, jm) => {
   const p = gl.createProgram(),
     S_ = [];
+  if (p) p.jm = jm;
   for (const [t, s] of [
     [gl.VERTEX_SHADER, v],
     [gl.FRAGMENT_SHADER, f],

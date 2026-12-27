@@ -551,6 +551,7 @@ function hadKresli(s, F, pl) {
     un({ uDi: [...D.p, D.r], uDn: [...D.n, D.f] });
     kresli(DSIT);
     gl.depthMask(true);
+    gl.disable(gl.BLEND);
   }
   if (!F.had) return;
   gl.disable(gl.BLEND);

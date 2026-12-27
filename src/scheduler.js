@@ -101,7 +101,13 @@ const DILY = (n) => {
 // jeden díl obrazu; true = obraz je hotový
 function dil(p) {
   if (!p.K) p.K = DILY((p.l.noc || 0) > 0.3 ? 5 : 2);
+  const v0 = gl.vynechane || 0;
   sPohledem(p, () => p.K[p.k](p));
+  if ((gl.vynechane || 0) != v0) {
+    p.k = 0;
+    p.m.hot = false;
+    return false;
+  }
   if (++p.k < p.K.length) return false;
   p.m.klic = p.klic;
   p.m.vyd = p.vyd;

@@ -418,6 +418,7 @@ function neporKresli(s, F, pl) {
   const l = F.l,
     N = F.N;
   if (F.u) {
+    gl.disable(gl.BLEND);
     un({ uTyp: 8, uMF: F.M, uA: [0, 0, 0, 0] });
     kresli(F.u.sit);
     return;

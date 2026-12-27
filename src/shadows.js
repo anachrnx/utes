@@ -22,10 +22,12 @@ function stinyKrok(l) {
     };
   }
   const p = stinP,
-    q = p.kus[p.i];
+    q = p.kus[p.i],
+    v0 = gl.vynechane || 0;
   jed(pStin);
   gl.enable(gl.DEPTH_TEST);
   gl.depthMask(true);
+  gl.depthFunc(gl.LEQUAL);
   gl.disable(gl.CULL_FACE);
   gl.enable(gl.POLYGON_OFFSET_FILL);
   gl.polygonOffset(1.5, 2);
@@ -59,6 +61,10 @@ function stinyKrok(l) {
     un({ uM: JED });
   }
   gl.disable(gl.POLYGON_OFFSET_FILL);
+  if ((gl.vynechane || 0) != v0) {
+    stinP = null;
+    return false;
+  }
   if (++p.i < p.kus.length) return false;
   [SM, SM2] = [SM2, SM];
   [SV, SV2] = [SV2, SV];
@@ -75,6 +81,7 @@ function stinRyby() {
   gl.viewport(0, 0, SR, SR);
   gl.enable(gl.DEPTH_TEST);
   gl.depthMask(true);
+  gl.depthFunc(gl.LEQUAL);
   gl.clear(gl.DEPTH_BUFFER_BIT);
   if (window.rybaStin && !X('ryba0')) MR = rybaStin(S, up);
 }

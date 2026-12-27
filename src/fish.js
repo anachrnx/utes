@@ -1388,26 +1388,35 @@ if(uCo==0){float e=.55,h=vy(p);vec2 g=vec2(vy(p+vec2(e,0))-h,vy(p+vec2(0,e))-h)/
 ${D.barva}o=vec4(c,pas);}`,
       'kůže',
     );
-    (D.cis > 9 ? KUZE_POZDEJI : KUZE).push(() => {
-      gl.disable(gl.DEPTH_TEST);
-      gl.disable(gl.CULL_FACE);
-      [
-        [T_KU, 0],
-        [T_KC, 1],
-      ].forEach(([t, c]) => {
-        const f = fbo(t);
-        gl.viewport(0, 0, TW, TH);
-        jed(p);
-        un({ uCo: c, uPr: T_PROF });
-        plocha();
-        gl.bindTexture(gl.TEXTURE_2D, t);
-        gl.generateMipmap(gl.TEXTURE_2D);
-        gl.deleteFramebuffer(f);
-      });
-      gl.deleteTexture(T_PROF);
-      gl.deleteProgram(p.p);
-      V.kuze = true;
-    });
+    const nakresli = (jenZaznam) => {
+        const v0 = gl.vynechane || 0;
+        gl.disable(gl.DEPTH_TEST);
+        gl.disable(gl.CULL_FACE);
+        [
+          [T_KU, 0],
+          [T_KC, 1],
+        ].forEach(([t, c]) => {
+          const f = fbo(t);
+          gl.viewport(0, 0, TW, TH);
+          jed(p);
+          un({ uCo: c, uPr: T_PROF });
+          plocha();
+          if (!jenZaznam) {
+            gl.bindTexture(gl.TEXTURE_2D, t);
+            gl.generateMipmap(gl.TEXTURE_2D);
+          }
+          gl.deleteFramebuffer(f);
+        });
+        if (jenZaznam) return true;
+        if ((gl.vynechane || 0) != v0) return false;
+        gl.deleteTexture(T_PROF);
+        gl.deleteProgram(p.p);
+        V.kuze = true;
+        return true;
+      },
+      ukol = () => nakresli(false);
+    ukol.zaznam = () => nakresli(true);
+    (D.cis > 9 ? KUZE_POZDEJI : KUZE).push(ukol);
   }
 
   const zz = (p, y) => {

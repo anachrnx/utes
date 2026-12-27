@@ -1,16 +1,20 @@
 // ---------- jádro na WebGPU. Navenek má stejné příkazy jako WebGL2 (jen ty, které útes používá), takže scéna je pro obě jádra jedna.
 // Bez WebGPU, nebo s adresou ?webgl, vrátí null a útes běží na WebGL2 jako dřív.
 const jadroWebGPU = async (cv) => {
-  const DOTAZ = new URLSearchParams(location.search);
+  const DOTAZ = new URLSearchParams(location.search),
+    MERI_ROURY = DOTAZ.has('roury'),
+    STARE_ROURY = DOTAZ.get('roury') == 'stare';
   let zpet = null;
   try {
     zpet = sessionStorage.getItem('utes-webgl');
   } catch (e) {}
   if (DOTAZ.has('webgl') || zpet || !navigator.gpu) return null;
-  let d, umi;
+  let d, umi, adapterInfo = '';
   try {
     const a = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
     if (!a) return null;
+    if (a.info)
+      adapterInfo = [a.info.vendor, a.info.architecture, a.info.device, a.info.description].filter(Boolean).join(' / ');
     umi = ['rg11b10ufloat-renderable', 'float32-filterable'].filter((x) => a.features.has(x));
     d = await a.requestDevice({ requiredFeatures: umi });
   } catch (e) {
@@ -86,10 +90,61 @@ const jadroWebGPU = async (cv) => {
     constructor() {
       this.sh = [];
       this.cache = new Map();
+      this.ceka = new Set();
       this.id = ++cisla;
     }
   }
-  let cisla = 0;
+  let cisla = 0,
+    zaznam = false,
+    bezi = false,
+    ulozS = null;
+  const cekaP = new Map(),
+    rouryStat = {
+      stare: STARE_ROURY,
+      rezim: STARE_ROURY ? 'stare' : 'oprava',
+      adapter: adapterInfo,
+      nacteno: false,
+      nacteniMs: 0,
+      pripravaMs: 0,
+      pred: { sync: 0, async: 0, ms: 0 },
+      po: { sync: 0, async: 0, ms: 0 },
+      snimek: { sync: 0, async: 0, ms: 0, vynech: 0 },
+      udalosti: [],
+    },
+    zaznamenejRouru = (typ, ms, jm) => {
+      const c = rouryStat.nacteno ? rouryStat.po : rouryStat.pred;
+      c[typ]++;
+      c.ms += ms;
+      if (rouryStat.nacteno) {
+        rouryStat.snimek[typ]++;
+        rouryStat.snimek.ms += ms;
+      }
+      if (MERI_ROURY && rouryStat.udalosti.length < 200)
+        rouryStat.udalosti.push({
+          t: performance.now(),
+          po: rouryStat.nacteno,
+          typ,
+          ms: +ms.toFixed(1),
+          jm,
+        });
+    },
+    vytvorRouruSync = (desc, jm) => {
+      const t0 = performance.now(),
+        r = d.createRenderPipeline(desc);
+      zaznamenejRouru('sync', performance.now() - t0, jm);
+      return r;
+    },
+    vytvorRouruAsync = async (desc, jm) => {
+      const t0 = performance.now();
+      try {
+        const r = await d.createRenderPipelineAsync(desc);
+        zaznamenejRouru('async', performance.now() - t0, jm);
+        return r;
+      } catch (e) {
+        selhani('roura', (e && e.message) || String(e));
+        return null;
+      }
+    };
   const HLOUB = (t) => t.f == 'depth24plus';
 
   // ---- příkazy se skládají do jednoho seznamu a odešlou se na konci snímku
@@ -251,31 +306,49 @@ const jadroWebGPU = async (cv) => {
   // ---- pomocné programy: ukázání na displeji, zmenšeniny, kopie hloubky
   const TRI =
       '@vertex fn vs(@builtin(vertex_index) i:u32)->@builtin(position) vec4<f32>{return vec4<f32>(f32((i<<1u)&2u)*2.0-1.0,f32(i&2u)*2.0-1.0,0.0,1.0);}\n',
-    prg = (k, cil, o = {}) => {
+    popisPom = (k, cil, o = {}) => {
       const m = d.createShaderModule({ code: TRI + k });
-      return d.createRenderPipeline({
+      return {
         layout: 'auto',
         vertex: { module: m },
         fragment: { module: m, targets: cil },
         ...o,
-      });
-    };
-  const ukazP = prg(
-    '@group(0)@binding(0) var t:texture_2d<f32>;@fragment fn fs(@builtin(position) p:vec4<f32>)->@location(0) vec4<f32>{let q=vec2<i32>(p.xy);return vec4<f32>(textureLoad(t,vec2<i32>(q.x,i32(textureDimensions(t).y)-1-q.y),0).rgb,1.0);}',
-    [{ format: FP }],
-  );
+      };
+    },
+    ukazK =
+      '@group(0)@binding(0) var t:texture_2d<f32>;@fragment fn fs(@builtin(position) p:vec4<f32>)->@location(0) vec4<f32>{let q=vec2<i32>(p.xy);return vec4<f32>(textureLoad(t,vec2<i32>(q.x,i32(textureDimensions(t).y)-1-q.y),0).rgb,1.0);}',
+    mipK =
+      '@group(0)@binding(0) var t:texture_2d<f32>;@group(0)@binding(1) var s:sampler;@group(0)@binding(2) var<uniform> r:vec4<f32>;@fragment fn fs(@builtin(position) p:vec4<f32>)->@location(0) vec4<f32>{return textureSampleLevel(t,s,p.xy/r.xy,0.0);}',
+    hlK = (ms) =>
+      `@group(0)@binding(0) var t:texture_depth_${ms ? 'multisampled_' : ''}2d;@group(0)@binding(1) var<uniform> r:vec4<i32>;@fragment fn fs(@builtin(position) p:vec4<f32>)->@builtin(frag_depth) f32{return textureLoad(t,vec2<i32>(p.xy)-r.xy,0);}`;
+  let ukazP = null;
   const mipP = {},
+    mipCeka = new Set(),
     mipS = d.createSampler({ minFilter: 'linear', magFilter: 'linear' }),
-    mipPrg = (f) =>
-      mipP[f] ||
-      (mipP[f] = prg(
-        '@group(0)@binding(0) var t:texture_2d<f32>;@group(0)@binding(1) var s:sampler;@group(0)@binding(2) var<uniform> r:vec4<f32>;@fragment fn fs(@builtin(position) p:vec4<f32>)->@location(0) vec4<f32>{return textureSampleLevel(t,s,p.xy/r.xy,0.0);}',
-        [{ format: f }],
-      ));
+    mipPrg = (f) => {
+      if (mipP[f]) return mipP[f];
+      if (!STARE_ROURY && bezi) {
+        if (!mipCeka.has(f)) {
+          mipCeka.add(f);
+          vytvorRouruAsync(popisPom(mipK, [{ format: f }]), 'mip:' + f).then((r) => {
+            mipCeka.delete(f);
+            if (r) mipP[f] = r;
+          });
+        }
+        return null;
+      }
+      return (mipP[f] = vytvorRouruSync(popisPom(mipK, [{ format: f }]), 'mip:' + f));
+    };
   function mipy(t) {
+    if (zaznam) return;
     promitni(t);
     konciPas();
     const P = mipPrg(t.f);
+    if (!P) {
+      gl.vynechane++;
+      rouryStat.snimek.vynech++;
+      return;
+    }
     if (!t.mk) {
       t.mk = [];
       for (let i = 1; i < t.mip; i++) {
@@ -304,28 +377,62 @@ const jadroWebGPU = async (cv) => {
     }
   }
   const HLP = {},
-    hlPrg = (ms) =>
-      HLP[ms] ||
-      (HLP[ms] = prg(
-        `@group(0)@binding(0) var t:texture_depth_${ms ? 'multisampled_' : ''}2d;@group(0)@binding(1) var<uniform> r:vec4<i32>;@fragment fn fs(@builtin(position) p:vec4<f32>)->@builtin(frag_depth) f32{return textureLoad(t,vec2<i32>(p.xy)-r.xy,0);}`,
-        [],
-        { depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'always' } },
-      ));
+    hlCeka = new Set(),
+    hlPrg = (ms) => {
+      if (HLP[ms]) return HLP[ms];
+      const o = { depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'always' } };
+      if (!STARE_ROURY && bezi) {
+        if (!hlCeka.has(ms)) {
+          hlCeka.add(ms);
+          vytvorRouruAsync(popisPom(hlK(ms), [], o), 'hl:' + +ms).then((r) => {
+            hlCeka.delete(ms);
+            if (r) HLP[ms] = r;
+          });
+        }
+        return null;
+      }
+      return (HLP[ms] = vytvorRouruSync(popisPom(hlK(ms), [], o), 'hl:' + +ms));
+    };
+  if (STARE_ROURY) ukazP = vytvorRouruSync(popisPom(ukazK, [{ format: FP }]), 'ukaz');
+  else {
+    const tPom0 = performance.now(),
+      mipFormy = [...new Set(['rgba8unorm', 'rgba8unorm-srgb', 'r16float', 'rgba16float', 'r8unorm', RG])],
+      hlO = { depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'always' } };
+    const [u, h0, h1, ...mp] = await Promise.all([
+      vytvorRouruAsync(popisPom(ukazK, [{ format: FP }]), 'ukaz'),
+      vytvorRouruAsync(popisPom(hlK(false), [], hlO), 'hl:0'),
+      vytvorRouruAsync(popisPom(hlK(true), [], hlO), 'hl:1'),
+      ...mipFormy.map((f) => vytvorRouruAsync(popisPom(mipK, [{ format: f }]), 'mip:' + f)),
+    ]);
+    rouryStat.pripravaMs += performance.now() - tPom0;
+    if (konecny || !u) return null;
+    ukazP = u;
+    HLP[false] = h0;
+    HLP[true] = h1;
+    mipFormy.forEach((f, i) => {
+      if (mp[i]) mipP[f] = mp[i];
+    });
+  }
   // barvy s vyhlazením se slévají přímo kartou, hloubka se bere z prvního vzorku, jako ve WebGL
   function kopie(z, c, sx, sy, w, h, dx, dy) {
     promitni(z);
     if (c.cl) promitni(c);
     konciPas();
     if (HLOUB(z)) {
+      const P = hlPrg(z.ms > 1);
+      if (!P) {
+        gl.vynechane++;
+        rouryStat.snimek.vynech++;
+        return;
+      }
       if (uo + 256 > UV) odesli();
       const o = uo;
       uo += 256;
       new Int32Array(ucpu, o, 2).set([dx - sx, dy - sy]);
-      const P = hlPrg(z.ms > 1),
-        p = E().beginRenderPass({
-          colorAttachments: [],
-          depthStencilAttachment: { view: c.w0, depthLoadOp: 'load', depthStoreOp: 'store' },
-        });
+      const p = E().beginRenderPass({
+        colorAttachments: [],
+        depthStencilAttachment: { view: c.w0, depthLoadOp: 'load', depthStoreOp: 'store' },
+      });
       p.setPipeline(P);
       p.setBindGroup(
         0,
@@ -498,66 +605,91 @@ const jadroWebGPU = async (cv) => {
     }
     return r;
   };
-  const roura = (p, q, ro, dk, va, top) => {
-    const k = [
-      dk,
-      va.id,
-      top,
-      S.bl ? S.bs + '.' + S.bd : 0,
-      q.d && S.dt ? S.df + '.' + S.dm : 0,
-      S.cu ? S.cf : 0,
-      S.po ? S.pb + '.' + S.ps : 0,
-      ...q.c.map((t) => (t ? t.f + t.ms : 0)),
-      q.d ? q.d.ms : 0,
-    ].join();
-    let r = p.cache.get(k);
-    if (r) return r;
-    const bufs = p.x.vst.map((a) => {
-      const z = va.a[a.l];
-      return z && z.on
-        ? {
-            arrayStride: z.st,
-            stepMode: z.div || p.x.body ? 'instance' : 'vertex',
-            attributes: [{ shaderLocation: a.l, offset: z.o, format: z.f }],
-          }
-        : { arrayStride: 0, attributes: [{ shaderLocation: a.l, offset: 0, format: 'float32x4' }] };
-    });
-    const blend = S.bl
-        ? {
-            color: { srcFactor: SMI[S.bs], dstFactor: SMI[S.bd] },
-            alpha: { srcFactor: SMI[S.bs], dstFactor: SMI[S.bd] },
-          }
-        : undefined,
-      cs = q.c[1] ? q.c : [q.c[0]],
-      targets = cs.some(Boolean)
-        ? cs.map((t, i) =>
-            t ? { format: t.f, ...(blend ? { blend } : {}), writeMask: p.x.vys.includes(i) ? 15 : 0 } : null,
-          )
-        : [];
-    r = d.createRenderPipeline({
-      layout: ro.pl,
-      vertex: { module: p.mv, buffers: bufs },
-      ...(p.mf ? { fragment: { module: p.mf, targets } } : {}),
-      primitive: {
-        topology: 'triangle-list',
-        frontFace: 'cw',
-        cullMode: S.cu ? (S.cf == C.BACK ? 'back' : 'front') : 'none',
-      },
-      multisample: { count: (q.c[0] || q.c[1] || q.d).ms },
-      ...(q.d
-        ? {
-            depthStencil: {
-              format: 'depth24plus',
-              depthWriteEnabled: S.dt && S.dm,
-              depthCompare: S.dt ? POR[S.df] : 'always',
-              ...(S.po ? { depthBias: S.pb, depthBiasSlopeScale: S.ps } : {}),
-            },
-          }
-        : {}),
-    });
-    p.cache.set(k, r);
-    return r;
-  };
+  const rozl = (p, va) =>
+      p.x.vst
+        .map((a) => {
+          const z = va.a[a.l];
+          return z && z.on ? `${z.st}:${z.o}:${z.f}:${z.div || p.x.body ? 1 : 0}` : '-';
+        })
+        .join('|'),
+    popisRoury = (p, q, ro, va) => {
+      const bufs = p.x.vst.map((a) => {
+        const z = va.a[a.l];
+        return z && z.on
+          ? {
+              arrayStride: z.st,
+              stepMode: z.div || p.x.body ? 'instance' : 'vertex',
+              attributes: [{ shaderLocation: a.l, offset: z.o, format: z.f }],
+            }
+          : { arrayStride: 0, attributes: [{ shaderLocation: a.l, offset: 0, format: 'float32x4' }] };
+      });
+      const blend = S.bl
+          ? {
+              color: { srcFactor: SMI[S.bs], dstFactor: SMI[S.bd] },
+              alpha: { srcFactor: SMI[S.bs], dstFactor: SMI[S.bd] },
+            }
+          : undefined,
+        cs = q.c[1] ? q.c : [q.c[0]],
+        targets = cs.some(Boolean)
+          ? cs.map((t, i) =>
+              t ? { format: t.f, ...(blend ? { blend } : {}), writeMask: p.x.vys.includes(i) ? 15 : 0 } : null,
+            )
+          : [];
+      return {
+        layout: ro.pl,
+        vertex: { module: p.mv, buffers: bufs },
+        ...(p.mf ? { fragment: { module: p.mf, targets } } : {}),
+        primitive: {
+          topology: 'triangle-list',
+          frontFace: 'cw',
+          cullMode: S.cu ? (S.cf == C.BACK ? 'back' : 'front') : 'none',
+        },
+        multisample: { count: (q.c[0] || q.c[1] || q.d).ms },
+        ...(q.d
+          ? {
+              depthStencil: {
+                format: 'depth24plus',
+                depthWriteEnabled: S.dt && S.dm,
+                depthCompare: S.dt ? POR[S.df] : 'always',
+                ...(S.po ? { depthBias: S.pb, depthBiasSlopeScale: S.ps } : {}),
+              },
+            }
+          : {}),
+      };
+    },
+    roura = (p, q, ro, dk, va, top) => {
+      const k = [
+        dk,
+        STARE_ROURY ? va.id : rozl(p, va),
+        top,
+        S.bl ? S.bs + '.' + S.bd : 0,
+        q.d && S.dt ? S.df + '.' + S.dm : 0,
+        S.cu ? S.cf : 0,
+        S.po ? S.pb + '.' + S.ps : 0,
+        ...q.c.map((t) => (t ? t.f + t.ms : 0)),
+        q.d ? q.d.ms : 0,
+      ].join();
+      let r = p.cache.get(k);
+      if (r) return r;
+      if (zaznam) {
+        const pk = p.id + ':' + k;
+        if (!p.ceka.has(k) && !cekaP.has(pk)) cekaP.set(pk, { p, k, desc: popisRoury(p, q, ro, va) });
+        return null;
+      }
+      if (!STARE_ROURY && bezi) {
+        if (!p.ceka.has(k)) {
+          p.ceka.add(k);
+          vytvorRouruAsync(popisRoury(p, q, ro, va), p.jm || 'beh').then((r) => {
+            p.ceka.delete(k);
+            if (r) p.cache.set(k, r);
+          });
+        }
+        return null;
+      }
+      r = vytvorRouruSync(popisRoury(p, q, ro, va), p.jm || 'sync');
+      p.cache.set(k, r);
+      return r;
+    };
 
   function kresli(n, inst, ind, od) {
     if (!n || !inst) return;
@@ -569,19 +701,27 @@ const jadroWebGPU = async (cv) => {
     const tt = x.tex.map((t, i) => {
       let q = S.tx[p.jt[i]];
       if (!q || !q.g) q = t.stin ? PRAZH : PRAZ;
-      if (q.cl) promitni(q);
       id += q.id + '.' + (q.sv || 0) + ',';
       return q;
     });
-    if (uo + x.vel + 256 > UV) odesli();
-    const q = otevri(),
-      cil = q.c[0] || q.c[1] || q.d,
+    const q0 = cile(S.fw),
       druhy = tt.map((t) =>
         (HLOUB(t) && !t.cmp) || (t.f == 'rgba32float' && !umi.includes('float32-filterable')) ? 1 : 0,
       ),
       dk = druhy.join(''),
       ro = rozvT(p, druhy),
-      P = roura(p, q, ro, dk, va, x.body ? 1 : 0),
+      P = roura(p, q0, ro, dk, va, x.body ? 1 : 0);
+    if (!P) {
+      if (!zaznam) {
+        gl.vynechane++;
+        rouryStat.snimek.vynech++;
+      }
+      return;
+    }
+    for (const q of tt) if (q.cl) promitni(q);
+    if (uo + x.vel + 256 > UV) odesli();
+    const q = otevri(),
+      cil = q.c[0] || q.c[1] || q.d,
       st = pas.st;
     if (st.P != P) {
       pas.setPipeline(P);
@@ -781,6 +921,40 @@ const jadroWebGPU = async (cv) => {
   const gl = {
     ...C,
     jadro: 'WebGPU',
+    roury: rouryStat,
+    vynechane: 0,
+    zaznamRour: (v) => {
+      if (v) {
+        if (!zaznam) ulozS = { ...S, vp: [...S.vp], sr: [...S.sr], cc: [...S.cc], tx: [...S.tx] };
+        zaznam = true;
+      } else {
+        zaznam = false;
+        if (ulozS) {
+          Object.assign(S, ulozS);
+          ulozS = null;
+        }
+      }
+    },
+    pripravRoury: async () => {
+      const polozky = [...cekaP.values()];
+      cekaP.clear();
+      if (!polozky.length) return;
+      const t0 = performance.now();
+      for (const { p, k } of polozky) p.ceka.add(k);
+      await Promise.all(
+        polozky.map(async ({ p, k, desc }) => {
+          const r = await vytvorRouruAsync(desc, p.jm || 'predem');
+          p.ceka.delete(k);
+          if (r) p.cache.set(k, r);
+        }),
+      );
+      if (!rouryStat.nacteno) rouryStat.pripravaMs += performance.now() - t0;
+    },
+    spustRoury: () => {
+      bezi = !STARE_ROURY;
+      rouryStat.nacteno = true;
+      rouryStat.nacteniMs = performance.now();
+    },
     dokresleno: () => d.queue.onSubmittedWorkDone(),
     Textura: Txt,
     Ramec: Ram,
@@ -899,6 +1073,7 @@ const jadroWebGPU = async (cv) => {
       }
     },
     texSubImage2D: (k, l, x, y, w, h, f, t, dt) => {
+      if (zaznam) return;
       odesli();
       d.queue.writeTexture({ texture: akt().g, origin: [x, y] }, dt, { bytesPerRow: w * 16 }, [w, h]);
     },
@@ -927,6 +1102,7 @@ const jadroWebGPU = async (cv) => {
     },
     // mazání se provede až se začátkem dalšího kreslení, to je pro kartu nejlevnější. Maže vždy celé plátno: jediné výřezy jsou u ryb, kde se zbytek nečte
     clear: (m) => {
+      if (zaznam) return;
       const q = cile(S.fw);
       if (!S.fw) obrNov = true;
       if (m & C.COLOR_BUFFER_BIT) for (const t of q.c) if (t) t.cl = [...S.cc];
@@ -937,6 +1113,7 @@ const jadroWebGPU = async (cv) => {
       S.cc = c;
     },
     blitFramebuffer: (a, b, c, e, x, y, X, Y, m) => {
+      if (zaznam) return;
       const r = S.fr,
         w = S.fw;
       if (c - a != X - x || e - b != Y - y) throw Error('kopie se změnou velikosti');
@@ -969,6 +1146,7 @@ const jadroWebGPU = async (cv) => {
       }
     },
     bufferSubData: (k, o, dt) => {
+      if (zaznam) return;
       odesli();
       d.queue.writeBuffer(S.ab.g, o, dt.buffer, dt.byteOffset, dt.byteLength);
     },
