@@ -23,14 +23,24 @@ const srv = http.createServer((q, r) => {
     return r.end();
   }
   let t = fs.readFileSync(f);
-  if (u == '/')
-    t = t
-      .toString()
-      .replace('PEC = 4096', 'PEC=256')
-      .replace(
+  if (u == '/') {
+    t = t.toString();
+    for (const [a, b] of [
+      [/<div id="nacitani"[\s\S]*?<\/div>/, ''],
+      ['PEC = 4096', 'PEC = 256'],
+      ['const TW = D.kuze || 1536,', 'const TW = 256,'],
+      ['const x = tex(1024, 1024,', 'const x = tex(256, 256,'],
+      ['gl.viewport(0, 0, 1024, 1024);', 'gl.viewport(0, 0, 256, 256);'],
+      [
         'requestAnimationFrame(smycka)})</script>',
         'window.__sn=()=>SNIM;requestAnimationFrame(smycka)})</script>',
-      );
+      ],
+    ]) {
+      const n = t.replace(a, b);
+      if (n == t) throw Error('sestavení se změnilo: ' + a);
+      t = n;
+    }
+  }
   r.setHeader('content-type', f.endsWith('.js') ? 'text/javascript' : 'text/html');
   r.end(t);
 });

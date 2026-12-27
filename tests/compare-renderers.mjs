@@ -125,9 +125,12 @@ export const PREP = [
 ];
 export const stranka = () => {
   let s = fs.readFileSync(TADY + '/../utes-web.html', 'utf8');
-  const k = 'requestAnimationFrame(smycka)})</script>';
-  if (!s.includes(k) || !s.includes('PEC = 4096')) throw Error('sestavení se změnilo');
+  const k = 'requestAnimationFrame(smycka)})</script>',
+    cl = /<div id="nacitani"[\s\S]*?<\/div>/;
+  if (!s.includes(k) || !s.includes('PEC = 4096') || !cl.test(s)) throw Error('sestavení se změnilo');
+  // bez načítací obrazovky se první obraz nachystá najednou a CSS animace nebrzdí softwarové vykreslování
   return s
+    .replace(cl, '')
     .replace('PEC = 4096', 'PEC = ' + PEC)
     .replace(
       k,

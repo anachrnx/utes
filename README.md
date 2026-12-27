@@ -35,7 +35,7 @@ The menu button stays on screen and adapts its look and position to the device: 
 | [`/`](https://michtesar.github.io/utes/) | the showcase: a reef after 60 days |
 | [`#hra`](https://michtesar.github.io/utes/#hra) | the real game from the first coral, progress saved in the browser |
 | [`#noc`](https://michtesar.github.io/utes/#noc), [`#zapad`](https://michtesar.github.io/utes/#zapad), [`#hloubka`](https://michtesar.github.io/utes/#hloubka), [`#zpustly`](https://michtesar.github.io/utes/#zpustly) | night, sunset, the deep, a neglected reef |
-| [`#okus`](https://michtesar.github.io/utes/#okus), [`#proplav`](https://michtesar.github.io/utes/#proplav), [`#drbani`](https://michtesar.github.io/utes/#drbani), [`#kryt`](https://michtesar.github.io/utes/#kryt) | fish on repeat: nibbling, swimming behind a coral, scratching on the rock, the shoal hiding in the branches |
+| [`#okus`](https://michtesar.github.io/utes/#okus), [`#proplav`](https://michtesar.github.io/utes/#proplav), [`#drbani`](https://michtesar.github.io/utes/#drbani), [`#kryt`](https://michtesar.github.io/utes/#kryt), [`#naraz`](https://michtesar.github.io/utes/#naraz) | fish on repeat: nibbling, swimming behind a coral, scratching on the rock, the shoal hiding in the branches, a fish hitting the coral |
 | [`#lov`](https://michtesar.github.io/utes/#lov), [`#murena`](https://michtesar.github.io/utes/#murena), [`#kanic`](https://michtesar.github.io/utes/#kanic), [`#perutyn`](https://michtesar.github.io/utes/#perutyn), [`#kranas`](https://michtesar.github.io/utes/#kranas) | predators hunting on repeat, all of them or just one species |
 
 ## Predators and balance
