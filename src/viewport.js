@@ -68,10 +68,14 @@ function zmerOkno() {
 addEventListener('scroll', () => {
   if (PL.duo && (scrollX || scrollY)) scrollTo(0, 0);
 });
+// Duo se pozná hned při spuštění, ne až u prvního snímku: načítání trvá vteřiny a teprve větší dokument pustí obsah pod ovládání Safari
+zmerOkno();
+addEventListener('resize', zmerOkno);
 // pojistka: kam Safari obsah nepustí, tam dá barvu pozadí stránky. Bere se průměr obrazu u pravého okraje okna; čte se přes buffer až příště, ať to nebrzdí
 let okB = null,
   okN = 0,
-  okT = 0;
+  okT = 0,
+  okK = 0;
 function barvaOkraje(d) {
   const c = [0, 0, 0];
   for (let i = 0; i < d.length; i++) if (i % 4 < 3) c[i % 4] += (d[i] / d.length) * 4;
@@ -79,8 +83,9 @@ function barvaOkraje(d) {
 }
 function okraj() {
   const t = performance.now();
-  if (!PL.duo || t - okT < (okN ? 1500 : 0)) return;
+  if (!PL.duo || t - okT < (okK > 2 ? 1500 : 120)) return;
   okT = t;
+  okK++;
   // jádro na WebGPU čtení přes buffer nemá: hotové plátno se zmenší na pár bodů, až se snímek na konci úlohy odešle
   if (gl.jadro) {
     okN = 1;
