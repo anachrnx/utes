@@ -548,6 +548,7 @@ if (PANEL) {
     ['prp', 'proplav'],
     ['drb', 'drbani'],
     ['kry', 'kryt'],
+    ['nar', 'naraz'],
   ])
     privolej('p_' + i, () => uskalyHned(k));
   for (const [k] of R_)
