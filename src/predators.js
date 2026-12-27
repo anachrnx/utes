@@ -38,9 +38,9 @@ function dravciOsad() {
   if (n >= 16) pr('perutyn', { pasmo: [-46, 6], rych: 3.4, p: [-22, -16, 14], k: 0.95 });
   if (n >= 20) pr('kanic', { pasmo: [-40, 8], rych: 5, p: [-24, -4, 16] });
   if (n >= 34) pr('kranas', { pasmo: [-90, 20], rych: 14, mimo: true, p: [-100, 0, -40], pt: 60 + rn() * 60 });
-  if (n >= 48) pr('perutyn', { pasmo: [-104, -58], rych: 3.2, p: [-20, -80, 10], k: 0.85, druhy: 1 });
-  if (n >= 80) pr('kanic', { pasmo: [-96, -44], rych: 4.8, p: [-22, -66, 12], k: 0.82, druhy: 1 });
-  if (n >= 90) pr('kranas', { pasmo: [-90, 20], rych: 14, mimo: true, k: 0.9, druhy: 1, p: [-104, 4, -44], pt: 60 });
+  if (n >= 260) pr('perutyn', { pasmo: [-104, -58], rych: 3.2, p: [-20, -80, 10], k: 0.85, druhy: 1 });
+  if (n >= 400) pr('kanic', { pasmo: [-96, -44], rych: 4.8, p: [-22, -66, 12], k: 0.82, druhy: 1 });
+  if (n >= 520) pr('kranas', { pasmo: [-90, 20], rych: 14, mimo: true, k: 0.9, druhy: 1, p: [-104, 4, -44], pt: 60 });
   if (n >= 26 && DIRY.length) MUR = murNova(0);
   for (const F of RYBY)
     if (F.drav && !F.mimo) {
