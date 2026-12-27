@@ -66,7 +66,7 @@ const KRESBY_ATLAS = {
   meduza:
     '<path d="M9 17c-2 5 2 6 0 12M13 18c-1 5 1 6 0 11M19 18c1 5-1 6 0 11M23 17c2 5-2 6 0 12" fill="none" stroke="#c8e6f2" stroke-width="1.300" stroke-linecap="round" opacity=".8"/><path d="M4 17C4 9 9 4 16 4s12 5 12 13c-2 2-4-1-6 0s-4 1-6 0-4 1-6 0-4 2-6 0z" fill="#d6eef7" opacity=".8"/><g fill="none" stroke="#c793cf" stroke-width="1.600"><circle cx="12.500" cy="11" r="2.200"/><circle cx="19.500" cy="11" r="2.200"/><circle cx="16" cy="8" r="2"/></g>',
   jezek:
-    '<path d="M16 18 3 9M16 18 7 4M16 18 13 2M16 18 20 2M16 18 26 5M16 18 30 11M16 18 31 18M16 18 1 17M16 18 4 25M16 18 28 25M16 18 10 7M16 18 23 6M16 18 1 13M16 18 30 14" stroke="#1b1524" stroke-width="1.200" stroke-linecap="round"/><path d="M8 22a8 7 0 0 1 16 0c0 4-3 6-8 6s-8-2-8-6z" fill="#2a2136"/><circle cx="16" cy="16.500" r="1.700" fill="#f08a2c"/><path d="M12 19v5M20 19v5" stroke="#4aa3e6" stroke-width="1.200" stroke-linecap="round"/>',
+    '<path d="M16 18 3 9M16 18 7 4M16 18 13 2M16 18 20 2M16 18 26 5M16 18 30 11M16 18 31 18M16 18 1 17M16 18 4 25M16 18 28 25M16 18 10 7M16 18 23 6M16 18 1 13M16 18 30 14" stroke="#8d7cb0" stroke-width="1.200" stroke-linecap="round"/><path d="M8 22a8 7 0 0 1 16 0c0 4-3 6-8 6s-8-2-8-6z" fill="#5a4a78"/><circle cx="16" cy="16.500" r="1.700" fill="#f08a2c"/><path d="M12 19v5M20 19v5" stroke="#4aa3e6" stroke-width="1.200" stroke-linecap="round"/>',
   cerv: '<path d="M15 30V24h2v6z" fill="#cdbf9a"/><path d="M8 3 2.500 12h2L1.500 18h3L2 24h12l-2.500-6h3l-3-6h2z" transform="translate(1 1)" fill="#3f8ef0"/><path d="M24 3l-5.500 9h2l-3 6h3L18 24h12l-2.500-6h3l-3-6h2z" transform="translate(0 1)" fill="#f2b32a"/>',
   kreveta:
     '<path d="M25 12C28 6 30 4 31 2M25 12c2-5 1-8 1-10" stroke="#f3efe8" stroke-width=".9" fill="none"/><path d="M12 20l-2 7M16 21l-1 7M20 20l1 7M23 18l3 6" stroke="#f0b08a" stroke-width="1.300" stroke-linecap="round"/><path d="M2 24c1-7 7-13 15-14 6-1 10 1 11 4-2 4-6 6-11 6-6 0-9 1-12 5z" fill="#f2b98a"/><path d="M3 21c3-6 8-10 14-11 6-1 9 1 11 3-3 0-6 0-10 1C11 15 7 18 3 21z" fill="#d8342a"/><path d="M7 17c5-4 10-6 18-5" stroke="#fff" stroke-width="1.500" fill="none"/><circle cx="25" cy="13.500" r="1" fill="#1a1210"/>',
@@ -415,6 +415,6 @@ const ATLAS_HTML = () =>
     ([nazev, S]) =>
       `<h3>${nazev}</h3>${S.map(
         (a) =>
-          `<details name="atlas" id="a_${a.k}"><summary>${kresbaAtlas(a.k).replace('<svg ', '<svg aria-hidden="true" ')}<span><b>${a.n}</b><i lang="la">${a.la}</i></span><em></em></summary><div><p>${a.t}</p><dl><dt>Velikost</dt><dd>${a.cm}</dd><dt>Potrava</dt><dd>${a.ji}</dd></dl>${a.pri ? `<div class="dv"><button type="button" data-pri="${a.pri}" aria-label="${a.n}, přivolat">Přivolat</button></div>` : ''}</div></details>`,
+          `<details name="atlas" id="a_${a.k}"><summary>${kresbaAtlas(a.k).replace('<svg ', '<svg aria-hidden="true" ')}<span><b>${a.n}</b><i>${a.la}</i></span><em></em></summary><div><p>${a.t}</p><dl><dt>Velikost</dt><dd>${a.cm}</dd><dt>Potrava</dt><dd>${a.ji}</dd></dl>${a.pri ? `<div class="dv"><button type="button" data-pri="${a.pri}" aria-label="${a.n}, přivolat">Přivolat</button></div>` : ''}</div></details>`,
       ).join('')}`,
   ).join('');

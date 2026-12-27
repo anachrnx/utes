@@ -291,7 +291,7 @@ function novyCil(F) {
     // pozvaná ryba míří nejdřív doprostřed obrazu, tam, kde je před stěnou nejvíc místa
     let bo = -1e9;
     for (let i = 0; i < 16; i++) {
-      const p = [OKO[0] + rn() * 8 - 3, OKO[1] - 2.5 + (rn() - 0.5) * 12, 6 + rn() * 18],
+      const p = [OKO[0] + rn() * 8 - 3, OKO[1] - 2.5 + (rn() - 0.5) * 12, rn() * 14],
         o = Math.min(F.dl * 1.5, odstup(...p));
       if (o > bo) {
         bo = o;
@@ -509,7 +509,7 @@ function privolejRybu(n) {
     let b = null,
       bo = -1e9;
     for (let i = 0; i < 24; i++) {
-      const z = 8 + rn() * 16,
+      const z = 2 + rn() * 14,
         p = [OKO[0] - 1.5 - TGX * (OKO[2] - z) - F.dl * 1.4, OKO[1] - 2.5 + (rn() - 0.5) * 18, z],
         o = Math.min(F.dl * 2, odstup(...p));
       if (o > bo) {
