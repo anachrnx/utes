@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/michtesar/utes/compare/v0.3.0...v0.4.0) (2026-12-27)
+
+
+### Features
+
+* keep the menu button visible and adapt it to each device ([#32](https://github.com/michtesar/utes/issues/32)) ([3963fe3](https://github.com/michtesar/utes/commit/3963fe3392a9328bc80e51ef55672dd6c84b5d5b))
+
+
+### Fixes
+
+* menu button can be opened again on the iPhone Duo outer display ([#36](https://github.com/michtesar/utes/issues/36)) ([b9deae4](https://github.com/michtesar/utes/commit/b9deae4520fb7a7e55ca0dde2ce2b634b036c2c9))
+* menu button no longer covers Safari's reader button on iPhone Duo ([#34](https://github.com/michtesar/utes/issues/34)) ([bdc236d](https://github.com/michtesar/utes/commit/bdc236d2fdf4100a83294cc8d7350020475b3bc6))
+
 ## [0.3.0](https://github.com/michtesar/utes/compare/v0.2.0...v0.3.0) (2026-12-27)
 
 
