@@ -126,36 +126,45 @@ if (PANEL) {
     k.addEventListener('keydown', (e) => {
       if (e.key == 'Escape' && !e.repeat) otevreno() ? zavri(e) : otevri(e);
     });
-  // ---- záložky: tabule stojí na dně a mění jen výšku, takže záložky zůstávají pod palcem
+  // ---- záložky: tabule stojí na dně a mění jen výšku, takže záložky zůstávají pod palcem.
+  // Obsah připluje ze strany, kde záložka leží; obrazovky o útesu leží pod Mořem, takže se k nim klesá a Zpět se od nich stoupá
   const OBS = p.querySelector('.ob'),
     dal = () => OBS.classList.toggle('dal', OBS.scrollHeight - OBS.clientHeight - OBS.scrollTop > 4);
   OBS.onscroll = dal;
   const ZAL = [...p.querySelectorAll('[role=tab]')],
-    KLIDNE = matchMedia('(prefers-reduced-motion:reduce)');
+    KLIDNE = matchMedia('(prefers-reduced-motion:reduce)'),
+    PROUDEM = 'cubic-bezier(.22,.9,.24,1)',
+    poradi = (k) => Math.max(0, ZAL.indexOf($('z_' + k))),
+    // bližší vrstva se pohne víc než vzdálenější, obloha se jen rozplyne
+    pripluj = (e, x, y, duration) =>
+      e.animate({ opacity: [0, 1], transform: [`translate(${x}px,${y}px)`, 'none'] }, { duration, easing: PROUDEM });
   let roste = null;
   const zaloz = (k, f) => {
     if (tab.dataset.s == k) return;
-    const a = tab.offsetHeight;
+    const a = tab.offsetHeight,
+      i = poradi(k),
+      x = Math.sign(i - poradi(tab.dataset.s)),
+      y = x ? 0 : STRANKY.has(k) ? 1 : -1;
     if (roste) roste.cancel(); // jinak by se cílová výška změřila uprostřed minulého přechodu
     tab.dataset.s = k;
+    ZAL[0].parentNode.style.setProperty('--i', i);
     for (const z of ZAL) {
       const j = z.id == 'z_' + k;
       z.setAttribute('aria-selected', j);
       z.tabIndex = j ? 0 : -1;
       if (j && f) z.focus();
     }
-    for (const x of OBS.children) x.hidden = x.id != 's_' + k;
+    for (const e of OBS.children) e.hidden = e.id != 's_' + k;
     const strana = STRANKY.has(k);
     if (strana) ZAL[0].tabIndex = 0;
     $('p_zpet').hidden = !strana;
     OBS.scrollTop = 0;
     ukaz();
     dal();
-    if (!KLIDNE.matches)
-      roste = tab.animate([{ height: a + 'px' }, { height: tab.offsetHeight + 'px' }], {
-        duration: 320,
-        easing: 'cubic-bezier(.22,.9,.24,1)',
-      });
+    if (KLIDNE.matches) return;
+    roste = tab.animate({ height: [a + 'px', tab.offsetHeight + 'px'] }, { duration: 320, easing: PROUDEM });
+    pripluj(OBS, x * 18, y * 14, 420);
+    for (const e of [$('na_h').parentNode, $('p_zpet')]) pripluj(e, x * 8, y * 6, 360);
   };
   // verze, licence a podmínky mají každá svou obrazovku a tlačítko Zpět
   for (const b of p.querySelectorAll('button[data-s]')) b.onclick = () => zaloz(b.dataset.s);
