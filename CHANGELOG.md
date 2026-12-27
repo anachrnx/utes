@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.3.0](https://github.com/michtesar/utes/compare/v0.2.0...v0.3.0) (2026-12-27)
+
+
+### Features
+
+* an atlas in the menu describes the animals and corals of the reef ([5365812](https://github.com/michtesar/utes/commit/5365812df1e83cd0906c1b67d6cd015a31e1b50a))
+* blue tang has its tail spine and a yellow wedge on the tail ([#18](https://github.com/michtesar/utes/issues/18)) ([929e182](https://github.com/michtesar/utes/commit/929e1828db249093bc57827ece6b40e7d9947a2f))
+* broken coral heals over weeks and a loose branch can start a new colony ([2bc210f](https://github.com/michtesar/utes/commit/2bc210f8a411aacca11ead93f2c01b4f5de191b6))
+* bubbles rise through dark water while the reef loads ([64071e9](https://github.com/michtesar/utes/commit/64071e93cbb8f9e26178246b60632c0d5556bc92))
+* call seven more kinds of fish from the menu, three of them new to the reef ([5365812](https://github.com/michtesar/utes/commit/5365812df1e83cd0906c1b67d6cd015a31e1b50a))
+* coral reef icon for browser tabs, bookmarks and shared links ([#31](https://github.com/michtesar/utes/issues/31)) ([4ce996a](https://github.com/michtesar/utes/commit/4ce996ac76b48b7b6ec960d0f7a800bef6e3db02))
+* fish collide with each other and the reef, and hard hits break coral ([2bc210f](https://github.com/michtesar/utes/commit/2bc210f8a411aacca11ead93f2c01b4f5de191b6))
+* predators hunt reef fish and keep their numbers in balance ([#27](https://github.com/michtesar/utes/issues/27)) ([299b3f5](https://github.com/michtesar/utes/commit/299b3f5312101fb1eb5b14efe343922145fa6c54))
+
+
+### Fixes
+
+* fewer jellyfish, drifting far behind the reef out of the fish's way ([#16](https://github.com/michtesar/utes/issues/16)) ([d8f27b8](https://github.com/michtesar/utes/commit/d8f27b80ab753f6a57ce76cd0e76216e625f9f8b))
+* glowing trail behind your finger or mouse at night is fainter and sparser ([#20](https://github.com/michtesar/utes/issues/20)) ([a3923a2](https://github.com/michtesar/utes/commit/a3923a2db4cbbb69bae65c1c2da9351167ae85dc))
+* light of flashlight fish no longer shines through their bodies ([#14](https://github.com/michtesar/utes/issues/14)) ([d557709](https://github.com/michtesar/utes/commit/d55770943bc1ddbcd0085aec8983585cb0891a5b))
+* menu tabs stay under your thumb when the panel changes height ([64071e9](https://github.com/michtesar/utes/commit/64071e93cbb8f9e26178246b60632c0d5556bc92))
+* music and sound effects play on iPhone, even in silent mode ([#15](https://github.com/michtesar/utes/issues/15)) ([0967164](https://github.com/michtesar/utes/commit/0967164ba30b5724818a1731c445f9dcb773a5ee))
+* the reef no longer redraws itself when you stop scrolling ([#24](https://github.com/michtesar/utes/issues/24)) ([a2ea6e7](https://github.com/michtesar/utes/commit/a2ea6e76fbf9b9048f162b9da62feab640154e1f))
+
+
+### Performance
+
+* the first visit downloads less data ([9afdac9](https://github.com/michtesar/utes/commit/9afdac9c0f072c6cabc08c95f0d93e674f2f8459))
+* updates no longer download the whole reef again ([9afdac9](https://github.com/michtesar/utes/commit/9afdac9c0f072c6cabc08c95f0d93e674f2f8459))
+
 ## [0.2.0](https://github.com/michtesar/utes/compare/v0.1.0...v0.2.0) (2026-12-26)
 
 
