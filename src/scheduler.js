@@ -16,6 +16,7 @@ let prace = null,
   JIZVY = [], // ulomené výběžky korálů, jak jsou v obrazech, které je vidět
   chci = null, // novější podoba, která čeká, až se kamera zastaví
   stoji = false; // kamera čeká na obraz
+const lerp1 = (a, b, k) => a + (b - a) * k;
 const sPohledem = (p, f) => {
   const a = [VP, IVP, OKO];
   if (!p.pohled) {
