@@ -145,7 +145,10 @@ if (!args.length || args.length % 2 || args.some((a, i) => i % 2 == 0 && !TARGET
 }
 
 const packed = {};
-for (const n of Object.keys(MESHES)) packed[n] = await pack(round(fs.readFileSync(meshPath(n)), n == 'koral'));
+for (const n of Object.keys(MESHES)) {
+  const mesh = fs.readFileSync(meshPath(n));
+  packed[n] = await pack(n == 'sasanka' ? mesh : round(mesh, n == 'koral')); // sasance tyhle hodnoty řídí pohyb chapadel, ne barvu
+}
 const layouts = Object.fromEntries(Object.entries(packed).map(([n, p]) => [n, p.D]));
 for (let i = 0; i < args.length; i += 2) {
   const size = TARGETS[args[i]](args[i + 1], packed, layouts);
