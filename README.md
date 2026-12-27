@@ -76,6 +76,12 @@ npm run test:ecosystem              # balance of the species, needs only Node
 
 All but the last test need [Playwright](https://playwright.dev/) with Chrome and a finished build.
 
+### Smooth scrolling
+
+The reef is prepared in pieces ahead of the camera. `src/scheduler.js` prepares up to four pieces per frame while the device keeps up and slows down to one piece every two frames when it does not. If the next part is not ready, the camera waits for it.
+
+Whether the device keeps up is judged against the display's refresh rate, which `src/life.js` estimates from the average of 24 frames. It must not come from the shortest frames: Safari on a 60 Hz iPhone reports uneven times of about 14 and 25 ms, which looks like 71 Hz with every third frame missed. The reef then slows down its preparation and lowers the resolution for no reason. To check a change here, feed the main loop uneven frame times, not only regular ones.
+
 ### Build
 
 ```bash
