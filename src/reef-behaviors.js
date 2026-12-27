@@ -19,9 +19,7 @@ let AKCE = null,
   DROBKY = [];
 const cenich = (F) => 7.1 * F.d.vel * F.k,
   bok = (F) => 1.2 * F.d.vel * F.k,
-  vzdal = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]),
-  smer = (y, p) => [Math.cos(y) * Math.cos(p), Math.sin(p), Math.sin(y) * Math.cos(p)],
-  posun = (a, b, k) => a.map((v, i) => v + b[i] * k);
+  smer = (y, p) => [Math.cos(y) * Math.cos(p), Math.sin(p), Math.sin(y) * Math.cos(p)];
 const vObraze = (p, m = 0.8) => {
   const w = VP[3] * p[0] + VP[7] * p[1] + VP[11] * p[2] + VP[15];
   return (
