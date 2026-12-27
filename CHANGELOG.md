@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.0](https://github.com/michtesar/utes/compare/v0.5.0...v0.6.0) (2026-12-27)
+
+
+### Features
+
+* menu button on the iPhone Duo outer display sits among Safari's buttons ([#44](https://github.com/michtesar/utes/issues/44)) ([c06ec88](https://github.com/michtesar/utes/commit/c06ec8805ec1ec7fadef112ecb08eb0e9f7fad4d))
+
+
+### Fixes
+
+* mouse cursor stays visible on desktop ([#46](https://github.com/michtesar/utes/issues/46)) ([fc4000e](https://github.com/michtesar/utes/commit/fc4000e79bc15464350295b278298eee528daec3))
+* reef fills the whole iPhone Duo screen from the first moment ([#37](https://github.com/michtesar/utes/issues/37)) ([cb5d07c](https://github.com/michtesar/utes/commit/cb5d07cce6317422ca994468115b3487468adf65))
+
 ## [0.5.0](https://github.com/michtesar/utes/compare/v0.4.1...v0.5.0) (2026-12-27)
 
 
