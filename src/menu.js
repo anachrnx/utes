@@ -148,7 +148,7 @@ ${O_APLIKACI.stranky.map((s) => `<div id="s_${s.k}" class="cte" role="region" ar
     )
     .join('')}</nav></section>`;
 const MENU_CSS = `#pn{--pena:#eef8fa;--tlum:rgba(226,243,247,.78);--zluta:#ffd23f;--plo:rgba(214,240,247,.12);--klid:cubic-bezier(.22,.9,.24,1);position:fixed;inset:0;z-index:9;pointer-events:none;color:var(--pena);font:15px/20px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
-#pn[hidden],#pn [hidden]{display:none!important}#pn *{box-sizing:border-box}html.menu{cursor:default}
+#pn[hidden],#pn [hidden]{display:none!important}#pn *{box-sizing:border-box}
 #pn button,#pn input{font:inherit;color:inherit;margin:0;touch-action:manipulation}#pn button{border:0;background:none;padding:0;cursor:pointer}#pn svg{display:block}
 #pn nav svg,#p_skr svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 #pn :focus-visible,#pn .vy input:focus-visible+span{outline:2px solid var(--zluta);outline-offset:2px}

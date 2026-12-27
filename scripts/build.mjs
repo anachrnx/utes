@@ -125,7 +125,7 @@ const WEB_HEAD =
   `<meta name="twitter:description" content="${DESCRIPTION}">` +
   `<meta name="twitter:image" content="${SITE_URL}social.png">`;
 const STYLE =
-  'html,body{margin:0;height:100%;background:#03121c;overflow:hidden;touch-action:none;cursor:none;user-select:none}' +
+  'html,body{margin:0;height:100%;background:#03121c;overflow:hidden;touch-action:none;user-select:none}' +
   'canvas{width:100vw;height:100vh;display:block}img{display:none}' +
   '.duo,.duo body{overflow:visible}.duo #c{width:var(--w);height:var(--h)}' +
   LOADING_CSS;
