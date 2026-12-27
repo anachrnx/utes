@@ -16,6 +16,16 @@ const sit = (u) => {
       ];
   return null;
 };
+// Stínění a barvy vrcholů mají 16 bitů, ale spodních šest je jen šum: na obraze není vidět a špatně se balí. Zaokrouhlí se na deset bitů.
+// uv = v prvních dvou hodnotách jsou souřadnice do textury, ty zůstanou přesné
+export const round = (u, uv) => {
+  if (!sit(u)) return u;
+  const o = Buffer.from(u);
+  for (let v = 20, end = 20 + u.readUInt32LE(0) * 20; v < end; v += 20)
+    for (const a of uv ? [6, 16, 18] : [6, 12, 14, 16, 18])
+      o.writeUInt16LE(Math.min(65535, (u.readUInt16LE(v + a) + 32) & ~63), v + a);
+  return o;
+};
 // úsek = [délka, velikost čísla (1, 2, 4 bajty), po kolika číslech se opakuje záznam]; 0 = beze změny
 const zabal = (u, D) => {
   const o = Buffer.alloc(u.length);
@@ -62,7 +72,6 @@ export async function pack(u) {
     const c = zabal(u, D);
     if (!b || c.length < b.c.length) b = { c, D };
   }
-  const t = b.c.toString('base64');
-  if (Buffer.compare(Buffer.from(await rozbal(t, b.D)), u)) throw Error('rozbalená data nesedí');
-  return { t, D: b.D };
+  if (Buffer.compare(Buffer.from(await rozbal(b.c, b.D)), u)) throw Error('rozbalená data nesedí');
+  return b;
 }

@@ -52,7 +52,7 @@ npm run build
 
 Stačí Node, nic se neinstaluje. Vzniknou dvě podoby ze stejných zdrojů:
 
-- `web/` – pro GitHub Pages. Data a obrázky jsou zvlášť a v adrese mají otisk obsahu, takže po změně kódu se znovu stáhne jen stránka. Otevírá se přes server, například `npx serve web`.
+- `web/` – pro GitHub Pages. Data a obrázky jsou zvlášť v `assets/`, v názvu mají otisk obsahu a stránka si je ukládá do vlastní cache (`src/loader.js`), takže po novém vydání se znovu stáhne jen stránka a to, co se opravdu změnilo. Na běžnou cache se spolehnout nedá: GitHub Pages po každém nasazení změní ETag všem souborům. Otevírá se přes server, například `npx serve web`.
 - `utes-web.html` – všechno v jednom souboru, stačí ho otevřít.
 
 Každý push do `main` web sestaví a nasadí (`.github/workflows/web.yml`).
