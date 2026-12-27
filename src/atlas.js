@@ -203,7 +203,7 @@ const ATLAS = [
       },
       {
         k: 'bleskova',
-        n: 'Světélkující ryba',
+        n: 'Světloočka malá',
         la: 'Photoblepharon palpebratum',
         cm: 'do 12 cm',
         ji: 'plankton',
@@ -285,7 +285,7 @@ const ATLAS = [
       },
       {
         k: 'kreveta',
-        n: 'Kreveta čisticí',
+        n: 'Krevetka pruhovaná',
         la: 'Lysmata amboinensis',
         cm: 'kolem 6 cm',
         ji: 'parazité a zbytky',
@@ -382,7 +382,7 @@ const ATLAS = [
       {
         k: 'vejir',
         n: 'Rohovitka',
-        la: 'Gorgonie, mořský vějíř',
+        la: 'čeleď Gorgoniidae',
         cm: 'až přes 1 m',
         ji: 'plankton',
         od: prvniK('vejir'),
