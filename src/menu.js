@@ -169,8 +169,8 @@ const MENU_CSS = `#pn{--pena:#eef8fa;--tlum:rgba(226,243,247,.78);--zluta:#ffd23
 [data-zar=iphone] #pn #pb{left:auto;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:44px;height:44px;padding:0;border-radius:50%}
 [data-zar=iphone] #pn #pb span,[data-zar=duo] #pn #pb span,[data-zar=android] #pn #pb span{display:none}
 :is([data-zar=iphone],[data-zar=duo]) #pn #pb svg{width:20px;height:20px}
-/* vnější displej iPhonu Duo: mezi horními a dolními ovládacími prvky v pravém pruhu Safari */
-[data-zar=duo] #pn #pb{left:calc(var(--vw) + (var(--w) - var(--vw) - 44px)/2);right:auto;top:calc(var(--vh)/2 - 22px);bottom:auto;width:44px;height:44px;padding:0;border-radius:50%}
+/* vnější displej iPhonu Duo: v pravém pruhu Safari je nahoře čas, zpět a čtečka (do ~42 % výšky obrazovky) a dole plus a panely (od ~80 %); tlačítko sedí uprostřed volné mezery, ne uprostřed okna, kde by se překrylo se čtečkou */
+[data-zar=duo] #pn #pb{left:calc(var(--vw) + (var(--w) - var(--vw) - 44px)/2);right:auto;top:calc(var(--h)*.61 - 22px);bottom:auto;width:44px;height:44px;padding:0;border-radius:50%}
 /* Android Material 3: telefon = FAB vpravo dole, tablet / rozložený skládací = rozšířený FAB vlevo dole */
 :is([data-zar=android],[data-zar=android-velky]) #pn #pb{font-family:Roboto,"Google Sans",system-ui,sans-serif;background:rgba(16,68,92,.86);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);color:#d8f4fc;border-radius:16px;box-shadow:inset 0 0 0 1px rgba(176,232,246,.2),0 4px 8px 3px rgba(0,10,18,.24),0 1px 3px rgba(0,10,18,.38)}
 :is([data-zar=android],[data-zar=android-velky]) #pn #pb svg{stroke-width:2.1;stroke-linecap:butt}
