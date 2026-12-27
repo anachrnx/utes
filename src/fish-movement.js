@@ -108,7 +108,7 @@ function volbaSmeru(F, g, opt) {
         if (d < m3) s -= (1 - d / m3) * Math.max(0.3, 1.9 - t * 0.4);
         const a = OKO[2] - z,
           b = OKO[2] - Z;
-        if (a > 8 && b > 8) {
+        if (a > 8 && b > 8 && !opt.zvana) {
           const q = Math.hypot((x - OKO[0]) / a - (X - OKO[0]) / b, ((yy - OKO[1]) / a - (Y - OKO[1]) / b) * 1.45),
             r = (F.dl / a + G.dl / b) * 1.2;
           if (q < r) s -= (1 - q / r) * (2.3 - t * 0.35) * (G.doma && !F.doma ? 1.3 : 1);
@@ -217,13 +217,15 @@ function dokonciPohyb(F, dt) {
   const w = [0, 0, 0];
   const o = odstup(...F.p),
     mm = F.dl * 0.45 + 0.5;
-  if (o < mm) {
+  // předem se jen odtlačuje; co se opravdu dotkne, řeší rozestup(). Kdo se řítí naslepo, nevyhýbá se
+  const slepa = AKCE && AKCE.F === F && AKCE.slepa;
+  if (o < mm && !slepa) {
     const g = grad(...F.p),
       s = Math.min(5, (mm - o) * 2.2);
     for (let i = 0; i < 3; i++) w[i] += g[i] * s;
   }
   for (const G of RYBY)
-    if (G !== F && !G.mimo && !spolu(F, G)) {
+    if (G !== F && !G.mimo && !slepa && !F.hon && !spolu(F, G)) {
       const q = F.p.map((v, i) => v - G.p[i]),
         d = Math.hypot(...q) || 1,
         m = (F.dl + G.dl) * 0.78;
@@ -372,6 +374,7 @@ function zijRyba(F, dt) {
   const noc = L.noc || 0,
     ti = (1 - 0.5 * noc) * (1 - 0.25 * BOUR) * (0.8 + 0.26 * EKO.s);
   F.zere = false;
+  if (zijZasah(F, dt)) return;
   if (UVOD && F == RYBY[0]) {
     const c = [
         OKO[0] - 2 + Math.sin(T * 0.35) * 1.6,
@@ -402,7 +405,11 @@ function zijRyba(F, dt) {
       if (!F.mimo) {
         if (F.p[0] < -94) F.mimo = true;
         else {
-          pluj(F, [-112, mez(-100, 20, F.p[1]), -44], dt, F.rych * 1.35, { kUkolu: 1 });
+          // host je často hluboko mezi korály, tak se nejdřív dostane před stěnu do volné vody
+          const ven = F.host && F.p[0] > -45;
+          pluj(F, ven ? [-60, mez(-100, 20, F.p[1]), 14] : [-112, mez(-100, 20, F.p[1]), -44], dt, F.rych * 1.35, {
+            kUkolu: 1,
+          });
           pohon(F, dt);
         }
       }
@@ -465,7 +472,7 @@ function zijRyba(F, dt) {
       }
     } else pluj(F, F.cil, dt, mez(1.8, F.rych * ti, 1.2 + l * 0.32), { tesne: 1 });
   } else {
-    const spech = T < F.pozvan && !vidiSe(F); // pozvaná ryba míří do záběru přímo, hejna ani medúzy neobplouvá
+    const spech = T < F.pozvan && !vidiSe(F); // pozvaná ryba míří do záběru přímo: neobplouvá hejna ani místa, kde by se s jinou rybou jen překryla v obraze
     pluj(F, F.cil, dt, F.rych * ti * (spech ? 1.4 : 1), { kUkolu: spech, zvana: spech });
     if (l < F.dl * 1.5 + 2) novyCil(F);
   }
@@ -756,112 +763,5 @@ function zijHejno(h, dt) {
       F.syt = (F.syt || 0) + 1;
     }
     pohon(F, dt);
-  }
-}
-// ---- ryby jsou pevná těla: tři koule podél páteře. S předstihem se odtlačí a přibrzdí, a kdyby to nestačilo, dál prostě nemohou
-const TLOUST = { ploskozubec: 0.29, cistic: 0.16, klaun: 0.27, drobna: 0.25, bleskova: 0.25 },
-  telo = (F) => F.dl * (TLOUST[F.n] || 0.34);
-function rozestup(dt) {
-  const V = [];
-  for (const F of RYBY) if (!F.mimo) V.push(F);
-  for (const h of HEJNA) if (Math.abs(h.c[1] - OKO[1]) < 75 || VOLA) for (const F of h.F) if (!F.mimo) V.push(F);
-  for (const F of V) {
-    F.od = F.od || [0, 0, 0];
-    F.cl = [0, 0, 0];
-    F.rt = telo(F);
-    F.brzdi = 0;
-  }
-  const Z = HOST && HOST.kdo == 'zelva' ? HOST : null;
-  for (let a = 0; a < V.length; a++) {
-    const A = V[a];
-    if (Z) {
-      const q = A.p.map((v, i) => v - Z.p[i]),
-        d = Math.hypot(...q) || 1,
-        m = 16 + A.dl;
-      if (d < m + 6) {
-        const s = (m + 6 - d) * 1.6;
-        for (let i = 0; i < 3; i++) A.cl[i] += (q[i] / d) * s;
-        if (d < m) for (let i = 0; i < 3; i++) A.p[i] += (q[i] / d) * Math.min((m - d) * 0.2, 14 * dt);
-      }
-    }
-    for (let b = a + 1; b < V.length; b++) {
-      const B = V[b],
-        x = A.p[0] - B.p[0],
-        y = A.p[1] - B.p[1],
-        z = A.p[2] - B.p[2],
-        l = (A.dl + B.dl) * 1.2 + 1.6;
-      if (x * x + y * y + z * z > l * l) continue;
-      const sp = spolu(A, B);
-      let nej = -9,
-        nx = 0,
-        ny = 0,
-        nz = 0;
-      for (let i = -1; i < 2; i++)
-        for (let j = -1; j < 2; j++) {
-          const p = i * 0.53 * A.dl,
-            q = j * 0.53 * B.dl,
-            u = x + A.f[0] * p - B.f[0] * q,
-            v = y + A.f[1] * p - B.f[1] * q,
-            w = z + A.f[2] * p - B.f[2] * q,
-            d = Math.hypot(u, v, w) || 0.01,
-            o = (A.rt + B.rt) * (sp ? 0.66 : 1) - d;
-          if (o > nej) {
-            nej = o;
-            nx = u / d;
-            ny = v / d;
-            nz = w / d;
-          }
-        }
-      const oba = A.maly && B.maly,
-        rez = sp ? 0.15 : oba ? 0.7 : 1.5 + 0.12 * (A.dl + B.dl);
-      if (nej < -rez) continue;
-      const ma = A.dl ** 2,
-        mb = B.dl ** 2,
-        ka = mb / (ma + mb),
-        kb = 1 - ka,
-        s = (nej + rez) * (oba ? 3.2 : 5);
-      A.cl[0] += nx * s * ka;
-      A.cl[1] += ny * s * ka;
-      A.cl[2] += nz * s * ka;
-      B.cl[0] -= nx * s * kb;
-      B.cl[1] -= ny * s * kb;
-      B.cl[2] -= nz * s * kb;
-      const va = A.f[0] * nx + A.f[1] * ny + A.f[2] * nz,
-        vb = B.f[0] * nx + B.f[1] * ny + B.f[2] * nz,
-        bl = Math.min(1, (nej + rez) / rez);
-      if (va < 0) A.brzdi = Math.max(A.brzdi, -va * bl);
-      if (vb > 0) B.brzdi = Math.max(B.brzdi, vb * bl);
-      if (nej > 0) {
-        const h = Math.min(nej, (oba ? 10 : 16) * dt);
-        A.p[0] += nx * h * ka;
-        A.p[1] += ny * h * ka;
-        A.p[2] += nz * h * ka;
-        B.p[0] -= nx * h * kb;
-        B.p[1] -= ny * h * kb;
-        B.p[2] -= nz * h * kb;
-      }
-    }
-  }
-  for (const F of V) {
-    const m = Math.hypot(...F.cl),
-      k = m > 10 ? 10 / m : 1,
-      t = 1 - Math.exp(-dt * 7);
-    for (let i = 0; i < 3; i++) {
-      F.od[i] += (F.cl[i] * k - F.od[i]) * t;
-      F.p[i] += F.od[i] * dt;
-    }
-    const a = proud(F.p, T),
-      b = proud(F.p, T - dt),
-      w = (F.maly ? 1.7 : 1.15) * (1 + 0.8 * BOUR);
-    for (let i = 0; i < 3; i++) {
-      F.p[i] += (a[i] - b[i]) * w;
-      F.MF[12 + i] = F.p[i];
-    }
-    if (F.brzdi > 0.05) {
-      const b = 1 - Math.exp(-dt * 3.5 * F.brzdi);
-      if (F.maly) {
-        for (let i = 0; i < 3; i++) F.cv[i] *= 1 - b * 0.6;
-      } else F.v *= 1 - b;
-    }
   }
 }

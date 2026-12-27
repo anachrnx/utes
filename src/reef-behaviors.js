@@ -1,13 +1,14 @@
 // ---------- ryby a útes: občas si některá vybere místo na skále nebo korálu a něco tam dělá.
-// okus = okusuje řasy nebo polypy, proplav = propluje zakrytým místem za korálem, drbani = otře se bokem o skálu, kryt = hejno se vrhne mezi větve a zase vykoukne
-const USKALY = ['okus', 'proplav', 'drbani', 'kryt'],
+// okus = okusuje řasy nebo polypy, proplav = propluje zakrytým místem za korálem, drbani = otře se bokem o skálu, kryt = hejno se vrhne mezi větve a zase vykoukne,
+// naraz = ryba se rozplave, zapomene se dívat před sebe a vrazí do korálu
+const USKALY = ['okus', 'proplav', 'drbani', 'kryt', 'naraz'],
   CHUT = {
-    zluty: { okus: 0.6, proplav: 0.2, drbani: 0.2 },
-    klipka: { okus: 0.7, proplav: 0.3 },
-    modry: { proplav: 0.5, drbani: 0.5 },
-    pomec: { okus: 0.5, proplav: 0.5 },
-    beloprsy: { okus: 0.6, proplav: 0.2, drbani: 0.2 },
-    ploskozubec: { okus: 0.8, proplav: 0.2 },
+    zluty: { okus: 0.56, proplav: 0.18, drbani: 0.2, naraz: 0.06 },
+    klipka: { okus: 0.66, proplav: 0.3, naraz: 0.04 },
+    modry: { proplav: 0.46, drbani: 0.46, naraz: 0.08 },
+    pomec: { okus: 0.46, proplav: 0.5, naraz: 0.04 },
+    beloprsy: { okus: 0.56, proplav: 0.18, drbani: 0.2, naraz: 0.06 },
+    ploskozubec: { okus: 0.76, proplav: 0.2, naraz: 0.04 },
   },
   BEZ_RAS = new Set(['klipka', 'pomec']); // u skály hledají drobné živočichy, řasy nechají být
 const STALE = USKALY.includes(H.get('uskaly')) ? H.get('uskaly') : null; // #uskaly=okus: jedno chování pořád dokola, pro ukázku
@@ -140,6 +141,35 @@ const najdi = {
     }
     return b && { ...b, cil: b.s, kousu: 6 + Math.floor(rn() * 6), t: 0, P: 1 };
   },
+  // výběžek korálu, na který se dá nabrat rychlost: před ním musí být kus volné vody
+  *naraz(F) {
+    const S = KOR.filter((c) => c.v > 0.55 && KREHKE[c.jm] && vObraze(c.p) && (!SAS.v || vzdal(c.p, SAS.p) > 15));
+    let b = null,
+      bs = -1e9;
+    for (let i = 0; i < 160 && S.length; i++) {
+      yield;
+      const c = S[(rn() * S.length) | 0],
+        B = POVRCH[c.jm],
+        a = naKorale(c, B[(rn() * B.length) | 0]);
+      if (a.n[2] < -0.1 || !vObraze(a.p, 0.7) || vzdal(a.p, F.p) > 80 || zakryte(posun(a.p, a.n, 0.8), c)) continue;
+      const o = postoj(F, a);
+      if (!o) continue;
+      const dr = F.dl * 1.6 + 9;
+      if ([0.25, 0.5, 0.75, 1].some((t) => odstup(...posun(o.s, o.f, -dr * t)) < F.dl * 0.4)) continue;
+      const s =
+        o.v +
+        a.n[1] * 0.4 -
+        vzdal(a.p, F.p) * 0.01 +
+        rn() * 0.4 +
+        (c.jm == 'koral' || c.jm == 'vetev' ? 0.5 : 0) -
+        EKO.jz.filter((l) => l[0] == c.i).length * 0.8;
+      if (s > bs) {
+        bs = s;
+        b = { a, ...o, cil: posun(o.s, o.f, -dr), t: 0 };
+      }
+    }
+    return b;
+  },
   // cesta zepředu za korál nebo pod převis a ven na druhé straně; uprostřed ryba divákovi zmizí
   *proplav(F) {
     const nut = F.dl * 0.52;
@@ -235,7 +265,12 @@ const najdi = {
   },
 };
 // zvířený písek, úlomky řas a polypů
-const BARD = { rasy: [0.27, 0.36, 0.08], polyp: [0.95, 0.66, 0.46], pisek: [0.62, 0.52, 0.36] };
+const BARD = {
+  kost: [0.86, 0.82, 0.74],
+  rasy: [0.27, 0.36, 0.08],
+  polyp: [0.95, 0.66, 0.46],
+  pisek: [0.62, 0.52, 0.36],
+};
 function drobit(p, n, co, roz, v) {
   for (let i = 0; i < n && DROBKY.length < 260; i++) {
     const d = [rn() - 0.5, rn() - 0.5, rn() - 0.5];
@@ -364,6 +399,26 @@ const hraj = {
       if (rn() < 0.45) vedle(F, A);
     }
     return true;
+  },
+  // rozjezd: oči někde jinde, ocas naplno, a pak už to nejde ubrzdit. Vlastní ránu i to po ní řeší srazka() a zijZasah()
+  naraz(F, A, dt) {
+    A.t += dt;
+    A.slepa = true;
+    const c = norm(posun(A.a.p, F.p, -1)),
+      e = uhel(Math.atan2(c[2], c[0]) - F.yaw),
+      roz = ss(0.1, 0.9, A.t);
+    F.om += (mez(-2.4, 2.4, e * 4) - F.om) * (1 - Math.exp(-dt * 7));
+    F.yaw = uhel(F.yaw + F.om * dt);
+    F.pit += (mez(-0.6, 0.6, Math.asin(c[1])) - F.pit) * (1 - Math.exp(-dt * 5));
+    F.vy = F.yaw;
+    F.vp = F.pit;
+    F.chce = 0;
+    F.v += (15.5 * roz * Math.max(0.2, Math.cos(e)) - F.v) * (1 - Math.exp(-dt * 3.4));
+    F.pc = [-0.12, 0.09];
+    F.pt = 0.3;
+    zabirej(F, 1.1, dt);
+    dokonciPohyb(F, dt);
+    return A.t < 4 && !A.hotovo;
   },
   proplav(F, A, dt) {
     A.cas = (A.cas || 0) + dt;
@@ -497,7 +552,10 @@ function uskalyKrok(dt, klid) {
       if (r.done) {
         HLEDA = null;
         if (!r.value) akceT = 3;
-        else CHCI = null;
+        else {
+          CHCI = null;
+          AKCE.prani = !!co;
+        }
         break;
       }
     }

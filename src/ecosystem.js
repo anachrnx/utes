@@ -17,7 +17,9 @@ const EKO0 = () => ({
   oc: [],
   sn: [],
   st: [],
+  jz: [],
 });
+// jz jizvy po ulomení: [korál, střed lomu 3×, směr 3×, poloměr, výška, čerstvost 1–0] v souřadnicích korálu
 // zp zpustlost, pe jak nedávno se někdo staral, kh hlína ve vodě, hl hlína na útesu; u každého korálu oc očištěno, sn sežráno hvězdicí, st zastíněno odpadem
 const EKOP = ['oc', 'sn', 'st'],
   rocni = () => Math.cos(((TED().getMonth() + TED().getDate() / 30 - 7.5) / 12) * 2 * Math.PI); // 1 vrchol léta, -1 zima
@@ -45,6 +47,9 @@ function ekoKrok(e, v, dny) {
       for (const i in e.sn) e.sn[i] = e01(e.sn[i] - d * 0.07 * e.k);
       for (const i in e.st) e.st[i] = e01(e.st[i] + d * (i == v.stin ? 0.09 : -0.25));
     }
+    // živý polyp ránu přeroste za pár týdnů, slabý korál pomaleji; když jsou všude řasy, usadí se v ní ony a hojení stojí
+    for (const q of e.jz) q[9] -= d * 0.05 * e.k * (1 - 0.95 * eS(0.42, 0.75, R));
+    e.jz = e.jz.filter((q) => q[9] > 0.02);
     e.pe = k(e.pe, 0, 0.3);
     e.zp = e01(e.zp + d * (e.pe < 0.06 ? 1 / 30 : e.pe > 0.2 ? -1 / 6 : 0));
     const RO = v.rok || 0,
@@ -76,7 +81,8 @@ function ekoKrok(e, v, dny) {
         (0.62 + 0.38 * e.h) *
         (1 - 0.6 * zp) *
         (1 - 0.4 * e.hl * (1 - e.oc.reduce((a, b) => a + (b || 0), 0) / 50)) *
-        (1 - 0.22 * eS(0.6, 0.95, e.p));
+        (1 - 0.22 * eS(0.6, 0.95, e.p)) *
+        (1 - 0.018 * e.jz.reduce((a, q) => a + q[9], 0));
     e.k = k(e.k, kt, kt > e.k ? 0.24 : 0.13);
     e.s = k(e.s, 0.1 + 0.18 * R + 0.08 * e.p, 0.22);
     const ht = (0.3 + 0.7 * eS(0.3, 0.7, 0.35 * e.k + 0.65 * e.s)) * (1 - eS(0.3, 0.9, zp));
@@ -88,6 +94,8 @@ function ekoKrok(e, v, dny) {
   }
   return e;
 }
+// kolik z korálu i chybí: olámaný je bledší a hůř roste
+const olamani = (e, i) => Math.min(1, 0.4 * e.jz.reduce((a, q) => a + (q[0] == i ? q[9] : 0), 0));
 const ekoPece = (x) => {
     EKO.pe = e01(EKO.pe + x);
   },
@@ -107,6 +115,7 @@ const ekoVid = () => ({
   oc: [...EKO.oc],
   sn: [...EKO.sn],
   st: [...EKO.st],
+  jz: EKO.jz.map((q) => [...q]),
 });
 let EKV = ekoVid(),
   ekoT = 0,
@@ -165,6 +174,9 @@ function ekoNacti() {
       r: o.r.map((x) => e01(+x || 0, 0.06, 0.97)),
       sp: (Array.isArray(o.sp) ? o.sp : []).filter((q) => q.length == 4 && q.every(isFinite)).slice(0, 8),
     };
+    EKO.jz = (Array.isArray(o.jz) ? o.jz : [])
+      .filter((q) => Array.isArray(q) && q.length == 10 && q.every(isFinite) && KOR[q[0]] && q[9] <= 1)
+      .slice(0, 8);
     const d = e01((TED() - (ST.ekoT || 0)) / 864e5, 0, 120);
     if (ST.ekoT) ekoKrok(EKO, { sv: 0.8, bour: 0, klaun: ST.dny >= 6, rok: rocni() }, d);
   }
@@ -178,6 +190,7 @@ const ekoUloz = () => {
     r: EKO.r.map(z),
     ...Object.fromEntries(EKOP.map((q) => [q, Array.from(EKO[q], (x) => z(x || 0))])),
     sp: EKO.sp.map((q) => q.map(z)),
+    jz: EKO.jz.map((q) => q.map(z)),
   };
   ST.ekoT = +TED();
   ulozST();
@@ -206,7 +219,8 @@ function ekoTik(dt) {
       Math.abs((n.sn[i] || 0) - (EKV.sn[i] || 0)) * 0.5,
       Math.abs((n.st[i] || 0) - (EKV.st[i] || 0)) * 0.4,
     );
-  m = Math.max(m, Math.abs(n.hl - EKV.hl) * 0.6);
+  m = Math.max(m, Math.abs(n.hl - EKV.hl) * 0.6, Math.abs(n.jz.length - EKV.jz.length));
+  n.jz.forEach((q, i) => (m = Math.max(m, Math.abs(q[9] - (EKV.jz[i] || q)[9]) * 0.35)));
   if (m > 0.03) {
     EKV = n;
     ekoT = ekoRych > 1 ? 1.2 : 8;
