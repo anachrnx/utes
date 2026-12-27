@@ -148,7 +148,7 @@ ${O_APLIKACI.stranky.map((s) => `<div id="s_${s.k}" class="cte" role="region" ar
     )
     .join('')}</nav></section>`;
 const MENU_CSS = `#pn{--pena:#eef8fa;--tlum:rgba(226,243,247,.78);--zluta:#ffd23f;--plo:rgba(214,240,247,.12);--klid:cubic-bezier(.22,.9,.24,1);position:fixed;inset:0;z-index:9;pointer-events:none;color:var(--pena);font:15px/20px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
-#pn[hidden],#pn [hidden]{display:none!important}#pn *{box-sizing:border-box}html.menu{cursor:default}
+#pn[hidden],#pn [hidden]{display:none!important}#pn *{box-sizing:border-box}
 #pn button,#pn input{font:inherit;color:inherit;margin:0;touch-action:manipulation}#pn button{border:0;background:none;padding:0;cursor:pointer}#pn svg{display:block}
 #pn nav svg,#p_skr svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 #pn :focus-visible,#pn .vy input:focus-visible+span{outline:2px solid var(--zluta);outline-offset:2px}
@@ -169,10 +169,13 @@ const MENU_CSS = `#pn{--pena:#eef8fa;--tlum:rgba(226,243,247,.78);--zluta:#ffd23
 [data-zar=iphone] #pn #pb{left:auto;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:44px;height:44px;padding:0;border-radius:50%}
 [data-zar=iphone] #pn #pb span,[data-zar=duo] #pn #pb span,[data-zar=android] #pn #pb span{display:none}
 [data-zar=iphone] #pn #pb svg{width:20px;height:20px}
-/* vnější displej iPhonu Duo: tlačítko musí být uvnitř okna stránky, pravý pruh Safari dotyky stránce nedává. Leží vlevo nahoře a vypadá jako tlačítka Safari vedle něj: stejný průměr 48, stejný odstup 24 od skla, světlé sklo a tmavá kresba. Nad tmavou vodou (data-tma z viewport.js) se sklo i kresba obrátí */
-[data-zar=duo] #pn #pb{left:24px;top:24px;bottom:auto;width:48px;height:48px;padding:0;border-radius:50%;color:#0b0d0e;background:rgba(236,232,218,.42);-webkit-backdrop-filter:blur(7px) saturate(1.5);backdrop-filter:blur(7px) saturate(1.5);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.5),inset 0 1px 1px rgba(255,255,255,.35),0 0 0 .5px rgba(30,40,40,.28),0 2px 10px rgba(0,12,24,.12)}
-[data-zar=duo] #pn #pb svg{width:26px;height:26px}
-[data-zar=duo][data-tma] #pn #pb{color:#f6fbfc;background:rgba(40,52,60,.5);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.24),inset 0 1px 1px rgba(255,255,255,.16),0 0 0 .5px rgba(0,8,14,.4),0 2px 10px rgba(0,12,24,.2)}
+/* vnější displej iPhonu Duo: tlačítko je v pravém pruhu mezi ovládáním Safari, 12 bodů nad skupinou plus a panely. Od horních tlačítek se neodvozuje, ta se posouvají dolů, když přibude „vpřed“. Klepnutí tam řeší src/panel.js podle souřadnic. Barvy skla jsou změřené na tlačítkách Safari na různém pozadí, stejně jako ona se řídí světlým a tmavým režimem systému, ne obrazem */
+[data-zar=duo] #pn #pb{left:calc(var(--w) - 72px);top:calc(var(--h) - 196px);bottom:auto;width:48px;height:48px;padding:0;border-radius:50%;color:#000;background:rgba(248,248,248,.53);-webkit-backdrop-filter:blur(10px) saturate(1.85);backdrop-filter:blur(10px) saturate(1.85);box-shadow:inset 0 1px 1px rgba(255,255,255,.3),inset 0 -1px 1px rgba(255,255,255,.3),0 0 0 .5px rgba(0,18,32,.5),0 2px 10px rgba(0,0,0,.08)}
+[data-zar=duo] #pn #pb svg{width:26px;height:26px;stroke-width:1.75}
+/* tabule ho nezakrývá, takže zůstává vidět i při otevřeném menu a druhým klepnutím ho zavře */
+[data-zar=duo] #pn[data-z="0"] #pb{opacity:1;visibility:visible;transform:none}
+[data-zar=duo] #pn[data-z] #pb[data-stisk]{transform:scale(1.12)}
+@media(prefers-color-scheme:dark){[data-zar=duo] #pn #pb{color:#fff;background:rgba(78,78,78,.41);-webkit-backdrop-filter:blur(10px) brightness(1.38) saturate(1.4);backdrop-filter:blur(10px) brightness(1.38) saturate(1.4);box-shadow:inset 0 1px 1px rgba(255,255,255,.14),inset 0 -1px 1px rgba(255,255,255,.14),0 0 0 .5px rgba(0,18,32,.5),0 2px 10px rgba(0,0,0,.08)}}
 /* Android Material 3: telefon = FAB vpravo dole, tablet / rozložený skládací = rozšířený FAB vlevo dole */
 :is([data-zar=android],[data-zar=android-velky]) #pn #pb{font-family:Roboto,"Google Sans",system-ui,sans-serif;background:rgba(16,68,92,.86);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);color:#d8f4fc;border-radius:16px;box-shadow:inset 0 0 0 1px rgba(176,232,246,.2),0 4px 8px 3px rgba(0,10,18,.24),0 1px 3px rgba(0,10,18,.38)}
 :is([data-zar=android],[data-zar=android-velky]) #pn #pb svg{stroke-width:2.1;stroke-linecap:butt}
@@ -234,7 +237,7 @@ const MENU_CSS = `#pn{--pena:#eef8fa;--tlum:rgba(226,243,247,.78);--zluta:#ffd23
 @media(max-width:359px){#pn .ra:not(.ta){grid-template-columns:minmax(0,1fr);padding:4px 0}#pn .ob{padding-left:12px;padding-right:12px}#pn header{padding-left:12px}#pn .vy span,#pn .pr button{font-size:12px}#pn .ho svg{width:68px;height:42px}}
 @media(max-height:480px){#pt{bottom:12px;max-height:calc(100% - 24px)}:is([data-zar=ipad],[data-zar=android-velky],[data-zar=mac],[data-zar=win],[data-zar=linux]) #pn #pb{bottom:max(12px,env(safe-area-inset-bottom))}#ob,#pt[data-s=more] header{height:136px}#pn .ra{min-height:48px}#pn nav button{height:52px}#pn nav{padding-bottom:4px}}
 @media(prefers-reduced-motion:reduce){#pn *,#pn *::before,#pt{transition-duration:.01s!important}#pn[data-pryc] #pb{transform:none}}
-@media(prefers-reduced-transparency:reduce){#pt{background:#0a3a50;-webkit-backdrop-filter:none;backdrop-filter:none}#pn #pb{background:#0a3a50;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid rgba(226,248,252,.45)}[data-zar=duo] #pn #pb{background:#e4e6e0;-webkit-backdrop-filter:none;backdrop-filter:none}[data-zar=duo][data-tma] #pn #pb{background:#26343c}}`;
+@media(prefers-reduced-transparency:reduce){#pt{background:#0a3a50;-webkit-backdrop-filter:none;backdrop-filter:none}#pn #pb{background:#0a3a50;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid rgba(226,248,252,.45)}[data-zar=duo] #pn #pb{background:#e4e6e0;-webkit-backdrop-filter:none;backdrop-filter:none}}@media(prefers-reduced-transparency:reduce) and (prefers-color-scheme:dark){[data-zar=duo] #pn #pb{background:#26343c}}`;
 // ---- obloha nad hladinou: křivka je skutečná výška slunce v ten den i s protaženým zimním večerem, pod hladinou je noc
 const OBL = {
   den: [

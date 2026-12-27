@@ -4,13 +4,13 @@
 
 A patch of coral sea that lives in your browser. Fish nibble at the corals and hide among the branches, jellyfish glow after dark and day slowly turns into night. *Útes* is Czech for reef, and the app itself speaks Czech.
 
-**[Dive in →](https://michtesar.github.io/utes/)**
+**[Dive in →](https://utes.mtesar.com/)**
 
 There isn't much to learn. Drag to look along the rock. Tap to feed the fish. Press and hold, and they come over to have a look.
 
 ## A reef of your own
 
-The link above is a showcase, a reef that is already 60 days old. At [`#hra`](https://michtesar.github.io/utes/#hra) you start from the very first coral, and your progress stays in your browser.
+The link above is a showcase, a reef that is already 60 days old. At [`#hra`](https://utes.mtesar.com/#hra) you start from the very first coral, and your progress stays in your browser.
 
 Stay away too long and the reef gets run down. Nothing in it dies, though, and with some care it recovers. And every few weeks or so, a manta or a turtle may swim by while you happen to be watching.
 
@@ -18,7 +18,7 @@ No accounts, no ads, no tracking.
 
 ## Menu
 
-The menu button stays on screen and adapts its look and position to the device: bottom-left on desktops, tablets and the inner display of an unfolded phone, bottom-right on phones, and top-left on the iPhone Duo outer display, where it matches Safari's own buttons. On a computer, `Esc` also opens and closes it. Close it with the arrow, `Esc` or, on a phone, a swipe down.
+The menu button stays on screen and adapts its look and position to the device: bottom-left on desktops, tablets and the inner display of an unfolded phone, bottom-right on phones, and on the iPhone Duo outer display in the right-hand strip among Safari's own buttons, which it matches. On a computer, `Esc` also opens and closes it. Close it with the arrow, `Esc` or, on a phone, a swipe down.
 
 | Tab | What's inside |
 |---|---|
@@ -32,11 +32,11 @@ The menu button stays on screen and adapts its look and position to the device: 
 
 | Address | What you get |
 |---|---|
-| [`/`](https://michtesar.github.io/utes/) | the showcase: a reef after 60 days |
-| [`#hra`](https://michtesar.github.io/utes/#hra) | the real game from the first coral, progress saved in the browser |
-| [`#noc`](https://michtesar.github.io/utes/#noc), [`#zapad`](https://michtesar.github.io/utes/#zapad), [`#hloubka`](https://michtesar.github.io/utes/#hloubka), [`#zpustly`](https://michtesar.github.io/utes/#zpustly) | night, sunset, the deep, a neglected reef |
-| [`#okus`](https://michtesar.github.io/utes/#okus), [`#proplav`](https://michtesar.github.io/utes/#proplav), [`#drbani`](https://michtesar.github.io/utes/#drbani), [`#kryt`](https://michtesar.github.io/utes/#kryt) | fish on repeat: nibbling, swimming behind a coral, scratching on the rock, the shoal hiding in the branches |
-| [`#lov`](https://michtesar.github.io/utes/#lov), [`#murena`](https://michtesar.github.io/utes/#murena), [`#kanic`](https://michtesar.github.io/utes/#kanic), [`#perutyn`](https://michtesar.github.io/utes/#perutyn), [`#kranas`](https://michtesar.github.io/utes/#kranas) | predators hunting on repeat, all of them or just one species |
+| [`/`](https://utes.mtesar.com/) | the showcase: a reef after 60 days |
+| [`#hra`](https://utes.mtesar.com/#hra) | the real game from the first coral, progress saved in the browser |
+| [`#noc`](https://utes.mtesar.com/#noc), [`#zapad`](https://utes.mtesar.com/#zapad), [`#hloubka`](https://utes.mtesar.com/#hloubka), [`#zpustly`](https://utes.mtesar.com/#zpustly) | night, sunset, the deep, a neglected reef |
+| [`#okus`](https://utes.mtesar.com/#okus), [`#proplav`](https://utes.mtesar.com/#proplav), [`#drbani`](https://utes.mtesar.com/#drbani), [`#kryt`](https://utes.mtesar.com/#kryt) | fish on repeat: nibbling, swimming behind a coral, scratching on the rock, the shoal hiding in the branches |
+| [`#lov`](https://utes.mtesar.com/#lov), [`#murena`](https://utes.mtesar.com/#murena), [`#kanic`](https://utes.mtesar.com/#kanic), [`#perutyn`](https://utes.mtesar.com/#perutyn), [`#kranas`](https://utes.mtesar.com/#kranas) | predators hunting on repeat, all of them or just one species |
 
 ## Predators and balance
 
@@ -63,7 +63,7 @@ The rest is for the curious and for anyone who wants to get into the code. Útes
 
 ### Renderer
 
-The scene and its shaders (GLSL) exist only once. `src/webgpu.js` offers the reef the same calls as WebGL2 but draws through WebGPU, and `src/glsl-to-wgsl.js` translates the shaders to WGSL at startup. If the browser lacks WebGPU or it fails, the reef starts on WebGL2 by itself. The Obraz tab in the menu shows which one is running. Add `?webgl` to the address to force the old one, for example `/utes/?webgl#noc`.
+The scene and its shaders (GLSL) exist only once. `src/webgpu.js` offers the reef the same calls as WebGL2 but draws through WebGPU, and `src/glsl-to-wgsl.js` translates the shaders to WGSL at startup. If the browser lacks WebGPU or it fails, the reef starts on WebGL2 by itself. The Obraz tab in the menu shows which one is running. Add `?webgl` to the address to force the old one, for example `/?webgl#noc`.
 
 ```bash
 npm run test:renderers              # both renderers on the same scenes, image pixel by pixel and fish state frame by frame
@@ -84,10 +84,22 @@ npm run build
 
 Node is all you need, there is nothing to install. The same sources produce two builds:
 
-- `web/` for GitHub Pages. Data and images are separate files in `assets/` with a content hash in the name, and the page keeps them in its own cache (`src/loader.js`), so after a release only the page and files that really changed are downloaded again. The ordinary browser cache is not enough: GitHub Pages changes the ETag of every file on each deploy. Open it through a server, for example `npx serve web`.
+- `web/` for the website. Data and images are separate files in `assets/` with a content hash in the name, and the page keeps them in its own cache (`src/loader.js`), so after a release only the page and files that really changed are downloaded again. The ordinary browser cache is not enough on hosts that change the ETag of every file on each deploy, as GitHub Pages does. Open it through a server, for example `npx serve web`.
 - `utes-web.html`, everything in one file. Just open it.
 
-Every push to `main` builds and deploys the site (`.github/workflows/web.yml`).
+### Hosting
+
+The site runs on Cloudflare Pages. GitHub Actions build it and upload the finished files:
+
+| Environment | Deployed | Address |
+|---|---|---|
+| preview | from every pull request that is ready for review and changes the site | its own address, linked in the pull request |
+| staging | after a merge into `main` that changes the site | <https://utes-staging.mtesar.com/> |
+| production | with each release | <https://utes.mtesar.com/> |
+
+Each has its own address, so trying things out never touches the progress saved on the real site. Drafts, changes to documentation or tests, and pull requests from forks get no preview.
+
+`.github/workflows/deploy.yml` does the work; `web.yml` and `release.yml` call it. The Cloudflare project, its domains, DNS and tokens are described in [`infra/`](infra/README.md).
 
 ### What's where
 

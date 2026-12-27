@@ -8,3 +8,10 @@ nastaveni.js
 /utes.html
 # výstupy testů
 /tests/output/
+# infrastruktura: závislosti, místní nastavení a cokoli, kde by mohlo být tajemství
+node_modules/
+/infra/Pulumi.*.yaml
+/infra/.pulumi/
+.wrangler/
+.env*
+.dev.vars*

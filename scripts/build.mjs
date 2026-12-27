@@ -1,6 +1,6 @@
 // Sestaví útes ve dvou podobách ze stejných zdrojů:
 //   node scripts/build.mjs --single utes-web.html   jeden soubor se vším všudy
-//   node scripts/build.mjs --web web                složka pro GitHub Pages: data a obrázky zvlášť
+//   node scripts/build.mjs --web web                složka pro web: data a obrázky zvlášť
 import fs from 'fs';
 import path from 'path';
 import { createHash } from 'crypto';
@@ -27,7 +27,7 @@ const SOURCES = [
   'shadows',
   'tiles',
   'scheduler',
-  'viewport',
+  'edge-color',
   'frame',
   'ecosystem',
   'fish',
@@ -58,10 +58,26 @@ const REEF_PARTS = [0, 1, 2, 3, 4, 5];
 const CORAL_SHAPES = ['vetev', 'mozek', 'talir', 'houba', 'klobouk', 'vejir', 'sasanka'];
 const TOP_LEVEL = ['koral', 'mriz', 'stena', 'dalka', 'trsy', 'zelva'];
 
-const SITE_URL = 'https://michtesar.github.io/utes/';
+const SITE_URL = 'https://utes.mtesar.com/';
 const DESCRIPTION =
   'Živý korálový útes ve WebGL: tažením se posouvá stěna, klepnutím se krmí ryby, podržením se svolají.';
 const THEME_COLOR = '#062131';
+// Hlavičky pro Cloudflare Pages. Ve vyhledávačích má být jen ostrý web, ne staging, náhledy a adresy pages.dev.
+const HEADERS = `/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+https://utes-staging.mtesar.com/*
+  X-Robots-Tag: noindex
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
+`;
+// Bez téhle stránky by Pages na chybějící soubor odpověděly hlavní stránkou a kódem 200. Načítání (src/loader.js) ale po nové verzi čeká 404.
+const NOT_FOUND =
+  '<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Útes</title>' +
+  '<style>body{margin:0;height:100vh;display:grid;place-content:center;background:#03121c;color:#cfe8ef;font:18px system-ui;text-align:center}a{color:inherit}</style>' +
+  '<p>Tady nic neplave.<p><a href="/">Zpátky na útes</a></html>\n';
 const WEB_ICONS = [
   'favicon.ico',
   'favicon.svg',
@@ -109,8 +125,9 @@ const WEB_HEAD =
   `<meta name="twitter:description" content="${DESCRIPTION}">` +
   `<meta name="twitter:image" content="${SITE_URL}social.png">`;
 const STYLE =
-  'html,body{margin:0;height:100%;background:#03121c;overflow:hidden;touch-action:none;cursor:none;user-select:none}' +
+  'html,body{margin:0;height:100%;background:#03121c;overflow:hidden;touch-action:none;user-select:none}' +
   'canvas{width:100vw;height:100vh;display:block}img{display:none}' +
+  '.duo,.duo body{overflow:visible}.duo #c{width:var(--w);height:var(--h)}' +
   LOADING_CSS;
 
 // files: co má stránka načíst (src/loader.js), images: atributy pro <img>; na webu obrázek doplní až načítání
@@ -119,9 +136,10 @@ function page({ files, imageAttrs = () => '', web, head = '', layouts }) {
     .map((id) => `<img id="${id}"${imageAttrs(id)}>`)
     .join('');
   const code = SOURCES.map((f) => fs.readFileSync(`src/${f}.js`, 'utf8')).join('\n');
+  const viewport = fs.readFileSync('src/viewport.js', 'utf8');
   const loader = fs.readFileSync('src/loader.js', 'utf8');
 
-  return `<!doctype html><html lang="cs"><!-- Útes ${ABOUT.verze} · Copyright (c) 2026 Michael Tesar · licence MIT · podrobnosti v Menu --><!-- Kareta: "Sea Turtle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, upraveno --><meta charset="utf-8"><meta name="version" content="${ABOUT.verze}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Útes</title>${head}<style>${STYLE}</style><canvas id="c"></canvas>${LOADING_HTML}${images}
+  return `<!doctype html><html lang="cs"><!-- Útes ${ABOUT.verze} · Copyright (c) 2026 Michael Tesar · licence MIT · podrobnosti v Menu --><!-- Kareta: "Sea Turtle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, upraveno --><meta charset="utf-8"><meta name="version" content="${ABOUT.verze}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Útes</title>${head}<style>${STYLE}</style><script>${viewport}</script><canvas id="c"></canvas>${LOADING_HTML}${images}
 <script>const SOUBORY=${JSON.stringify(files)};
 ${loader}</script>
 <script>const WEB=${JSON.stringify(web)};
@@ -192,6 +210,8 @@ function buildWeb(out, packed, layouts) {
 
   for (const f of WEB_ICONS) fs.copyFileSync(path.join('icons', f), path.join(out, f));
   fs.writeFileSync(path.join(out, 'manifest.webmanifest'), JSON.stringify(MANIFEST, null, 2) + '\n');
+  fs.writeFileSync(path.join(out, '_headers'), HEADERS);
+  fs.writeFileSync(path.join(out, '404.html'), NOT_FOUND);
 
   const html = page({
     files,

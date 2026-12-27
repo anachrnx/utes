@@ -55,11 +55,33 @@ END_COMMIT_OVERRIDE
 ### Releasing
 
 1. After every merge into `main`, release-please opens or updates the PR "chore(main): release x.y.z".
-2. Merging it writes the version to `package.json` and `CHANGELOG.md`, creates the tag `vx.y.z` and a GitHub release, and deploys the site.
+2. Merging it writes the version to `package.json` and `CHANGELOG.md`, creates the tag `vx.y.z` and a GitHub release, and deploys production.
 
 Never edit the version in `package.json` or `.release-please-manifest.json`, never add `CHANGELOG.md` sections and never tag by hand.
 
-The Menu shows the version and the build commit: between releases the site runs a newer commit under the old version number.
+The Menu shows the version and the build commit: between releases staging runs a newer commit under the old version number.
+
+## Environments
+
+| Environment | Deployed | Address |
+|---|---|---|
+| preview | from a PR that is ready for review and changes the site | linked in the PR |
+| staging | after a merge into `main` that changes the site | `utes-staging.mtesar.com` |
+| production | with a release, so only then do players get the change | `utes.mtesar.com` |
+
+- Open PRs as **drafts**. A draft gets no preview. Mark it ready when there is something to try, and say in the description what to look at, with the address hash if there is one (e.g. `#noc`).
+- Push finished work once, not commit by commit: every push to a ready PR deploys again.
+- Put changes that do not touch the site (docs, tests, CI) into their own PR. One changed file in `src/` is enough to deploy on every later push.
+- The paths that trigger a deploy are in `.github/workflows/web.yml`. When the build starts reading a new file, add it there.
+
+## Security
+
+The repository and its Actions logs are public.
+
+- Never commit or print tokens, account or zone IDs, Pulumi state or `infra/Pulumi.*.yaml`, not even in a PR description or a screenshot.
+- Only the upload job in `deploy.yml` may see the Cloudflare token. Code from a PR never runs in that job, and `pull_request_target` is never used.
+- Pin actions in workflows that see the token by commit SHA, and npm packages by lockfile.
+- `infra/` is applied only by hand from the owner's computer, after the owner has seen `./infra.sh preview`. Never from Actions.
 
 ## Build
 

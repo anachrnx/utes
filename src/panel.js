@@ -117,10 +117,36 @@ if (PANEL) {
       } catch (e) {}
       setTimeout(() => otevri(), 150);
     };
-  $('pb').onclick = (e) => {
+  const prepni = (e) => {
     zvukOdemkni();
-    otevri(e);
+    if (otevreno()) zavri(e);
+    else otevri(e);
   };
+  $('pb').onclick = prepni;
+  // Duo: v pravém pruhu vedle Safari dotyk na stránku dojde, ale Safari pod ním prvek nenajde a tlačítko o něm neví. Pozná se tedy podle souřadnic, dřív než ho dostane útes a nakrmí ryby
+  let stisk = null;
+  const naPb = (e) => {
+    const r = $('pb').getBoundingClientRect();
+    return Math.hypot(e.clientX - (r.left + r.right) / 2, e.clientY - (r.top + r.bottom) / 2) < 30;
+  };
+  for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'])
+    addEventListener(
+      t,
+      (e) => {
+        if (t == 'pointerdown') {
+          if (!PL.duo || dr || p.hidden || p.dataset.pryc || e.isPrimary === false || !naPb(e)) return;
+          stisk = e.pointerId;
+        } else if (e.pointerId !== stisk) return;
+        e.stopImmediatePropagation();
+        const nad = t != 'pointercancel' && naPb(e),
+          konec = t == 'pointerup' || t == 'pointercancel';
+        $('pb').toggleAttribute('data-stisk', nad && !konec);
+        if (!konec) return;
+        stisk = null;
+        if (t == 'pointerup' && nad) prepni();
+      },
+      true,
+    );
   $('pb').onpointerenter = () => {
     nadPb = true;
     if (!p.dataset.pryc) clearTimeout(odT);
