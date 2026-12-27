@@ -48,7 +48,7 @@ const sitD = (V, I) => {
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW);
   gl.bindVertexArray(null);
-  return { va, m: I.length, t: gl.UNSIGNED_SHORT };
+  return { va, m: I.length, t: gl.UNSIGNED_SHORT, bu: [b, e] };
 };
 // rotační těleso z profilu [poloměr, výška]
 const soustruh = (V, I, P, m, e) => {

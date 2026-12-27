@@ -309,6 +309,7 @@ function lovZacni(kdo) {
   if (LOV.misto)
     for (const F of RYBY)
       if (!F.drav && !F.doma && !F.cist && F.cil && vzdal(F.cil, LOV.misto) < 20 && !F.usk && !F.klient) F.cil = null;
+  D.zas = k.K.zas = null; // lov přebije otřesení po srážce
   k.K.kor = true;
   return true;
 }

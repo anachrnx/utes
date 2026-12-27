@@ -135,30 +135,32 @@ if (PANEL) {
     dal = () => OBS.classList.toggle('dal', OBS.scrollHeight - OBS.clientHeight - OBS.scrollTop > 4);
   OBS.onscroll = dal;
   const ZAL = [...p.querySelectorAll('[role=tab]')],
-    KLIDNE = matchMedia('(prefers-reduced-motion:reduce)'),
-    zaloz = (k, f) => {
-      if (tab.dataset.s == k) return;
-      const a = tab.offsetHeight;
-      tab.dataset.s = k;
-      for (const z of ZAL) {
-        const j = z.id == 'z_' + k;
-        z.setAttribute('aria-selected', j);
-        z.tabIndex = j ? 0 : -1;
-        if (j && f) z.focus();
-      }
-      for (const x of OBS.children) x.hidden = x.id != 's_' + k;
-      const strana = STRANKY.has(k);
-      if (strana) ZAL[0].tabIndex = 0;
-      $('p_zpet').hidden = !strana;
-      OBS.scrollTop = 0;
-      ukaz();
-      dal();
-      if (!KLIDNE.matches)
-        tab.animate([{ height: a + 'px' }, { height: tab.offsetHeight + 'px' }], {
-          duration: 320,
-          easing: 'cubic-bezier(.22,.9,.24,1)',
-        });
-    };
+    KLIDNE = matchMedia('(prefers-reduced-motion:reduce)');
+  let roste = null;
+  const zaloz = (k, f) => {
+    if (tab.dataset.s == k) return;
+    const a = tab.offsetHeight;
+    if (roste) roste.cancel(); // jinak by se cílová výška změřila uprostřed minulého přechodu
+    tab.dataset.s = k;
+    for (const z of ZAL) {
+      const j = z.id == 'z_' + k;
+      z.setAttribute('aria-selected', j);
+      z.tabIndex = j ? 0 : -1;
+      if (j && f) z.focus();
+    }
+    for (const x of OBS.children) x.hidden = x.id != 's_' + k;
+    const strana = STRANKY.has(k);
+    if (strana) ZAL[0].tabIndex = 0;
+    $('p_zpet').hidden = !strana;
+    OBS.scrollTop = 0;
+    ukaz();
+    dal();
+    if (!KLIDNE.matches)
+      roste = tab.animate([{ height: a + 'px' }, { height: tab.offsetHeight + 'px' }], {
+        duration: 320,
+        easing: 'cubic-bezier(.22,.9,.24,1)',
+      });
+  };
   // verze, licence a podmínky mají každá svou obrazovku a tlačítko Zpět
   for (const b of p.querySelectorAll('button[data-s]')) b.onclick = () => zaloz(b.dataset.s);
   ZAL.forEach((z, i) => {
@@ -596,6 +598,7 @@ if (PANEL) {
     ['prp', 'proplav'],
     ['drb', 'drbani'],
     ['kry', 'kryt'],
+    ['nar', 'naraz'],
   ])
     privolej('p_' + i, () => uskalyHned(k));
   for (const [k] of R_)

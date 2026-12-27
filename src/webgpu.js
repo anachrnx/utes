@@ -781,6 +781,7 @@ const jadroWebGPU = async (cv) => {
   const gl = {
     ...C,
     jadro: 'WebGPU',
+    dokresleno: () => d.queue.onSubmittedWorkDone(),
     Textura: Txt,
     Ramec: Ram,
     canvas: cv,

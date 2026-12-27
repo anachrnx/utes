@@ -649,8 +649,18 @@ c*=sum0;`,
     briV: 1.6,
     par: [27, 22, 15],
     duh: [0.1, 0.09, 0.05],
-    vy: VYO(360, 394, 21, 283, 453, 170),
-    cav: CAV(360, 394, 21, 283, 453),
+    // sklopný trn na kořeni ocasu leží v mělké rýze, hrotem dopředu
+    vy: VYO(360, 394, 21, 283, 453, 170).replace(
+      'return h;',
+      `float o1=us(p,vec2(784,431),vec2(812,431))+smoothstep(812.,780.,p.x)*2.6;
+  h+=2.6*smoothstep(4.4,1.,o1);
+  h-=.9*smoothstep(3.,0.,abs(o1-5.4));
+  return h;`,
+    ),
+    cav:
+      CAV(360, 394, 21, 283, 453) +
+      `
+cav=max(cav,smoothstep(2.6,0.,abs(us(p,vec2(784,431),vec2(812,431))+smoothstep(812.,780.,p.x)*2.6-5.))*.5);`,
     barva:
       BAR0 +
       `c=mix(vec3(.010,.080,.66),vec3(.016,.13,.80),smoothstep(.2,.9,rel));
@@ -662,9 +672,14 @@ cer=max(cer,smoothstep(34.,28.,abs(q.y-424.))*smoothstep(640.,690.,q.x)*smoothst
 cer*=smoothstep(.94,1.02,D);
 cer*=smoothstep(7.,13.,du);
 c=mix(c,vec3(.0035,.0045,.012),cer);
-float zl=smoothstep(806.,822.,p.x);
-c=mix(c,vec3(.93,.66,.01),zl);
-c*=sum0;`,
+// žlutý klín z ocasu se špičkou těsně před trnem, kolem něj černá, která přechází do okrajů ocasní ploutve
+float kl=abs(p.y-431.)-34.*pow(clamp((p.x-766.)/68.,0.,1.),.95);
+c=mix(c,vec3(.0035,.0045,.012),smoothstep(15.,9.,kl)*smoothstep(752.,776.,p.x));
+c=mix(c,vec3(.93,.66,.01),smoothstep(1.5,-1.5,kl)*smoothstep(765.,769.,p.x));
+c*=sum0;
+float o1=us(p,vec2(784,431),vec2(812,431))+smoothstep(812.,780.,p.x)*2.6;
+c=mix(c,vec3(.42,.22,.006),smoothstep(2.2,.3,abs(o1-4.9))*.6);
+c=mix(c,vec3(.96,.72,.05),smoothstep(4.,2.4,o1));`,
   }),
   klipka: prevod(STARE.klipka, {
     cis: 3,
@@ -1442,7 +1457,7 @@ void main(){
     alb=mix(alb,vec3(.006),e);
     alb=mix(alb,vec3(.75,.8,.85),smoothstep(.93,.97,h)*.55);
   } else if(uCis==2){
-    alb=dr<2.5?mix(vec3(.010,.075,.60),vec3(.004,.006,.02),smoothstep(.70,.86,h)):dr<3.5?mix(vec3(.93,.66,.01),vec3(.004,.005,.012),max(smoothstep(.17,.07,t),smoothstep(.83,.93,t))*smoothstep(-.1,.2,h)):mix(vec3(.02,.09,.55),vec3(.85,.62,.03),smoothstep(.45,.8,h));
+    alb=dr<2.5?mix(vec3(.010,.075,.60),vec3(.004,.006,.02),smoothstep(.70,.86,h)):dr<3.5?mix(vec3(.93,.66,.01),vec3(.004,.005,.012),max(smoothstep(.17,.07,t),smoothstep(.83,.93,t))):mix(vec3(.02,.09,.55),vec3(.85,.62,.03),smoothstep(.45,.8,h));
   } else if(uCis==3){
     vec2 q=U;
     float b=0.;
