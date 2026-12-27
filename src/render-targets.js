@@ -111,6 +111,7 @@ const NAS0 = {
     ostrost: 1,
     castice: 1,
     ryby: 1,
+    krev: 0,
     zvuk: 0,
     hudba: 0,
     fps: '0',

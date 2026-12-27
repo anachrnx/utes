@@ -56,6 +56,7 @@ function snimek(dt = 0) {
   zmerPlatno();
   predem();
   while (KUZE.length) KUZE.shift()();
+  if (SNIM > 2 && KUZE_POZDEJI.length) KUZE_POZDEJI.shift()();
   const nove = platna();
   kamera();
   if (nove) {
@@ -151,6 +152,6 @@ function snimek(dt = 0) {
       gl.disable(gl.BLEND);
     });
   SNIM++;
-  if (window.rybaVrstva && !X('ryba0')) zivotKresli({ ...s, uVPc: HL_.VP, uHl: HL_.d, uPa: R.p1 });
+  if (window.rybaVrstva && !X('ryba0')) zivotKresli({ ...s, uVPc: HL_.VP, uIVPc: HL_.IVP, uHl: HL_.d, uPa: R.p1 });
   okraj();
 }

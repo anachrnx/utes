@@ -435,8 +435,9 @@ const zastav = (F, n) => {
 function rozestup(dt) {
   koliObnov();
   const V = [];
-  for (const F of RYBY) if (!F.mimo && F.stat === undefined) V.push(F);
-  for (const h of HEJNA) if (Math.abs(h.c[1] - OKO[1]) < 75 || VOLA) for (const F of h.F) if (!F.mimo) V.push(F);
+  for (const F of RYBY) if (!F.mimo && !F.chycen && F.stat === undefined) V.push(F);
+  for (const h of HEJNA)
+    if (Math.abs(h.c[1] - OKO[1]) < 75 || VOLA) for (const F of h.F) if (!F.mimo && !F.chycen) V.push(F);
   const ut = Math.exp(-dt * 2.3),
     ur = Math.exp(-dt * 3.2);
   for (const F of V) {
@@ -484,6 +485,7 @@ function rozestup(dt) {
         z = A.p[2] - B.p[2],
         l = A.kap.l + B.kap.l;
       if (x * x + y * y + z * z > l * l) continue;
+      if (tedLovi(A) && tedLovi(B)) continue; // dravec a jeho kořist: o dotyku rozhoduje lov
       const sp = spolu(A, B),
         oba = A.maly && B.maly,
         rez = sp ? 0.1 : oba ? 0.7 : A.maly || B.maly ? 1.6 : 1.1,
@@ -595,7 +597,7 @@ function rozestup(dt) {
 }
 // ---- co na to ryba: s = síla (cm/s), kdo = do koho vrazila, c = do kterého korálu
 function srazka(F, n, p, s, kdo, c) {
-  if (F.maly || (F.zas && F.zas.t < 0.5) || F.spi > 0.5 || s < 2.2) return;
+  if (F.maly || tedLovi(F) || (F.zas && F.zas.t < 0.5) || F.spi > 0.5 || s < 2.2) return;
   if (kdo) {
     if (s < 3 && T < (F.zasT || 0)) return;
     F.zas = { t: 0, om: 0, do: 0.5 + Math.min(0.7, s * 0.06), n, s, kdo };
