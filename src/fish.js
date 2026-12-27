@@ -834,7 +834,8 @@ const organSviti = (F) => {
   return ss(-0.25, 0.05, k) * (0.3 + 0.7 * nov) * (1 - SVIT * nov * ss(0.12, 0.42, F.fz / 6.283) * 0.96);
 };
 
-const KUZE = []; // kůže čekající na vykreslení; shadery se zatím překládají
+const KUZE = [], // kůže čekající na vykreslení; shadery se zatím překládají
+  KUZE_POZDEJI = []; // dravci a anthias: jedna za snímek, až když útes stojí, ať nezdrží start
 function druh(D) {
   const { HOR, DOL, SIR, HRB, RIT, OCA } = D;
   const RV = [],
@@ -1038,6 +1039,7 @@ function druh(D) {
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 1024, 1, gl.RGBA, gl.FLOAT, d);
     return t;
   })();
+  const V = { kuze: false }; // hotový druh; dokud nemá kůži, nekreslí se
   const TW = D.kuze || 1536,
     TH = Math.round(TW * 0.6),
     T_KU = tex(TW, TH, gl.RGBA8, 0, 0, { mip: 1, an: 4 }),
@@ -1059,7 +1061,7 @@ if(uCo==0){float e=.55,h=vy(p);vec2 g=vec2(vy(p+vec2(e,0))-h,vy(p+vec2(0,e))-h)/
 ${D.barva}o=vec4(c,pas);}`,
       'kůže',
     );
-    KUZE.push(() => {
+    (D.cis > 6 ? KUZE_POZDEJI : KUZE).push(() => {
       gl.disable(gl.DEPTH_TEST);
       gl.disable(gl.CULL_FACE);
       [
@@ -1077,6 +1079,7 @@ ${D.barva}o=vec4(c,pas);}`,
       });
       gl.deleteTexture(T_PROF);
       gl.deleteProgram(p.p);
+      V.kuze = true;
     });
   }
 
@@ -1086,7 +1089,7 @@ ${D.barva}o=vec4(c,pas);}`,
       t = Math.max(-0.95, Math.min(0.95, ((a + q) / 2 - y) / ((q - a) / 2)));
     return hlad(SIR, p) * Math.pow(1 - Math.pow(Math.abs(t), 1.85), 0.86) * BM;
   };
-  return {
+  Object.assign(V, {
     TELO,
     PLOU,
     DAL,
@@ -1100,7 +1103,8 @@ ${D.barva}o=vec4(c,pas);}`,
     tc: D.tl || [0, 0, 1, 0],
     vej: D.vej || 0,
     les: D.les || 0,
-  };
+  });
+  return V;
 }
 // ---------- pohyb těla
 const OHYB = `layout(location=0)in vec3 aP;
@@ -1585,6 +1589,7 @@ window.rybaVrstva = (s, sk) => {
     y1 = -1e9;
   const vid = [];
   for (const F of sk) {
+    if (F.d && F.d.kuze === false) continue;
     const c = F.p,
       w = m[3] * c[0] + m[7] * c[1] + m[11] * c[2] + m[15];
     if (w < NEAR + 4) continue;

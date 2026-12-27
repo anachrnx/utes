@@ -51,6 +51,7 @@ function snimek(dt = 0) {
   zmerOkno();
   predem();
   while (KUZE.length) KUZE.shift()();
+  if (SNIM > 2 && KUZE_POZDEJI.length) KUZE_POZDEJI.shift()();
   const w = Math.round(PL.w * devicePixelRatio * MERIT),
     h = Math.round(PL.h * devicePixelRatio * MERIT);
   if (cv.width != w || cv.height != h) {
