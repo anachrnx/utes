@@ -158,8 +158,9 @@ function dilek(m, dx, dy, l, podil, tl, fa = 0, jz = JIZVY) {
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
   }
 }
+let OSTRE = 77; // na jakou vzdálenost je zaostřeno
 function dokonci(m, l, cast = 0) {
-  const os = { uHl: m.d, uNF: [NEAR, FAR], uOs: 77, uBl: 1 };
+  const os = { uHl: m.d, uNF: [NEAR, FAR], uOs: OSTRE, uBl: 1 };
   if (cast < 2) post(m.fh1, m.a, m.b, pMen, { uX: m.s0, uY: m.s1, ...os });
   if (!cast || cast == 2)
     post(m.fh2, m.a, m.b, pBok, {

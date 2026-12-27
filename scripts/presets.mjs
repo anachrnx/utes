@@ -7,6 +7,7 @@ export const PRESETS = {
   vychozi: DEN + PANEL,
   adresy: {
     hra: 'panel=1',
+    'zkouska-kamery': 'cas=2026-12-26T11:30:00&mraky=0&dni=300&mer=.8&zkouska=1', // dočasné, issue #52
     lahev: DEN + PANEL + '&nep=lahev',
     sit: DEN + PANEL + '&nep=sit',
     hvezda: DEN + PANEL + '&nep=hvezda',

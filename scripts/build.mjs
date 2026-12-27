@@ -52,6 +52,7 @@ const SOURCES = [
   'collisions',
   'menu',
   'panel',
+  'camera-test',
   'loading-screen',
 ];
 const REEF_PARTS = [0, 1, 2, 3, 4, 5];
