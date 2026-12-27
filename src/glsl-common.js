@@ -122,8 +122,10 @@ layout(location=2)in vec4 aN;
 layout(location=3)in vec4 aE;
 uniform mat4 uVP,uM;
 uniform float uMer,uSh;
+uniform vec4 uLo[2],uLn[2]; // ulomené výběžky korálu: střed a poloměr lomu, směr a výška toho, co chybí
+uniform vec2 uLs; // jak čerstvý lom je, 1 právě teď, 0 dorostlý
 centroid out vec3 P,N,B,Q;
-centroid out float O;
+centroid out float O,Z;
 centroid out vec4 E;
 vec3 od(vec2 e){
   vec3 v=vec3(e,1.-abs(e.x)-abs(e.y));
@@ -132,9 +134,28 @@ vec3 od(vec2 e){
 }
 void main(){
   Q=aP*uMer;
+  vec3 n=od(aN.xy),b=od(aN.zw);
+  Z=0.;
+  for(int k=0;k<2;k++){
+    vec4 l=uLo[k],m=uLn[k];
+    vec3 d=Q-l.xyz;
+    float h=dot(d,m.xyz);
+    if(l.w>0.&&h>-.6&&h<m.w&&length(d-m.xyz*h)<l.w){
+      float s=k==0?uLs.x:uLs.y;
+      if(h<=0.){
+        // těsně pod lomem se živá tkáň odloupla taky
+        Z=max(Z,s*(1.+h/.6));
+        continue;
+      }
+      Q-=m.xyz*(h-.05*sin(Q.x*21.+Q.z*17.))*s;
+      n=normalize(mix(n,m.xyz+n*.25,s));
+      b=n;
+      Z=s;
+    }
+  }
   P=(uM*vec4(Q,1.)).xyz;
-  N=normalize(mat3(uM)*od(aN.xy));
-  B=normalize(mat3(uM)*od(aN.zw));
+  N=normalize(mat3(uM)*n);
+  B=normalize(mat3(uM)*b);
   O=aO;
   E=aE;
   P+=N*uSh;
