@@ -1,5 +1,5 @@
 // Stahování dat a obrázků. Běží před kódem útesu, takže se začne stahovat dřív, než dorazí zbytek stránky.
-// GitHub Pages dá každému souboru po každém nasazení nový ETag, i když se nezměnil, a běžná cache prohlížeče ho pak stáhne celý znovu.
+// Některé hostingy (třeba GitHub Pages) dají každému souboru po každém nasazení nový ETag, i když se nezměnil, a běžná cache prohlížeče ho pak stáhne celý znovu.
 // Proto má stránka vlastní: soubor má v názvu otisk obsahu, takže co je jednou uložené, platí navždy.
 // SOUBORY vkládá sestavení: jméno → [adresa, velikost], v jednom souboru (utes-web.html) rovnou data v base64.
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.0](https://github.com/michtesar/utes/compare/v0.4.1...v0.5.0) (2026-12-27)
+
+
+### ⚠ BREAKING CHANGES
+
+* progress and settings saved at michtesar.github.io/utes do not carry over to the new address.
+
+### Features
+
+* Útes moves to a new address, utes.mtesar.com ([#30](https://github.com/michtesar/utes/issues/30)) ([4d631d8](https://github.com/michtesar/utes/commit/4d631d893ab0ba4f2ba5dd4f6330ca2b3d75b640))
+
 ## [0.4.1](https://github.com/michtesar/utes/compare/v0.4.0...v0.4.1) (2026-12-27)
 
 

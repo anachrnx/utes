@@ -1,17 +1,35 @@
-# Z commitů v main udržuje release PR (verze + CHANGELOG.md); jeho sloučením vznikne tag a vydání.
+# Z commitů v main udržuje release PR (verze + CHANGELOG.md); jeho sloučením vznikne tag, vydání a nasadí se ostrý web.
 name: Release
 on:
   push:
     branches: [main]
 permissions:
-  contents: write
-  pull-requests: write
-  issues: write
+  contents: read
 concurrency:
   group: release
   cancel-in-progress: false
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      sha: ${{ steps.release.outputs.sha }}
     steps:
-      - uses: googleapis/release-please-action@v5
+      - id: release
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+  produkce:
+    needs: release
+    if: needs.release.outputs.created == 'true'
+    uses: ./.github/workflows/deploy.yml
+    with:
+      ref: ${{ needs.release.outputs.sha }}
+      environment: production
+      branch: production
+      url: https://utes.mtesar.com/
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
