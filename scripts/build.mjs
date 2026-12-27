@@ -1,6 +1,6 @@
 // Sestaví útes ve dvou podobách ze stejných zdrojů:
 //   node scripts/build.mjs --single utes-web.html   jeden soubor se vším všudy
-//   node scripts/build.mjs --web web                složka pro GitHub Pages: data a obrázky zvlášť
+//   node scripts/build.mjs --web web                složka pro web: data a obrázky zvlášť
 import fs from 'fs';
 import path from 'path';
 import { createHash } from 'crypto';

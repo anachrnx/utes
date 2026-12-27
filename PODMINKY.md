@@ -12,7 +12,7 @@ Zdrojový kód je pod licencí MIT (soubor LICENSE). Modely od jiných autorů m
 
 Postup hry a nastavení z Menu se ukládají jen v tvém prohlížeči. Prohlížeč si také nechává stažené modely a obrázky, aby je příště nestahoval znovu. Všechno smažeš smazáním dat stránky.
 
-Web hostuje GitHub Pages. GitHub při návštěvě zpracovává technické údaje včetně IP adresy podle svých vlastních zásad.
+Web hostuje Cloudflare Pages. Cloudflare při návštěvě zpracovává technické údaje včetně IP adresy podle svých vlastních zásad.
 
 Verze spuštěná v počítači s nastavenou polohou se ptá služby open-meteo.com na počasí a posílá jí polohu zaokrouhlenou na desetinu stupně. Webová verze to nedělá.
 
