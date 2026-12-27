@@ -28,9 +28,8 @@ const nadech = async () => {
   zmerPlatno();
   platna();
   kamera();
-  zadej(Ld, 0);
-  for (let i = 0; prace; i++) {
-    pracuj(false);
+  odZacatku();
+  for (let i = 0; pripravuj(); i++) {
     podil(1 - 0.4 * Math.exp(-i / 20));
     await nadech();
   }

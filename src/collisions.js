@@ -704,9 +704,9 @@ const ULOMKY = [],
   LOM0 = new Float32Array(8);
 let lomT = 0;
 // jizvy korálu c pro shader; pamatuje si je ekosystém (EKO.jz), takže přežijí i zavření stránky a hojí se s ním
-const lomy = (c) => {
+const lomy = (c, jz = EKV.jz) => {
   const o = { uLo: LOM0, uLn: LOM0, uLs: [0, 0] },
-    J = EKV.jz.filter((q) => q[0] == c.i);
+    J = jz.filter((q) => q[0] == c.i);
   if (J.length) {
     o.uLo = new Float32Array(8);
     o.uLn = new Float32Array(8);
@@ -792,7 +792,7 @@ function ulom(c, p, n, s, F) {
   zakal(w, 7, posun([0, 0.4, 0.8], n, 1));
   drobit(w, 16, 'kost', 1.2, posun([0, 0.8, 1], n, 2.6));
   EKV = ekoVid();
-  if (!pohyb) zadej(Ld, 0.35);
+  zadej(Ld, 0.35);
   ekoUloz();
 }
 // větevnaté korály se tak i množí: živý úlomek, který dopadne na skálu, se někdy přichytí a začne růst nový korál

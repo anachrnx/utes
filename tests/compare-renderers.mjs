@@ -68,7 +68,7 @@ export const SCENY = {
   navsteva: { jm: 'Ryby na přivolání', h: 't=20&' + D + '&prehlidka=pomec,beloprsy,ploskozubec' },
   retina: { jm: 'Retina displej (2×)', h: 't=20&' + D, okno: [480, 300], dpr: 2 },
 };
-const ZAC = () => {
+export const ZAC = () => {
   // falešné hodiny a ruční snímky
   const D0 = 1798000000000;
   let t = 1000;
@@ -123,7 +123,7 @@ export const PREP = [
   '--ignore-gpu-blocklist',
   '--disable-gpu-watchdog',
 ];
-const stranka = () => {
+export const stranka = () => {
   let s = fs.readFileSync(TADY + '/../utes-web.html', 'utf8');
   const k = 'requestAnimationFrame(smycka)})</script>';
   if (!s.includes(k) || !s.includes('PEC = 4096')) throw Error('sestavení se změnilo');
@@ -131,7 +131,7 @@ const stranka = () => {
     .replace('PEC = 4096', 'PEC = ' + PEC)
     .replace(
       k,
-      `window.__jadro=gl.jadro||'WebGL2';window.__manta=u=>{HOST.u=u};window.__stav=()=>JSON.stringify([T,TK,kam.x,kam.y,[...VP],RYBY.map(F=>[F.p,F.f,F.PLV,F.OH,F.fl]),HEJNA.map(h=>h.F.map(F=>[F.p,F.f,F.PLV])),ZRNA.map(z=>z.p),HOST&&[HOST.p,HOST.t],NEPO&&[NEPO.typ,NEPO.p],MERIT,OBRAZY.map(m=>[m.w8,m.hot])]);` +
+      `window.__jadro=gl.jadro||'WebGL2';window.__manta=u=>{HOST.u=u};window.__stav=()=>JSON.stringify([T,TK,kam.x,kam.y,[...VP],RYBY.map(F=>[F.p,F.f,F.PLV,F.OH,F.fl]),HEJNA.map(h=>h.F.map(F=>[F.p,F.f,F.PLV])),ZRNA.map(z=>z.p),HOST&&[HOST.p,HOST.t],NEPO&&[NEPO.typ,NEPO.p],MERIT,OBRAZY.map(m=>[m.klic,m.vyd,m.hot])]);` +
         k,
     );
 };
