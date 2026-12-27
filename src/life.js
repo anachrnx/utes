@@ -827,7 +827,8 @@ function krok(dt) {
     TK += dt * (0.75 + Math.min(1.1, POC.vitr / 38));
   }
   Lt = Math.min(1, Lt + dt / DUR);
-  if (!dr && (Math.abs(setr[0]) > 0.002 || Math.abs(setr[1]) > 0.05)) {
+  // pod desetinu bodu za snímek setrvačnost končí: poloha by se už neměnila viditelně, jen by se mihotaly hrany
+  if (!dr && (Math.abs(setr[0]) > 0.002 || Math.abs(setr[1]) > 0.8)) {
     kam.cx = mez(-1, 1, kam.cx + setr[0] * dt);
     kam.cy = mez(DOLE, NAHORE, kam.cy + setr[1] * dt);
     const u = Math.exp(-dt * 2.6);
