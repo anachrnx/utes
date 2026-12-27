@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/michtesar/utes/compare/v0.4.0...v0.4.1) (2026-12-27)
+
+
+### Fixes
+
+* menu button on the iPhone Duo outer display matches Safari, now top left ([#39](https://github.com/michtesar/utes/issues/39)) ([c710a01](https://github.com/michtesar/utes/commit/c710a010da2c526a68011f3ab16cb38e0b2c00b9))
+
 ## [0.4.0](https://github.com/michtesar/utes/compare/v0.3.0...v0.4.0) (2026-12-27)
 
 
