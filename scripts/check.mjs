@@ -36,6 +36,10 @@ for (const ref of ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'manife
   if (!html.includes(ref)) throw Error('v index.html chybí odkaz na ' + ref);
 }
 
+for (const f of ['_headers', '404.html']) {
+  if (!fs.existsSync(path.join(dir, f))) throw Error('chybí soubor pro Cloudflare Pages: ' + f);
+}
+
 const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 if (inline.length != 2) throw Error('čekám dva vložené skripty (načítání a útes), je jich ' + inline.length);
 for (const [, code] of inline) new vm.Script(code, { filename: 'index.html' });
