@@ -109,12 +109,16 @@ if (PANEL) {
     };
   TUK.hotovo = () => {
     if (otevreno()) return;
+    zvukOdemkni();
     try {
       navigator.vibrate && navigator.vibrate(18);
     } catch (e) {}
     setTimeout(() => otevri(), 150);
   };
-  $('pb').onclick = otevri;
+  $('pb').onclick = (e) => {
+    zvukOdemkni();
+    otevri(e);
+  };
   $('pb').onpointerenter = () => {
     if (!p.dataset.pryc) clearTimeout(odT);
   };
