@@ -174,7 +174,9 @@ const volno = (c, m) => {
   return b;
 };
 function osazeni() {
-  const n = DNU;
+  // útes se zaplňuje celých 800 dní (rozsah posuvníku Stáří): zpočátku ryb přibývá rychleji, pak čím dál pomaleji
+  const n = DNU,
+    kusu = (od, a, b) => Math.round(a + (b - a) * Math.sqrt(mez(0, 1, (n - od) / (800 - od))));
   const pr = (j, o) => RYBY.push(nova(j, o));
   pr('zluty', { pasmo: [-46, 26], p: [-26, 6, 12] });
   if (n >= 3) pr('modry', { pasmo: [-78, 18], rych: 6.2, p: [-34, -20, 6] });
@@ -183,11 +185,11 @@ function osazeni() {
     pr('klaun', { doma: 1, k: 0.8, rych: 4.8 });
   }
   if (n >= 10) pr('klipka', { pasmo: [-100, -8], rych: 3.2, p: [-20, -60, 12] });
-  if (n >= 22) pr('zluty', { pasmo: [-70, 10], k: 0.86, p: [-30, -34, 10] });
-  if (n >= 30) pr('klipka', { pasmo: [-110, -30], rych: 3.1, k: 0.92, p: [-16, -70, 12] });
-  if (n >= 38) pr('modry', { pasmo: [-90, 6], k: 0.85, rych: 6.4, p: [-36, -50, 6] });
-  if (n >= 70) pr('klaun', { doma: 1, k: 0.42 + 0.3 * ss(70, 140, n), rych: 5 });
-  if (n >= 105) pr('klaun', { doma: 1, k: 0.4 + 0.3 * ss(105, 175, n), rych: 5.2 }); // mláďata pomalu dorůstají
+  if (n >= 120) pr('zluty', { pasmo: [-70, 10], k: 0.86, p: [-30, -34, 10] });
+  if (n >= 200) pr('klipka', { pasmo: [-110, -30], rych: 3.1, k: 0.92, p: [-16, -70, 12] });
+  if (n >= 300) pr('modry', { pasmo: [-90, 6], k: 0.85, rych: 6.4, p: [-36, -50, 6] });
+  if (n >= 160) pr('klaun', { doma: 1, k: 0.42 + 0.3 * ss(160, 260, n), rych: 5 });
+  if (n >= 420) pr('klaun', { doma: 1, k: 0.4 + 0.3 * ss(420, 520, n), rych: 5.2 }); // mláďata pomalu dorůstají
   if (n >= 18 && STAN) pr('cistic', { cist: 1, rych: 5, pasmo: [-40, 10], p: STAN.p.map((v, i) => v + STAN.n[i] * 6) });
   for (const F of RYBY)
     if (F.doma) {
@@ -201,14 +203,14 @@ function osazeni() {
     HEJNA.push(h);
   };
   if (n >= 2)
-    he('drobna', Math.min(34, n < 26 ? Math.min(26, 8 + n) : 26 + Math.floor(Math.max(0, n - 50) / 12)), {
+    he('drobna', kusu(2, 8, 22), {
       c: [-30, 14, -14],
       R: [15, 7, 9],
       rych: 6.5,
       pasmo: [-14, 26],
     });
   if (n >= 8)
-    he('anthias', Math.min(16, 5 + Math.floor((n - 8) / 3)), {
+    he('anthias', kusu(8, 4, 11), {
       c: [-14, -6, 4],
       R: [11, 6, 7],
       rych: 6,
@@ -216,7 +218,7 @@ function osazeni() {
       od: 60,
     });
   if (n >= 14)
-    he('bleskova', Math.min(24, 8 + (n - 14)), {
+    he('bleskova', kusu(14, 6, 16), {
       c: [-10, -104, -6],
       R: [17, 8, 10],
       rych: 6,
