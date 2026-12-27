@@ -87,6 +87,23 @@ The repository and its Actions logs are public.
 - Pin actions in workflows that see the token by commit SHA, and npm packages by lockfile.
 - `infra/` is applied only by hand from the owner's computer, after the owner has seen `./infra.sh preview`. Never from Actions.
 
+## Target device
+
+The iPhone Duo is the main target device. Check every change to the picture, controls or menu on it, in Safari in the iOS simulator, on both the outer and the inner display. Playwright is for the automated tests; it cannot show how Safari clips the page under its own controls.
+
+- The simulator needs the iOS 27.1 runtime or newer.
+- If `xcrun simctl` hangs, call the binary directly: `/Library/Developer/PrivateFrameworks/CoreSimulator.framework/Versions/A/Resources/bin/simctl`. Useful commands: `list devices`, `boot`, `openurl booted <address>`, `io booted screenshot <file>`, `io booted recordVideo <file>`.
+- Serve the build with `npx serve web` and open the `localhost` address in the simulator.
+- WebGPU does not run in the simulator, the reef falls back to WebGL2. Check WebGPU in a desktop browser.
+- Do not judge speed there: other running simulators slow it down.
+
+### Test pages for the owner
+
+When you ask the owner to try or measure something on a real device, the page must have a **Copy** button that puts everything you need into the clipboard as text: results, device, display size, renderer, build and errors. Ask for a screenshot only when you need to see the picture itself.
+
+- `navigator.clipboard` works only over `https` or on `localhost`. Add a fallback with a selected text field and `document.execCommand('copy')`.
+- Show errors on the page and include them in the copied text, a black screen tells nobody anything.
+
 ## Build
 
 `npm run build` builds the site into `web/` and checks it. After a change to rendering or shaders also run `npm run test:renderers`, `npm run test:fallback` and `npm run test:still`. The picture may depend only on where the camera is, never on whether it is moving. `scripts/about.mjs` puts the version, changelog, licence and terms into the Menu.
