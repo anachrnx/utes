@@ -116,7 +116,7 @@ const zacni = (p, k, m) => {
 function poruce() {
   const { x, y } = kam,
     dx = kam.cx - x,
-    s = kam.cy < y - 0.02 ? -1 : kam.cy > y + 0.02 ? 1 : (kam.vy || 0) < 0 ? -1 : 1,
+    s = kam.cy < y - 0.02 ? -1 : kam.cy > y + 0.02 ? 1 : (kam.vy || 0) > 0 ? 1 : -1, // když se nehýbe, spíš dolů: útes začíná nahoře
     [a, b] = naOse(RADY, y),
     V = potreba(x, y),
     r = (i) => {
@@ -164,9 +164,10 @@ function pracuj() {
   }
   if (PROL) return false;
   const V = poruce();
-  if (p && !V.includes(p.klic)) prace = null;
+  const k = V.find((q) => !obrazZ(q, VYD));
+  // rozdělaný obraz se zahodí, když už není k ničemu, nebo když kamera čeká na jiný
+  if (p && (!V.includes(p.klic) || (stoji && p.klic != k))) prace = null;
   if (!prace) {
-    const k = V.find((q) => !obrazZ(q, VYD));
     if (k == null) return false;
     const m = volnyObraz((o) => o.vyd == VYD && V.includes(o.klic));
     if (!m) return false;
@@ -187,7 +188,9 @@ function pracujHned() {
 }
 function pracujPohyb(dt) {
   kusy(dt);
-  kusZ = Math.min(kusZ + KUSU, Math.max(1, KUSU));
+  // dokud kamera čeká, je lepší vynechat snímek než stát
+  const n = stoji ? Math.max(3, KUSU) : KUSU;
+  kusZ = Math.min(kusZ + n, Math.max(1, n));
   for (; kusZ >= 1; kusZ--) if (!pracuj()) return;
 }
 // posun po jedné ose, nejdál tam, kam jsou obrazy hotové; před nehotovým místem kamera plynule přibrzdí
