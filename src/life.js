@@ -792,17 +792,21 @@ let merI = 0,
   dobre = 0,
   cekani = 24,
   zkous = false; // po půl minutě klidu zkusí o stupeň ostřejší obraz
+// Obnovovací frekvence se bere z průměru, ne z nejkratších snímků: Safari hlásí na 60 Hz střídavě 14 a 25 ms a vyšlo by 71 Hz.
+// Vynechaný snímek průměr jen prodlouží, takže platí nejrychlejší úsek a nejméně 60 Hz
+const USEK = 24,
+  POMALY = 1.6, // kolikrát delší než obnovení displeje je vynechaný snímek; 25 ms na 60 Hz je ještě kolísání
+  prumer = (a) => a.reduce((x, y) => x + y, 0) / a.length;
 const hlidej = (d) => {
   pocitej(d);
   if (document.hidden) return;
-  // rychlejší obrazovka (120/144 Hz) se pozná hned za pár snímků, i při posouvání nebo pevném měřítku
-  if (d >= 4 && d < hz - 1.5) {
-    hzR.push(d);
-    if (hzR.length >= 4) {
-      hz = Math.max(4, Math.max(...hzR));
-      hzR = [];
-    }
-  } else hzR = [];
+  // rychlejší obrazovka (120/144 Hz) se pozná za pár desetin vteřiny, i při posouvání nebo pevném měřítku
+  hzR.push(d);
+  if (hzR.length >= USEK) {
+    const p = prumer(hzR);
+    if (p < hz - 1.5) hz = Math.max(4, p);
+    hzR = [];
+  }
   if (H.has('mer') || MERPEV) return;
   // chystání obrazů snímky zdrží, ale není to důvod ubírat rozlišení
   if (pohyb || dr || prace) {
@@ -811,11 +815,13 @@ const hlidej = (d) => {
   }
   okno.push(d);
   if (okno.length < 150) return;
-  const s = [...okno].sort((a, b) => a - b);
+  const s = okno,
+    useky = [];
   okno = [];
-  hz = Math.min(hz < 8 ? hz : 20, Math.max(4, s[8]));
+  for (let i = 0; i + USEK <= s.length; i += USEK) useky.push(prumer(s.slice(i, i + USEK)));
+  hz = Math.min(hz < 8 ? hz : 16.7, Math.max(4, Math.min(...useky)));
   const cilf = FPS ? 1000 / FPS : Math.max(hz, 1000 / 144),
-    pom = s.filter((x) => x > cilf * 1.45).length;
+    pom = s.filter((x) => x > cilf * POMALY).length;
   if (klid > 0) {
     klid--;
     return;

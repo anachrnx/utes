@@ -221,7 +221,7 @@ function brzda(O, v, d, smi) {
 function kusy(dt) {
   if (!pohyb || !dt) return;
   const c = FPS ? 1 / FPS : hz / 1000;
-  if (dt > c * 1.5) kusS++;
+  if (dt > c * POMALY) kusS++;
   if (++kusD < 24) return;
   if (kusS > 2) KUSU = KUSU > 1 ? KUSU - 1 : 0.5;
   else if (!kusS) KUSU = KUSU < 1 ? 1 : Math.min(c > 0.012 ? 4 : 1, KUSU + 1);
