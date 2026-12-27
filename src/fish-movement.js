@@ -612,9 +612,10 @@ function zijHejno(h, dt) {
   for (const F of h.F) {
     if (F.chycen) continue;
     priprav(F);
-    const pr = odchod(F, h);
+    const pr = odchod(F, h),
+      neob = LOV && LOV.K === F && LOV.uspech;
     const hn = !pr && !h.hlub && noc > 0.6 && !VOLA && hnizdo(h, F),
-      kr = !pr && !hn && !VOLA && krytMisto(h, F);
+      kr = !pr && !hn && !VOLA && !neob && krytMisto(h, F);
     F.spi =
       (F.spi || 0) +
       ((hn && F.p.reduce((s, v, i) => s + (v - hn[i]) ** 2, 0) < 9 ? 1 : 0) - (F.spi || 0)) * (1 - Math.exp(-dt * 0.6));
@@ -685,7 +686,7 @@ function zijHejno(h, dt) {
       const e = F.p.map((v, i) => v - G.p[i]),
         d = Math.hypot(...e) || 1,
         m = G.dl + (G.drav ? (LOV && LOV.D === G ? 9 : 6.5) : 4.5);
-      if (kor && LOV.D === G) continue;
+      if (LOV && LOV.K === F && LOV.D === G) continue;
       if (d < m) for (let i = 0; i < 3; i++) w[i] += (e[i] / d) * (m - d) * 1.5;
     }
     for (const G of h.F)
@@ -704,7 +705,7 @@ function zijHejno(h, dt) {
     let mx = h.rych * (kr ? 2.5 : q ? 1.7 : 1.35),
       rz = (kr ? 5 : 1.9) * zp;
     // úlek: strach se hejnem šíří jako vlna, nejbližší ryby vystřelí první
-    if (h.strach) {
+    if (h.strach && !neob) {
       const s = h.strach,
         e = F.p.map((v, i) => v - s.p[i]),
         d = Math.hypot(...e) || 1,

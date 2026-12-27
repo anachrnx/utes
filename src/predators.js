@@ -281,7 +281,11 @@ function lovZacni(kdo) {
       for (let i = 0; i < 40; i++) {
         const a = rn() * 6.283,
           r = 15 + rn() * 9,
-          q = [D.p[0] + Math.cos(a) * r, D.p[1] + (rn() - 0.3) * 9, D.p[2] + 1 + rn() * 7],
+          q = [
+            mez(-36, 16, D.p[0] + Math.cos(a) * r),
+            mez(D.pasmo[0], D.pasmo[1], D.p[1] + (rn() - 0.45) * 9),
+            mez(-14, 28, D.p[2] + (D.p[2] > 20 ? (rn() - 0.7) * 8 : 1 + rn() * 7)),
+          ],
           v = odstup(...q);
         if (v < 4) continue;
         const s = Math.min(8, v) * 0.15 - vzdal(q, k.K.p) * 0.03 + (vObraze(q, 0.8) ? 1.5 : 0) - (zakryte(q) ? 2 : 0);
@@ -309,7 +313,8 @@ function lovZacni(kdo) {
   if (LOV.misto)
     for (const F of RYBY)
       if (!F.drav && !F.doma && !F.cist && F.cil && vzdal(F.cil, LOV.misto) < 20 && !F.usk && !F.klient) F.cil = null;
-  D.zas = k.K.zas = null; // lov přebije otřesení po srážce
+  if (!D.had) D.zas = null;
+  k.K.zas = null; // lov přebije otřesení po srážce
   k.K.kor = true;
   return true;
 }
@@ -472,12 +477,13 @@ function lovVed(F, dt) {
   if (LOV.faze == 'plizi') {
     F.tlama = Math.max(0, (F.tlama || 0) - dt * 2);
     pluj(F, K.p, dt, j == 'kranas' ? U.plizi : mez(1.6, U.plizi, 1 + l * 0.22), { kUkolu: 1, tesne: 1 });
-    const mir = dot(F.f, d);
+    const mir = dot(F.f, d),
+      dc = Math.hypot(...k);
     if (l < U.blizko + (h ? 0 : 3) && mir > (j == 'kranas' ? 0.6 : 0.78) && LOV.t > 1.2 && F.p[0] > -60)
       faze(U.miri ? 'miri' : 'vypad');
-    else if (l < 5 && j != 'kranas') {
+    else if ((l < 5 || dc < U.blizko) && j != 'kranas') {
       // příliš blízko a špatně natočený: počká a dotočí se na místě
-      otoc(F, d, dt, 1.6);
+      otoc(F, d, dt, 2.4);
       F.v *= Math.exp(-dt * 3);
     }
     if (LOV.faze == 'vypad') vypad(F, U);
@@ -512,11 +518,11 @@ function lovVed(F, dt) {
       F.p = posun(F.p, grad(...F.p), 30 * dt);
       F.v *= Math.exp(-dt * 10);
     }
-    if (l < 1.5 + 0.55 * F.d.vel * F.k) {
+    if (vzdal(tlamaP(F), K.p) < 1.5 + 0.55 * F.d.vel * F.k) {
       K.chycen = true;
       K.utek = null;
       F.tlama = 1;
-      kousni(u, posun([0, 0, 0], F.f, F.v * 0.12), j == 'kranas' ? 0.8 : 0.35);
+      kousni(tlamaP(F), posun([0, 0, 0], F.f, F.v * 0.12), j == 'kranas' ? 0.8 : 0.35);
       faze('polyka');
     } else if (LOV.t > U.t || (LOV.t > 0.12 && dot(d, F.f) < 0)) {
       K.kor = false;
@@ -609,7 +615,7 @@ function lovMurena(m, K, dt) {
     if (vzdal(n, D.p) < 29) m.hl = n;
     m.mu += (0.78 - m.mu) * (1 - Math.exp(-dt * 26));
     if (!LOV.uspech && !K.utek && LOV.t > 0.02) uhni(K, m);
-    if (l < 2.1) {
+    if (vzdal(m.hl, K.p) < 2.1) {
       K.chycen = true;
       K.utek = null;
       K.bok = norm(cross(m.f, [0, 1, 0]));
