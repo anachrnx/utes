@@ -11,6 +11,13 @@ void main(){
 void main(){}`,
   'stín',
 );
+// totéž z místa kamery: korálům musí chybět tytéž ulomené výběžky jako v uložených obrazech
+const pTvar = prog(
+  VS,
+  `#version 300 es
+void main(){}`,
+  'tvar',
+);
 // řasy podle výšky na stěně a spasená místa; .32 je běžný zdravý útes
 const RASF = `uniform vec4 uRs[3],uPas[8];
 float ras(vec3 p){
@@ -233,6 +240,7 @@ uniform mat4 uM;
 uniform vec3 uC1;
 uniform float uPat,uBle;
 centroid in vec3 Q;
+centroid in float Z;
 void main(){
   vec3 n0=normalize(N),v=normalize(uOko-P);
   vec4 q=texture(uPN,E.xy);
@@ -244,6 +252,8 @@ void main(){
     alb=mix(alb,vec3(.66,.63,.55)*(.55+1.1*g),uBle*.58);
     alb=mix(alb,vec3(.085,.105,.030)*(.6+2.2*g),ra*.88*smoothstep(-1.+7.*ra,-4.+4.*ra,Q.y+q.w*3.-spi*4.));
   }
+  // čerstvý lom je bílý vápenec, za pár dní ho potáhnou řasy a nakonec ho korál přeroste
+  alb=mix(alb,mix(vec3(.20,.21,.09),vec3(.80,.77,.69),smoothstep(.70,.95,Z)),smoothstep(.12,.45,Z));
   alb=hlin(alb,n0,q.w*.6+.3);
   float nl=dot(n,uS),w=.22+.30*spi;
   float dif=max((nl+w)/((1.+w)*(1.+w)),0.);
@@ -278,6 +288,7 @@ const pTvor = prog(
 uniform vec3 uC1,uC2,uC3,uFlu;
 uniform float uDe,uPru,uMas,uBle;
 centroid in vec3 Q;
+centroid in float Z;
 void main(){
   vec3 n0=normalize(N),v=normalize(uOko-P);
   if(dot(n0,v)<0.&&uPru>.5)n0=-n0;
@@ -301,6 +312,8 @@ void main(){
     alb=mix(alb,vec3(.085,.105,.030)*(.7+hv),ra*.85*smoothstep(.5+5.*ra,-1.+2.*ra,Q.y+hv*2.));
   }
   alb=mix(alb,vec3(.12,.09,.055),smoothstep(1.4,-.6,Q.y+hv*1.2)*.7);
+  // čerstvý lom je bílý vápenec, za pár dní ho potáhnou řasy a nakonec ho korál přeroste
+  alb=mix(alb,mix(vec3(.20,.21,.09),vec3(.80,.77,.69),smoothstep(.70,.95,Z)),smoothstep(.12,.45,Z));
   alb=hlin(alb,n0,hv);
   float nl=dot(n,uS),wr=.25;
   float dif=max((nl+wr)/((1.+wr)*(1.+wr)),0.);

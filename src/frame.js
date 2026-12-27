@@ -2,7 +2,7 @@
 // Když kamera stojí a nic nevyrostlo, platí minulý
 let tvarK = '';
 function tvar() {
-  const kl = VP.join() + W + 'x' + Hh + KOR.map((c) => c.v);
+  const kl = VP.join() + W + 'x' + Hh + KOR.map((c) => c.v) + JIZVY;
   if (kl == tvarK) return;
   tvarK = kl;
   gl.bindFramebuffer(gl.FRAMEBUFFER, R.pf);
@@ -12,8 +12,8 @@ function tvar() {
   gl.depthFunc(gl.LEQUAL);
   gl.clear(gl.DEPTH_BUFFER_BIT);
   VYR = [-1, 1, -1, 1];
-  jed(pStin);
-  un({ uVP: VP, uM: JED });
+  jed(pTvar);
+  un({ uVP: VP, uM: JED, uSh: 0, ...lomy(KOR[0], []) });
   const k = (s) => {
     un({ uMer: s.mer });
     kresli(s, s.vid);
@@ -38,7 +38,7 @@ function tvar() {
       )
     )
       continue;
-    un({ uM: c.M });
+    un({ uM: c.M, ...lomy(c, JIZVY) });
     k(c.jm == 'koral' ? KORAL : TV[c.jm]);
   }
   gl.disable(gl.DEPTH_TEST);

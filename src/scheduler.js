@@ -13,6 +13,7 @@ let prace = null,
   VYD = 0, // vydání útesu (světlo, růst), které je právě vidět
   vydN = 0,
   SVL = null, // světlo tohoto vydání
+  JIZVY = [], // ulomené výběžky korálů, jak jsou v obrazech, které je vidět
   chci = null, // novější podoba, která čeká, až se kamera zastaví
   stoji = false; // kamera čeká na obraz
 const sPohledem = (p, f) => {
@@ -135,7 +136,7 @@ function poruce() {
 // jeden krok práce; false = není co dělat
 function pracuj() {
   if (chci && !prace && !PROL && !pohyb && !dr) {
-    prace = { ...chci, klice: potreba(kam.x, kam.y), i: 0, vyd: ++vydN };
+    prace = { ...chci, klice: potreba(kam.x, kam.y), i: 0, vyd: ++vydN, jz: EKV.jz };
     chci = null;
   }
   const p = prace;
@@ -153,6 +154,7 @@ function pracuj() {
       p.m = null;
       if (++p.i >= p.klice.length) {
         prace = null;
+        JIZVY = p.jz;
         if (p.dur > 0) PROL = { a: VYD, b: p.vyd, t: 0, dur: p.dur, l: p.l };
         else {
           VYD = p.vyd;
@@ -183,6 +185,7 @@ function odZacatku() {
   for (const m of OBRAZY) m.hot = false;
   SVL = { ...Ld, S: [...Ld.S] };
   VYD = ++vydN;
+  JIZVY = EKV.jz;
 }
 function pripravuj() {
   if (!stinyKrok(SVL)) return true;

@@ -314,6 +314,8 @@ void main(){
     a=mix(a,vec3(.28,.33,.27),la);
     le=.08;
     pru=.3;
+  } else if(uTyp==8){
+    a=E.xyz*mix(.75+.5*s1,.9+.2*s1,E.w);
   } else{
     if(E.w>.5){
       float t=E.x,p=abs(fract(t*30.-abs(E.y)*1.3)-.5)*2.;
@@ -409,12 +411,17 @@ function neporSeznam() {
     o.push(OBD({ hvezda: 4, lahev: 5, sit: 6 }[N.typ], [...N.p], N.rr, { M: N.M, N }));
   if (N && N.typ == 'lahev' && N.st == 'lezi' && N.obr > 0.55)
     o.push(OBD(3, N.kr, 1.9, { M: matD(N.kr, [0, 1, 0], 0.5 + Math.sin(T * 0.2) * 0.3, 0.42), f: 3 }));
-  return o;
+  return [...o, ...ulomkySeznam()];
 }
 function neporKresli(s, F, pl) {
   sada(pNep, s, pl);
   const l = F.l,
     N = F.N;
+  if (F.u) {
+    un({ uTyp: 8, uMF: F.M, uA: [0, 0, 0, 0] });
+    kresli(F.u.sit);
+    return;
+  }
   gl.enable(gl.BLEND);
   un({
     uTyp: F.dro,
