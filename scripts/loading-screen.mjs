@@ -1,6 +1,7 @@
 // Než se útes stáhne a nakreslí: tmavá voda, paprsky od hladiny a stoupající bubliny. Rozplyne ji src/loading-screen.js.
 // Všechno je v CSS a hýbe se jen transform a opacity, takže animace nestojí na hlavním vlákně. Bez masek a filtrů: brzdily by přípravu útesu.
-// Voda se prosvětluje sama časem a k tomu podle dvou proměnných na <html> (0 až 1): --nacteno je podíl staženého, --pripraveno podíl připravené scény.
+// Voda se prosvětluje sama časem a k tomu podle dvou proměnných na <html> (0 až 1): --nacteno je podíl staženého (src/loader.js), --pripraveno podíl připravené scény.
+// Když se stahování nepovede, loader přidá třídu nestazeno: bubliny a paprsky zmizí a objeví se zpráva.
 
 // [vodorovně od středu v px, průměr v px, posun v čase v s, doba výstupu v s]; záporný posun: první bubliny stoupají hned
 const BUBBLES = [
@@ -26,7 +27,7 @@ export const LOADING_HTML = `<div id="nacitani" role="status" aria-label="Útes 
 ).join('')}${BUBBLES.map(
   ([x, size, delay, time]) =>
     `<i style="--x:${x}px;--r:${size}px;animation-delay:${delay}s;animation-duration:${time}s"><b></b></i>`,
-).join('')}</div>`;
+).join('')}<p role="alert">Útes se nepodařilo stáhnout.<br>Zkontroluj připojení a obnov stránku.</p></div>`;
 
 const LIGHT =
   'content:"";position:absolute;inset:0;background:radial-gradient(max(110vw,640px) 80vh at 50% 0,rgba(122,205,224,.55),rgba(64,150,178,.24) 40%,rgba(20,80,108,0));';
@@ -39,6 +40,8 @@ export const LOADING_CSS =
   '#nacitani u{position:absolute;top:-12%;height:85%;transform-origin:50% 0;background:radial-gradient(50% 100% at 50% 0,rgba(170,228,240,.32),rgba(130,205,225,.13) 50%,rgba(120,200,220,0));animation:paprsek 7s ease-in-out infinite alternate}' +
   '#nacitani i{position:absolute;left:calc(50% + var(--x) - var(--r)/2);top:66%;width:var(--r);height:var(--r);opacity:0;animation:stoupa 6s linear infinite}' +
   '#nacitani b{display:block;height:100%;border-radius:50%;background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.95) 0 9%,rgba(255,255,255,0) 26%),radial-gradient(circle,rgba(170,226,240,.1) 45%,rgba(190,236,248,.7) 100%);animation:houpe 1.9s ease-in-out infinite alternate}' +
+  '#nacitani p{display:none;position:absolute;left:24px;right:24px;top:44%;margin:0;color:#dcebf0;text-align:center;font:16px/24px ui-rounded,"SF Pro Rounded",system-ui,sans-serif}' +
+  '.nestazeno #nacitani p{display:block}.nestazeno #nacitani :is(i,u){display:none}' +
   '@keyframes svita{from{opacity:.3}to{opacity:.75}}' +
   '@keyframes paprsek{from{opacity:.25;transform:translateX(-12%) rotate(-2deg)}to{opacity:.9;transform:translateX(12%) rotate(2deg)}}' +
   '@keyframes stoupa{0%{opacity:0;transform:translateY(0) scale(.5)}12%{opacity:.95}75%{opacity:.7}100%{opacity:0;transform:translateY(-38vh) scale(1.15)}}' +

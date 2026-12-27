@@ -17,7 +17,7 @@ const W = path.dirname(fileURLToPath(import.meta.url)) + '/../web';
 const srv = http.createServer((q, r) => {
   const u = q.url.split('?')[0],
     f = W + (u == '/' ? '/index.html' : u);
-  if (!/^\/(images\/)?[\w.-]*$/.test(u) || !fs.existsSync(f)) {
+  if (!/^\/(assets\/)?[\w.-]*$/.test(u) || !fs.existsSync(f)) {
     r.statusCode = 404;
     return r.end();
   }

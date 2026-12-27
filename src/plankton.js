@@ -135,8 +135,9 @@ function planktonKrok(dt) {
   }
 }
 const rojP = (r, k) => [r.c[0] + k.o[0] * r.R, r.c[1] + k.o[1] * r.R * 0.75, r.c[2] + k.o[2] * r.R];
-// prst zanechá ve tmě světelnou stopu
-let stopaB = null;
+// prst zanechá ve tmě jen slabou světelnou stopu; hustota se počítá na dráhu, ne na událost, takže nezáleží na frekvenci myši
+let stopaB = null,
+  stopaZ = 0;
 function svitStopa(x, y) {
   const n = tmaVody();
   if (n < 0.05 || !OKO) return;
@@ -144,8 +145,8 @@ function svitStopa(x, y) {
   if (stopaB) {
     const l = Math.hypot(p[0] - stopaB[0], p[1] - stopaB[1]);
     if (l > 0.35 && l < 30) {
-      const m = Math.min(46, Math.ceil(l * 4.5));
-      for (let i = 0; i < m; i++) {
+      stopaZ = Math.min(12, stopaZ + l * 1.3);
+      for (; stopaZ >= 1; stopaZ--) {
         const u = rn();
         jiskra(
           [
@@ -153,8 +154,8 @@ function svitStopa(x, y) {
             stopaB[1] + (p[1] - stopaB[1]) * u + (rn() - 0.5) * 1.5,
             24 + (rn() - 0.5) * 2,
           ],
-          (0.45 + rn() * 0.65) * n,
-          0.09 + rn() * 0.09,
+          (0.3 + rn() * 0.35) * n,
+          0.07 + rn() * 0.07,
         );
       }
     } else if (l <= 0.35) return;
@@ -173,11 +174,11 @@ addEventListener('pointerdown', (e) => {
   const n = tmaVody();
   if (n > 0.05 && OKO && e.target === cv) {
     const p = naPlose(e.clientX, e.clientY, 24);
-    for (let i = 0; i < 16; i++)
+    for (let i = 0; i < 5; i++)
       jiskra(
         p.map((v) => v + (rn() - 0.5) * 2.6),
-        0.9 * n,
-        0.13,
+        0.55 * n,
+        0.1,
       );
   }
 });
