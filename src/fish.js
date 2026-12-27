@@ -577,7 +577,7 @@ const prevod = (o, d) => {
   };
 };
 // společný reliéf: šupiny, skřele, tlama, okraj oka
-const SUPV = (n) => ({ 96: 14, 170: 7.5, 120: 12, 84: 17 })[n].toFixed(1);
+const SUPV = (n) => ({ 96: 14, 170: 7.5, 120: 12, 84: 17, 300: 4.5 })[n].toFixed(1);
 const VYO = (ex, ey, er, n0, n1, sup) => `float skr(vec2 p){
   return bz(p,vec2(${ex + 62}.,${ey - 12}.),vec2(${ex + 86}.,${ey + 50}.),vec2(${ex + 34}.,${ey + 100}.));
 }
@@ -1084,6 +1084,9 @@ ${D.barva}o=vec4(c,pas);}`,
     vel: D.vel,
     duh: D.duh,
     cis: D.cis || 0,
+    tc: D.tl || [0, 0, 1, 0],
+    vej: D.vej || 0,
+    les: D.les || 0,
   };
 }
 // ---------- pohyb těla
@@ -1096,6 +1099,8 @@ uniform vec4 uPl;
 uniform float uFl,uCF,uStR;
 uniform vec4 uPrs,uBri;
 uniform vec4 uOh;
+uniform vec4 uTc; // tlama v bodech předlohy: špička a koutek
+uniform vec2 uTv; // rozevření tlamy, rozevření vějířových prsních ploutví (0 = obyčejné)
 // příčná vlna běží od hlavy k ocasu; výchylka a0+a1.s+a2.s², u čenichu malý protipohyb, největší na ocasu. Zatáčka ohne tělo do oblouku
 float zz(float x){
   float q=clamp((8.-x)/18.,0.,1.15),c=max(0.,1.-q/.30),e=x-1.;
@@ -1115,6 +1120,10 @@ void tvar(out vec3 p,out vec3 n){
       float vn=clamp(s*(uOh.x+uOh.y)*.6,-1.,1.);
       float fi=.60+.56*sin(fa)*uPl.w*(1.-.75*max(vn,0.))+.10*(1.-uPl.w)+.62*max(vn,0.);
       float a=(t-.5)*(.95+.12*cos(fa));
+      if(uTv.y>0.){ // perutýn: vějíř rozprostřený do stran, jen pomalu dýchá
+        fi=mix(.34,1.02,uTv.y)+.07*sin(f0);
+        a=(t-.5)*mix(1.5,2.75,uTv.y);
+      }
       vec3 z=vec3(uPrs.xy,s*uPrs.z);
       vec3 d=vec3(-cos(fi),0.,s*sin(fi));
       vec3 up=normalize(vec3(-.16,1.,s*.30*cos(fa)));
@@ -1139,6 +1148,18 @@ void tvar(out vec3 p,out vec3 n){
     p.z+=h*h*uPl.y*1.25*sin(uPl.x-2.4-.75)-h*kr*kr*uPl.y*.42*cos(uPl.x-2.4)+h*kr*.13*sin(uCF*1.9)+h*h*uOh.y*
       .55;
     p.y*=1.-.13*h*uPl.y+.05*h*sin(uCF*.7);
+  }
+  // tlama: spodní čelist se otočí kolem koutku, horní se nadzvedne a povyjede, body na čáře rtů ustoupí dovnitř a vznikne dutina
+  if(uTv.x>0.&&dr<.5&&aU.x<uTc.z){
+    float k=(uTc.z-aU.x)/(uTc.z-uTc.x),ry=aU.y-mix(uTc.w,uTc.y,k);
+    float dol=smoothstep(0.,5.,ry),hor=smoothstep(0.,-5.,ry),st=1.-dol-hor;
+    vec2 ko=vec2(600.-uTc.z,430.-uTc.w)*.022135,q=p.xy-ko;
+    float u=uTv.x*(.17*hor*smoothstep(1.,.5,-ry/60.)-.66*dol);
+    q=vec2(q.x*cos(u)-q.y*sin(u),q.x*sin(u)+q.y*cos(u));
+    q.x+=uTv.x*k*.35*hor;
+    q*=1.-.86*st*uTv.x;
+    p.xy=ko+q;
+    p.z*=1.+uTv.x*(.22*k*dol-.5*st);
   }
   float e=.05,z0=zz(p.x),dz=(zz(p.x+e)-z0)/e;
   vec3 T=normalize(vec3(1.,0.,dz)),S=vec3(-T.z,0.,T.x);
@@ -1186,7 +1207,9 @@ uniform vec2 uPosun,uRoz;` +
   STIN +
   FILM +
   `
-uniform float uTma,uMal;
+uniform float uTma,uMal,uLes;
+uniform vec4 uTc;
+uniform vec2 uTv;
 uniform vec4 uInd;
 uniform vec2 uPoh;
 vec4 hotovo(vec3 c,float a){
@@ -1250,6 +1273,11 @@ void main(){
   float spod=mix(.62,1.,smoothstep(-.75,.35,n.y));
   alb=mix(alb,mix(alb*vec3(.62,.60,2.)+vec3(.03),vec3(.78,.80,.78),kc.a*.85),uNoc);
   float ao=1.-ku.z*.8;
+  if(uTv.x>.01&&U.x<uTc.z){
+    float k=(uTc.z-U.x)/(uTc.z-uTc.x),d=abs(U.y-mix(uTc.w,uTc.y,k)),v=smoothstep(6.5,3.5,d)*min(1.,uTv.x*4.);
+    alb=mix(alb,vec3(.30,.07,.055),v);
+    ao*=1.-v*mix(.92,.55,smoothstep(2.,5.,d));
+  }
   float sir=E.w;
   alb*=mix(.78,1.,smoothstep(2.,24.,sir))*.90;
   float tenk=exp(-sir*.085);
@@ -1278,6 +1306,7 @@ void main(){
     c+=okoli(reflect(-v,nj))*(.035+.05*abs(id))*ao*sv*
       mix(vec3(dot(du,vec3(.33))),du,smoothstep(.0,.12,dot(alb,vec3(.33))));
   } // každá šupina má trochu jiný sklon, při otočce se postupně rozsvěcejí
+  c+=okoli(reflect(-v,n))*uLes*ao*(.55+.45*spod)*mix(.6,1.,ku.a);
   float fr=pow(1.-max(dot(n,v),0.),3.5);
   c+=okoli(reflect(-v,n))*(.022+.22*fr)*ao+alb*okoli(n)*fr*.35;
   o=hotovo(c,1.);
@@ -1311,9 +1340,16 @@ void main(){
   float okr=1.-smoothstep(kr,kr+.016,h);
   float hr=smoothstep(.0,.06,h);
   vec3 alb=mix(dr<1.5?vec3(.95,.44,.003):vec3(.84,.56,.006),vec3(.86,.64,.010),smoothstep(.05,.7,h));
+  if(uCis==8){ // perutýn: trny a paprsky jsou volné, blána drží jen u kořene
+    float bl=dr<1.5?mix(.34,2.,smoothstep(.70,.76,t)):dr>3.5&&dr<4.5?.52+.10*sin(t*40.):2.;
+    if(h>bl-.05*f1&&f1<mix(.52,.80,h))discard;
+    kr+=dr<1.5||dr>3.5?-.16*abs(sin(floor(r+.5)*2.4)):0.;
+    okr=1.-smoothstep(kr,kr+.016,h);
+  }
   float dal=smoothstep(.45,1.,t);
   float ne=(dr<2.5)?mix(1.,.72,dal*smoothstep(.05,.7,h)):(dr<3.5?mix(1.,.80,smoothstep(.25,1.,h)):(dr<4.5?.16+.16*(1.-h):.75));
   float al=mix(ne,dr>3.5&&dr<4.5?.70*(1.-h*.35):.99,pap)*okr;
+  if(dr>3.5&&dr<4.5&&uCis>6&&uCis<10)al=mix(uCis==9?.55:.86,.99,pap)*okr;
   al*=mix(1.,(uCis==3?mix(.55,1.,pap):uCis==4?mix(.50,1.,pap):uCis==0||uCis==2?mix(.78,1.,pap):.94),smoothstep(.12,.75,h)*step(dr,3.5));
   al=mix(1.,al,dr<3.5?hr:1.);
   if(al<.02)discard;
@@ -1349,9 +1385,32 @@ void main(){
   } else if(uCis==6)alb=dr>2.5&&dr<3.5?mix(vec3(.004,.005,.012),vec3(.08,.42,.98),
     smoothstep(.28,.36,abs(t-.5))):dr<2.5?mix(vec3(.02,.05,.12),vec3(.10,.45,.98),
     smoothstep(.55,.75,h)):vec3(.7,.75,.75);
+  else if(uCis==7){ // kanic: modré tečky pokračují na ploutvích, okraj měkkých ploutví je modrý
+    alb=dr<3.5?mix(vec3(.74,.10,.016),vec3(.40,.030,.012),smoothstep(.2,.95,h)):vec3(.86,.26,.05);
+    if(dr<3.5){
+      vec2 g=vec2(U.x,U.y)/17.,i0=floor(g);
+      float s=9.;
+      for(int a=-1;a<2;a++)for(int b=-1;b<2;b++){
+        vec2 q=i0+vec2(float(a),float(b));
+        vec2 m=fract(sin(vec2(dot(q,vec2(127.1,311.7)),dot(q,vec2(269.5,183.3))))*43758.5453);
+        s=min(s,length(g-q-.25-.5*m));
+      }
+      alb=mix(alb,vec3(.10,.42,.98),smoothstep(.25,.15,s)*smoothstep(.04,.12,h));
+      alb=mix(alb,vec3(.10,.34,.90),smoothstep(.93,.96,h)*(dr<1.5?smoothstep(.6,.7,t):1.));
+    }
+  } else if(uCis==8){
+    float b=dr<1.5||dr>3.5?smoothstep(.35,.62,abs(fract(h*(dr<1.5?5.:dr<4.5?6.5:4.5)+sin(floor(r+.5)*1.7)*.12)-.5)*2.):
+      smoothstep(.45,.2,length(vec2(fract(r)-.5,(fract(h*9.+floor(r)*.5)-.5)*.8)));
+    vec3 sv=dr<2.5&&dr>1.5||dr<3.5&&dr>2.5||(dr<1.5&&t>.74)?vec3(.72,.66,.56):vec3(.84,.70,.58);
+    if(dr<1.5&&t>.74)b=smoothstep(.45,.2,length(vec2(fract(r)-.5,(fract(h*8.+floor(r)*.5)-.5)*.8)));
+    alb=mix(sv,vec3(.30,.030,.018),b);
+  } else if(uCis==9)alb=dr>3.5?(dr<4.5?mix(vec3(.62,.60,.30),vec3(.72,.70,.40),h):vec3(.5,.55,.55)):
+    mix(vec3(.02,.22,.60),vec3(.02,.34,.92),smoothstep(.1,.7,h));
+  else if(uCis==10)alb=dr>2.5&&dr<3.5?mix(vec3(.95,.38,.05),vec3(.95,.60,.12),smoothstep(.2,.8,abs(t-.5)*2.)):mix(vec3(.95,.34,.03),vec3(.90,.45,.22),h);
+  else if(uCis==11)alb=dr<1.5?mix(vec3(.72,.12,.18),vec3(.86,.16,.30),h):dr>3.5&&dr<4.5?mix(vec3(.9,.45,.2),vec3(.72,.08,.38),smoothstep(.45,.75,h)):mix(vec3(.72,.12,.22),vec3(.60,.12,.42),h);
   else if(uCis==4)alb=mix(vec3(.10,.42,.42),vec3(.25,.62,.62),h);
   else alb=vec3(.018,.022,.032);
-  if(uCis>0&&dr>3.5&&dr<4.5&&uCis!=1&&uCis!=2&&uCis!=6)alb=vec3(.55,.55,.5);
+  if(uCis>0&&dr>3.5&&dr<4.5&&uCis!=1&&uCis!=2&&uCis<6)alb=vec3(.55,.55,.5);
   alb*=mix(.80,1.05,pap)*mix(1.,cl,srust);
   alb=mix(alb,alb*vec3(.62,.60,1.8)+.02,uNoc);
   vec3 sl=zare(P,n0);
@@ -1398,13 +1457,17 @@ const uniR = (F) => ({
   uCF: F.cf,
   uPrs: F.d.prs,
   uBri: F.d.bri,
+  uTc: F.d.tc,
+  uTv: [F.tlama || 0, F.d.vej && (F.vejir ?? 0.7)],
+  uLes: F.d.les,
 });
 window.rybaStin = (S, up) => {
   const c = [-4, OKO[1] - 3, 2];
   MR = mul(orto(46, 1, 220), pohled([c[0] + S[0] * 100, c[1] + S[1] * 100, c[2] + S[2] * 100], c, up));
+  gl.disable(gl.CULL_FACE);
+  hadStin(MR);
   jed(pRSt);
   un({ uStR: 1, uVP: MR });
-  gl.disable(gl.CULL_FACE);
   for (const F of RYBY)
     if (!F.mimo && F.OH && Math.abs(F.p[1] - c[1]) < 60) {
       un(uniR(F));
@@ -1484,10 +1547,11 @@ window.rybaVrstva = (s, sk) => {
   gl.disable(gl.CULL_FACE);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   const pl = { uPosun: [x0, y0], uRoz: [W, Hh], uStR: 0 },
-    jina = vid.filter((F) => F.sas || F.dro !== undefined || F.manta),
+    jina = vid.filter((F) => F.sas || F.dro !== undefined || F.manta || F.had || F.dira),
     ryb = vid.filter((F) => !jina.includes(F));
   for (const F of jina)
     if (F.sas) sasKresli({ ...s, ...pl });
+    else if (F.had || F.dira) hadKresli(s, F, pl);
     else if (F.dro !== undefined) drobKresli(s, F, pl);
     else hostKresli({ ...s, ...pl }, F);
   // nejdřív všechna těla, pak ploutve: hloubka pořadí ohlídá a program se přepíná jen jednou

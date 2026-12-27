@@ -135,6 +135,31 @@ const nova = (n, o) => {
 };
 const RYBY = [],
   HEJNA = [];
+// nová rybka v hejnu: dostane své místo kolem vedoucího bodu, dost daleko od ostatních
+const hejnuNova = (h, j) => {
+  const o = h,
+    F = nova(j, { mimo: false, maly: true, hejno: h, k: 0.85 + rn() * 0.3, rych: h.rych });
+  const a = rn() * 6.283,
+    q = Math.cbrt(rn()),
+    y = rn() * 2 - 1,
+    s = Math.sqrt(1 - y * y);
+  F.of = [Math.cos(a) * s * q * o.R[0], y * q * o.R[1], Math.sin(a) * s * q * o.R[2]];
+  for (
+    let u = 0;
+    u < 30 && h.F.some((G) => Math.hypot(...G.of.map((v, k) => (v - F.of[k]) * (k == 1 ? 1.4 : 1))) < 4.2);
+    u++
+  ) {
+    const a = rn() * 6.283,
+      q = Math.cbrt(rn()),
+      y = rn() * 2 - 1,
+      s = Math.sqrt(1 - y * y);
+    F.of = [Math.cos(a) * s * q * o.R[0], y * q * o.R[1], Math.sin(a) * s * q * o.R[2]];
+  }
+  F.fz = rn() * 6.283;
+  F.p = h.c.map((v, k) => v + F.of[k]);
+  for (let u = 0; u < 20 && MZ(...F.p) < 3; u++) F.p = F.p.map((v, k) => v + (h.c[k] - v) * 0.2);
+  return F;
+};
 const volno = (c, m) => {
   let b = c,
     bo = -99;
@@ -170,30 +195,8 @@ function osazeni() {
     }
   const he = (j, m, o) => {
     o.c = volno(o.c, o.R[1] + 3);
-    const h = { j, c: [...o.c], w: null, t: 0, ...o, F: [] };
-    for (let i = 0; i < m; i++) {
-      const F = nova(j, { mimo: false, maly: true, hejno: h, k: 0.85 + rn() * 0.3, rych: o.rych });
-      const a = rn() * 6.283,
-        q = Math.cbrt(rn()),
-        y = rn() * 2 - 1,
-        s = Math.sqrt(1 - y * y);
-      F.of = [Math.cos(a) * s * q * o.R[0], y * q * o.R[1], Math.sin(a) * s * q * o.R[2]];
-      for (
-        let u = 0;
-        u < 30 && h.F.some((G) => Math.hypot(...G.of.map((v, k) => (v - F.of[k]) * (k == 1 ? 1.4 : 1))) < 4.2);
-        u++
-      ) {
-        const a = rn() * 6.283,
-          q = Math.cbrt(rn()),
-          y = rn() * 2 - 1,
-          s = Math.sqrt(1 - y * y);
-        F.of = [Math.cos(a) * s * q * o.R[0], y * q * o.R[1], Math.sin(a) * s * q * o.R[2]];
-      }
-      F.fz = rn() * 6.283;
-      F.p = h.c.map((v, k) => v + F.of[k]);
-      for (let u = 0; u < 20 && MZ(...F.p) < 3; u++) F.p = F.p.map((v, k) => v + (h.c[k] - v) * 0.2);
-      h.F.push(F);
-    }
+    const h = { j, M: m, c: [...o.c], w: null, t: 0, ...o, F: [] };
+    for (let i = 0; i < Math.round(m * 1.35); i++) h.F.push(hejnuNova(h, j == 'anthias' && !i ? 'anthiasM' : j));
     for (const F of h.F) F.por = (F.fz * 7.31) % 1;
     HEJNA.push(h);
   };
@@ -204,6 +207,14 @@ function osazeni() {
       rych: 6.5,
       pasmo: [-14, 26],
     });
+  if (n >= 8)
+    he('anthias', Math.min(16, 5 + Math.floor((n - 8) / 3)), {
+      c: [-14, -6, 4],
+      R: [11, 6, 7],
+      rych: 6,
+      pasmo: [-46, 8],
+      od: 60,
+    });
   if (n >= 14)
     he('bleskova', Math.min(24, 8 + (n - 14)), {
       c: [-10, -104, -6],
@@ -212,6 +223,7 @@ function osazeni() {
       pasmo: [-128, -92],
       hlub: true,
     });
+  if (dravciHotovo) dravciOsad();
 }
 const ZRNA = [];
 let VOLA = null,
@@ -336,6 +348,13 @@ void main(){
     o=vec4(K.rgb*g*-K.w*(1.-r),0.);
     return;
   }
+  if(K.w>1.5){ // měkký oblak bez ostrého okraje
+    vec2 w=q+.35*sin(q.yx*3.1+P.xy*5.);
+    float c=.5+.5*sin(w.x*4.3+P.z*7.+2.*sin(w.y*3.7+P.x*3.)); // cáry
+    float g=(exp(-r*r*2.6)-.074)*1.08*(K.w-2.)*(.35+.75*c*c);
+    o=vec4(film(mlha(K.rgb*(uSl*.35+okoli(vec3(0.,1.,0.)))*ut(P.y),P),s)*g,g);
+    return;
+  }
   float z=sqrt(1.-r*r);
   vec3 n=vec3(q.x,-q.y,z);
   vec3 c=K.rgb*(uSl*max(dot(n,uS)*.7+.3,0.)*.55+okoli(n));
@@ -416,6 +435,7 @@ function dohled(dt) {
     if (
       F.doma ||
       F.cist ||
+      F.drav ||
       F.klient ||
       F.usk ||
       F.ukr ||
@@ -438,6 +458,8 @@ function dohled(dt) {
 }
 function krokZivota(dt) {
   chovani(dt);
+  lovKrok(dt);
+  murKrok(dt);
   for (const F of RYBY) zijRyba(F, dt);
   for (const h of HEJNA) if (Math.abs(h.c[1] - OKO[1]) < 75 || VOLA) zijHejno(h, dt);
   rozestup(dt);
@@ -511,6 +533,7 @@ function zivotKresli(s) {
   const G = [
       ...hej,
       ...drobSeznam().map((F) => [F]),
+      ...hadSeznam().map((F) => [F]),
       ...(() => {
         const sf = sasPriprav(),
           D = [],

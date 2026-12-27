@@ -60,6 +60,9 @@ export const SCENY = {
     okno: [480, 300],
   },
   kryt: { jm: 'Úkryt hejna', h: D + '&uskaly=kryt', n: 150, okno: [480, 300] },
+  murena: { jm: 'Muréna v díře a při lovu', h: D + '&lov=murena', n: 30, okno: [480, 300] },
+  dravci: { jm: 'Dravci a hejno anthias', h: D + '&prehlidka=kanic,perutyn,kranas,anthiasM', n: 4 },
+  lov: { jm: 'Lov kanice', h: D + '&lov=kanic&kam=0,-20', n: 110, okno: [480, 300] },
   okno: { jm: 'Po změně velikosti okna', h: 't=20&' + D, n: 4, co: { 2: { okno: [700, 520] } } },
   retina: { jm: 'Retina displej (2×)', h: 't=20&' + D, okno: [480, 300], dpr: 2 },
 };

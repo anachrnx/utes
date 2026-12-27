@@ -13,9 +13,9 @@ Na obraz se nic nepíše, menu je schované. Otevře ho obťuknutí čtyř rohů
 | Záložka | Co v ní je |
 |---|---|
 | Moře | verze, novinky, licence a podmínky; denní doba (táhne se slunce), počasí, měsíc, zvuk a hudba |
-| Přivolat | kareta, manta, čistič, příhody a chování ryb u skály |
-| Útes | stáří, stav ekosystému, rychlost jeho času, péče |
-| Obraz | FPS a vykreslovací jádro, rozlišení, světelné jevy, počet ryb, výchozí nastavení |
+| Přivolat | kareta, manta, čistič, dravci na lovu, příhody a chování ryb u skály |
+| Útes | stáří, stav ekosystému, početnost druhů, rychlost jeho času, péče |
+| Obraz | FPS a vykreslovací jádro, rozlišení, světelné jevy, počet ryb, krev při lovu (vypnutá), výchozí nastavení |
 
 ## Adresy
 
@@ -25,6 +25,20 @@ Na obraz se nic nepíše, menu je schované. Otevře ho obťuknutí čtyř rohů
 | [`#hra`](https://michtesar.github.io/utes/#hra) | skutečná hra od prvního korálu, postup se ukládá v prohlížeči |
 | [`#noc`](https://michtesar.github.io/utes/#noc), [`#zapad`](https://michtesar.github.io/utes/#zapad), [`#hloubka`](https://michtesar.github.io/utes/#hloubka), [`#zpustly`](https://michtesar.github.io/utes/#zpustly) | další nálady |
 | [`#okus`](https://michtesar.github.io/utes/#okus), [`#proplav`](https://michtesar.github.io/utes/#proplav), [`#drbani`](https://michtesar.github.io/utes/#drbani), [`#kryt`](https://michtesar.github.io/utes/#kryt) | chování ryb u skály pořád dokola: okusování, proplutí za korálem, drbání o skálu, úkryt hejna ve větvích |
+| [`#lov`](https://michtesar.github.io/utes/#lov), [`#murena`](https://michtesar.github.io/utes/#murena), [`#kanic`](https://michtesar.github.io/utes/#kanic), [`#perutyn`](https://michtesar.github.io/utes/#perutyn), [`#kranas`](https://michtesar.github.io/utes/#kranas) | dravci loví pořád dokola, všichni nebo jen jeden druh |
+
+## Dravci a rovnováha
+
+| Dravec | Jak loví | Na útesu od |
+|---|---|---|
+| Perutýn *Pterois volitans* | plíží se s roztaženými ploutvemi, zblízka kořist nasaje; hlavně za šera | 16. dne |
+| Kanic *Cephalopholis miniata* | číhá u skály, prohne se a vyrazí; nejradši má anthias | 20. dne |
+| Muréna *Gymnothorax meleagris* | bydlí v díře, nikoho nenahání a vystřelí jen po rybě, která sama připluje na dosah; občas se přestěhuje do jiné díry | 26. dne |
+| Kranas *Caranx melampygus* | přilétne z volné vody a rozrazí hejno | 34. dne |
+
+Lov je vždy jen jeden. Dravec si vybere rybu na okraji hejna, a když kořist zareaguje včas, unikne. Hejno se rozprskne a schová mezi větve korálů.
+
+Početnost druhů počítá `src/ecosystem.js`. Kořist roste k únosnosti útesu (plankton, řasy, zdraví korálů) a trochu jí přitéká jako larvy z volné vody. Dravců přibývá, když mají co jíst. Vzácná kořist se mezi korály skryje, takže nic nevymře; bez dravců by se hejna přemnožila asi o třetinu. Každá ulovená ryba se odečte a po čase ji nahradí mladá. U otevřeného útesu běží rození ryb zrychleně, minuta za čtyři hodiny, jinak by na ně nikdo nečekal.
 
 ## Zvuk a hudba
 
@@ -40,9 +54,10 @@ Scéna a shadery (GLSL) existují jen jednou. `src/webgpu.js` nabízí útesu st
 npm run test:renderers              # obě jádra na stejných scénách, obraz po pixelech a stav ryb po snímcích
 npm run test:renderers -- den zapad # jen vybrané scény, seznam je v tests/compare-renderers.mjs
 npm run test:fallback               # náběh bez WebGPU a při jeho selhání
+npm run test:ecosystem              # rovnováha druhů, stačí Node
 ```
 
-Testy potřebují [Playwright](https://playwright.dev/) s Chromem a hotové sestavení.
+První dva testy potřebují [Playwright](https://playwright.dev/) s Chromem a hotové sestavení.
 
 ## Sestavení
 
@@ -63,7 +78,7 @@ Každý push do `main` web sestaví a nasadí (`.github/workflows/web.yml`).
 |---|---|
 | `src/` | kód stránky. Soubory se při sestavení lepí za sebe a sdílejí jména; pořadí určuje `SOURCES` v `scripts/build.mjs` |
 | `scripts/` | sestavení (`build`, `check`, `pack`, `presets`) a jednorázová příprava dat (`prepare-reef`, `prepare-turtle`) |
-| `tests/` | shoda obou vykreslovacích jader a náběh záložního |
+| `tests/` | shoda obou vykreslovacích jader, náběh záložního a rovnováha druhů |
 | `data/` | připravené sítě a textury; jejich názvy v kódu převádí `scripts/assets.mjs` |
 | `scans/` | původní sken korálu |
 | `drafts/` | odložené poznámky, do sestavení nevstupují |

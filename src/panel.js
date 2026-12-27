@@ -307,6 +307,7 @@ if (PANEL) {
       $('o_zv').textContent = NAS.zvuk ? NAS.zvuk + ' %' : 'Ticho';
       na('p_hu', NAS.hudba);
       $('o_hu').textContent = NAS.hudba ? NAS.hudba + ' %' : 'Ticho';
+      vybNa('p_kr', +NAS.krev ? 1 : 0);
       vybNa('pf', NAS.fps);
       vybNa('pm', NAS.mer);
       const t = TED();
@@ -340,7 +341,32 @@ if (PANEL) {
   $('ek').innerHTML = EK.map(
     ([n, , z], i) => `<div${z ? ' class="zle"' : ''}><span>${n}</span><i><b id="e${i}"></b></i></div>`,
   ).join('');
-  const ekUkaz = () => EK.forEach(([, f], i) => ($('e' + i).style.transform = `scaleX(${f(EKO).toFixed(3)})`));
+  // početnost druhů: čárka uprostřed proužku by byl běžný stav, plný proužek je přemnožení. Číslo je skutečný počet ryb na útesu
+  const hej = (j) => () => (hejnoJ(j) ? hejnoJ(j).F.filter((F) => !F.pryc).length : 0),
+    dra = (j) => () =>
+      DNU < DRUHY_D[j].od ? 0 : j == 'murena' ? +jeTu(j) : RYBY.filter((F) => F.n == j && !F.odch).length,
+    EN = [
+      ['Chromis', 'c', hej('drobna')],
+      ['Anthias', 'a', hej('anthias')],
+      ['Hlubinné hejno', 'h', hej('bleskova')],
+      ['Býložravci', 'b', () => RYBY.filter((F) => !F.drav && !F.doma && !F.cist && !F.odch).length],
+      ['Kanic', 'kan', dra('kanic'), 1],
+      ['Perutýn', 'per', dra('perutyn'), 1],
+      ['Kranas', 'kra', dra('kranas'), 1],
+      ['Muréna', 'mur', dra('murena'), 1],
+    ];
+  $('en').innerHTML = EN.map(
+    ([n, , , d], i) =>
+      `<div${d ? ' class="dr"' : ''}><span>${n} <span id="n${i}"></span></span><i><b id="m${i}"></b></i></div>`,
+  ).join('');
+  const ekUkaz = () => {
+    EK.forEach(([, f], i) => ($('e' + i).style.transform = `scaleX(${f(EKO).toFixed(3)})`));
+    EN.forEach(([, k, f], i) => {
+      const p = f();
+      $('n' + i).textContent = p;
+      $('m' + i).style.transform = `scaleX(${p ? mez(0, 1, EKO.n[k] / 1.4).toFixed(3) : 0})`;
+    });
+  };
   vybPri('p_ry', (v) => (ekoRych = +v));
   const tyden = (pece, dn = 7) => {
     for (let i = 0; i < dn; i++) {
@@ -530,6 +556,24 @@ if (PANEL) {
       kam.cy = mez(DOLE, NAHORE, STAN.p[1] + 2);
     }
   });
+  for (const [i, k] of [
+    ['kan', 'kanic'],
+    ['per', 'perutyn'],
+    ['kra', 'kranas'],
+    ['mur', 'murena'],
+  ])
+    privolej('p_d_' + i, () => {
+      if (DNU < DRUHY_D[k].od) {
+        $('p_den').value = 60;
+        vek();
+      }
+      lovHned(k);
+      const D = k == 'murena' ? MUR && MUR.hl : k != 'kranas' && (RYBY.find((F) => F.n == k) || {}).p;
+      if (D) {
+        kam.cx = 0;
+        kam.cy = mez(DOLE, NAHORE, D[1] + 2);
+      }
+    });
   privolej('p_mra', () => (mrakOd = T));
   privolej('p_hv', vec('hvezda'));
   privolej('p_la', vec('lahev'));
@@ -556,6 +600,10 @@ if (PANEL) {
       uloz();
     };
   $('r_ostrost').onchange = () => zadej(Ld, 0.4);
+  vybPri('p_kr', (v) => {
+    NAS.krev = +v;
+    uloz();
+  });
   vybPri('pf', (v) => {
     NAS.fps = v;
     pouzij();
