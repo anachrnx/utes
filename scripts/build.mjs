@@ -54,8 +54,56 @@ const REEF_PARTS = [0, 1, 2, 3, 4, 5];
 const CORAL_SHAPES = ['vetev', 'mozek', 'talir', 'houba', 'klobouk', 'vejir', 'sasanka'];
 const TOP_LEVEL = ['koral', 'mriz', 'stena', 'dalka', 'trsy', 'zelva'];
 
+const SITE_URL = 'https://michtesar.github.io/utes/';
 const DESCRIPTION =
   'Živý korálový útes ve WebGL: tažením se posouvá stěna, klepnutím se krmí ryby, podržením se svolají.';
+const THEME_COLOR = '#062131';
+const WEB_ICONS = [
+  'favicon.ico',
+  'favicon.svg',
+  'apple-touch-icon.png',
+  'icon-192.png',
+  'icon-512.png',
+  'icon-maskable-512.png',
+  'social.png',
+];
+const MANIFEST = {
+  name: 'Útes',
+  short_name: 'Útes',
+  description: DESCRIPTION,
+  lang: 'cs',
+  start_url: './',
+  scope: './',
+  display: 'standalone',
+  background_color: '#03121c',
+  theme_color: THEME_COLOR,
+  icons: [
+    { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+    { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+    { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+  ],
+};
+const WEB_HEAD =
+  `<meta name="description" content="${DESCRIPTION}">` +
+  `<meta name="theme-color" content="${THEME_COLOR}">` +
+  `<meta name="apple-mobile-web-app-title" content="Útes">` +
+  `<link rel="icon" href="favicon.ico" sizes="48x48">` +
+  `<link rel="icon" href="favicon.svg" type="image/svg+xml">` +
+  `<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">` +
+  `<link rel="manifest" href="manifest.webmanifest">` +
+  `<meta property="og:type" content="website">` +
+  `<meta property="og:locale" content="cs_CZ">` +
+  `<meta property="og:title" content="Útes">` +
+  `<meta property="og:description" content="${DESCRIPTION}">` +
+  `<meta property="og:url" content="${SITE_URL}">` +
+  `<meta property="og:image" content="${SITE_URL}social.png">` +
+  `<meta property="og:image:width" content="1280">` +
+  `<meta property="og:image:height" content="640">` +
+  `<meta property="og:image:alt" content="Útes — živý korálový útes v prohlížeči">` +
+  `<meta name="twitter:card" content="summary_large_image">` +
+  `<meta name="twitter:title" content="Útes">` +
+  `<meta name="twitter:description" content="${DESCRIPTION}">` +
+  `<meta name="twitter:image" content="${SITE_URL}social.png">`;
 const STYLE =
   'html,body{margin:0;height:100%;background:#03121c;overflow:hidden;touch-action:none;cursor:none;user-select:none}' +
   'canvas{width:100vw;height:100vh;display:block}img{display:none}' +
@@ -101,10 +149,17 @@ requestAnimationFrame(smycka)})</script></html>`;
 }
 
 function buildSingle(out, packed, layouts) {
+  const favicon = fs.readFileSync('icons/favicon.svg').toString('base64');
+  const touchIcon = fs.readFileSync('icons/apple-touch-icon.png').toString('base64');
   const html = page({
     files: Object.fromEntries(Object.entries(packed).map(([n, p]) => [n, p.c.toString('base64')])),
     imageAttrs: (id) => ` src="data:image/jpeg;base64,${fs.readFileSync('data/' + IMAGES[id]).toString('base64')}"`,
     web: null,
+    head:
+      `<meta name="theme-color" content="${THEME_COLOR}">` +
+      `<meta name="apple-mobile-web-app-title" content="Útes">` +
+      `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,${favicon}">` +
+      `<link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,${touchIcon}">`,
     layouts,
   });
   fs.writeFileSync(out, html);
@@ -131,10 +186,13 @@ function buildWeb(out, packed, layouts) {
   for (const [id, f] of Object.entries(IMAGES))
     files[id] = save(path.parse(f).name, 'jpg', fs.readFileSync('data/' + f));
 
+  for (const f of WEB_ICONS) fs.copyFileSync(path.join('icons', f), path.join(out, f));
+  fs.writeFileSync(path.join(out, 'manifest.webmanifest'), JSON.stringify(MANIFEST, null, 2) + '\n');
+
   const html = page({
     files,
     web: PRESETS,
-    head: `<meta name="description" content="${DESCRIPTION}">`,
+    head: WEB_HEAD,
     layouts,
   });
   fs.writeFileSync(path.join(out, 'index.html'), html);
