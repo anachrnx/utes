@@ -22,21 +22,27 @@ const srv = http.createServer((q, r) => {
     return r.end();
   }
   let t = fs.readFileSync(f);
-  if (u == '/')
-    t = t
-      .toString()
-      .replace('PEC = 4096', 'PEC=512')
-      .replace(
+  if (u == '/') {
+    t = t.toString();
+    for (const [a, b] of [
+      ['PEC = 4096', 'PEC=512'],
+      [
         'requestAnimationFrame(smycka)})</script>',
         "window.__jadro=gl.jadro||'WebGL2';window.__sn=()=>SNIM;requestAnimationFrame(smycka)})</script>",
-      );
+      ],
+    ]) {
+      const n = t.replace(a, b);
+      if (n == t) throw Error('sestavení se změnilo: ' + a);
+      t = n;
+    }
+  }
   r.setHeader('content-type', f.endsWith('.js') ? 'text/javascript' : 'text/html');
   r.end(t);
 });
 await new Promise((r) => srv.listen(0, r));
 const Z = [
-  ['s WebGPU', '', 'WebGPU', null],
-  ['adresa ?webgl', '?webgl', 'WebGL2', null],
+  ['s WebGPU', '', 'WebGPU', null, true],
+  ['adresa ?webgl', '?webgl', 'WebGL2', null, true],
   [
     'prohlížeč bez WebGPU',
     '',
@@ -77,23 +83,57 @@ const Z = [
     '',
     'WebGL2',
     () => {
+      let ztrat, zar;
       Object.defineProperty(GPUDevice.prototype, 'lost', {
-        get: () => new Promise((r) => setTimeout(() => r({ reason: 'unknown', message: 'zkouška' }), 4000)),
+        get() {
+          zar = this;
+          return new Promise((r) => (ztrat = r));
+        },
       });
+      // ztráta přijde po prvním snímku na WebGPU, aby se karta opravdu použila, a zařízení se zavře před obnovením
+      const rAF = requestAnimationFrame;
+      window.requestAnimationFrame = function (cb) {
+        return rAF.call(this, (t) => {
+          cb(t);
+          if (ztrat && window.__sn && __sn() > 0) {
+            const r = ztrat;
+            ztrat = null;
+            setTimeout(() => {
+              zar.destroy();
+              r({ reason: 'unknown', message: 'zkouška' });
+            }, 0);
+          }
+        });
+      };
     },
   ],
 ];
 let zle = 0;
-const zk = async ([jm, q, ma, f]) => {
+const zk = async ([jm, q, ma, f, clona]) => {
   const b = await chromium.launch({ args: PREP });
   try {
     const p = await b.newPage({ viewport: { width: 240, height: 150 } });
-    p.setDefaultTimeout(100000);
+    p.setDefaultTimeout(180000); // ztráta karty dělá dva celé starty za sebou (WebGPU + po obnovení WebGL2)
     const ch = [];
     p.on('pageerror', (e) => ch.push(e.message));
     if (f) await p.addInitScript(f);
+    await p.addInitScript(() => {
+      window.__pripraveno = [];
+      const o = CSSStyleDeclaration.prototype.setProperty;
+      CSSStyleDeclaration.prototype.setProperty = function (k, v, ...z) {
+        if (k == '--pripraveno') __pripraveno.push(+v);
+        return o.call(this, k, v, ...z);
+      };
+    });
     await p.goto(`http://localhost:${srv.address().port}/${q}#cisto`);
     await p.waitForFunction((m) => window.__jadro == m && __sn() > 1, ma, { polling: 200 });
+    if (clona) {
+      // průběh načítání dojde do konce a obrazovka sama zmizí
+      await p.waitForFunction(() => !document.getElementById('nacitani'), null, { polling: 200 });
+      const v = await p.evaluate(() => window.__pripraveno);
+      if (!(v.length > 20 && v.at(-1) == 1 && v.every((x, i) => !i || x >= v[i - 1])))
+        throw Error('průběh načítání: ' + v.join(' '));
+    }
     const ok = !ch.length;
     if (!ok) zle++;
     console.log(ok ? 'OK   ' : 'CHYBA', jm, '->', await p.evaluate(() => __jadro), ch.join(' | '));
