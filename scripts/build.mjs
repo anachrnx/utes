@@ -52,6 +52,7 @@ const SOURCES = [
   'collisions',
   'menu',
   'panel',
+  'pipeline-diag',
   'loading-screen',
 ];
 const REEF_PARTS = [0, 1, 2, 3, 4, 5];

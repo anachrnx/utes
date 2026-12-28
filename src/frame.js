@@ -4,6 +4,7 @@ let tvarK = '';
 function tvar() {
   const kl = VP.join() + W + 'x' + Hh + KOR.map((c) => c.v) + JIZVY;
   if (kl == tvarK) return;
+  const v0 = gl.vynechane || 0;
   tvarK = kl;
   gl.bindFramebuffer(gl.FRAMEBUFFER, R.pf);
   gl.viewport(0, 0, W, Hh);
@@ -42,6 +43,7 @@ function tvar() {
     k(c.jm == 'koral' ? KORAL : TV[c.jm]);
   }
   gl.disable(gl.DEPTH_TEST);
+  if ((gl.vynechane || 0) != v0) tvarK = '';
 }
 function zmerPlatno() {
   zmerOkno();
@@ -55,14 +57,21 @@ function zmerPlatno() {
 function snimek(dt = 0) {
   zmerPlatno();
   predem();
-  while (KUZE.length) KUZE.shift()();
-  if (SNIM > 2 && KUZE_POZDEJI.length) KUZE_POZDEJI.shift()();
+  for (let n = KUZE.length; n--; ) {
+    const f = KUZE.shift();
+    if (f() === false) KUZE.push(f);
+  }
+  if (SNIM > 2 && KUZE_POZDEJI.length) {
+    const f = KUZE_POZDEJI.shift();
+    if (f() === false) KUZE_POZDEJI.push(f);
+  }
   const nove = platna();
   kamera();
   if (nove) {
     tvarK = '';
     odZacatku();
-    while (pripravuj());
+    const v0 = gl.vynechane || 0;
+    while (pripravuj()) if ((gl.vynechane || 0) != v0) break;
     L = { ...Ld };
     Lt = 1;
   }

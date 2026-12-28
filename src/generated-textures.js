@@ -90,20 +90,30 @@ void main(){
 }`,
   'detail',
 );
-const detail = (co) => {
+const detail = async (co) => {
   const x = tex(1024, 1024, gl.RGBA8, 0, 0, { mip: 1, opak: 1, an: 4 }),
     f = fbo(x);
   gl.viewport(0, 0, 1024, 1024);
   jed(pDet);
   un({ uCo: co });
+  if (gl.zaznamRour && !gl.roury.stare && !pDet.p.cache.size) {
+    gl.zaznamRour(true);
+    plocha();
+    gl.zaznamRour(false);
+    await gl.pripravRoury();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.viewport(0, 0, 1024, 1024);
+    jed(pDet);
+    un({ uCo: co });
+  }
   plocha();
   gl.bindTexture(gl.TEXTURE_2D, x);
   gl.generateMipmap(gl.TEXTURE_2D);
   return x;
 };
 gl.disable(gl.DEPTH_TEST);
-const T_DET = detail(0),
-  T_BAR = detail(1);
+const T_DET = await detail(0),
+  T_BAR = await detail(1);
 // ---------- lom světla na hladině: síť paprsků dopadlých na dno
 const KN = 512,
   T_KAU = tex(KN, KN, gl.R16F, 0, 0, { mip: 1, opak: 1 }),

@@ -9,6 +9,7 @@
     "test:fallback": "node tests/webgl-fallback.mjs",
     "test:ecosystem": "node tests/ecosystem.mjs",
     "test:sound": "node tests/sound.mjs",
-    "test:still": "node tests/still-after-scroll.mjs"
+    "test:still": "node tests/still-after-scroll.mjs",
+    "test:pipelines": "node tests/webgpu-pipelines.mjs"
   }
 }

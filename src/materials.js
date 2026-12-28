@@ -176,11 +176,25 @@ void main(){
   gl.disable(gl.DEPTH_TEST);
   gl.disable(gl.CULL_FACE);
   const kb = obr('kb', true),
-    kn = obr('kn', false);
-  for (const [t, n, c] of [
-    [T_PN, PEC, 0],
-    [T_PA, PEC / 2, 1],
-  ]) {
+    kn = obr('kn', false),
+    cile = [
+      [T_PN, PEC, 0],
+      [T_PA, PEC / 2, 1],
+    ];
+  if (gl.zaznamRour && !gl.roury.stare) {
+    gl.zaznamRour(true);
+    for (const [t, n, c] of cile) {
+      const f = fbo(t);
+      gl.viewport(0, 0, n, n);
+      jed(p);
+      un({ uKB: kb, uKN: kn, uMer: KORAL.mer, uCo: c });
+      kresli(KORAL);
+      gl.deleteFramebuffer(f);
+    }
+    gl.zaznamRour(false);
+    await gl.pripravRoury();
+  }
+  for (const [t, n, c] of cile) {
     const f = fbo(t);
     gl.viewport(0, 0, n, n);
     jed(p);
