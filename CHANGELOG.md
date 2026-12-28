@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.7.0](https://github.com/michtesar/utes/compare/v0.6.1...v0.7.0) (2026-12-28)
+
+
+### Features
+
+* the reef is less crowded and keeps gaining fish for 800 days ([#49](https://github.com/michtesar/utes/issues/49)) ([4128c14](https://github.com/michtesar/utes/commit/4128c1405b0e3213083362914e3a6a800d611708))
+
+
+### Fixes
+
+* the moray no longer gets stuck in a sea urchin ([#69](https://github.com/michtesar/utes/issues/69)) ([cb1d804](https://github.com/michtesar/utes/commit/cb1d8041e16e2ad2898d2cdb816cd11a4e1bea25))
+* the picture no longer freezes when a new animal appears ([#73](https://github.com/michtesar/utes/issues/73)) ([2b3f24e](https://github.com/michtesar/utes/commit/2b3f24e14c20ae81096d0c1cb51ac491604744d2))
+
 ## [0.6.1](https://github.com/michtesar/utes/compare/v0.6.0...v0.6.1) (2026-12-27)
 
 

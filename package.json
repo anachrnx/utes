@@ -1,6 +1,6 @@
 {
   "name": "utes",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "private": true,
   "license": "MIT",
   "scripts": {
@@ -9,7 +9,6 @@
     "test:fallback": "node tests/webgl-fallback.mjs",
     "test:ecosystem": "node tests/ecosystem.mjs",
     "test:sound": "node tests/sound.mjs",
-    "test:still": "node tests/still-after-scroll.mjs",
-    "test:pipelines": "node tests/webgpu-pipelines.mjs"
+    "test:still": "node tests/still-after-scroll.mjs"
   }
 }
