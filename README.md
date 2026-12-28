@@ -35,7 +35,7 @@ The menu button stays on screen and adapts its look and position to the device: 
 | [`/`](https://utes.mtesar.com/) | the showcase: a reef after 60 days |
 | [`#hra`](https://utes.mtesar.com/#hra) | the real game from the first coral, progress saved in the browser |
 | [`#noc`](https://utes.mtesar.com/#noc), [`#zapad`](https://utes.mtesar.com/#zapad), [`#hloubka`](https://utes.mtesar.com/#hloubka), [`#zpustly`](https://utes.mtesar.com/#zpustly) | night, sunset, the deep, a neglected reef |
-| [`#okus`](https://utes.mtesar.com/#okus), [`#proplav`](https://utes.mtesar.com/#proplav), [`#drbani`](https://utes.mtesar.com/#drbani), [`#kryt`](https://utes.mtesar.com/#kryt) | fish on repeat: nibbling, swimming behind a coral, scratching on the rock, the shoal hiding in the branches |
+| [`#okus`](https://utes.mtesar.com/#okus), [`#proplav`](https://utes.mtesar.com/#proplav), [`#drbani`](https://utes.mtesar.com/#drbani), [`#kryt`](https://utes.mtesar.com/#kryt), [`#naraz`](https://utes.mtesar.com/#naraz) | fish on repeat: nibbling, swimming behind a coral, scratching on the rock, the shoal hiding in the branches, a fish hitting the coral |
 | [`#lov`](https://utes.mtesar.com/#lov), [`#murena`](https://utes.mtesar.com/#murena), [`#kanic`](https://utes.mtesar.com/#kanic), [`#perutyn`](https://utes.mtesar.com/#perutyn), [`#kranas`](https://utes.mtesar.com/#kranas) | predators hunting on repeat, all of them or just one species |
 
 ## Predators and balance
