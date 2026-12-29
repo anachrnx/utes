@@ -6,7 +6,9 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { spustVedle } from './live-reef.mjs';
-const src = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/ecosystem.js'), 'utf8');
+const dir = path.dirname(fileURLToPath(import.meta.url));
+const src = fs.readFileSync(path.join(dir, '../src/ecosystem.js'), 'utf8');
+const srcZas = fs.readFileSync(path.join(dir, '../src/disturbances.js'), 'utf8');
 const otevri = (ST, NAHLED = false) =>
   new Function(
     'ST',
@@ -14,12 +16,15 @@ const otevri = (ST, NAHLED = false) =>
     `let DNU=ST.dny,BOUR=0,NEPO=null;const TED=()=>new Date(2026,11,27),POC={mraky:0,dest:0},H=new Map(),ulozST=()=>{},
     addEventListener=()=>{},document={addEventListener(){}};
     ${src};
-    return {EKO0,ekoKrok,ekoNacti,ekoUloz,ekoHistorie,ekoUdalost,ekoPriciny,ekoHistorieVzorek,historie:EKO_HIST,eko:()=>EKO}`,
+    ${srcZas};
+    return {ekoHistorie,ekoUdalost,ekoPriciny,ekoHistorieVzorek,historie:EKO_HIST,EKO0,ekoKrok,ekoNacti,ekoUloz,ekoVstup,ekoRas,eko:()=>EKO,ZASAHY_PORADI,ZASAHY_TEXTY,zasahPridej,zasahVysvetleni,zasahPorovnejStav,zasahSrovnani,zasahSpust,zasahZnackyOsy}`,
   )(ST, NAHLED);
 const V = { sv: 0.8, bour: 0, klaun: true, den: 200 },
   DRAVCI = ['kan', 'per', 'mur', 'kra'],
   KORIST = ['c', 'a', 'h', 'b'];
-const { EKO0, ekoKrok } = otevri({ dny: 200 });
+const { EKO0, ekoKrok, ekoRas, ZASAHY_PORADI, ZASAHY_TEXTY, zasahPridej, zasahVysvetleni, zasahPorovnejStav } = otevri({
+  dny: 200,
+});
 let chyb = 0;
 const over = (jm, ok, co) => {
   console.log(`${ok ? 'ok   ' : 'CHYBA'} ${jm}${co ? ': ' + co : ''}`);
@@ -99,13 +104,13 @@ const bez = (e, dny, v = V, pece = true, f = () => {}) => {
   );
 }
 {
-  const { n, ...stary } = EKO0();
+  const { n, bel, zas, zasLog, ...stary } = EKO0();
   const ST = { dny: 60, eko: stary, ekoT: +new Date(2026, 11, 26) },
     u = otevri(ST);
   u.ekoNacti();
   over(
     'starý uložený útes se načte',
-    Object.values(u.eko().n).every((x) => x > 0.9 && x < 1.1),
+    Object.values(u.eko().n).every((x) => x > 0.9 && x < 1.1) && !u.eko().bel && !u.eko().zas.length,
     pis(u.eko().n),
   );
   u.eko().n.c = 0.5;
@@ -115,13 +120,162 @@ const bez = (e, dny, v = V, pece = true, f = () => {}) => {
   w.ekoNacti();
   over('početnost druhů se uloží', Math.abs(w.eko().n.c - 0.5) < 0.05, pis(w.eko().n));
   ST.eko.n = { c: 'x', a: 99, kan: null };
+  ST.eko.zas = [{ typ: 'nesmysl', sila: 5 }, { typ: 'otepleni', sila: 'x', t: -2, delka: 999 }];
   const q = otevri(ST);
   q.ekoNacti();
   over(
     'poškozený záznam nevadí',
-    Object.values(q.eko().n).every((x) => x >= 0.08 && x <= 1.6),
+    Object.values(q.eko().n).every((x) => x >= 0.08 && x <= 1.6) && q.eko().zas.length == 1 && q.eko().zas[0].sila <= 1,
     pis(q.eko().n),
   );
+}
+// ---------- zásahy do útesu: směr každého zásahu, srovnání, vysvětlení a zotavení po všech najednou
+{
+  const zaklad = (dny) => bez(EKO0(), dny, V, true);
+  const spust = (typ, dny, sila = 0.9) => {
+    const e = EKO0();
+    zasahPridej(e, typ, sila, 200);
+    bez(e, dny, V, true);
+    return e;
+  };
+  {
+    const b = zaklad(10),
+      e = spust('otepleni', 10);
+    over(
+      'zásah oteplení: korály bělají a slábnou, řasy rostou',
+      e.bel > 0.55 && e.k < b.k - 0.18 && ekoRas(e) > ekoRas(b) + 0.06,
+      `bel ${e.bel.toFixed(2)}, k ${e.k.toFixed(2)} vs ${b.k.toFixed(2)}, r ${ekoRas(e).toFixed(2)} vs ${ekoRas(b).toFixed(2)}`,
+    );
+  }
+  {
+    const b = zaklad(14),
+      e = spust('bylozravci', 14);
+    over(
+      'zásah vylovení býložravců: řasy přerůstají a korály slábnou',
+      e.n.b < 0.35 && ekoRas(e) > ekoRas(b) + 0.08 && e.k < b.k - 0.03,
+      `b ${e.n.b.toFixed(2)}, r ${ekoRas(e).toFixed(2)} vs ${ekoRas(b).toFixed(2)}, k ${e.k.toFixed(2)} vs ${b.k.toFixed(2)}`,
+    );
+  }
+  {
+    const b = zaklad(18),
+      e = spust('dravci', 18);
+    over(
+      'zásah odlov dravců: kořist se přemnoží nad běžný stav',
+      DRAVCI.every((k) => e.n[k] < 0.35) && KORIST.slice(0, 3).every((k) => e.n[k] > b.n[k] + 0.06),
+      pis(e.n),
+    );
+  }
+  {
+    const b = zaklad(9),
+      e = spust('ziviny', 9);
+    over(
+      'zásah splach živin: plankton a řasy kvetou, voda se zakalí',
+      e.z > b.z + 0.15 && e.p > b.p + 0.25 && ekoRas(e) > ekoRas(b) + 0.06 && e.kal > 0.3,
+      `z ${e.z.toFixed(2)}, p ${e.p.toFixed(2)}, r ${ekoRas(e).toFixed(2)}, kal ${e.kal.toFixed(2)}`,
+    );
+  }
+  {
+    const b = zaklad(2),
+      e = spust('boure', 2);
+    over(
+      'zásah bouřka: zvedne zákal, živiny a oslabí korály',
+      e.kal > 0.3 && e.z > b.z + 0.05 && e.k < b.k - 0.02,
+      `kal ${e.kal.toFixed(2)}, z ${e.z.toFixed(2)} vs ${b.z.toFixed(2)}, k ${e.k.toFixed(2)} vs ${b.k.toFixed(2)}`,
+    );
+  }
+  {
+    const b = zaklad(6),
+      e = spust('hvezda', 6);
+    over(
+      'zásah hvězdice: oslabí korály',
+      e.k < b.k - 0.06,
+      `k ${e.k.toFixed(2)} vs ${b.k.toFixed(2)}`,
+    );
+  }
+  {
+    const b = zaklad(6),
+      e = spust('sit', 6);
+    over(
+      'zásah síť: oslabí korály a ryby',
+      e.k < b.k - 0.04 && e.h < b.h - 0.04 && e.n.c < b.n.c,
+      `k ${e.k.toFixed(2)} vs ${b.k.toFixed(2)}, h ${e.h.toFixed(2)} vs ${b.h.toFixed(2)}`,
+    );
+  }
+  {
+    const b = zaklad(7),
+      e = spust('lahev', 7);
+    over(
+      'zásah lahev: oslabí korály a mírně přidá živiny',
+      e.k < b.k - 0.03 && e.z > b.z + 0.02,
+      `k ${e.k.toFixed(2)} vs ${b.k.toFixed(2)}, z ${e.z.toFixed(2)} vs ${b.z.toFixed(2)}`,
+    );
+  }
+  {
+    const b = zaklad(4),
+      e = spust('hlina', 4);
+    over(
+      'zásah hlína: zakalí vodu, usadí se na útesu a oslabí korály',
+      e.kh > 0.35 && e.hl > 0.45 && e.k < b.k - 0.04,
+      `kh ${e.kh.toFixed(2)}, hl ${e.hl.toFixed(2)}, k ${e.k.toFixed(2)} vs ${b.k.toFixed(2)}`,
+    );
+  }
+  {
+    const e = EKO0();
+    for (const typ of ZASAHY_PORADI) zasahPridej(e, typ, 1, 200);
+    let nejm = 9;
+    bez(e, 28, V, true, (s) => {
+      for (const x of Object.values(s.n)) nejm = Math.min(nejm, x);
+    });
+    bez(e, 260, V, true, (s) => {
+      for (const x of Object.values(s.n)) nejm = Math.min(nejm, x);
+    });
+    over(
+      'po všech zásazích najednou se útes s péčí zotaví a žádný druh nevymře',
+      nejm >= 0.08 &&
+        !e.zas.length &&
+        e.bel < 0.02 &&
+        e.kal < 0.02 &&
+        e.hl < 0.05 &&
+        e.k > 0.78 &&
+        ekoRas(e) < 0.42 &&
+        Object.values(e.n).every((x) => x > 0.7),
+      `min ${nejm.toFixed(2)}, k ${e.k.toFixed(2)}, r ${ekoRas(e).toFixed(2)}, bel ${e.bel.toFixed(2)}, ${pis(e.n)}`,
+    );
+  }
+  {
+    const vsez = ZASAHY_PORADI.every((typ) => {
+      const e = EKO0();
+      zasahPridej(e, typ, 0.8, 200);
+      const v = zasahVysvetleni(e);
+      return v.priciny.some((p) => p.typ == typ) && v.text.includes(ZASAHY_TEXTY.cs.druhy[typ].nazev);
+    });
+    over('vysvětlení pojmenuje každý zásah jako příčinu', vsez && zasahVysvetleni(EKO0()).text === '');
+  }
+  {
+    const ST = { dny: 200 },
+      u = otevri(ST);
+    u.zasahSpust('otepleni', 0.9);
+    const vstup = u.ekoVstup();
+    const otisk = JSON.stringify(u.eko());
+    const sr = u.zasahSrovnani(14),
+      ps = u.zasahPorovnejStav(u.eko(), 14, V, true);
+    over(
+      'srovnání bez zásahu nesahá na živý útes a ukáže rozdíl',
+      vstup.teplo > 0 &&
+        JSON.stringify(u.eko()) === otisk &&
+        sr.vyhled.rozdil.koraly < -0.15 &&
+        ps.rozdil.beleni > 0.3,
+      `Δk ${sr.vyhled.rozdil.koraly.toFixed(2)}, Δbel ${ps.rozdil.beleni.toFixed(2)}`,
+    );
+    u.ekoUloz();
+    const u2 = otevri({ dny: 200, eko: JSON.parse(JSON.stringify(ST.eko)), ekoT: ST.ekoT });
+    u2.ekoNacti();
+    over(
+      'aktivní zásah se uloží a po načtení pokračuje',
+      u2.eko().zas.length == 1 && u2.eko().zas[0].typ == 'otepleni',
+      JSON.stringify(u2.eko().zas),
+    );
+  }
 }
 
 {
