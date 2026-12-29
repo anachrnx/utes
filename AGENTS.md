@@ -112,10 +112,16 @@ Agreed with the owner on 2026-12-29, after a day in which most of the cost was r
 
 ### Threads
 
-- One topic, one thread: a feature or a checkpoint starts in a new thread and ends when it is merged.
-- Aim to finish a thread below about 100k tokens of context. At a natural break, start a new thread with a short handoff; compact only when stopping in the middle would lose work.
-- A handoff fits on one page: goal, branch and commit, what is done, what is left, decisions already made, how to check it.
-- When a new topic has to wait for another thread, do not keep a long thread open for it. Write the handoff to a file and start a small waiting thread on the cheapest Claude model (Haiku). It watches the other thread's PR and ends its turn, so the merge wakes it and nothing polls. Then it starts the new thread on the full model with the handoff and closes itself. It never edits code, and if the PR is closed without a merge, it tells the owner instead of starting the next thread.
+GitHub issues are the only record of what is done and what is left. A thread can be thrown away at any time.
+
+- One checkpoint, one thread, one PR. A checkpoint is a part of an issue that can be merged on its own and fits below about 100k tokens. Split a larger issue into checkpoints in the issue first.
+- At most two threads change the code at once, and never the same part of the game.
+- Name the thread after the issue and the checkpoint, e.g. `#64 (2/3) Moray strike`.
+- **New idea**: write or extend an issue with acceptance criteria and checkpoints, and show it to the owner. Do not write code for it in the same thread.
+- **Start** ("continue on #64"): fetch `main`, read the issue with its last `Handoff` comment and any open PR. Do not read old threads. Say in one or two sentences what this checkpoint will do, then start.
+- **"What next?"**: read the open issues, PRs and running threads. Answer in at most ten lines: what is running, what waits for the owner, whether another thread can start now, and the one checkpoint you recommend with the sentence that starts it.
+- **End**: after the merge tick the met criteria in the issue, close it if all are met, and remove the thread's own worktree and branch. If something is left, add a `Handoff` comment. Finish with the exact sentence the owner can paste into the next thread.
+- **Handoff** comment, at most 15 lines: done, left, decisions, branch and commit, how to check it. If the thread nears 100k tokens before the merge, push the branch, write the handoff and stop.
 - Keep tool output short: print results and failures, not whole logs or files. Do not poll; wait for the notification.
 
 ### Delegating
