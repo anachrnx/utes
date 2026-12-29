@@ -170,6 +170,7 @@ function snimek(dt = 0) {
       });
       gl.disable(gl.BLEND);
     });
+  if (!X('konec') && typeof cockyKresli == 'function') cockyKresli();
   SNIM++;
   if (window.rybaVrstva && !X('ryba0') && !nadSkryjZivot())
     zivotKresli({ ...s, uVPc: HL_.VP, uIVPc: HL_.IVP, uHl: HL_.d, uPa: R.p1 });

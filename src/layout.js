@@ -131,6 +131,7 @@ function bokObnov() {
     BOK_SKR.setAttribute('aria-expanded', String(vyzOtevren));
     BOK_SKR.setAttribute('aria-label', siroky ? (vyzOtevren ? t.skryt : t.zobrazit) : t.nastroje);
   }
+  if (window.utesCockyLegenda) window.utesCockyLegenda(); // legenda čoček se stěhuje s panelem
   zmerOkno();
 }
 function bokMenuStav(otevreno) {

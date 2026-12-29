@@ -16,6 +16,8 @@ const VYZ_TEXTY = {
     trendSipka: { nahoru: '↗', dolu: '↘', stal: '→' },
     historieSbira: 'Zatím se sbírají první vzorky průběhu.',
     historieDny: (a, b) => `Průběh ve dnech ${a}–${b}`,
+    historieDen: (d, a, b) => `Den ${d} · průběh ve dnech ${a}–${b}`,
+    denProhlizeni: (d) => `Prohlížíš ${d}. den · hodnoty z tohoto dne`,
     historieZive: (s) => `Živý záznam za posledních ${s} s`,
     znackyLabel: 'Potřeby nejbližších zvířat',
     ukazatele: {
@@ -175,6 +177,8 @@ const VYZ_TEXTY = {
     trendSipka: { nahoru: '↗', dolu: '↘', stal: '→' },
     historieSbira: 'Collecting first history samples.',
     historieDny: (a, b) => `Days ${a}–${b}`,
+    historieDen: (d, a, b) => `Day ${d} · history across days ${a}–${b}`,
+    denProhlizeni: (d) => `Viewing day ${d} · values from that day`,
     historieZive: (s) => `Live log over last ${s} s`,
     znackyLabel: 'Needs of nearby animals',
     ukazatele: {
@@ -336,9 +340,9 @@ const VYZ_HLAVNI = ['k', 'r', 'p', 'h'],
     { k: 'h', cti: (e) => e.h, barva: '#7be6d4', histIdx: 5, zle: false },
     { k: 'z', cti: (e) => e.z, barva: '#ffd266', histIdx: 1, zle: false },
     { k: 'a', cti: (e) => e.a, barva: '#e4a6f2', histIdx: 4, zle: false },
-    { k: 's', cti: (e) => e.s, barva: '#9ae6a8', histIdx: -1, zle: false },
+    { k: 's', cti: (e) => e.s, barva: '#9ae6a8', histIdx: 17, zle: false },
     { k: 'kal', cti: (e) => e.kal, barva: '#ff9a62', histIdx: 6, zle: true },
-    { k: 'hl', cti: (e) => e.hl, barva: '#e0a26c', histIdx: -1, zle: true },
+    { k: 'hl', cti: (e) => e.hl, barva: '#e0a26c', histIdx: 18, zle: true },
     { k: 'zp', cti: (e) => e.zp, barva: '#ff8570', histIdx: 7, zle: true },
   ],
   VYZ_UK_MAPA = Object.fromEntries(VYZ_UKAZATELE.map((u) => [u.k, u]));
@@ -397,11 +401,41 @@ function vyzkumZaznam(casSec, vynut = false) {
   vyzZaloha.poslT = casSec;
 }
 
-// Jediné místo v souboru, které čte historii ekosystému (#55).
+// Časová osa se načítá až po Výzkumu, takže při prvním sestavení DOM ještě nemusí být její konstanta inicializovaná.
+function vyzOsa() {
+  try {
+    if (typeof osaProhlizi == 'function' && osaProhlizi() && typeof OSA != 'undefined') return OSA;
+  } catch (e) {}
+  return null;
+}
+
+// Jediné místo v souboru, které čte historii ekosystému (#55) nebo deterministickou historii časové osy (#57).
 function vyzkumHistorie(klic, limit = 60) {
   const u = VYZ_UK_MAPA[klic];
   if (!u) return { body: [], udalosti: [], zdroj: 'zadny', jednotka: 's' };
   const tedVal = u.cti(EKO);
+  const osa = vyzOsa();
+  if (osa && isFinite(osa.den)) {
+    const den = Math.max(0, Math.min(800, +osa.den || 0));
+    try {
+      const vz =
+        typeof OSA_NAPOJENI == 'object' && typeof OSA_NAPOJENI.vzorky == 'function'
+          ? OSA_NAPOJENI.vzorky(0, den)
+          : null;
+      if (Array.isArray(vz) && vz.length) {
+        const body = [];
+        for (let i = 0; i < vz.length; i++) {
+          const r = vz[i];
+          if (!r || r[0] > den + 1e-6) continue;
+          if (u.histIdx >= 0 && r.length > u.histIdx) body.push([r[0], r[u.histIdx]]);
+        }
+        if (!body.length) body.push([den, tedVal]);
+        else if (body[body.length - 1][0] < den - 1e-6) body.push([den, tedVal]);
+        while (body.length > limit) body.shift();
+        return { body, udalosti: [], zdroj: 'den', den, jednotka: 'dny' };
+      }
+    } catch (e) {}
+  }
   if (typeof ekoHistorie == 'function' && u.histIdx >= 0) {
     try {
       const h = ekoHistorie();
@@ -434,12 +468,44 @@ function vyzkumHistorie(klic, limit = 60) {
   return { body, udalosti: [], zdroj: 'zive', jednotka: 's' };
 }
 
-// ---------- výpočet příčin a trendu přímo z rovnic ekosystému (s podporou ekoPriciny z #55, pokud existuje)
+const VYZ_ZASAH_VELICINA = { k: 'koraly', r: 'rasy', p: 'plankton', h: 'ryby', z: 'ziviny', kal: 'zakal', hl: 'hl', a: '', s: '', zp: '' };
+
+function vyzCilZmena(klic, pr) {
+  if (!pr) return [null, 0];
+  switch (klic) {
+    case 'k': return [e01(pr.koraly.cil), pr.koraly.zmena];
+    case 'r': return [e01(pr.rasy.cil, 0.06, 0.97), pr.rasy.zmena];
+    case 'p': return [e01(pr.plankton.cil), pr.plankton.zmena];
+    case 'h': return [e01(pr.ryby.cil), pr.ryby.zmena];
+    case 'z': return [e01(pr.ziviny.cil), pr.ziviny.zmena];
+    case 'a': return [e01(pr.sasanka.cil), pr.sasanka.zmena];
+    case 's': return [e01(pr.sytost.cil), pr.sytost.zmena];
+    case 'kal': return [e01(pr.zakal.cil), pr.zakal.zmena];
+    case 'hl': return [e01(pr.hlina.cil), pr.hlina.zmena];
+    case 'zp': return [e01(pr.zpustlost.cil), pr.zpustlost.zmena];
+  }
+  return [null, 0];
+}
+
+function vyzSmerZasahu(klic, e, v, typ, pric) {
+  const prBez = typeof ekoPriciny == 'function' ? ekoPriciny({ ...e, zas: (e.zas || []).filter((q) => q.typ != typ) }, v) : null;
+  if (!prBez || !pric) return '-';
+  const [c0, z0] = vyzCilZmena(klic, pric),
+    [c1, z1] = vyzCilZmena(klic, prBez);
+  const d = Math.abs(z0 - z1) > 1e-7 ? z0 - z1 : (c0 ?? 0) - (c1 ?? 0);
+  return d >= 0 ? '+' : '-';
+}
+
+// ---------- výpočet příčin a trendu přímo z rovnic ekosystému (včetně zásahů #60)
 function vyzkumVysvetleni(klic) {
   const e = EKO,
-    v = ekoVstup(),
-    R = ekoRas(e),
-    RO = v.rok || 0,
+    osa = vyzOsa();
+  let v = ekoVstup();
+  if (osa && typeof osaVstupProDen == 'function') {
+    v = osaVstupProDen(osa.den);
+    if (typeof zasahDoVstupu == 'function' && e && Array.isArray(e.zas) && e.zas.length) v = zasahDoVstupu(v, e);
+  }
+  const R = ekoRas(e),
     zp = e.zp,
     tx = vyzT().vysv[klic] || {},
     pric = typeof ekoPriciny == 'function' ? ekoPriciny(e, v) : null;
@@ -484,6 +550,8 @@ function vyzkumVysvetleni(klic) {
     if (pric && pric.rasy) {
       rust = pric.rasy.rust;
       okus = -pric.rasy.okusovani;
+      zmena = pric.rasy.zmena;
+      cil = e01(pric.rasy.cil, 0.06, 0.97);
     } else {
       for (let i = 0; i < e.r.length; i++) {
         const g =
@@ -492,87 +560,96 @@ function vyzkumVysvetleni(klic) {
           (0.5 + 0.5 * v.sv) *
           (0.35 + 1.1 * e.z) *
           (1 - 0.4 * e.kal) *
-          (1 + 0.18 * RO) *
+          (1 + 0.18 * (v.rok || 0)) *
           (1 + 1.2 * zp);
         rust += g * e.r[i] * (1 - e.r[i]);
         okus += e.r[i] * 0.215 * e.h * (0.55 + 0.45 * e.n.b);
       }
       rust /= e.r.length;
       okus /= e.r.length;
+      zmena = rust - okus;
+      const gPrum =
+        0.5 * 0.8075 * (0.5 + 0.5 * v.sv) * (0.35 + 1.1 * e.z) * (1 - 0.4 * e.kal) * (1 + 0.18 * (v.rok || 0)) * (1 + 1.2 * zp);
+      const sPrum = 0.215 * e.h * (0.55 + 0.45 * e.n.b);
+      cil = e01(gPrum > 1e-4 ? 1 - sPrum / gPrum : 0.06, 0.06, 0.97);
     }
-    zmena = rust - okus;
-    const gPrum =
-      0.5 * 0.8075 * (0.5 + 0.5 * v.sv) * (0.35 + 1.1 * e.z) * (1 - 0.4 * e.kal) * (1 + 0.18 * RO) * (1 + 1.2 * zp);
-    const sPrum = 0.215 * e.h * (0.55 + 0.45 * e.n.b);
-    cil = e01(gPrum > 1e-4 ? 1 - sPrum / gPrum : 0.06, 0.06, 0.97);
     pridej('+', tx.rust);
     if (zp > 0.15) pridej('+', tx.zpustlost);
     pridej('-', tx.spasani);
     if (e.kal > 0.2) pridej('-', tx.zakal);
   } else if (klic == 'p') {
-    const pt =
+    cil =
       pric && pric.plankton
-        ? pric.plankton.cil
+        ? e01(pric.plankton.cil)
         : e01(
-            (0.08 + 0.95 * e.z * (0.4 + 0.6 * v.sv) + 0.22 * v.bour - 0.04 * e.h * (e.n.c + e.n.a)) * (1 + 0.15 * RO) +
+            (0.08 + 0.95 * e.z * (0.4 + 0.6 * v.sv) + 0.22 * v.bour - 0.04 * e.h * (e.n.c + e.n.a)) * (1 + 0.15 * (v.rok || 0)) +
               0.35 * zp,
           );
-    cil = e01(pt);
     zmena = 0.6 * (cil - e.p);
     pridej('+', tx.ziviny);
     if (v.bour > 0.15) pridej('+', tx.boure);
     if (zp > 0.15) pridej('+', tx.zpustlost);
     pridej('-', tx.hejna);
   } else if (klic == 'h') {
-    const ht = (0.3 + 0.7 * eS(0.3, 0.7, 0.35 * e.k + 0.65 * e.s)) * (1 - eS(0.3, 0.9, zp));
+    const ht = pric && pric.ryby ? pric.ryby.cil : (0.3 + 0.7 * eS(0.3, 0.7, 0.35 * e.k + 0.65 * e.s)) * (1 - eS(0.3, 0.9, zp));
     cil = e01(ht);
-    zmena = (cil - e.h) * (cil > e.h ? 0.55 : 0.2);
+    zmena = pric && pric.ryby ? pric.ryby.zmena : (cil - e.h) * (cil > e.h ? 0.55 : 0.2);
     pridej(e.k >= 0.6 ? '+' : '-', e.k >= 0.6 ? tx.koraly : tx.koralySlabe);
     pridej(e.s >= 0.45 ? '+' : '-', e.s >= 0.45 ? tx.sytost : tx.hlad);
     if (zp > 0.2) pridej('-', tx.zpustlost);
   } else if (klic == 'z') {
     const pritok = pric && pric.ziviny ? pric.ziviny.doplnovani : 0.07 + 0.03 * e.s + 0.24 * v.bour,
-      odtokK = 0.12 + 0.25 * R;
+      odtokK = pric && pric.ziviny ? pric.ziviny.odtok : 0.12 + 0.25 * R;
     cil = e01(pritok / odtokK);
     zmena = pritok - e.z * odtokK;
     pridej('+', tx.pritok);
     if (v.bour > 0.15) pridej('+', tx.boure);
     pridej('-', tx.spotreba);
   } else if (klic == 'a') {
-    const at = 0.3 + 0.7 * (v.klaun ? 0.4 + 0.6 * e.h : 0.35) * (0.45 + 0.55 * e.k);
+    const at = pric && pric.sasanka ? pric.sasanka.cil : 0.3 + 0.7 * (v.klaun ? 0.4 + 0.6 * e.h : 0.35) * (0.45 + 0.55 * e.k);
     cil = e01(at);
-    zmena = 0.35 * (cil - e.a);
+    zmena = pric && pric.sasanka ? pric.sasanka.zmena : 0.35 * (cil - e.a);
     pridej(v.klaun ? '+' : '-', v.klaun ? tx.klauni : tx.bezKlaunu);
     pridej(e.k >= 0.6 ? '+' : '-', tx.koraly);
   } else if (klic == 's') {
-    const st = 0.1 + 0.18 * R + 0.08 * e.p;
+    const st = pric && pric.sytost ? pric.sytost.cil : 0.1 + 0.18 * R + 0.08 * e.p;
     cil = e01(st);
-    zmena = 0.22 * (cil - e.s);
+    zmena = pric && pric.sytost ? pric.sytost.zmena : 0.22 * (cil - e.s);
     pridej('+', tx.prirodni);
     if (e.s > cil + 0.08) pridej('+', tx.krmeni);
   } else if (klic == 'kal') {
-    cil = e01(v.bour);
-    zmena = (cil - e.kal) * (cil > e.kal ? 2.5 : 1.1);
-    pridej(v.bour > 0.1 ? '+' : '-', v.bour > 0.1 ? tx.boure : tx.klid);
+    cil = pric && pric.zakal ? e01(pric.zakal.cil) : e01(v.bour);
+    zmena = pric && pric.zakal ? pric.zakal.zmena : (cil - e.kal) * (cil > e.kal ? 2.5 : 1.1);
+    if (v.bour > 0.1) pridej('+', tx.boure);
+    else if (!((v.splach || 0) > 0.1)) pridej('-', tx.klid);
   } else if (klic == 'hl') {
     const kh = e.kh || 0;
-    zmena = 0.9 * kh * (1 - e.hl) - 0.1 * e.hl;
-    cil = kh > 0.02 ? e01((0.9 * kh) / (0.9 * kh + 0.1)) : 0;
+    zmena = pric && pric.hlina ? pric.hlina.zmena : 0.9 * kh * (1 - e.hl) - 0.1 * e.hl;
+    cil = pric && pric.hlina ? e01(pric.hlina.cil) : kh > 0.02 ? e01((0.9 * kh) / (0.9 * kh + 0.1)) : 0;
     pridej(kh > 0.05 || (v.des || 0) > 0.1 ? '+' : '-', kh > 0.05 || (v.des || 0) > 0.1 ? tx.dest : tx.cisteni);
   } else if (klic == 'zp') {
-    zmena = e.pe < 0.06 ? 1 / 30 : e.pe > 0.2 ? -1 / 6 : 0;
-    cil = e.pe < 0.06 ? 1 : e.pe > 0.2 ? 0 : e.zp;
+    zmena = pric && pric.zpustlost ? pric.zpustlost.zmena : e.pe < 0.06 ? 1 / 30 : e.pe > 0.2 ? -1 / 6 : 0;
+    cil = pric && pric.zpustlost ? e01(pric.zpustlost.cil) : e.pe < 0.06 ? 1 : e.pe > 0.2 ? 0 : e.zp;
     pridej(e.pe > 0.15 ? '-' : '+', e.pe > 0.15 ? tx.pece : tx.bezPece);
   }
 
-  // Směr trendu zohledňuje jak aktuální rovnici, tak reálnou nedávnou historii
-  let smer = zmena;
-  const h = vyzkumHistorie(klic, 12);
-  if (h.zdroj == 'historie' && h.body.length >= 2) {
-    const d = h.body[h.body.length - 1][1] - h.body[Math.max(0, h.body.length - 5)][1];
-    if (Math.abs(d) > 0.015) smer = d;
+  if (pric) {
+    const cm = vyzCilZmena(klic, pric);
+    if (cm[0] !== null && isFinite(cm[0])) cil = cm[0];
+    if (isFinite(cm[1])) zmena = cm[1];
   }
-  const trend = smer > 0.004 ? 'nahoru' : smer < -0.004 ? 'dolu' : 'stal';
+
+  // Zásahy (#60) pojmenujeme jako příčinu a jejich směr spočítáme stejným modelem bez daného zásahu
+  const velZas = VYZ_ZASAH_VELICINA[klic] || '';
+  if (velZas && typeof zasahVysvetleni == 'function' && e && Array.isArray(e.zas) && e.zas.length) {
+    const zv = zasahVysvetleni(e, velZas);
+    for (const p of zv.priciny || []) {
+      if (!p.aktivni) continue;
+      duvody.unshift([vyzSmerZasahu(klic, e, v, p.typ, pric), p.popis]);
+    }
+  }
+
+  const trend = zmena > 0.004 ? 'nahoru' : zmena < -0.004 ? 'dolu' : 'stal';
   return {
     hodnota,
     cil,
@@ -607,6 +684,7 @@ const VYZKUM_CSS = `#p_rez_bar{flex:none;padding:0 20px 8px}#p_rez_bar:empty{dis
 .vyz-zn-stitek i{font-style:normal;color:rgba(218,244,248,.82);font-weight:500}
 /* horní souhrn a vysouvací graf */
 #vyz-vrch{position:absolute;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+#vyz-den{max-width:100%;padding:3px 10px;border-radius:999px;background:var(--sklo);-webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35);border:1px solid var(--ram);box-shadow:0 4px 16px rgba(0,12,24,.34);font-size:11.5px;line-height:15px;font-weight:600;color:var(--pena);text-shadow:0 1px 2px rgba(0,0,0,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 #vyz-souhrn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;max-width:440px;pointer-events:auto}
 #vyz-souhrn button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;min-width:0;min-height:46px;padding:6px 10px;border-radius:14px;background:var(--sklo);-webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35);border:1px solid var(--ram);box-shadow:0 4px 16px rgba(0,12,24,.34),inset 0 1px 0 rgba(240,252,255,.16);text-align:left;transition:background-color .18s,border-color .18s,transform .18s var(--klid)}
 #vyz-souhrn button:active{transform:scale(.96)}
@@ -968,9 +1046,21 @@ function vyzTridaTrendu(klic, trend) {
   return dobre ? 'vyz-tr-ok' : 'vyz-tr-var';
 }
 
+function vyzkumDenPopis() {
+  const osa = vyzOsa();
+  return osa ? vyzT().denProhlizeni(Math.round(osa.den)) : '';
+}
+
 function vyzkumAktualizujSouhrn() {
   if (!vyzDom) return;
-  const tx = vyzT();
+  const tx = vyzT(),
+    popisDne = vyzkumDenPopis(),
+    naOse = !!popisDne;
+  if (vyzDom.den) {
+    vyzDom.den.hidden = !naOse;
+    vyzDom.den.textContent = popisDne;
+  }
+  if (vyzDom.souhrn) vyzDom.souhrn.setAttribute('aria-label', tx.souhrnLabel + (naOse ? ': ' + popisDne : ''));
   for (let i = 0; i < VYZ_HLAVNI.length; i++) {
     const k = VYZ_HLAVNI[i],
       b = vyzDom.souhrnTlacitka[k];
@@ -1077,7 +1167,11 @@ function vyzkumKresliGraf(klic) {
     `<circle cx="${poslX.toFixed(1)}" cy="${poslY.toFixed(1)}" r="4.2" fill="${u.barva}" stroke="#041826" stroke-width="1.6"/>` +
     udSvg;
 
-  if (h.zdroj == 'historie' && body.length >= 2) {
+  if (h.zdroj == 'den') {
+    const a = body.length ? Math.floor(body[0][0]) : Math.round(h.den),
+      b = body.length ? Math.ceil(body[body.length - 1][0]) : Math.round(h.den);
+    vyzDom.gOsa.textContent = tx.historieDen(Math.round(h.den), a, b);
+  } else if (h.zdroj == 'historie' && body.length >= 2) {
     vyzDom.gOsa.textContent = tx.historieDny(Math.floor(body[0][0]), Math.ceil(body[body.length - 1][0]));
   } else if (body.length >= 2) {
     const sek = Math.max(1, Math.round(body[body.length - 1][0] - body[0][0]));
@@ -1093,6 +1187,12 @@ function vyzkumKresliGraf(klic) {
         `<li><b class="${zn == '+' ? 'vyz-tr-ok' : 'vyz-tr-var'}" aria-hidden="true">${zn == '+' ? '+' : '−'}</b><span>${t}</span></li>`,
     )
     .join('');
+}
+
+// Volá časová osa (#57) při každé změně dne: ukazatele, značka dne i otevřený graf se hned obnoví.
+function vyzkumObnov() {
+  if (!vyzDom || vyzRezim != 'vyzkum') return;
+  vyzkumAktualizujSouhrn();
 }
 
 function vyzkumOtevriGraf(klic, spoustec = null) {
@@ -1163,6 +1263,7 @@ function vyzPostavDom() {
   koren.innerHTML =
     `<div id="vyz-znacky" role="region" aria-label="${tx.znackyLabel}"></div>` +
     `<div id="vyz-vrch" data-vyz-vrch>` +
+    `<div id="vyz-den" role="status" hidden></div>` +
     `<div id="vyz-souhrn" role="region" aria-label="${tx.souhrnLabel}">` +
     VYZ_HLAVNI.map(
       (k) =>
@@ -1255,6 +1356,7 @@ function vyzPostavDom() {
   vyzDom = {
     koren,
     vrch: koren.querySelector('[data-vyz-vrch]'),
+    den: koren.querySelector('#vyz-den'),
     souhrn,
     souhrnTlacitka,
     graf,
@@ -1360,7 +1462,7 @@ addEventListener('orientationchange', () => {
 // Krok z hlavní smyčky (src/life.js): mimo režim Výzkum se vrací hned na prvním řádku
 function vyzkumKrok(dt) {
   if (vyzRezim != 'vyzkum') return;
-  vyzkumZaznam(T || 0, false);
+  if (!vyzOsa()) vyzkumZaznam(T || 0, false);
   vyzVyberT += dt;
   if (vyzVyberT >= 0.25) {
     vyzVyberT = 0;
