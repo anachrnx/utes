@@ -64,6 +64,7 @@ const otevri = async (hash, vp, priprav) => {
       const s = REZISER.stav();
       return { bezi: s.bezi, pauza: s.pauza, t: s.celkemT, id: s.scenarId, drzi: __drzi };
     });
+  p.lista = () => p.isVisible('#film-pauza');
   p.foto = (jm) => OBRAZKY && p.screenshot({ path: `${OBRAZKY}/${jm}.png` });
   return p;
 };
@@ -96,6 +97,7 @@ try {
     const videtBehem = await videt(p);
     over(`${jm}: během filmu není vidět menu ani Výzkum`, videtBehem.length == 0, videtBehem);
     over(`${jm}: displej je během filmu držený`, s.drzi == 1);
+    over(`${jm}: film začíná bez lišty`, !(await p.lista()));
     await p.foto(jm + '-film');
 
     await p.evaluate(() => __skryj(true));
@@ -105,6 +107,8 @@ try {
     await p.waitForTimeout(500);
     const s2 = await p.stav();
     over(`${jm}: po návratu film čeká na hráče a displej smí zhasnout`, s2.pauza && s2.t == s.t && s2.drzi == 0, s2);
+    await p.waitForTimeout(4600);
+    over(`${jm}: při pauze lišta zůstává`, await p.lista());
     await p.foto(jm + '-pauza');
     await p.click('#film-pauza');
     await p.waitForTimeout(500);
@@ -161,6 +165,43 @@ try {
     over('šipka v přepínači spustí film od začátku', sc.join() == 'true,0', sc);
     await p.keyboard.press('Escape');
     over('Esc film ukončí', !(await p.stav()).bezi);
+    await p.context().close();
+  }
+  // Lišta: klepnutí ji ukáže a zase schová, sama zmizí po čtyřech vteřinách, klávesnice ji vyvolá
+  {
+    const p = await otevri('panel=1&film=jeden-den', { width: 466, height: 678 });
+    const klepni = async () => {
+      await p.touchscreen.tap(233, 200);
+      await p.waitForTimeout(500);
+      return p.lista();
+    };
+    const klep = [await p.lista(), await klepni(), await klepni()];
+    over('lišta je schovaná, klepnutí ji ukáže a druhé schová', klep.join() == 'false,true,false' && !(await p.stav()).pauza, klep);
+    // klepnutí tam, kde je tlačítko schované, film nesmí ukončit
+    const kde = await p.evaluate(() => {
+      const o = document.getElementById('film-konec').getBoundingClientRect();
+      return [o.x + o.width / 2, o.y + o.height / 2];
+    });
+    await p.touchscreen.tap(...kde);
+    await p.waitForTimeout(500);
+    over('klepnutí na schované tlačítko lištu jen ukáže', (await p.stav()).bezi && (await p.lista()));
+    await p.waitForTimeout(2500);
+    const drzi = await p.lista();
+    await p.waitForTimeout(2200);
+    over('lišta sama zmizí po čtyřech vteřinách', drzi && !(await p.lista()), drzi);
+    await p.keyboard.press('Tab');
+    await p.waitForTimeout(300);
+    const tab = [await p.lista(), await p.evaluate(() => document.activeElement.id)];
+    over('Tab lištu vyvolá a vybere pauzu', tab.join() == 'true,film-pauza', tab);
+    await p.keyboard.press('Space');
+    await p.waitForTimeout(4600);
+    over('mezerník film pozastaví a lišta zůstane', (await p.stav()).pauza && (await p.lista()));
+    await p.keyboard.press('Space');
+    await p.waitForTimeout(300);
+    over('mezerník film zase rozjede', !(await p.stav()).pauza);
+    await p.keyboard.press('Escape');
+    over('Esc ukončí film i s lištou', !(await p.stav()).bezi && !(await p.lista()));
+    over('lišta: bez chyb', !p.chyby.length, p.chyby);
     await p.context().close();
   }
   // Adresa #film: prohlížeč displej nejdřív nepodrží, protože ještě nikdo neklepl

@@ -260,28 +260,90 @@
       },
       "sceny": [
         {
-          "id": "probouzeni",
-          "nazev": { "cs": "Probouzení", "en": "Awakening" },
-          "doba": 7.2,
+          "id": "nad-hladinou",
+          "nazev": { "cs": "Nad hladinou", "en": "Above the water" },
+          "doba": 8.7,
+          "prechod": 0,
           "pocasi": "jasno",
-          "mesic": "uplnek",
+          "mesic": "nov",
           "obsazeni": [
-            { "role": "hrdina", "druh": "anthias", "hrdina": true, "velikost": 0.78, "vZaberu": true, "bod": [-11, -5, 24] },
-            { "role": "bodlok", "druh": "zluty", "mimoZaber": "vlevo", "bod": [-14, -2, 19] }
+            {
+              "role": "hrdina",
+              "druh": "anthias",
+              "hrdina": true,
+              "velikost": 0.78,
+              "vZaberu": true,
+              "bod": [-15, -10, 22]
+            },
+            {
+              "role": "bodlok",
+              "druh": "zluty",
+              "bod": [-34, -4, 16]
+            },
+            {
+              "role": "perutyn",
+              "druh": "perutyn",
+              "bod": [16, -70, 22]
+            }
           ],
           "zabery": [
             {
               "id": "z01",
               "cislo": 1,
               "sekund": 16,
+              "nazevFilmu": true,
+              "titulekOd": 3,
+              "titulekDo": 11,
               "kamera": {
-                "nadHladinou": true,
-                "od": { "cil": [-5.5, 73.5, 0], "azimut": 0, "vyska": 0.082, "vzdalenost": 79 },
-                "do": { "cil": [-4.5, 73.2, -10], "azimut": 0.02, "vyska": 0.08, "vzdalenost": 80 },
+                "od": {
+                  "cil": [-6, 79, 230],
+                  "azimut": -0.24,
+                  "vyska": 0.03,
+                  "vzdalenost": 100
+                },
+                "do": {
+                  "cil": [-6, 78, 110],
+                  "azimut": -0.2,
+                  "vyska": 0.03,
+                  "vzdalenost": 100
+                },
                 "easing": "hladce",
                 "velikost": "celek",
-                "prechod": "prolnuti"
+                "prechod": { "typ": "prolnuti", "vstup": 2.4, "vystup": 0 },
+                "nadHladinou": true
               },
+              "akce": [
+                {
+                  "v": 0,
+                  "typ": "hejno",
+                  "druh": "drobna",
+                  "cil": [-18, 4, 10],
+                  "rozptyl": 0.6,
+                  "bezSpanku": true
+                },
+                {
+                  "v": 0,
+                  "typ": "hejno",
+                  "druh": "anthias",
+                  "cil": [-14, -9, 22],
+                  "rozptyl": 0.5,
+                  "bezSpanku": true
+                },
+                {
+                  "v": 0,
+                  "typ": "naved",
+                  "role": "hrdina",
+                  "cil": [-16, -10, 22],
+                  "rychlost": 3
+                },
+                {
+                  "v": 0,
+                  "typ": "naved",
+                  "role": "bodlok",
+                  "cil": [-34, -4, 16],
+                  "rychlost": 3
+                }
+              ],
               "titulek": { "cs": "Jeden den na útesu", "en": "One day on the reef" },
               "hudba": "ticho"
             },
@@ -290,50 +352,613 @@
               "cislo": 2,
               "sekund": 12,
               "kamera": {
-                "nadHladinou": true,
-                "od": { "cil": [-4.5, 73.2, -10], "azimut": 0.02, "vyska": 0.08, "vzdalenost": 80 },
-                "do": { "cil": [-4.5, 70, 8], "azimut": 0.02, "vyska": 0.13, "vzdalenost": 50 },
+                "od": {
+                  "cil": [-6, 78, 110],
+                  "azimut": -0.2,
+                  "vyska": 0.03,
+                  "vzdalenost": 100
+                },
+                "do": {
+                  "cil": [10, 60, 10],
+                  "azimut": 0.45,
+                  "vyska": 0.19,
+                  "vzdalenost": 100
+                },
                 "easing": "hladce",
                 "velikost": "celek",
-                "prechod": "prolnuti"
+                "prechod": "strih",
+                "nadHladinou": true,
+                "navazuje": true
               },
               "titulek": { "cs": "", "en": "" },
               "hudba": "klid"
             },
             {
+              "id": "z03",
+              "cislo": 3,
+              "sekund": 12,
+              "titulekOd": 6,
+              "kamera": {
+                "od": {
+                  "cil": [10, 60, 10],
+                  "azimut": 0.45,
+                  "vyska": 0.19,
+                  "vzdalenost": 100
+                },
+                "do": {
+                  "cil": [-7, -2, 0],
+                  "azimut": -0.1,
+                  "vyska": 0.06,
+                  "vzdalenost": 82
+                },
+                "easing": "hladce",
+                "velikost": "celek",
+                "prechod": "strih",
+                "nadHladinou": true,
+                "navazuje": true
+              },
+              "titulek": { "cs": "Pod hladinou začíná ráno.", "en": "Below the surface, morning begins." },
+              "hudba": "rano"
+            }
+          ]
+        },
+        {
+          "id": "probouzeni",
+          "nazev": { "cs": "Probouzení", "en": "Awakening" },
+          "doba": 8.7,
+          "prechod": 0,
+          "pocasi": "jasno",
+          "mesic": "nov",
+          "zabery": [
+            {
               "id": "z04",
               "cislo": 4,
               "sekund": 12,
               "kamera": {
-                "od": { "cil": [-7, -2, 0], "azimut": -0.1, "vyska": 0.06, "vzdalenost": 82 },
-                "do": { "cil": [-7, -6, 0], "azimut": -0.02, "vyska": 0.06, "vzdalenost": 82 },
+                "od": {
+                  "cil": [-7, -2, 0],
+                  "azimut": -0.1,
+                  "vyska": 0.06,
+                  "vzdalenost": 82
+                },
+                "do": {
+                  "cil": [-7, -4, 0],
+                  "azimut": 0.0,
+                  "vyska": 0.06,
+                  "vzdalenost": 82
+                },
                 "easing": "hladce",
                 "velikost": "celek",
-                "prechod": "prolnuti"
+                "prechod": "strih"
               },
+              "akce": [
+                {
+                  "v": 0,
+                  "typ": "hejno",
+                  "druh": "drobna",
+                  "cil": [-18, 4, 10],
+                  "rozptyl": 0.6,
+                  "bezSpanku": true
+                },
+                {
+                  "v": 0,
+                  "typ": "hejno",
+                  "druh": "anthias",
+                  "cil": [-14, -9, 22],
+                  "rozptyl": 0.5,
+                  "bezSpanku": true
+                },
+                {
+                  "v": 2,
+                  "typ": "hejno",
+                  "druh": "drobna",
+                  "cil": [-17, 13, 12],
+                  "rozptyl": 1.1,
+                  "bezSpanku": true
+                },
+                {
+                  "v": 3,
+                  "typ": "hejno",
+                  "druh": "anthias",
+                  "cil": [-14, 0, 24],
+                  "rozptyl": 1,
+                  "bezSpanku": true
+                }
+              ],
               "titulek": { "cs": "Ryby opouštějí noční úkryty.", "en": "Fish leave their night shelters." },
               "hudba": "rano"
+            },
+            {
+              "id": "z05",
+              "cislo": 5,
+              "sekund": 12,
+              "volno": true,
+              "kamera": {
+                "od": {
+                  "cil": [-20, 9, 10],
+                  "azimut": -0.15,
+                  "vyska": -0.05,
+                  "vzdalenost": 44
+                },
+                "do": {
+                  "cil": [-14, 9, 10],
+                  "azimut": -0.15,
+                  "vyska": -0.05,
+                  "vzdalenost": 44
+                },
+                "easing": "hladce",
+                "velikost": "polocelek",
+                "prechod": "strih"
+              },
+              "akce": [
+                {
+                  "v": 0,
+                  "typ": "hejno",
+                  "druh": "drobna",
+                  "cil": [-16, 11, 12],
+                  "rozptyl": 0.9,
+                  "bezSpanku": true
+                },
+                {
+                  "v": 0,
+                  "typ": "hejno",
+                  "druh": "anthias",
+                  "cil": [-16, -14, 22],
+                  "rozptyl": 0.6,
+                  "bezSpanku": true
+                },
+                {
+                  "v": 0,
+                  "typ": "pozice",
+                  "role": "bodlok",
+                  "bod": [-46, -6, 16]
+                }
+              ],
+              "titulek": {
+                "cs": "Sapíni chytají drobné korýše nad větevníky.",
+                "en": "Chromis pick tiny crustaceans above the branching corals."
+              },
+              "hudba": "rano"
+            },
+            {
+              "id": "z06",
+              "cislo": 6,
+              "sekund": 12,
+              "volno": true,
+              "obsazeni": [{ "role": "bodlok", "druh": "zluty", "bod": [-31, -3, 19] }],
+              "kamera": {
+                "od": {
+                  "cil": [-14, -2, 19],
+                  "azimut": 0.2,
+                  "vyska": 0.05,
+                  "vzdalenost": 38
+                },
+                "do": {
+                  "cil": [-7, -2, 19],
+                  "azimut": 0.2,
+                  "vyska": 0.05,
+                  "vzdalenost": 38
+                },
+                "easing": "hladce",
+                "velikost": "detail",
+                "prechod": "strih"
+              },
+              "akce": [
+                {
+                  "v": 0,
+                  "typ": "naved",
+                  "role": "bodlok",
+                  "cil": [2, -2, 20],
+                  "rychlost": 2.7
+                },
+                {
+                  "v": 0,
+                  "typ": "hejno",
+                  "druh": "anthias",
+                  "cil": [-16, -16, 22],
+                  "rozptyl": 0.6,
+                  "bezSpanku": true
+                }
+              ],
+              "titulek": { "cs": "Bodlok celý den spásá řasy.", "en": "The tang grazes on algae all day long." },
+              "hudba": "hrave"
+            },
+            {
+              "id": "z07",
+              "cislo": 7,
+              "sekund": 12,
+              "volno": true,
+              "kamera": {
+                "od": {
+                  "cil": [-14, -7, 25],
+                  "azimut": 0.1,
+                  "vyska": 0.05,
+                  "vzdalenost": 38
+                },
+                "do": {
+                  "cil": [-14, -7, 25],
+                  "azimut": 0.1,
+                  "vyska": 0.05,
+                  "vzdalenost": 30.4
+                },
+                "easing": "hladce",
+                "velikost": "polocelek",
+                "prechod": "strih"
+              },
+              "akce": [
+                {
+                  "v": 0,
+                  "typ": "pozice",
+                  "role": "bodlok",
+                  "bod": [46, 10, 10]
+                },
+                {
+                  "v": 0,
+                  "typ": "pozice",
+                  "role": "hrdina",
+                  "bod": [-27, -9, 26],
+                  "smer": [1, 0, 0]
+                },
+                {
+                  "v": 0,
+                  "typ": "hejno",
+                  "druh": "anthias",
+                  "cil": [-21, -5, 23],
+                  "rozptyl": 0.6,
+                  "bezSpanku": true,
+                  "hned": true,
+                  "smer": [1, 0, 0]
+                },
+                {
+                  "v": 0.5,
+                  "typ": "hejno",
+                  "druh": "anthias",
+                  "cil": [-8, -3, 24],
+                  "rozptyl": 0.6,
+                  "bezSpanku": true
+                },
+                {
+                  "v": 0,
+                  "typ": "naved",
+                  "role": "hrdina",
+                  "cil": [-5, -6, 27],
+                  "rychlost": 1.7,
+                  "plynule": true
+                }
+              ],
+              "titulek": { "cs": "", "en": "" },
+              "hudba": "hrdina"
             },
             {
               "id": "z08",
               "cislo": 8,
               "sekund": 12,
+              "volno": true,
               "kamera": {
-                "od": { "cil": [-10, -3, 23], "azimut": 0.25, "vyska": 0.04, "vzdalenost": 20 },
-                "do": { "cil": [-10, -3, 23], "azimut": 0.4, "vyska": 0.04, "vzdalenost": 20 },
+                "od": {
+                  "cil": [-22, -3, 27],
+                  "azimut": 0.25,
+                  "vyska": 0.04,
+                  "vzdalenost": 18
+                },
+                "do": {
+                  "cil": [-22, -3, 27],
+                  "azimut": 0.4,
+                  "vyska": 0.04,
+                  "vzdalenost": 18
+                },
                 "easing": "hladce",
                 "velikost": "detail",
-                "subjekt": "hrdina",
-                "prechod": "prolnuti"
+                "prechod": "strih",
+                "subjekt": "hrdina"
               },
               "akce": [
-                { "v": 0, "typ": "naved", "role": "hrdina", "cil": [-10, -3, 23], "rychlost": 5.5 }
+                {
+                  "v": 0,
+                  "typ": "pozice",
+                  "role": "hrdina",
+                  "bod": [-33, -5, 26],
+                  "smer": [1, 0.1, 0]
+                },
+                {
+                  "v": 0,
+                  "typ": "naved",
+                  "role": "hrdina",
+                  "cil": [-14, -2, 27],
+                  "rychlost": 1.6,
+                  "plynule": true
+                },
+                {
+                  "v": 0,
+                  "typ": "hejno",
+                  "druh": "anthias",
+                  "cil": [2, 10, 14],
+                  "rozptyl": 0.8,
+                  "bezSpanku": true
+                }
               ],
               "titulek": {
                 "cs": "Jeden z nich je ještě malý.\nDnes půjdeme s ním.",
                 "en": "One of them is still small.\nToday we follow her."
               },
               "hudba": "hrdina"
+            }
+          ]
+        },
+        {
+          "id": "mesto",
+          "nazev": { "cs": "Město", "en": "The city" },
+          "doba": 12,
+          "prechod": 0,
+          "poloha": [0, 15],
+          "pocasi": "jasno",
+          "mesic": "nov",
+          "obsazeni": [
+            {
+              "role": "hrdina",
+              "druh": "anthias",
+              "hrdina": true,
+              "velikost": 0.78,
+              "vZaberu": true,
+              "bod": [-14, -5, 24]
+            },
+            {
+              "role": "zobec",
+              "druh": "klipka",
+              "bod": [-13, -28, 24]
+            },
+            {
+              "role": "bodlok",
+              "druh": "zluty",
+              "bod": [-14, -20, 18]
+            }
+          ],
+          "zabery": [
+            {
+              "id": "z09",
+              "cislo": 9,
+              "sekund": 12,
+              "kamera": {
+                "od": {
+                  "cil": [-4, -42, 0],
+                  "azimut": 0.18,
+                  "vyska": 0.04,
+                  "vzdalenost": 258.5
+                },
+                "do": {
+                  "cil": [-4, -42, 0],
+                  "azimut": 0.18,
+                  "vyska": 0.04,
+                  "vzdalenost": 284.4
+                },
+                "easing": "hladce",
+                "velikost": "celek",
+                "prechod": "prolnuti"
+              },
+              "akce": [
+                {
+                  "v": 0,
+                  "typ": "hejno",
+                  "druh": "anthias",
+                  "cil": [-24, -4, 24],
+                  "rozptyl": 1.2,
+                  "bezSpanku": true
+                },
+                {
+                  "v": 0,
+                  "typ": "hejno",
+                  "druh": "drobna",
+                  "cil": [-22, 14, 12],
+                  "rozptyl": 1.4,
+                  "bezSpanku": true
+                },
+                {
+                  "v": 0,
+                  "typ": "naved",
+                  "role": "hrdina",
+                  "cil": [-22, -6, 25],
+                  "rychlost": 3
+                },
+                {
+                  "v": 0,
+                  "typ": "naved",
+                  "role": "bodlok",
+                  "cil": [-14, -20, 18],
+                  "rychlost": 3
+                },
+                {
+                  "v": 0,
+                  "typ": "naved",
+                  "role": "zobec",
+                  "cil": [-13, -28, 24],
+                  "rychlost": 3
+                }
+              ],
+              "titulek": { "cs": "Přes den je útes plný života.", "en": "By day, the reef is full of life." },
+              "hudba": "den"
+            },
+            {
+              "id": "z10",
+              "cislo": 10,
+              "sekund": 12,
+              "volno": true,
+              "kamera": {
+                "od": {
+                  "cil": [-13.1, -11.3, 9.6],
+                  "azimut": 0.1,
+                  "vyska": 0.12,
+                  "vzdalenost": 30
+                },
+                "do": {
+                  "cil": [-13.1, -11.3, 9.6],
+                  "azimut": 0.4,
+                  "vyska": 0.12,
+                  "vzdalenost": 30
+                },
+                "easing": "hladce",
+                "velikost": "detail",
+                "prechod": "strih"
+              },
+              "akce": [{ "v": 0, "typ": "pozice", "role": "bodlok", "bod": [-48, -24, 10] }],
+              "titulek": {
+                "cs": "Klauni bydlí v sasance. Jiné ryby popálí,\nje chrání sliz.",
+                "en": "Clownfish live in the anemone. It stings other fish,\nbut slime protects them."
+              },
+              "hudba": "hrave"
+            },
+            {
+              "id": "z11",
+              "cislo": 11,
+              "sekund": 12,
+              "volno": true,
+              "obsazeni": [{ "role": "bodlok", "druh": "zluty", "bod": [-14, -26, 25], "smer": [1, 0, 0] }],
+              "kamera": {
+                "od": {
+                  "cil": [-2, -24.5, 14],
+                  "azimut": -0.1,
+                  "vyska": 0.12,
+                  "vzdalenost": 42
+                },
+                "do": {
+                  "cil": [3, -24.5, 14],
+                  "azimut": -0.1,
+                  "vyska": 0.12,
+                  "vzdalenost": 42
+                },
+                "easing": "hladce",
+                "velikost": "detail",
+                "prechod": "strih"
+              },
+              "akce": [
+                {
+                  "v": 0,
+                  "typ": "pozice",
+                  "role": "zobec",
+                  "bod": [-46, -40, 10]
+                },
+                {
+                  "v": 0,
+                  "typ": "paseni",
+                  "role": "bodlok",
+                  "body": [[0, -23, 22], [5, -24, 22], [9, -23, 22]]
+                }
+              ],
+              "titulek": {
+                "cs": "Spásáním řas dělá korálům místo ke světlu.",
+                "en": "By grazing algae, it clears space and light for corals."
+              },
+              "hudba": "hrave"
+            },
+            {
+              "id": "z12",
+              "cislo": 12,
+              "sekund": 12,
+              "volno": true,
+              "obsazeni": [{ "role": "zobec", "druh": "klipka", "bod": [-17, -31, 27], "smer": [1, 0, 0] }],
+              "kamera": {
+                "od": {
+                  "cil": [-9, -30, 21],
+                  "azimut": 0.15,
+                  "vyska": 0.08,
+                  "vzdalenost": 29
+                },
+                "do": {
+                  "cil": [-3, -30, 21],
+                  "azimut": 0.15,
+                  "vyska": 0.08,
+                  "vzdalenost": 27
+                },
+                "easing": "hladce",
+                "velikost": "detail",
+                "prechod": "strih"
+              },
+              "akce": [
+                {
+                  "v": 0,
+                  "typ": "pozice",
+                  "role": "bodlok",
+                  "bod": [-46, -10, 10]
+                },
+                {
+                  "v": 0,
+                  "typ": "paseni",
+                  "role": "zobec",
+                  "body": [[-6, -31, 25], [-3, -31, 25]]
+                }
+              ],
+              "titulek": {
+                "cs": "Zobec vybírá drobnou kořist\nze štěrbin dlouhým čenichem.",
+                "en": "The butterflyfish picks tiny prey\nfrom crevices with its long snout."
+              },
+              "hudba": "klid"
+            },
+            {
+              "id": "z13",
+              "cislo": 13,
+              "sekund": 12,
+              "volno": true,
+              "kamera": {
+                "od": {
+                  "cil": [-20, -4, 23],
+                  "azimut": -0.1,
+                  "vyska": 0.03,
+                  "vzdalenost": 36
+                },
+                "do": {
+                  "cil": [-14, -4, 23],
+                  "azimut": -0.1,
+                  "vyska": 0.03,
+                  "vzdalenost": 36
+                },
+                "easing": "hladce",
+                "velikost": "polocelek",
+                "prechod": "strih"
+              },
+              "akce": [
+                {
+                  "v": 0,
+                  "typ": "pozice",
+                  "role": "hrdina",
+                  "bod": [-29, -7, 26],
+                  "smer": [1, 0, 0]
+                },
+                {
+                  "v": 0,
+                  "typ": "hejno",
+                  "druh": "anthias",
+                  "cil": [-22, -1, 23],
+                  "rozptyl": 0.7,
+                  "bezSpanku": true,
+                  "hned": true,
+                  "smer": [1, 0, 0]
+                },
+                {
+                  "v": 0,
+                  "typ": "hejno",
+                  "druh": "drobna",
+                  "cil": [-34, 14, 8],
+                  "rozptyl": 1,
+                  "bezSpanku": true
+                },
+                {
+                  "v": 0.5,
+                  "typ": "hejno",
+                  "druh": "anthias",
+                  "cil": [-6, 1, 24],
+                  "rozptyl": 0.7,
+                  "bezSpanku": true
+                },
+                {
+                  "v": 0,
+                  "typ": "naved",
+                  "role": "hrdina",
+                  "cil": [-5, -2, 27],
+                  "rychlost": 1.8,
+                  "plynule": true
+                }
+              ],
+              "titulek": { "cs": "Drží se u svého hejna.", "en": "She keeps close to her shoal." },
+              "hudba": "den"
             }
           ]
         },

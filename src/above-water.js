@@ -980,7 +980,7 @@ function nadZivot(den, sou, mr, des, meF) {
 
 // stav oblohy ze slunce, měsíce a počasí (nebo pevného presetu #stav=...)
 function nadUniformy() {
-  const pev = H.has('stav') || NAS.scena !== '',
+  const pev = !FILM_MISTO && (H.has('stav') || NAS.scena !== ''), // film má vlastní oblohu, i když má hráč světlo zvolené napevno
     mrZakl = POC.mraky || 0,
     des = Math.min(1, (POC.dest || 0) / 3);
   let den = 1,
@@ -1103,6 +1103,13 @@ function nadKrok(dt) {
     }
   }
   return nadUniformy();
+}
+// střih filmu na druhou stranu hladiny: kamera jí neproplula, tak není šplouchnutí ani mokrý objektiv
+function nadStrih() {
+  if (!OKO) return;
+  nadPonor = OKO[1] - NAD_HY <= 0.1;
+  nadFilmMokry = nadFilmCas = 0;
+  nadPrechod = null;
 }
 // poslední vrstva snímku; kreslí se jen necelé dvě vteřiny po přechodu
 function nadPrechodKresli(s) {

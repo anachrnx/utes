@@ -173,22 +173,6 @@
       OSTRE = d;
     }
   };
-  const videtV = (y0, y1, z = 0, dz = 14, x0 = -1e9, x1 = 1e9) => {
-    let mimo = [0, 0, 0, 0, 0];
-    for (const x of [Math.max(-160, x0), Math.min(175, x1)])
-      for (const y of [y0 - 2, y1 + 2])
-        for (const k of [z - dz - 6, z + dz + 6]) {
-          const w = VP[3] * x + VP[7] * y + VP[11] * k + VP[15],
-            h = VP[0] * x + VP[4] * y + VP[8] * k + VP[12],
-            v = VP[1] * x + VP[5] * y + VP[9] * k + VP[13];
-          if (h < VYR[0] * w) mimo[0]++;
-          if (h > VYR[1] * w) mimo[1]++;
-          if (v < VYR[2] * w) mimo[2]++;
-          if (v > VYR[3] * w) mimo[3]++;
-          if (w < 0) mimo[4]++;
-        }
-    return mimo.every((n) => n < 8);
-  };
   const sPohledemV = (p, f) => {
     const puvodni = [VP, IVP, OKO, PRES, OSTRE, VOLNA_VZ];
     if (!p.pohled) {
@@ -514,7 +498,7 @@
     }
     return kameraV(args.length ? args[0] : POZ);
   };
-  videt = (...args) => (AKTIVNI && !jeFilm() ? videtV(...args) : videt0(...args));
+  videt = (...args) => (AKTIVNI && !jeFilm() ? videtZPohledu(...args) : videt0(...args));
   sPohledem = (p, f) => (AKTIVNI && !jeFilm() ? sPohledemV(p, f) : sPohledem0(p, f));
   zadej = (l, dur) => (AKTIVNI && !jeFilm() ? zadejV(l, dur) : zadej0(l, dur));
   odZacatku = () => (AKTIVNI && !jeFilm() ? odZacatkuV() : odZacatku0());

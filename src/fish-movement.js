@@ -1104,10 +1104,11 @@ function zijHejno(h, dtH) {
       k = m > mx ? mx / m : 1;
     for (let i = 0; i < 3; i++) F.cv[i] += (w[i] * k - F.cv[i]) * (1 - Math.exp(-dt * rz));
     const vv = Math.hypot(...F.cv),
-      jd = ss(0.8, 2.2, vv),
+      jd = fc ? ss(0.15, 0.7, vv) : ss(0.8, 2.2, vv),
+      kam = fc ? F.f : V.f, // rybu vedenou filmem hejno neotáčí, i když pluje pomalu
       // sevřená ryba skoro nemá rychlost, podle které by se natočila: hlavu obrátí po směru ústupu
       us = F.ujizd && Math.hypot(F.ujizd.s[0], F.ujizd.s[2]) > 0.3 ? F.ujizd.s : null,
-      hy = us ? Math.atan2(us[2], us[0]) : Math.atan2(F.cv[2] * jd + V.f[2] * (1 - jd), F.cv[0] * jd + V.f[0] * (1 - jd)),
+      hy = us ? Math.atan2(us[2], us[0]) : Math.atan2(F.cv[2] * jd + kam[2] * (1 - jd), F.cv[0] * jd + kam[0] * (1 - jd)),
       e = uhel(hy - F.yaw);
     const rl = vv > 16 ? mez(1, 9, vv / 8) : us ? 2 : 1; // v úprku se ryba otočí bleskově
     F.om += (mez(-2 * rl, 2 * rl, e * 2 * rl) - F.om) * (1 - Math.exp(-dt * 3.5 * zp * rl));

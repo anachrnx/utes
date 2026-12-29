@@ -40,6 +40,7 @@ const AKCE_TYPY = new Set([
   'mrak',
   'vratUtes',
   'pozice',
+  'paseni',
 ]);
 const CEKEJ_TYPY = new Set(['v_zaberu', 'lov_vypad', 'lov_hotovo', 'host_v_zaberu', 'cisteni', 'blizko']);
 const HUDBY = new Set([
@@ -117,6 +118,8 @@ function overSvetlo(o, cesta, povinne) {
   } else if (povinne) {
     chyba(`${cesta}.mesic`, 'chybí fáze měsíce');
   }
+  if (o.poloha !== undefined && !(Array.isArray(o.poloha) && o.poloha.length == 2 && o.poloha.every(cislo) && Math.abs(o.poloha[0]) <= 66))
+    chyba(`${cesta}.poloha`, 'musí být [zeměpisná šířka do 66°, délka]');
   if (o.jasNoci !== undefined && (!cislo(o.jasNoci) || o.jasNoci < 0.5 || o.jasNoci > 2.5))
     chyba(`${cesta}.jasNoci`, 'musí být číslo 0.5..2.5');
   if (o.prechod !== undefined && (!cislo(o.prechod) || o.prechod < 0 || o.prechod > 30))
@@ -166,6 +169,7 @@ function overAkci(a, cesta, delka, roleHrdinu) {
   if (!a || typeof a != 'object' || Array.isArray(a)) chyba(cesta, 'akce musí být objekt');
   if (!cislo(a.v) || a.v < 0 || a.v > delka) chyba(`${cesta}.v`, `čas akce musí být 0..${delka}`);
   if (!AKCE_TYPY.has(a.typ)) chyba(`${cesta}.typ`, `neznámý typ akce "${a.typ}"`);
+  if (a.smer !== undefined && !bod3(a.smer)) chyba(`${cesta}.smer`, 'směr musí být [x, y, z]');
   if (a.typ == 'lov') {
     if (!DRAVCI.has(a.dravec)) chyba(`${cesta}.dravec`, `neznámý dravec "${a.dravec}"`);
     if (typeof a.uspech != 'boolean') chyba(`${cesta}.uspech`, 'výsledek lovu (uspech) musí být true/false');
@@ -188,10 +192,15 @@ function overAkci(a, cesta, delka, roleHrdinu) {
     if (typeof a.role != 'string' || !a.role.trim()) chyba(`${cesta}.role`, 'chybí role');
     const c = a.cil ?? a.bod;
     if (!bod3(c)) chyba(`${cesta}.cil`, 'chybí platný cíl [x, y, z]');
+    if (a.plynule !== undefined && typeof a.plynule != 'boolean') chyba(`${cesta}.plynule`, 'musí být true nebo false');
     if (a.rychlost !== undefined && (!cislo(a.rychlost) || a.rychlost <= 0 || a.rychlost > 40))
       chyba(`${cesta}.rychlost`, 'rychlost musí být > 0 a <= 40');
     if (a.chveni !== undefined && (!cislo(a.chveni) || a.chveni < 0 || a.chveni > 1))
       chyba(`${cesta}.chveni`, 'chvění musí být 0..1');
+  } else if (a.typ == 'paseni') {
+    if (typeof a.role != 'string' || !a.role.trim()) chyba(`${cesta}.role`, 'chybí role');
+    if (!Array.isArray(a.body) || !a.body.length || !a.body.every(bod3))
+      chyba(`${cesta}.body`, 'pastva potřebuje alespoň jeden bod [x, y, z]');
   } else if (a.typ == 'hejno') {
     if (!HEJNA_DRUHY.has(a.druh)) chyba(`${cesta}.druh`, `neznámé hejno "${a.druh}"`);
     if (a.cil !== undefined && !bod3(a.cil)) chyba(`${cesta}.cil`, 'cíl hejna musí být [x, y, z]');
@@ -221,6 +230,7 @@ function overObsazeni(seznam, cesta, roleHrdinu) {
     if (o.hrdina) roleHrdinu.add(o.role);
     if (o.velikost !== undefined && (!cislo(o.velikost) || o.velikost < 0.3 || o.velikost > 2))
       chyba(`${c}.velikost`, 'velikost musí být 0.3..2');
+    if (o.smer !== undefined && !bod3(o.smer)) chyba(`${c}.smer`, 'směr musí být [x, y, z]');
     if (o.mimoZaber !== undefined && !STRANY.has(o.mimoZaber))
       chyba(`${c}.mimoZaber`, `neznámá strana mimo záběr "${o.mimoZaber}"`);
     if (o.bod !== undefined && !bod3(o.bod)) chyba(`${c}.bod`, 'bod musí být [x, y, z]');
@@ -248,6 +258,9 @@ function overZaber(z, cesta, idZaberu, roleHrdinu, jeZaloha = false) {
   }
   if (z.titulek !== undefined) overText(z.titulek, `${cesta}.titulek`, false);
   if (z.titulekBezUtesu !== undefined) overText(z.titulekBezUtesu, `${cesta}.titulekBezUtesu`, false);
+  if (z.nazevFilmu !== undefined && typeof z.nazevFilmu != 'boolean') chyba(`${cesta}.nazevFilmu`, 'musí být true nebo false');
+  for (const q of ['titulekOd', 'titulekDo'])
+    if (z[q] !== undefined && (!cislo(z[q]) || z[q] < 0 || z[q] > z.sekund)) chyba(`${cesta}.${q}`, `musí být číslo 0..${z.sekund}`);
   if (z.hudba !== undefined && !HUDBY.has(z.hudba)) chyba(`${cesta}.hudba`, `neznámá hudební nálada "${z.hudba}"`);
   if (z.cekej !== undefined) {
     if (jeZaloha) chyba(`${cesta}.cekej`, 'záložní záběr nesmí mít vlastní čekání');
@@ -297,7 +310,13 @@ export function overScenar(scenar, cesta = 'scenar') {
     if (s.obsazeni !== undefined) overObsazeni(s.obsazeni, `${cs}.obsazeni`, roleHrdinu);
     if (!Array.isArray(s.zabery) || !s.zabery.length)
       chyba(`${cs}.zabery`, 'scéna musí obsahovat alespoň jeden záběr');
-    s.zabery.forEach((z, j) => overZaber(z, `${cs}.zabery[${j}]`, idZaberu, roleHrdinu));
+    s.zabery.forEach((z, j) => {
+      overZaber(z, `${cs}.zabery[${j}]`, idZaberu, roleHrdinu);
+      if (z.kamera.navazuje === undefined) return;
+      const pred = j && s.zabery[j - 1].kamera;
+      if (z.kamera.navazuje !== true || !pred || !pred.do || !z.kamera.od || JSON.stringify(pred.do) != JSON.stringify(z.kamera.od))
+        chyba(`${cs}.zabery[${j}].kamera.navazuje`, 'jízda musí začínat přesně tam, kde předchozí záběr scény skončil');
+    });
   });
   return true;
 }

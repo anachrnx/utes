@@ -10,10 +10,12 @@ let MISTO = [50, 15],
     vitr: cis('vitr', 8),
     mam: H.has('mraky'),
   };
+// film má vlastní oblohu (FILM_MISTO v director.js), ať vypadá všem stejně; jinak platí poloha hráče
+const mistoTed = () => (typeof FILM_MISTO != 'undefined' && FILM_MISTO) || MISTO;
 const dniOd = (d) => d / 864e5 - 10957.5; // dny od 1. 1. 2000 12:00
 function vyska(ra, dec, d) {
-  const lw = -MISTO[1] * RD,
-    f = MISTO[0] * RD,
+  const lw = -mistoTed()[1] * RD,
+    f = mistoTed()[0] * RD,
     h = RD * (280.16 + 360.9856235 * d) - lw - ra;
   return { alt: Math.asin(Math.sin(f) * Math.sin(dec) + Math.cos(f) * Math.cos(dec) * Math.cos(h)), h };
 }
@@ -61,7 +63,7 @@ const mix = (a, b, k) => {
 };
 // krása před přesností: v zimě, kdy se stmívá odpoledne, se západ protáhne do večera; v létě zůstává skutečný
 function vecerni(s) {
-  const f = MISTO[0] * RD,
+  const f = mistoTed()[0] * RD,
     c = (Math.sin(-0.8 * RD) - Math.sin(f) * Math.sin(s.dec)) / (Math.cos(f) * Math.cos(s.dec));
   if (c <= -1 || c >= 1) return 0;
   const H0 = Math.acos(c),
