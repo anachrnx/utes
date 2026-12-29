@@ -1,18 +1,10 @@
 // Ověří, že útes naběhne, i když se světlo nebo útes změní ještě během načítání: node tests/change-while-loading.mjs
 // Nový obraz se prolíná až v běžící smyčce, takže načítání na něj nesmí čekat. Dřív se na WebGPU zaseklo navždy (scéna beleni).
 // Potřebuje Playwright s Chromem a sestavený utes-web.html (npm run build).
-import { createRequire } from 'module';
-import { execSync } from 'child_process';
 import http from 'http';
 import fs from 'fs';
+import { chromium } from './browser-pool.mjs';
 import { PREP } from './compare-renderers.mjs';
-const req = createRequire(import.meta.url);
-let chromium;
-try {
-  ({ chromium } = req('playwright'));
-} catch (e) {
-  ({ chromium } = req(execSync('npm root -g').toString().trim() + '/playwright'));
-}
 let S = fs.readFileSync(process.env.STRANKA || new URL('../utes-web.html', import.meta.url), 'utf8');
 for (const [a, b] of [
   ['PEC = 4096', 'PEC = 512'],

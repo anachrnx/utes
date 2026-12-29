@@ -49,6 +49,7 @@ export const TESTY = {
   // prohlížeč
   'compare-renderers': T('web', 24, ['render'], { args: ['--smoke'] }),
   'webgl-fallback': T('web', 7, ['render']),
+  'change-while-loading': T('web', 3, ['render', 'ui']),
   'webgpu-pipelines': T('web', 9, ['render', 'perf']),
   'still-after-scroll': T('web', 4, ['render', 'camera']),
   'under-surface': T('web', 3, ['render']),
