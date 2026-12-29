@@ -54,7 +54,14 @@ void vydej(vec3 c,vec3 s,float m){
   vec3 v=P-uOko;
   float d=length(v);
   vec3 e=exp(-uSig*d*.01);
-  o0=vec4(max(c*e+voda(v/d)*(1.-e),0.),1.);
+  vec3 r=max(c*e+voda(v/d)*(1.-e),0.);
+  float ds=celyMaska(P);
+  if(ds>0.){
+    float k=min(1.,ds/.45);
+    r=mix(r,voda(v/d),k);
+    s*=1.-k;
+  }
+  o0=vec4(r,1.);
   o1=vec4(max(s*e,0.),m);
 }`;
 const PEC = 4096,
@@ -213,11 +220,6 @@ void main(){
   gl.deleteTexture(kn);
 }
 const POLYP = `uniform float uSh,uPo,uHu,uPv;
-vec3 h33(vec3 p){
-  p=fract(p*vec3(.1031,.1030,.0973));
-  p+=dot(p,p.yxz+33.33);
-  return fract((p.xxy+p.yxx)*p.zyx);
-}
 vec3 polyp(vec3 q,vec3 n){
   vec3 g=q*uHu,i=floor(g),f=g-i,b=vec3(9.);
   float m=9.;

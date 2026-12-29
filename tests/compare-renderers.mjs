@@ -25,6 +25,11 @@ const D = 'stav=0&dni=60',
 // h: adresa za #, n: kolik snímků, co: co se kdy stane (kolečko, klepnutí, velikost okna, manta posunutá do záběru), foto: po kolikátém snímku se fotí
 export const SCENY = {
   den: { jm: 'Poledne', h: 't=20&' + D },
+  cely: { jm: 'Celý útes, široký displej (#cely)', h: 't=20&' + D + '&oddal=1', okno: [960, 600] },
+  celyVysoky: { jm: 'Celý útes, vysoký displej (#cely)', h: 't=20&' + D + '&oddal=1', okno: [430, 620] },
+  kameraVlevo: { jm: 'Volná kamera, −45°', h: 't=20&' + D, n: 40, co: { 2: { tazeni: [0.7, 0.5, 0.2, 0.5] } } },
+  kameraVpravo: { jm: 'Volná kamera, +45°', h: 't=20&' + D, n: 40, co: { 2: { tazeni: [0.2, 0.5, 0.7, 0.5] } } },
+  kameraBlizko: { jm: 'Volná kamera, detail', h: 't=20&' + D, n: 40, co: { 2: { kolecko: -650 } } },
   zatazeno: { jm: 'Zataženo', h: 't=20&stav=1&dni=60' },
   zapad: { jm: 'Západ slunce', h: 't=20&stav=2&dni=60' },
   mesic: { jm: 'Úplněk, vysunuté polypy', h: 't=20&stav=3&dni=60&kam=0,-30' },
@@ -177,6 +182,16 @@ async function jedno(jmeno, jadro, port) {
         async ([c, f]) => {
           if (c?.manta) __manta(c.manta);
           if (c?.kolo) dispatchEvent(new WheelEvent('wheel', { deltaY: c.kolo }));
+          if (c?.kolecko) dispatchEvent(new WheelEvent('wheel', { deltaY: c.kolecko, cancelable: true }));
+          if (c?.tazeni) {
+            const [a, b, d, e] = c.tazeni,
+              x = a * innerWidth,
+              y = b * innerHeight,
+              q = { bubbles: true, cancelable: true, isPrimary: true, pointerId: 1, pointerType: 'mouse' };
+            dispatchEvent(new PointerEvent('pointerdown', { ...q, clientX: x, clientY: y }));
+            dispatchEvent(new PointerEvent('pointermove', { ...q, clientX: d * innerWidth, clientY: e * innerHeight }));
+            dispatchEvent(new PointerEvent('pointerup', { ...q, clientX: d * innerWidth, clientY: e * innerHeight }));
+          }
           if (c?.tuk) {
             const o = {
               clientX: c.tuk[0] * innerWidth,

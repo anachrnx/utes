@@ -821,7 +821,7 @@ function prichyt(u, n) {
   };
   pridejKoral(q);
   rust();
-  if (!NAHLED) {
+  if (!NAHLED && !(typeof FILM_BEZI != 'undefined' && FILM_BEZI)) {
     (ST.nove = ST.nove || []).push(q);
     ulozST();
   }

@@ -376,7 +376,7 @@ function ekoNacti() {
   EKV = ekoVid();
 }
 const ekoUloz = () => {
-  if (NAHLED || (typeof osaProhlizi == 'function' && osaProhlizi())) return;
+  if (NAHLED || (typeof osaProhlizi == 'function' && osaProhlizi()) || (typeof FILM_BEZI != 'undefined' && FILM_BEZI)) return;
   const z = (x) => +x.toFixed(4);
   ST.eko = {
     ...EKO,

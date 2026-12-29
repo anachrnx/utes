@@ -209,6 +209,7 @@ void main(){
   vec4 c4=uVPc*vec4(P,1.);
   c4.xyz=c4.xyz/c4.w*.5+.5;
   if(c4.z>textureLod(uHl,c4.xy,0.).r+3e-6)discard;
+  if(celyMaska(P)>.15)discard;
   vec3 n=normalize(N),v=normalize(uOko-P);
   if(dot(n,v)<0.)n=normalize(n-v*dot(n,v)*1.02);
   float a=abs(Q.z),br=smoothstep(.35,-.35,E.y),zr=fb(Q.xz*26.),w1=fb(Q.xz*7.+3.);
@@ -280,12 +281,13 @@ const ZDRM = [
   [-186, 24, -176],
 ];
 function mantaPlave(m, dt) {
-  const n = ZDRM.length - 1,
+  const dr = m.draha || ZDRM,
+    n = dr.length - 1,
     bod = (t) => {
       const x = mez(0, 0.9999, t) * n,
         i = x | 0,
         f = x - i,
-        g = (k) => ZDRM[mez(0, n, k)];
+        g = (k) => dr[mez(0, n, k)];
       const p = [0, 1, 2].map((k) => {
         const a = g(i - 1)[k],
           b = g(i)[k],
@@ -293,8 +295,10 @@ function mantaPlave(m, dt) {
           d = g(i + 2)[k];
         return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
       });
-      p[1] += mez(-96, 18, m.y - 13);
-      p[0] += 20 * (1 - mez(0, 1, (cv.width / cv.height - 0.45) / 0.9));
+      if (!m.draha) {
+        p[1] += mez(-96, 18, m.y - 13);
+        p[0] += 20 * (1 - mez(0, 1, (cv.width / cv.height - 0.45) / 0.9));
+      }
       return p;
     };
   m.zt = (m.zt === undefined ? 6 : m.zt) - dt;
@@ -305,7 +309,7 @@ function mantaPlave(m, dt) {
   const c = (m.jde ?? true) ? 1 : 0.12;
   m.zb = (m.zb ?? 1) + (c - (m.zb ?? 1)) * (1 - Math.exp(-dt * 1.1));
   m.fl += dt * (0.75 + 0.95 * m.zb);
-  m.u = (m.u || 0) + (dt / 34) * (0.86 + 0.22 * m.zb);
+  m.u = (m.u || 0) + (dt / (m.doba || 34)) * (0.86 + 0.22 * m.zb);
   if (m.u >= 1) return true;
   const p = bod(m.u),
     a = bod(m.u + 0.02),

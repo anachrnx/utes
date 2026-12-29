@@ -16,6 +16,7 @@ let VP,
   TGY = 0.255,
   TGX = 0.38;
 function kamera(px = kam.x, py = kam.y) {
+  if (!arguments.length && typeof filmKameraAplikuj == 'function' && filmKameraAplikuj()) return;
   const a = cv.width / cv.height,
     f = a > 1.25 ? 0.5 : 2 * Math.atan((Math.tan(0.25) * 1.25) / a);
   TGY = Math.tan(f / 2);
@@ -42,7 +43,7 @@ function kamera(px = kam.x, py = kam.y) {
 }
 // co se vejde do právě kresleného výřezu (VYR v rozsahu -1..1), podle skutečného úhlu záběru
 let VYR = [-1, 1, -1, 1];
-const videt = (y0, y1, z = 0, dz = 14, x0 = -1e9, x1 = 1e9) => {
+let videt = (y0, y1, z = 0, dz = 14, x0 = -1e9, x1 = 1e9) => {
   let a = 1e9,
     b = -1e9,
     c = 1e9,

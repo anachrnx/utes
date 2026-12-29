@@ -40,6 +40,7 @@ const hlo = () => Math.max(0, Math.min(1, -OKO[1] / 112)),
     uSat: l.uSat,
     uWB: l.uWB,
     uVin: 0.55,
+    uOddal: typeof oddalFaktor == 'function' ? oddalFaktor() : 0,
   });
 // mraky: na chvíli ztlumí slunce, čím víc je zataženo, tím častěji. V úplném zataženu ani v noci nejsou vidět
 let MRAK = 1,
@@ -158,8 +159,10 @@ function dilek(m, dx, dy, l, podil, tl, fa = 0, jz = JIZVY) {
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
   }
 }
+let OSTRE = 77;
 function dokonci(m, l, cast = 0) {
-  const os = { uHl: m.d, uNF: [NEAR, FAR], ...ostrostCely(OKO[2]) };
+  // volná kamera ostří podle vzdálenosti cíle, při velkém oddálení je ostrý celý útes
+  const os = { uHl: m.d, uNF: [NEAR, FAR], ...(OSTRE && OSTRE != 77 && OKO[2] <= 85 ? { uOs: OSTRE, uBl: 1 } : ostrostCely()) };
   if (cast < 2) post(m.fh1, m.a, m.b, pMen, { uX: m.s0, uY: m.s1, ...os });
   if (!cast || cast == 2)
     post(m.fh2, m.a, m.b, pBok, {

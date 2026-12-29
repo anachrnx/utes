@@ -155,6 +155,7 @@ void main(){
     m=vec3(.5,.5,1.);
   }
   if(z.z>textureLod(uHl,z.xy,0.).r+3e-6)discard;
+  if(celyMaska(P)>.15)discard;
   vec3 n0=normalize(N),v=normalize(uOko-P);
   m=m*2.-1.;
   vec3 t1=cross(py,n0),t2=cross(n0,px),T=t1*dx.x+t2*dy.x,Bi=-(t1*dx.y+t2*dy.y);

@@ -10,6 +10,11 @@ import { PRESETS } from './presets.mjs';
 import { ABOUT } from './about.mjs';
 import { LOADING_HTML, LOADING_CSS } from './loading-screen.mjs';
 import { TEXTY, zvolJazyk, checkTexts } from './texts.mjs';
+import { overScenare } from './validate-script.mjs';
+
+const FILM_SCRIPTS_FILE = 'data/film-scripts.json';
+const FILM_SCRIPTS = JSON.parse(fs.readFileSync(FILM_SCRIPTS_FILE, 'utf8'));
+overScenare(FILM_SCRIPTS);
 
 // Soubory se lepí za sebe do jedné funkce a sdílejí jména, takže na pořadí záleží.
 const SOURCES = [
@@ -25,6 +30,7 @@ const SOURCES = [
   'light',
   'render-targets',
   'whole-reef',
+  'camera-limits',
   'camera',
   'film-camera',
   'corals',
@@ -57,6 +63,7 @@ const SOURCES = [
   'creature-card',
   'manta',
   'rare-events',
+  'coral-spawning',
   'atlas',
   'collisions',
   'layout',
@@ -66,8 +73,10 @@ const SOURCES = [
   'research',
   'timeline',
   'above-water',
+  'director',
   'pipeline-diag',
   'performance-overlay',
+  'free-camera',
   'loading-screen',
 ];
 const REEF_PARTS = [0, 1, 2, 3, 4, 5];
@@ -161,6 +170,7 @@ function page({ files, imageAttrs = () => '', web, head = '', layouts }) {
 ${loader}</script>
 <script>const WEB=${JSON.stringify(web)};
 const O_APLIKACI=${JSON.stringify(ABOUT).replace(/</g, '\\x3c')};
+const FILM_SCENARE=${JSON.stringify(FILM_SCRIPTS).replace(/</g, '\\x3c')};
 const DATA={mista:${fs.readFileSync('data/' + SITES_FILE, 'utf8').trim()}};
 ${UNPACK_SOURCE}
 const POPIS=${JSON.stringify(layouts)};

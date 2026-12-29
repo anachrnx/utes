@@ -7,7 +7,9 @@ const uhel = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
 const domacich = () => RYBY.findLastIndex((F) => !F.host) + 1,
   zobrazenych = () => Math.max(1, Math.round(domacich() * NAS.ryby));
 const odchod = (F, h) =>
-  F.drav
+  F.hrdina
+    ? false
+    : F.drav
     ? EKO.zp > 0.5 || EKO.n[DRUHY_D[F.n].e] < (F.druhy ? 0.75 : 0.35) + (F.odch ? 0.1 : 0)
     : F.mlade
       ? !!F.pryc || EKO.h < 0.5
@@ -406,6 +408,13 @@ function zijRyba(F, dt) {
     ti = (1 - 0.5 * noc) * (1 - 0.25 * BOUR) * (0.8 + 0.26 * EKO.s) * slabost(F);
   F.zere = false;
   if (zijZasah(F, dt)) return;
+  if (typeof FILM_BEZI != 'undefined' && FILM_BEZI && F.filmCil && !(LOV && LOV.D === F)) {
+    const l = vzdal(F.filmCil, F.p);
+    if (l > F.dl * 0.6 + 1.2) pluj(F, F.filmCil, dt, F.filmRych || F.rych, { kUkolu: 1, zvana: 1 });
+    else visi(F, F.filmCil, F.yaw || 0, dt, 2.5);
+    pohon(F, dt);
+    return;
+  }
   if (UVOD && F == RYBY[0]) {
     const c = [
         OKO[0] - 2 + Math.sin(T * 0.35) * 1.6,
@@ -653,6 +662,10 @@ function zijHejno(h, dtH) {
   const noc = L.noc || 0;
   const V = h.V || (h.V = { p: [...h.c], f: [1, 0, 0], v: 3, d: { vel: 1 }, dl: h.R[1] + 1, ot: 0, maly: true });
   h.t -= dt;
+  if (typeof FILM_BEZI != 'undefined' && FILM_BEZI && h.filmCil) {
+    h.w = h.filmCil;
+    h.t = 5;
+  }
   const dal = h.w ? Math.hypot(...h.w.map((v, i) => v - V.p[i])) : 0;
   if (!h.w || h.t < 0 || dal < 9) {
     h.t = 16 + rn() * 10;
@@ -693,9 +706,10 @@ function zijHejno(h, dtH) {
     if (F.chycen || F.ceka) continue;
     priprav(F);
     const pr = odchod(F, h),
-      neob = LOV && LOV.K === F && LOV.uspech;
-    const hn = !pr && !h.hlub && noc > 0.6 && !VOLA && hnizdo(h, F),
-      kr = !pr && !hn && !VOLA && !neob && krytMisto(h, F);
+      neob = LOV && LOV.K === F && LOV.uspech,
+      bezSp = typeof FILM_BEZI != 'undefined' && FILM_BEZI && (h.filmBezSpanku || F.filmCil);
+    const hn = !pr && !bezSp && !h.hlub && noc > 0.6 && !VOLA && hnizdo(h, F),
+      kr = !pr && !hn && !VOLA && !neob && !F.filmCil && krytMisto(h, F);
     F.spi =
       (F.spi || 0) +
       ((hn && F.p.reduce((s, v, i) => s + (v - hn[i]) ** 2, 0) < 9 ? 1 : 0) - (F.spi || 0)) * (1 - Math.exp(-dt * 0.6));
@@ -744,10 +758,19 @@ function zijHejno(h, dtH) {
         }
       }
     }
-    const s = (h.hlub ? 1 : 1 - 0.34 * BOUR) * (1 - 0.3 * F.po.strach),
+    const s = (h.hlub ? 1 : 1 - 0.34 * BOUR) * (1 - 0.3 * F.po.strach) * (typeof FILM_BEZI != 'undefined' && FILM_BEZI && h.filmRozptyl ? h.filmRozptyl : 1),
+      fc = typeof FILM_BEZI != 'undefined' && FILM_BEZI && !F.utek ? F.filmCil : null,
       t = pr
         ? [-125, V.p[1] + F.of[1], -46]
-        : kor
+        : fc
+          ? F.filmUkryt && F.filmChveni
+            ? [
+                fc[0] + Math.sin(T * 26) * 0.14 * F.filmChveni,
+                fc[1] + Math.cos(T * 31) * 0.1 * F.filmChveni,
+                fc[2] + Math.sin(T * 22) * 0.08 * F.filmChveni,
+              ]
+            : fc
+          : kor
           ? kor.map((v, i) => v + [2.6, 1.6, 1.4][i] * Math.sin(T * (0.7 + i * 0.23) + F.fz * (i + 2)))
           : q
             ? q.p
@@ -760,7 +783,7 @@ function zijHejno(h, dtH) {
                 ];
     F.cv = F.cv || [0, 0, 0];
     const zp = 0.55 + 0.5 * (F.fz % 1),
-      w = t.map((v, i) => V.f[i] * V.v * (q || hn || kr || kor ? 0 : 1) + (v - F.p[i]) * (kr ? 2.4 : q ? 1.1 : 0.42));
+      w = t.map((v, i) => V.f[i] * V.v * (q || hn || kr || kor || fc ? 0 : 1) + (v - F.p[i]) * (fc ? (F.filmUkryt ? 3.2 : 1.6) : kr ? 2.4 : q ? 1.1 : 0.42));
     const o = hn || kr ? 9 : odstup(...F.p);
     if (o < 3.2) {
       const g = grad(...F.p);

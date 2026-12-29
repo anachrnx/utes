@@ -1,0 +1,790 @@
+{
+  "scenare": [
+    {
+      "id": "pilot",
+      "nazev": {
+        "cs": "Soumrak a úder murény (pilot)",
+        "en": "Dusk and the moray strike (pilot)"
+      },
+      "vek": 60,
+      "hrdina": {
+        "druh": "anthias",
+        "velikost": 0.78,
+        "znacka": "bila_tecka_ocas"
+      },
+      "sceny": [
+        {
+          "id": "drama-pilot",
+          "nazev": {
+            "cs": "Drama: pilot",
+            "en": "Drama: pilot"
+          },
+          "doba": 17.8,
+          "pocasi": "jasno",
+          "mesic": "uplnek",
+          "jasNoci": 1.38,
+          "obsazeni": [
+            {
+              "role": "hrdina",
+              "druh": "anthias",
+              "hrdina": true,
+              "velikost": 0.78,
+              "vZaberu": true,
+              "bod": [-7, -2, 24]
+            },
+            {
+              "role": "obet",
+              "druh": "anthias",
+              "velikost": 0.92,
+              "vZaberu": true,
+              "bod": [-13, -4, 24]
+            },
+            {
+              "role": "perutyn",
+              "druh": "perutyn",
+              "mimoZaber": "vlevo",
+              "bod": [-34, -12, 30]
+            },
+            {
+              "role": "murena",
+              "druh": "murena",
+              "dira": 0
+            }
+          ],
+          "zabery": [
+            {
+              "id": "p23",
+              "cislo": 23,
+              "sekund": 15,
+              "svetlo": { "doba": 17.8, "pocasi": "jasno", "mesic": "uplnek", "prechod": 1.5 },
+              "kamera": {
+                "od": { "cil": [-12.114, 3.791, 25], "azimut": -0.1631, "vyska": 0.0312, "vzdalenost": 54.75 },
+                "do": { "cil": [-12.114, 3.791, 25], "azimut": -0.1631, "vyska": 0.0312, "vzdalenost": 54.75 },
+                "easing": "hladce",
+                "velikost": "celek",
+                "prechod": "prolnuti"
+              },
+              "akce": [
+                { "v": 0, "typ": "hejno", "druh": "anthias", "cil": [-15, -5, 25], "rozptyl": 1.15, "bezSpanku": true },
+                { "v": 4, "typ": "hejno", "druh": "anthias", "cil": [-15, -5, 25], "rozptyl": 0.65, "bezSpanku": true },
+                { "v": 10, "typ": "naved", "role": "hrdina", "cil": [-15, -5, 25], "rychlost": 6.5 }
+              ],
+              "titulek": {
+                "cs": "Anthiasové se stahují k sobě.",
+                "en": "The anthias shoal gathers close."
+              },
+              "hudba": "napeti_tep"
+            },
+            {
+              "id": "p24",
+              "cislo": 24,
+              "sekund": 13,
+              "svetlo": { "doba": 18.4, "pocasi": "jasno", "mesic": "uplnek", "prechod": 2.5 },
+              "obsazeni": [
+                { "role": "perutyn", "druh": "perutyn", "bod": [-28, -12, 30] }
+              ],
+              "kamera": {
+                "od": { "cil": [-12.937, -8.051, 30], "azimut": -0.1631, "vyska": 0.0312, "vzdalenost": 49.68 },
+                "do": { "cil": [-12.937, -8.051, 30], "azimut": -0.1631, "vyska": 0.0312, "vzdalenost": 49.68 },
+                "easing": "hladce",
+                "velikost": "polocelek",
+                "prechod": "strih"
+              },
+              "akce": [
+                { "v": 0, "typ": "hejno", "druh": "anthias", "cil": [-14, -10, 29], "rozptyl": 0.55, "bezSpanku": true },
+                { "v": 0, "typ": "naved", "role": "perutyn", "cil": [-21, -12, 30], "rychlost": 3.4 },
+                { "v": 0, "typ": "naved", "role": "hrdina", "cil": [-11, -10, 29], "rychlost": 5.5 }
+              ],
+              "cekej": {
+                "co": "v_zaberu",
+                "role": "perutyn",
+                "limit": 5,
+                "zaloha": {
+                  "sekund": 6,
+                  "kamera": {
+                    "od": { "cil": [-16, -10, 29], "azimut": 0.12, "vyska": 0.04, "vzdalenost": 38 },
+                    "do": { "cil": [-14, -10, 29], "azimut": 0.16, "vyska": 0.04, "vzdalenost": 34 },
+                    "easing": "hladce",
+                    "velikost": "polocelek",
+                    "prechod": "prolnuti"
+                  },
+                  "titulek": {
+                    "cs": "Hejno cítí nebezpečí a tiskne se k sobě.",
+                    "en": "The shoal senses danger and huddles tight."
+                  },
+                  "hudba": "napeti_ostinato"
+                }
+              },
+              "titulek": {
+                "cs": "Perutýn se plíží s roztaženými ploutvemi.",
+                "en": "The lionfish creeps in with fins spread wide."
+              },
+              "hudba": "napeti_ostinato"
+            },
+            {
+              "id": "p25",
+              "cislo": 25,
+              "sekund": 12,
+              "svetlo": { "doba": 21.5, "pocasi": "jasno", "mesic": "uplnek", "jasNoci": 1.38, "prechod": 3 },
+              "obsazeni": [
+                { "role": "murena", "druh": "murena", "dira": 0 },
+                { "role": "hrdina", "druh": "anthias", "hrdina": true, "velikost": 0.78, "mimoZaber": "vlevo", "bod": [-4, -5.2, 23] },
+                { "role": "obet", "druh": "anthias", "velikost": 0.92, "mimoZaber": "vlevo", "bod": [-3, -6.5, 22.4] }
+              ],
+              "kamera": {
+                "od": { "cil": [8.1, -7.2, 19.7], "azimut": 0.1, "vyska": 0.06, "vzdalenost": 27 },
+                "do": { "cil": [0.4, -5.1, 22.5], "azimut": 0.1, "vyska": 0.06, "vzdalenost": 27 },
+                "easing": "hladce",
+                "velikost": "detail",
+                "ostriNa": "hrdina",
+                "prechod": "strih"
+              },
+              "akce": [
+                { "v": 0, "typ": "hejno", "druh": "anthias", "cil": [-4, -4, 24], "rozptyl": 0.65, "bezSpanku": true },
+                { "v": 2, "typ": "naved", "role": "hrdina", "cil": [0.6, -5.2, 22.6], "rychlost": 6.2 },
+                { "v": 2, "typ": "naved", "role": "obet", "cil": [2.2, -6.5, 22.1], "rychlost": 6.5 }
+              ],
+              "titulek": {
+                "cs": "Ve skále čeká muréna.",
+                "en": "A moray waits in the rock."
+              },
+              "hudba": "napeti_tep"
+            },
+            {
+              "id": "p26",
+              "cislo": 26,
+              "sekund": 8,
+              "svetlo": { "doba": 22.5, "pocasi": "jasno", "mesic": "uplnek", "jasNoci": 1.4, "prechod": 1 },
+              "kamera": {
+                "od": { "cil": [2.3, -6.4, 22.1], "azimut": 0.05, "vyska": 0.08, "vzdalenost": 26 },
+                "do": { "cil": [2.3, -6.4, 22.1], "azimut": 0.05, "vyska": 0.08, "vzdalenost": 26 },
+                "easing": "linearni",
+                "velikost": "polocelek",
+                "cas": 0.55,
+                "prechod": "strih"
+              },
+              "akce": [
+                { "v": 0, "typ": "naved", "role": "hrdina", "cil": [1.8, -5.4, 22.4], "rychlost": 7 },
+                { "v": 0, "typ": "naved", "role": "obet", "cil": [2.8, -6.6, 22.0], "rychlost": 7 },
+                { "v": 0.4, "typ": "lov", "dravec": "murena", "korist": "obet", "unikne": "hrdina", "uspech": true, "bod": [2.6, -6.6, 22.0] }
+              ],
+              "cekej": {
+                "co": "lov_vypad",
+                "role": "murena",
+                "limit": 4.2,
+                "zaloha": {
+                  "sekund": 5,
+                  "kamera": {
+                    "od": { "cil": [6.5, -7.0, 20.5], "azimut": 0.08, "vyska": 0.07, "vzdalenost": 24 },
+                    "do": { "cil": [2.3, -6.4, 22.1], "azimut": 0.05, "vyska": 0.08, "vzdalenost": 28 },
+                    "easing": "hladce",
+                    "velikost": "detail",
+                    "prechod": "strih"
+                  },
+                  "akce": [
+                    { "v": 0, "typ": "rozprskni", "druh": "anthias", "od": [5.5, -7.0, 21.0] }
+                  ],
+                  "titulek": {
+                    "cs": "Ze stínu vyrazila muréna.",
+                    "en": "The moray struck from the shadow."
+                  },
+                  "hudba": "ticho"
+                }
+              },
+              "titulek": { "cs": "", "en": "" },
+              "hudba": "vrchol"
+            },
+            {
+              "id": "p27",
+              "cislo": 27,
+              "sekund": 6,
+              "svetlo": { "doba": 22.8, "pocasi": "jasno", "mesic": "uplnek", "jasNoci": 1.38, "prechod": 1 },
+              "kamera": {
+                "od": { "cil": [4.3, -5.3, 25.2], "azimut": 0.05, "vyska": 0.08, "vzdalenost": 30 },
+                "do": { "cil": [4.3, -5.3, 25.2], "azimut": 0.05, "vyska": 0.08, "vzdalenost": 62 },
+                "easing": "dojezd",
+                "velikost": "celek",
+                "prechod": "strih"
+              },
+              "akce": [
+                { "v": 0, "typ": "rozprskni", "druh": "anthias", "od": [4.3, -5.3, 24.0] }
+              ],
+              "titulek": { "cs": "", "en": "" },
+              "hudba": "ticho"
+            },
+            {
+              "id": "p28",
+              "cislo": 28,
+              "sekund": 6,
+              "svetlo": { "doba": 23.0, "pocasi": "jasno", "mesic": "uplnek", "jasNoci": 1.45, "prechod": 1 },
+              "kamera": {
+                "od": { "cil": [-10.2, -25.9, 12.4], "azimut": 0.15, "vyska": 0.2, "vzdalenost": 22 },
+                "do": { "cil": [-10.2, -25.9, 12.4], "azimut": 0.15, "vyska": 0.2, "vzdalenost": 22 },
+                "easing": "hladce",
+                "velikost": "detail",
+                "chveni": 0.14,
+                "prechod": "strih"
+              },
+              "akce": [
+                { "v": 0, "typ": "ukryt", "role": "hrdina", "cil": [-10.2, -25.9, 12.4], "chveni": 0.85 },
+                { "v": 3, "typ": "ukryt", "role": "hrdina", "cil": [-10.2, -25.9, 12.4], "chveni": 0.25 }
+              ],
+              "titulek": {
+                "cs": "Tentokrát unikl.",
+                "en": "This time, she escaped."
+              },
+              "hudba": "hrdina"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jeden-den",
+      "nazev": {
+        "cs": "Jeden den na útesu",
+        "en": "One day on the reef"
+      },
+      "vek": 60,
+      "hrdina": {
+        "druh": "anthias",
+        "velikost": 0.78,
+        "znacka": "bila_tecka_ocas"
+      },
+      "sceny": [
+        {
+          "id": "probouzeni",
+          "nazev": { "cs": "Probouzení", "en": "Awakening" },
+          "doba": 7.2,
+          "pocasi": "jasno",
+          "mesic": "uplnek",
+          "obsazeni": [
+            { "role": "hrdina", "druh": "anthias", "hrdina": true, "velikost": 0.78, "vZaberu": true, "bod": [-11, -5, 24] },
+            { "role": "bodlok", "druh": "zluty", "mimoZaber": "vlevo", "bod": [-14, -2, 19] }
+          ],
+          "zabery": [
+            {
+              "id": "z01",
+              "cislo": 1,
+              "sekund": 16,
+              "kamera": {
+                "nadHladinou": true,
+                "od": { "cil": [-5.5, 73.5, 0], "azimut": 0, "vyska": 0.082, "vzdalenost": 79 },
+                "do": { "cil": [-4.5, 73.2, -10], "azimut": 0.02, "vyska": 0.08, "vzdalenost": 80 },
+                "easing": "hladce",
+                "velikost": "celek",
+                "prechod": "prolnuti"
+              },
+              "titulek": { "cs": "Jeden den na útesu", "en": "One day on the reef" },
+              "hudba": "ticho"
+            },
+            {
+              "id": "z02",
+              "cislo": 2,
+              "sekund": 12,
+              "kamera": {
+                "nadHladinou": true,
+                "od": { "cil": [-4.5, 73.2, -10], "azimut": 0.02, "vyska": 0.08, "vzdalenost": 80 },
+                "do": { "cil": [-4.5, 70, 8], "azimut": 0.02, "vyska": 0.13, "vzdalenost": 50 },
+                "easing": "hladce",
+                "velikost": "celek",
+                "prechod": "prolnuti"
+              },
+              "titulek": { "cs": "", "en": "" },
+              "hudba": "klid"
+            },
+            {
+              "id": "z04",
+              "cislo": 4,
+              "sekund": 12,
+              "kamera": {
+                "od": { "cil": [-7, -2, 0], "azimut": -0.1, "vyska": 0.06, "vzdalenost": 82 },
+                "do": { "cil": [-7, -6, 0], "azimut": -0.02, "vyska": 0.06, "vzdalenost": 82 },
+                "easing": "hladce",
+                "velikost": "celek",
+                "prechod": "prolnuti"
+              },
+              "titulek": { "cs": "Ryby opouštějí noční úkryty.", "en": "Fish leave their night shelters." },
+              "hudba": "rano"
+            },
+            {
+              "id": "z08",
+              "cislo": 8,
+              "sekund": 12,
+              "kamera": {
+                "od": { "cil": [-10, -3, 23], "azimut": 0.25, "vyska": 0.04, "vzdalenost": 20 },
+                "do": { "cil": [-10, -3, 23], "azimut": 0.4, "vyska": 0.04, "vzdalenost": 20 },
+                "easing": "hladce",
+                "velikost": "detail",
+                "subjekt": "hrdina",
+                "prechod": "prolnuti"
+              },
+              "akce": [
+                { "v": 0, "typ": "naved", "role": "hrdina", "cil": [-10, -3, 23], "rychlost": 5.5 }
+              ],
+              "titulek": {
+                "cs": "Jeden z nich je ještě malý.\nDnes půjdeme s ním.",
+                "en": "One of them is still small.\nToday we follow her."
+              },
+              "hudba": "hrdina"
+            }
+          ]
+        },
+        {
+          "id": "cistici-stanice",
+          "nazev": { "cs": "Čisticí stanice", "en": "Cleaning station" },
+          "doba": 14.5,
+          "pocasi": "jasno",
+          "mesic": "uplnek",
+          "obsazeni": [
+            { "role": "kanic", "druh": "kanic", "mimoZaber": "vlevo", "bod": [-5, -9, 25] },
+            { "role": "hrdina", "druh": "anthias", "hrdina": true, "velikost": 0.78, "mimoZaber": "vlevo", "bod": [-11.8, -5.9, 30.7] }
+          ],
+          "zabery": [
+            {
+              "id": "z14",
+              "cislo": 14,
+              "sekund": 12,
+              "kamera": {
+                "od": { "cil": [-5.8, -8.9, 24.7], "azimut": 0.05, "vyska": 0.08, "vzdalenost": 56 },
+                "do": { "cil": [-5.8, -8.9, 24.7], "azimut": 0.05, "vyska": 0.08, "vzdalenost": 44.8 },
+                "easing": "hladce",
+                "velikost": "polocelek",
+                "prechod": "prolnuti"
+              },
+              "akce": [
+                { "v": 0, "typ": "cisteni", "klient": "kanic", "doba": 24 }
+              ],
+              "cekej": {
+                "co": "v_zaberu",
+                "role": "kanic",
+                "limit": 6,
+                "zaloha": {
+                  "sekund": 6,
+                  "kamera": {
+                    "od": { "cil": [3, -12, 20], "azimut": 0.1, "vyska": 0.06, "vzdalenost": 38 },
+                    "do": { "cil": [3, -12, 20], "azimut": 0.2, "vyska": 0.06, "vzdalenost": 32 },
+                    "easing": "hladce",
+                    "velikost": "polocelek",
+                    "prechod": "prolnuti"
+                  },
+                  "titulek": {
+                    "cs": "Pyskoun rozpůlený čeká na své klienty.",
+                    "en": "The cleaner wrasse waits for its clients."
+                  },
+                  "hudba": "valcik"
+                }
+              },
+              "titulek": { "cs": "I lovec si chodí pro očistu.", "en": "Even a hunter comes to be cleaned." },
+              "hudba": "valcik"
+            },
+            {
+              "id": "z16",
+              "cislo": 16,
+              "sekund": 12,
+              "kamera": {
+                "od": { "cil": [2.7, -8.9, 26.6], "azimut": 0.5, "vyska": 0.02, "vzdalenost": 19 },
+                "do": { "cil": [2.7, -8.9, 26.6], "azimut": 0.5, "vyska": 0.02, "vzdalenost": 16.1 },
+                "easing": "hladce",
+                "velikost": "detail",
+                "prechod": "strih"
+              },
+              "titulek": { "cs": "Velké ryby ho pustí i do tlamy.", "en": "Big fish even let it inside their mouths." },
+              "hudba": "valcik"
+            }
+          ]
+        },
+        {
+          "id": "navstevnik",
+          "nazev": { "cs": "Návštěvník", "en": "The visitor" },
+          "doba": 16.5,
+          "pocasi": "jasno",
+          "mesic": "uplnek",
+          "obsazeni": [
+            { "role": "hrdina", "druh": "anthias", "hrdina": true, "velikost": 0.78, "vZaberu": true, "bod": [-16, 4, 34] }
+          ],
+          "zabery": [
+            {
+              "id": "z18",
+              "cislo": 18,
+              "sekund": 10,
+              "kamera": {
+                "od": { "cil": [-34, 9, 32], "azimut": 0.14, "vyska": -0.08, "vzdalenost": 96 },
+                "do": { "cil": [-22, 8, 34], "azimut": 0.04, "vyska": -0.08, "vzdalenost": 88 },
+                "easing": "hladce",
+                "velikost": "celek",
+                "prechod": "prolnuti"
+              },
+              "akce": [
+                {
+                  "v": 0,
+                  "typ": "host",
+                  "kdo": "manta",
+                  "doba": 42,
+                  "draha": [
+                    [-86, 12, 28],
+                    [-56, 9, 33],
+                    [-28, 7, 36],
+                    [-4, 8, 34],
+                    [18, 12, 32],
+                    [26, 18, 38],
+                    [-10, 24, 46],
+                    [-68, 28, 38]
+                  ]
+                }
+              ],
+              "cekej": {
+                "co": "host_v_zaberu",
+                "role": "manta",
+                "limit": 6,
+                "zaloha": {
+                  "sekund": 6,
+                  "kamera": {
+                    "od": { "cil": [-16, 8, 34], "azimut": 0.08, "vyska": -0.1, "vzdalenost": 92 },
+                    "do": { "cil": [-4, 10, 34], "azimut": 0.02, "vyska": -0.1, "vzdalenost": 92 },
+                    "easing": "hladce",
+                    "velikost": "celek",
+                    "prechod": "prolnuti"
+                  },
+                  "titulek": { "cs": "Nad útesem přechází velký stín.", "en": "A giant shadow glides above the reef." },
+                  "hudba": "uzas"
+                }
+              },
+              "titulek": { "cs": "", "en": "" },
+              "hudba": "uzas"
+            },
+            {
+              "id": "z19",
+              "cislo": 19,
+              "sekund": 14,
+              "kamera": {
+                "od": { "cil": [-20, 7, 35], "azimut": 0.2, "vyska": -0.18, "vzdalenost": 76 },
+                "do": { "cil": [4, 9, 34], "azimut": 0.16, "vyska": -0.18, "vzdalenost": 76 },
+                "easing": "hladce",
+                "velikost": "sledovani",
+                "subjekt": "manta",
+                "prechod": "strih"
+              },
+              "titulek": {
+                "cs": "Manta měří od křídla ke křídlu\ntři až pět metrů.",
+                "en": "A manta ray measures three to five metres\nfrom wingtip to wingtip."
+              },
+              "hudba": "uzas"
+            },
+            {
+              "id": "z20",
+              "cislo": 20,
+              "sekund": 11,
+              "kamera": {
+                "od": { "cil": [-12, 6, 34], "azimut": 0.12, "vyska": -0.12, "vzdalenost": 84 },
+                "do": { "cil": [-6, 8, 34], "azimut": 0.12, "vyska": -0.12, "vzdalenost": 84 },
+                "easing": "hladce",
+                "velikost": "polocelek",
+                "prechod": "strih"
+              },
+              "akce": [
+                { "v": 0, "typ": "naved", "role": "hrdina", "cil": [-10, 4, 34], "rychlost": 4.5 }
+              ],
+              "titulek": { "cs": "Živí se planktonem.", "en": "It feeds on plankton." },
+              "hudba": "uzas"
+            },
+            {
+              "id": "z21",
+              "cislo": 21,
+              "sekund": 10,
+              "kamera": {
+                "od": { "cil": [-18, 18, 40], "azimut": 0.05, "vyska": -0.06, "vzdalenost": 104 },
+                "do": { "cil": [-26, 22, 40], "azimut": 0.05, "vyska": -0.06, "vzdalenost": 112 },
+                "easing": "hladce",
+                "velikost": "celek",
+                "prechod": "strih"
+              },
+              "titulek": { "cs": "", "en": "" },
+              "hudba": "klid"
+            }
+          ]
+        },
+        {
+          "id": "drama",
+          "nazev": { "cs": "Drama: pilot", "en": "Drama: pilot" },
+          "doba": 17.8,
+          "pocasi": "jasno",
+          "mesic": "uplnek",
+          "jasNoci": 1.38,
+          "obsazeni": [
+            { "role": "hrdina", "druh": "anthias", "hrdina": true, "velikost": 0.78, "vZaberu": true, "bod": [-7, -2, 24] },
+            { "role": "obet", "druh": "anthias", "velikost": 0.92, "vZaberu": true, "bod": [-13, -4, 24] },
+            { "role": "perutyn", "druh": "perutyn", "mimoZaber": "vlevo", "bod": [-34, -12, 30] },
+            { "role": "murena", "druh": "murena", "dira": 0 }
+          ],
+          "zabery": [
+            {
+              "id": "z23",
+              "cislo": 23,
+              "sekund": 15,
+              "svetlo": { "doba": 17.8, "pocasi": "jasno", "mesic": "uplnek", "prechod": 1.5 },
+              "kamera": {
+                "od": { "cil": [-12.114, 3.791, 25], "azimut": -0.1631, "vyska": 0.0312, "vzdalenost": 54.75 },
+                "do": { "cil": [-12.114, 3.791, 25], "azimut": -0.1631, "vyska": 0.0312, "vzdalenost": 54.75 },
+                "easing": "hladce",
+                "velikost": "celek",
+                "prechod": "prolnuti"
+              },
+              "akce": [
+                { "v": 0, "typ": "hejno", "druh": "anthias", "cil": [-15, -5, 25], "rozptyl": 1.15, "bezSpanku": true },
+                { "v": 4, "typ": "hejno", "druh": "anthias", "cil": [-15, -5, 25], "rozptyl": 0.65, "bezSpanku": true },
+                { "v": 10, "typ": "naved", "role": "hrdina", "cil": [-15, -5, 25], "rychlost": 6.5 }
+              ],
+              "titulek": { "cs": "Anthiasové se stahují k sobě.", "en": "The anthias shoal gathers close." },
+              "hudba": "napeti_tep"
+            },
+            {
+              "id": "z24",
+              "cislo": 24,
+              "sekund": 13,
+              "svetlo": { "doba": 18.4, "pocasi": "jasno", "mesic": "uplnek", "prechod": 2.5 },
+              "obsazeni": [
+                { "role": "perutyn", "druh": "perutyn", "bod": [-28, -12, 30] }
+              ],
+              "kamera": {
+                "od": { "cil": [-12.937, -8.051, 30], "azimut": -0.1631, "vyska": 0.0312, "vzdalenost": 49.68 },
+                "do": { "cil": [-12.937, -8.051, 30], "azimut": -0.1631, "vyska": 0.0312, "vzdalenost": 49.68 },
+                "easing": "hladce",
+                "velikost": "polocelek",
+                "prechod": "strih"
+              },
+              "akce": [
+                { "v": 0, "typ": "hejno", "druh": "anthias", "cil": [-14, -10, 29], "rozptyl": 0.55, "bezSpanku": true },
+                { "v": 0, "typ": "naved", "role": "perutyn", "cil": [-21, -12, 30], "rychlost": 3.4 },
+                { "v": 0, "typ": "naved", "role": "hrdina", "cil": [-11, -10, 29], "rychlost": 5.5 }
+              ],
+              "cekej": {
+                "co": "v_zaberu",
+                "role": "perutyn",
+                "limit": 5,
+                "zaloha": {
+                  "sekund": 6,
+                  "kamera": {
+                    "od": { "cil": [-16, -10, 29], "azimut": 0.12, "vyska": 0.04, "vzdalenost": 38 },
+                    "do": { "cil": [-14, -10, 29], "azimut": 0.16, "vyska": 0.04, "vzdalenost": 34 },
+                    "easing": "hladce",
+                    "velikost": "polocelek",
+                    "prechod": "prolnuti"
+                  },
+                  "titulek": {
+                    "cs": "Hejno cítí nebezpečí a tiskne se k sobě.",
+                    "en": "The shoal senses danger and huddles tight."
+                  },
+                  "hudba": "napeti_ostinato"
+                }
+              },
+              "titulek": {
+                "cs": "Perutýn se plíží s roztaženými ploutvemi.",
+                "en": "The lionfish creeps in with fins spread wide."
+              },
+              "hudba": "napeti_ostinato"
+            },
+            {
+              "id": "z25",
+              "cislo": 25,
+              "sekund": 12,
+              "svetlo": { "doba": 21.5, "pocasi": "jasno", "mesic": "uplnek", "jasNoci": 1.38, "prechod": 3 },
+              "obsazeni": [
+                { "role": "murena", "druh": "murena", "dira": 0 },
+                { "role": "hrdina", "druh": "anthias", "hrdina": true, "velikost": 0.78, "mimoZaber": "vlevo", "bod": [-4, -5.2, 23] },
+                { "role": "obet", "druh": "anthias", "velikost": 0.92, "mimoZaber": "vlevo", "bod": [-3, -6.5, 22.4] }
+              ],
+              "kamera": {
+                "od": { "cil": [8.1, -7.2, 19.7], "azimut": 0.1, "vyska": 0.06, "vzdalenost": 27 },
+                "do": { "cil": [0.4, -5.1, 22.5], "azimut": 0.1, "vyska": 0.06, "vzdalenost": 27 },
+                "easing": "hladce",
+                "velikost": "detail",
+                "ostriNa": "hrdina",
+                "prechod": "strih"
+              },
+              "akce": [
+                { "v": 0, "typ": "hejno", "druh": "anthias", "cil": [-4, -4, 24], "rozptyl": 0.65, "bezSpanku": true },
+                { "v": 2, "typ": "naved", "role": "hrdina", "cil": [0.6, -5.2, 22.6], "rychlost": 6.2 },
+                { "v": 2, "typ": "naved", "role": "obet", "cil": [2.2, -6.5, 22.1], "rychlost": 6.5 }
+              ],
+              "titulek": { "cs": "Ve skále čeká muréna.", "en": "A moray waits in the rock." },
+              "hudba": "napeti_tep"
+            },
+            {
+              "id": "z26",
+              "cislo": 26,
+              "sekund": 8,
+              "svetlo": { "doba": 22.5, "pocasi": "jasno", "mesic": "uplnek", "jasNoci": 1.4, "prechod": 1 },
+              "kamera": {
+                "od": { "cil": [2.3, -6.4, 22.1], "azimut": 0.05, "vyska": 0.08, "vzdalenost": 26 },
+                "do": { "cil": [2.3, -6.4, 22.1], "azimut": 0.05, "vyska": 0.08, "vzdalenost": 26 },
+                "easing": "linearni",
+                "velikost": "polocelek",
+                "cas": 0.55,
+                "prechod": "strih"
+              },
+              "akce": [
+                { "v": 0, "typ": "naved", "role": "hrdina", "cil": [1.8, -5.4, 22.4], "rychlost": 7 },
+                { "v": 0, "typ": "naved", "role": "obet", "cil": [2.8, -6.6, 22.0], "rychlost": 7 },
+                { "v": 0.4, "typ": "lov", "dravec": "murena", "korist": "obet", "unikne": "hrdina", "uspech": true, "bod": [2.6, -6.6, 22.0] }
+              ],
+              "cekej": {
+                "co": "lov_vypad",
+                "role": "murena",
+                "limit": 4.2,
+                "zaloha": {
+                  "sekund": 5,
+                  "kamera": {
+                    "od": { "cil": [6.5, -7.0, 20.5], "azimut": 0.08, "vyska": 0.07, "vzdalenost": 24 },
+                    "do": { "cil": [2.3, -6.4, 22.1], "azimut": 0.05, "vyska": 0.08, "vzdalenost": 28 },
+                    "easing": "hladce",
+                    "velikost": "detail",
+                    "prechod": "strih"
+                  },
+                  "akce": [
+                    { "v": 0, "typ": "rozprskni", "druh": "anthias", "od": [5.5, -7.0, 21.0] }
+                  ],
+                  "titulek": { "cs": "Ze stínu vyrazila muréna.", "en": "The moray struck from the shadow." },
+                  "hudba": "ticho"
+                }
+              },
+              "titulek": { "cs": "", "en": "" },
+              "hudba": "vrchol"
+            },
+            {
+              "id": "z27",
+              "cislo": 27,
+              "sekund": 6,
+              "svetlo": { "doba": 22.8, "pocasi": "jasno", "mesic": "uplnek", "jasNoci": 1.38, "prechod": 1 },
+              "kamera": {
+                "od": { "cil": [4.3, -5.3, 25.2], "azimut": 0.05, "vyska": 0.08, "vzdalenost": 30 },
+                "do": { "cil": [4.3, -5.3, 25.2], "azimut": 0.05, "vyska": 0.08, "vzdalenost": 62 },
+                "easing": "dojezd",
+                "velikost": "celek",
+                "prechod": "strih"
+              },
+              "akce": [
+                { "v": 0, "typ": "rozprskni", "druh": "anthias", "od": [4.3, -5.3, 24.0] }
+              ],
+              "titulek": { "cs": "", "en": "" },
+              "hudba": "ticho"
+            },
+            {
+              "id": "z28",
+              "cislo": 28,
+              "sekund": 6,
+              "svetlo": { "doba": 23.0, "pocasi": "jasno", "mesic": "uplnek", "jasNoci": 1.45, "prechod": 1 },
+              "kamera": {
+                "od": { "cil": [-10.2, -25.9, 12.4], "azimut": 0.15, "vyska": 0.2, "vzdalenost": 22 },
+                "do": { "cil": [-10.2, -25.9, 12.4], "azimut": 0.15, "vyska": 0.2, "vzdalenost": 22 },
+                "easing": "hladce",
+                "velikost": "detail",
+                "chveni": 0.14,
+                "prechod": "strih"
+              },
+              "akce": [
+                { "v": 0, "typ": "ukryt", "role": "hrdina", "cil": [-10.2, -25.9, 12.4], "chveni": 0.85 },
+                { "v": 3, "typ": "ukryt", "role": "hrdina", "cil": [-10.2, -25.9, 12.4], "chveni": 0.25 }
+              ],
+              "titulek": { "cs": "Tentokrát unikl.", "en": "This time, she escaped." },
+              "hudba": "hrdina"
+            }
+          ]
+        },
+        {
+          "id": "ticho",
+          "nazev": { "cs": "Ticho", "en": "Silence" },
+          "doba": 23.5,
+          "pocasi": "jasno",
+          "mesic": "uplnek",
+          "jasNoci": 1.42,
+          "zabery": [
+            {
+              "id": "z32",
+              "cislo": 32,
+              "sekund": 12,
+              "kamera": {
+                "od": { "cil": [-11.2, -26.1, 13.4], "azimut": -0.2, "vyska": 0.18, "vzdalenost": 24 },
+                "do": { "cil": [-11.2, -26.1, 13.4], "azimut": -0.2, "vyska": 0.18, "vzdalenost": 28.8 },
+                "easing": "hladce",
+                "velikost": "detail",
+                "prechod": "prolnuti"
+              },
+              "akce": [
+                { "v": 0, "typ": "ukryt", "role": "hrdina", "cil": [-11.2, -26.1, 13.4], "chveni": 0 }
+              ],
+              "titulek": { "cs": "", "en": "" },
+              "hudba": "noc"
+            }
+          ]
+        },
+        {
+          "id": "usvit-navrat",
+          "nazev": { "cs": "Úsvit a tvůj útes", "en": "Dawn and your reef" },
+          "doba": 6.2,
+          "pocasi": "jasno",
+          "mesic": "uplnek",
+          "zabery": [
+            {
+              "id": "z34",
+              "cislo": 34,
+              "sekund": 10,
+              "kamera": {
+                "od": { "cil": [-16, -4, 27], "azimut": 0, "vyska": 0.05, "vzdalenost": 36 },
+                "do": { "cil": [-16, -4, 27], "azimut": 0, "vyska": 0.05, "vzdalenost": 45 },
+                "easing": "hladce",
+                "velikost": "polocelek",
+                "prechod": "prolnuti"
+              },
+              "akce": [
+                { "v": 0, "typ": "hejno", "druh": "anthias", "cil": [-16, -4, 27], "rozptyl": 0.9 },
+                { "v": 0, "typ": "naved", "role": "hrdina", "cil": [-16, -4, 27], "rychlost": 6 }
+              ],
+              "titulek": { "cs": "A hejno je zase spolu.", "en": "And the shoal is together again." },
+              "hudba": "usvit"
+            },
+            {
+              "id": "z36",
+              "cislo": 36,
+              "sekund": 6,
+              "kamera": {
+                "od": { "cil": [-6, 38, -10], "azimut": 0, "vyska": -0.35, "vzdalenost": 44 },
+                "do": { "cil": [-6, 38, -10], "azimut": 0, "vyska": -0.35, "vzdalenost": 44 },
+                "easing": "hladce",
+                "velikost": "celek",
+                "prechod": "bila"
+              },
+              "akce": [
+                { "v": 4.5, "typ": "vratUtes" }
+              ],
+              "titulek": { "cs": "", "en": "" },
+              "hudba": "navrat"
+            },
+            {
+              "id": "z38",
+              "cislo": 38,
+              "sekund": 10,
+              "svetlo": { "doba": "skutecna", "pocasi": "skutecne", "mesic": "skutecny", "prechod": 2 },
+              "kamera": {
+                "od": { "cil": [-5.5, 3, 0], "azimut": 0.02, "vyska": 0.03, "vzdalenost": 79 },
+                "do": { "cil": [-5.5, 3, 0], "azimut": 0.02, "vyska": 0.03, "vzdalenost": 79 },
+                "easing": "hladce",
+                "velikost": "celek",
+                "prechod": "prolnuti"
+              },
+              "titulek": {
+                "cs": "Tenhle útes je starý {N} dní.\nJeho příběh teprve začíná.",
+                "en": "This reef is {N} days old.\nIts story is just beginning."
+              },
+              "titulekBezUtesu": {
+                "cs": "Tady začíná tvůj útes.\nJeho příběh teprve začíná.",
+                "en": "Here begins your reef.\nIts story is just beginning."
+              },
+              "hudba": "navrat"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -269,32 +269,86 @@ vec3 destVzduch(vec2 q,vec3 e,vec3 c){
   vec3 bar=mix(mix(vec3(.08,.12,.19),vec3(.16,.22,.32),meF),vec3(.82,.88,.95),sou)+vec3(.30,.38,.58)*blesk;
   return c+bar*kap*des*.34*smoothstep(-.6,.15,e.y);
 }
-// tenký film vody a pramínky stékající po skle bezprostředně po vynoření
-vec3 filmKapky(vec2 q){
-  float mok=uFilm.x,cas=uFilm.y;
-  if(mok<.005)return vec3(0.);
-  float hr=1.08-cas*.50+.055*sin(q.x*11.+.8)+.028*sin(q.x*25.-cas*1.5);
-  float pod=smoothstep(hr+.035,hr-.025,q.y);
-  float okr=exp(-pow((q.y-hr)/.028,2.));
-  // jemná vlnka v odtékajícím filmu
-  vec2 g=vec2(
-    cos(q.x*22.+q.y*9.-cas*2.)*.012,
-    sin(q.y*16.+cas*4.)*.014-.045*okr
-  )*pod;
-  // několik stékajících kapek nad horní hranou filmu
-  float lesk=okr*.45;
-  vec2 sg=vec2(q.x*16.,q.y*7.+cas*(.75+.35*sin(floor(q.x*16.)*3.1)));
-  vec2 id=floor(sg),f=fract(sg)-.5;
-  float r=has2(id+19.4);
-  if(r>.58){
-    vec2 o=(has22(id+7.2)-.5)*.45;
-    vec2 d=f-o;
-    d.y*=.58;
-    float l=length(d),k=smoothstep(.24,.04,l)*(1.-pod*.6);
-    g+=d/(l+.05)*k*.032;
-    lesk+=k*.38;
+// voda na objektivu po vynoření: nejdřív přes sklo steče souvislá vrstva, pak zůstanou kapky.
+// Každá kapka je malá čočka, která obraz obrátí; velké se utrhnou a stékají, malé na místě oschnou.
+// Vrací posun paprsku (xy), odlesk (z) a ztmavení okraje (w)
+void kapka(vec2 d,float rr,float sil,inout vec4 v){
+  float l=length(d)/rr;
+  if(l>=1.)return;
+  float m=smoothstep(1.,.86,l)*sil;
+  vec2 n=d/rr;
+  v.xy=mix(v.xy,-n*(.16+.30*l*l),m);
+  v.z=mix(v.z,.75*smoothstep(.30,.05,length(n-vec2(-.34,.42)))+.22*smoothstep(.55,.95,l)*max(-n.y,0.),m);
+  v.w=mix(v.w,.50*smoothstep(.55,1.,l)*(.55+.45*n.y),m);
+}
+vec4 filmKapky(vec2 q){
+  if(uFilm.x<.002)return vec4(0.);
+  float cas=uFilm.y;
+  vec2 rz=vec2(textureSize(uPa,0));
+  vec2 u=vec2(q.x*rz.x/rz.y,q.y);
+  vec4 v=vec4(0.);
+  // drobné kapičky a střední kapky v náhodné mřížce
+  for(int k=0;k<3;k++){
+    float S=k==0?34.:k==1?17.:8.5;
+    // natočená mřížka, střed kdekoli v buňce a čtyři nejbližší buňky: pravidelnost není vidět
+    float uh=.6+1.1*float(k);
+    vec2 g=mat2(cos(uh),sin(uh),-sin(uh),cos(uh))*u*S+float(k)*vec2(7.3,3.1);
+    vec2 g0=floor(g-.5);
+    for(int j=0;j<4;j++){
+      vec2 id=g0+vec2(j&1,j>>1);
+      vec2 h=has22(id+float(k)*31.7);
+      float r=has2(id+11.3+float(k)*17.1);
+      if(r<(k==0?.52:k==1?.66:.76))continue;
+      float sch=1.3+4.*h.y; // kdy oschne
+      float zb=1.-smoothstep(sch-1.1,sch,cas);
+      float rr=(.09+.27*fract(r*37.))*(.35+.65*zb)/S;
+      vec2 d=g-id-vec2(h.x,fract(h.y*17.));
+      d=mat2(cos(uh),-sin(uh),sin(uh),cos(uh))*d/S;
+      d.x+=rr*.12*sin(d.y/rr*2.+r*40.);
+      d.y*=.86;
+      kapka(d,rr,zb,v);
+    }
   }
-  return vec3(g*mok*uFilm.z,lesk*mok*uFilm.z);
+  // stékající kapky: chvíli drží, pak popojedou a nechají za sebou mokrou stopu
+  for(int k=0;k<2;k++){
+    float S=k==0?7.:11.;
+    float sl=floor(u.x*S+float(k)*.5);
+    vec2 h=has22(vec2(sl,3.7+float(k)*9.1));
+    float r=has2(vec2(sl,21.3+float(k)*5.));
+    if(r<.36)continue;
+    float t=max(0.,cas-.25-h.x*1.7);
+    float jede=t*(.16+.22*h.y)+.045*sin(t*4.3+h.x*20.);
+    float hy=1.02-.55*h.x-max(jede,0.);
+    float xs=(sl+.5-float(k)*.5+(h.y-.5)*.4+.10*sin(u.y*17.+h.x*30.)+.05*sin(u.y*41.))/S;
+    vec2 d=vec2(u.x-xs,u.y-hy);
+    float rr=(.016+.012*h.y)*smoothstep(0.,.25,t);
+    if(rr<.002)continue;
+    float nad=1.02-.55*h.x-u.y;
+    if(d.y>0.&&nad>0.){
+      float st=smoothstep(rr*.62,rr*.28,abs(d.x))*exp(-d.y*5.5);
+      v.x=mix(v.x,-d.x/rr*.10,st);
+      v.z+=st*.05;
+      // zbytkové kapičky ve stopě
+      float ry=fract(u.y*46.+h.x*9.)-.5;
+      kapka(vec2(d.x,ry/46.),rr*.30,step(.5,has2(vec2(floor(u.y*46.+h.x*9.),sl)))*exp(-d.y*3.5),v);
+    }
+    d.y*=d.y>0.?.62:1.;
+    kapka(d,rr,1.,v);
+  }
+  // souvislá vrstva vody, která hned po vynoření odteče dolů
+  float vl=.10*sum2(vec2(u.x*5.,cas*1.2))+.05*sum2(vec2(u.x*17.,cas*2.));
+  float hr=1.12-cas*1.15+vl;
+  float pod=smoothstep(hr+.012,hr-.03,q.y)*(1.-smoothstep(.9,1.5,cas));
+  if(pod>.001){
+    vec2 w=vec2(u.x*6.,u.y*2.4+cas*3.2);
+    vec2 gr=vec2(sum2(w+vec2(.12,0.))-sum2(w-vec2(.12,0.)),sum2(w+vec2(0.,.12))-sum2(w-vec2(0.,.12)));
+    float okr=exp(-pow((q.y-hr)/.016,2.));
+    v.xy=mix(v.xy,gr*.85+vec2(0.,-.16*okr),pod);
+    v.z=mix(v.z,.16*smoothstep(.12,.32,length(gr))+.55*okr,pod);
+    v.w=mix(v.w,.16,pod);
+  }
+  float zan=smoothstep(0.,.12,uFilm.x);
+  return vec4(v.xy*zan*uFilm.z,v.zw*zan*(.4+.6*uFilm.z));
 }
 vec3 moreNad(vec3 ro,vec3 e,vec3 cPod,vec3 p,float d,float z){
   float ey=min(e.y,-1e-4);
@@ -394,7 +448,7 @@ vec3 nadObraz(vec3 cPod,vec3 p,float d,float z,vec2 q){
   vec3 nad=vec3(0.);
   if(sHl>-men){
     vec3 ea=e;
-    vec3 fk=vec3(0.);
+    vec4 fk=vec4(0.);
     if(uFilm.x>.005){
       fk=filmKapky(q);
       vec3 vp=normalize(cross(e,vec3(0.,1.,0.)));
@@ -403,7 +457,8 @@ vec3 nadObraz(vec3 cPod,vec3 p,float d,float z,vec2 q){
     }
     nad=ea.y>=0.?nebe(ea,0.):moreNad(pd,ea,cPod,p,d,z);
     nad=destVzduch(q,ea,nad);
-    if(fk.z>.001)nad+=nebe(normalize(vec3(ea.x,max(ea.y,.12)+.18,ea.z)),1.)*fk.z*.55;
+    if(fk.z>.001)nad+=nebe(normalize(vec3(ea.x,max(ea.y,.12)+.18,ea.z)),1.)*fk.z*.8;
+    nad*=1.-fk.w;
     // vyruší podvodní posun vyvážení bílé (uWB), aby denní obloha zůstala čistě modrá
     nad/=max(uWB,vec3(.5));
   }
@@ -436,6 +491,71 @@ const NAD_FIN_T = (() => {
 })();
 const pNad = prog(VQ, HL + VODA + STIN + HLADINA + FILM + NAD_FIN_T, 'nad hladinou');
 PREDEM.push(pNad);
+
+// ---- ponoření: poslední vrstva přes celý obraz i ryby. Zpěněná voda a bubliny, které vyletí vzhůru
+const pPonor = prog(
+  VQ,
+  HL +
+    VODA +
+    FILM +
+    `out vec4 o;
+uniform vec2 uRoz;
+uniform vec3 uPon; // čas od přechodu, síla, 1 = dolů pod vodu
+float haP(vec2 p){
+  vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
+  q+=dot(q,q.yzx+33.33);
+  return fract((q.x+q.y)*q.z);
+}
+float suP(vec2 p){
+  vec2 i=floor(p),f=p-i;
+  f=f*f*(3.-2.*f);
+  return mix(mix(haP(i),haP(i+vec2(1.,0.)),f.x),mix(haP(i+vec2(0.,1.)),haP(i+vec2(1.,1.)),f.x),f.y);
+}
+void main(){
+  vec2 q=gl_FragCoord.xy/uRoz;
+  vec2 u=vec2(q.x*uRoz.x/uRoz.y,q.y);
+  float t=uPon.x;
+  vec3 sv=okoli(vec3(0.,1.,0.))*1.5+uSl*.07;
+  // zpěněná voda těsně po dopadu
+  vec2 w=u*vec2(5.,3.6)-vec2(0.,t*2.6);
+  float n=suP(w)*.55+suP(w*2.3+7.)*.3+suP(w*5.1+3.)*.15;
+  float a=smoothstep(.30,.72,n+.42*exp(-t*3.2))*exp(-t*(uPon.z>.5?2.6:7.))*.85;
+  vec3 c=sv*a;
+  if(uPon.z>.5)for(int k=0;k<5;k++){
+    float S=k==0?9.:k==1?15.:k==2?25.:k==3?40.:62.;
+    float uh=.5+1.3*float(k),cu=cos(uh),su=sin(uh);
+    vec2 x=u;
+    x.y-=t*(2.2/S+.42)+t*t*.6/S;
+    x+=.012*vec2(sin(x.y*21.+t*7.+float(k)*2.),sin(x.x*17.+float(k)));
+    // natočená mřížka, střed kdekoli v buňce a čtyři nejbližší buňky: pravidelnost není vidět
+    vec2 g=mat2(cu,su,-su,cu)*x*S+float(k)*vec2(5.7,2.9);
+    vec2 g0=floor(g-.5);
+    for(int j=0;j<4;j++){
+      vec2 id=g0+vec2(j&1,j>>1);
+      float r=haP(id+float(k)*13.7),h=haP(id+41.3);
+      // letí v chuchvalcích; velké zmizí první
+      float chuch=smoothstep(.36,.68,suP(id/S*4.6+float(k)*3.3));
+      float zije=step(r,.03+.62*chuch*(k==0?.4:1.))*(1.-smoothstep(.25+.8*h*(.5+.12*float(k)),.6+.9*h,t));
+      if(zije<=.001)continue;
+      float rr=.06+.30*h*h;
+      vec2 d=(g-id-vec2(haP(id+3.1),haP(id+8.9)))/rr;
+      d=mat2(cu,-su,su,cu)*d;
+      d.y*=1.+.25*sin(t*11.+r*30.);
+      float l=length(d);
+      if(l>=1.)continue;
+      // bublina je průhledná: svítí hlavně okraj a malý odlesk nahoře
+      float kr=smoothstep(.55,.93,l)*smoothstep(1.,.95,l);
+      float le=smoothstep(.34,.08,length(d-vec2(-.3,.42)));
+      float b=(kr*(.22+.38*max(d.y,0.))+le*.75+.10)*zije;
+      c=c*(1.-b*.5)+sv*b;
+      a=a+(1.-a)*b*.6;
+    }
+  }
+  o=vec4(film(c/max(a,1e-3),q)*a,a)*uPon.y;
+}`,
+  'ponoření',
+);
+PREDEM.push(pPonor);
 
 // předehřátí WebGPU rour při startu (bez zásahu do loading-screen.js)
 {
@@ -478,6 +598,8 @@ PREDEM.push(pNad);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     post(null, W, Hh, pNad, u);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    post(null, W, Hh, pPonor, { ...s0, uRoz: [W, Hh], uPon: [0, 0, 1] });
     gl.disable(gl.BLEND);
   };
   KUZE_POZDEJI.push(ukol);
@@ -585,18 +707,28 @@ function nadUniformy() {
 }
 
 // přechod přes hladinu a stékající film vody po čočce
+const NAD_SCHNE = 6; // za kolik vteřin objektiv úplně oschne
 let nadPonor = !(NAD_TEST && NAD_TEST.y > 0.1),
   nadFilmMokry = NAD_TEST ? NAD_TEST.film : 0,
-  nadFilmCas = NAD_TEST && NAD_TEST.film > 0 ? (1 - NAD_TEST.film) * 1.8 : 0;
+  nadFilmCas = NAD_TEST && NAD_TEST.film > 0 ? (1 - NAD_TEST.film) * NAD_SCHNE : 0,
+  nadPrechod = null; // { t, dolu }: šplouchnutí přes obraz
 function nadKrok(dt) {
   if (!OKO) return null;
   const h = OKO[1] - NAD_HY;
+  if (nadPrechod && !PEV) {
+    nadPrechod.t += dt;
+    if (nadPrechod.t > 1.8) nadPrechod = null;
+  }
+  if (h < -0.2 && !nadPonor) {
+    nadPrechod = { t: 0, dolu: 1 };
+    nadSplech(0);
+  }
   if (h < -8 && nadFilmMokry <= 0.005) {
     nadPonor = true;
     return null;
   }
   if (h <= 0.1) {
-    nadPonor = true;
+    if (h < -0.2) nadPonor = true;
     nadFilmMokry = 0;
     nadFilmCas = 0;
   } else {
@@ -604,13 +736,26 @@ function nadKrok(dt) {
       nadPonor = false;
       nadFilmMokry = 1;
       nadFilmCas = 0;
+      nadPrechod = { t: 0, dolu: 0 };
       nadSplech(1);
     } else if (nadFilmMokry > 0 && !PEV) {
       nadFilmCas += dt;
-      nadFilmMokry = Math.max(0, 1 - nadFilmCas / 2.6);
+      nadFilmMokry = Math.max(0, 1 - nadFilmCas / NAD_SCHNE);
     }
   }
   return nadUniformy();
+}
+// poslední vrstva snímku; kreslí se jen necelé dvě vteřiny po přechodu
+function nadPrechodKresli(s) {
+  if (!nadPrechod) return;
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  post(null, W, Hh, pPonor, {
+    ...s,
+    uRoz: [W, Hh],
+    uPon: [nadPrechod.t, (nadRedukce() ? 0.35 : 1) * (1 - ss(1.4, 1.8, nadPrechod.t)), nadPrechod.dolu],
+  });
+  gl.disable(gl.BLEND);
 }
 const nadSkryjZivot = () => !!(OKO && OKO[1] > NAD_HY + 0.5);
 

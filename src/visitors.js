@@ -8,7 +8,7 @@ const denCislo = () => {
   return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
 };
 function hostNaplanuj() {
-  if (HOST || hostKdy < 1e8) return;
+  if (HOST || hostKdy < 1e8 || (typeof FILM_BEZI != 'undefined' && FILM_BEZI)) return;
   if (H.has('manta') || H.has('zelva')) {
     hostKdo = H.has('zelva') ? 'zelva' : 'manta';
     hostKdy = T + (+(H.get('manta') || H.get('zelva')) || 0.2);
@@ -27,7 +27,7 @@ function hostNaplanuj() {
   }
 }
 const hostViden = () => {
-  if (!hostZapsat) return;
+  if (!hostZapsat || (typeof FILM_BEZI != 'undefined' && FILM_BEZI)) return;
   hostZapsat = false;
   const laka = eS(0.45, 0.8, Math.max(ekoRas(EKO), EKO.p));
   ST.host = { den: denCislo() + 14 + Math.floor(rn() * (15 - 10 * laka)), n: ST.host.n + 1 };
@@ -58,9 +58,26 @@ const splajn = (t) => {
   });
 };
 function hostKresli(s, F) {
-  if (F.kdo == 'velryba') velrybaKresli(s, F);
-  else if (F.kdo == 'zelva') zelKresli(s, F);
+  if (F.kdo == 'zelva') zelKresli(s, F);
   else mantaKresli(s, F);
+}
+function hostZacni(kdo, moznosti = null) {
+  hostKdy = 1e9;
+  hostZapsat = false;
+  zvukJev(kdo);
+  HOST = {
+    manta: true,
+    kdo,
+    t: 0,
+    y: OKO[1] + (kdo == 'zelva' ? -2 : 13),
+    fl: 0,
+    MF: new Float32Array(16),
+    rr: kdo == 'zelva' ? 29 : 62,
+    p: moznosti && moznosti.draha ? [...moznosti.draha[0]] : [0, 0, 0],
+    r: 0,
+    draha: moznosti && moznosti.draha ? moznosti.draha : null,
+    doba: moznosti && moznosti.doba ? moznosti.doba : 0,
+  };
 }
 function hostKrok(dt) {
   if (!HOST && T > hostKdy && !pohyb) {

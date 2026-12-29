@@ -43,6 +43,8 @@ export const PRESETS = {
     prvni: 'stav=0&dni=0&uvod=1',
     osa: DEN + PANEL + '&osa=1',
     cely: DEN + '&oddal=1',
+    film: 'panel=1&film=jeden-den',
+    pilot: 'panel=1&film=pilot',
     nad: DEN + '&nad=6',
     nadzapad: 'stav=2&dni=60&nad=6',
     nadboure: 'cas=2027-01-07T23:30:00&mraky=1&dest=5&vitr=55&dni=60&nad=6',
