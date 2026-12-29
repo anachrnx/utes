@@ -54,7 +54,9 @@ function ekoHistorieVzorek(force = false) {
 }
 function ekoUdalost(typ, kdo = '', koho = '', p = null, zajimavost = 0.5) {
   const bod = Array.isArray(p) ? p.slice(0, 3).map((x) => +(+x).toFixed(1)) : null;
-  EKO_HIST.u.push([+EKO_HIST.t.toFixed(3), String(typ).slice(0, 24), String(kdo?.cardName || kdo?.n || kdo || '').slice(0, 24), String(koho?.cardName || koho?.n || koho || '').slice(0, 24), bod, +e01(+zajimavost || 0)]);
+  const jmeno = (x) =>
+    typeof creatureRef == 'function' ? creatureRef(x) : String(x?.cardName || x?.n || x || '');
+  EKO_HIST.u.push([+EKO_HIST.t.toFixed(3), String(typ).slice(0, 24), String(jmeno(kdo)).slice(0, 24), String(jmeno(koho)).slice(0, 24), bod, +e01(+zajimavost || 0)]);
   while (EKO_HIST.u.length > 160) EKO_HIST.u.shift();
   while (JSON.stringify(EKO_HIST).length > EKO_HIST_MAX && EKO_HIST.v.length > 2) EKO_HIST.v.shift();
 }

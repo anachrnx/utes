@@ -45,6 +45,8 @@ let bokMenuOtevreno = false,
   BOK_SKR = null;
 
 function bokTexty() {
+  if (typeof tx == 'function')
+    return { panel: tx('layout.panel'), skryt: tx('layout.hide'), zobrazit: tx('layout.show') };
   return ROZ_TEXTY.cs;
 }
 function bokVyzkumViditelny() {

@@ -427,6 +427,7 @@ function zijRyba(F, dt) {
     if (o != !!F.odch) {
       F.odch = o;
       F.cil = null;
+      if (typeof creatureZmenaOdchodu == 'function') creatureZmenaOdchodu(F, o);
     }
     if (!o && F.mimo && F.n != 'kranas') {
       F.p = [-100, mez(-96, 16, (F.pasmo[0] + F.pasmo[1]) / 2), -40];
@@ -487,6 +488,7 @@ function zijRyba(F, dt) {
       F.syt = (F.syt || 0) + 1;
       potUber(F, 'hlad', 0.15);
       F.cil = null;
+      if (typeof creatureJidlo == 'function') creatureJidlo(F);
     }
     pohon(F, dt);
     return;
@@ -831,6 +833,7 @@ function zijHejno(h, dtH) {
       q.pryc = true;
       potUber(F, 'hlad', 0.25);
       F.syt = (F.syt || 0) + 1;
+      if (typeof creatureJidlo == 'function') creatureJidlo(F);
     }
     pohon(F, dt);
   }

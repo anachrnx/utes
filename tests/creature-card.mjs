@@ -1,0 +1,483 @@
+// Ověří kartu tvora v reálném prohlížeči: dlouhé stisky na viditelné tvory, gesta, deník a jména v #hra,
+// staré uložení bez nových dat, anglickou stránku a umístění na širokém rozložení. node tests/creature-card.mjs (po npm run build)
+// Potřebuje Playwright s Chromem a sestavený utes-web.html.
+import { createRequire } from 'module';
+import { execSync } from 'child_process';
+import http from 'http';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { PREP } from './compare-renderers.mjs';
+
+const req = createRequire(import.meta.url);
+let chromium;
+try {
+  ({ chromium } = req('playwright'));
+} catch (e) {
+  ({ chromium } = req(execSync('npm root -g').toString().trim() + '/playwright'));
+}
+const HTML = path.join(path.dirname(fileURLToPath(import.meta.url)), '../utes-web.html');
+
+const HELPER = `
+window.__cardTest = {
+  targets() {
+    const out = [], seen = new Set();
+    const add = (druh, obj, p) => {
+      if (!obj || seen.has(obj)) return;
+      const q = naObr(p);
+      if (!q || q[0] < 6 || q[1] < 6 || q[0] > PL.vw - 6 || q[1] > PL.vh - 6) return;
+      if (document.elementFromPoint(q[0], q[1]) !== cv) return;
+      const r = najdiPodPrstem(q[0], q[1]);
+      if (!r || r.objekt !== obj) return;
+      seen.add(obj);
+      const id =
+        obj.cardId ||
+        (r.druh == 'zvire' && (obj.n || obj.had || (obj.kdo && !obj.jm)) ? creatureAssign(obj) : creatureAtlasKey(r)) ||
+        '';
+      out.push({
+        x: Math.round(q[0] * 10) / 10,
+        y: Math.round(q[1] * 10) / 10,
+        id: String(id),
+        kind: r.druh,
+        n: obj.n || obj.jm || obj.kdo || obj.typ || '',
+        hejno: !!obj.hejno,
+      });
+    };
+    for (let i = 0; i < RYBY.length; i++) {
+      const F = RYBY[i];
+      if (F.mimo || (F.d && F.d.kuze === false) || (!F.host && i >= zobrazenych())) continue;
+      add('zvire', F, F.p);
+    }
+    for (const h of HEJNA) {
+      const n = Math.round(h.F.length * NAS.ryby);
+      for (let i = 0; i < n; i++) {
+        const F = h.F[i];
+        if (F.mimo || (F.d && F.d.kuze === false) || Math.abs(F.p[1] - OKO[1]) >= 34) continue;
+        add('zvire', F, F.p);
+      }
+    }
+    if (MUR && EKO.n.mur > 0.3 && !MUR.skryta && MUR.st && Math.abs(MUR.st[1] - OKO[1]) < 32 + MUR.rr)
+      add('zvire', MUR, MUR.st);
+    if (HOST && HOST.kdo && HOST.p) add('zvire', HOST, HOST.p);
+    for (const c of KOR) {
+      if (!c.v || c.hl || c.jm == 'sasanka') continue;
+      const k = c.r * c.v;
+      add('koral', c, [c.p[0] + c.u[0] * k * 0.4, c.p[1] + c.u[1] * k * 0.4, c.p[2] + c.u[2] * k * 0.4]);
+    }
+    const sf = sasPriprav();
+    if (sf) add('sasanka', SAS, sf.p);
+    for (const J of JEZCI)
+      if (DNU >= J.den) {
+        const q = naCeste(J.C, J.u),
+          p = q.p.map((v, i) => v + q.n[i] * J.k * 0.55);
+        if (Math.abs(p[1] - OKO[1]) < 30) add('drobek', J, p);
+      }
+    for (const P of PLZI) if (DNU >= P.den && Math.abs(P.p[1] - OKO[1]) < 26) add('drobek', P, P.p);
+    if (DNU >= 15)
+      for (const K of KREV)
+        if (Math.abs(K.a.p[1] - OKO[1]) < 28)
+          add('drobek', K, K.a.p.map((v, i) => v + K.a.n[i] * 0.5));
+    for (const l of LILIE)
+      if (l && DNU >= l.den && Math.abs(l.a.p[1] - OKO[1]) < 28)
+        add('drobek', l, [l.a.p[0], l.a.p[1] + 1.6 * l.k, l.a.p[2] + 0.6 * l.k]);
+    if (NEPO && NEPO.typ == 'hvezda' && NEPO.st != 'pryc' && NEPO.M && Math.abs(NEPO.p[1] - OKO[1]) < 44)
+      add('drobek', NEPO, NEPO.p);
+    return out;
+  },
+  freeWater() {
+    let best = null, bestD = -1;
+    for (let y = 24; y < PL.vh - 24; y += 12)
+      for (let x = 24; x < PL.vw - 24; x += 12) {
+        if (document.elementFromPoint(x, y) !== cv) continue;
+        if (najdiPodPrstem(x, y)) continue;
+        const d = Math.min(x, PL.vw - x, y, PL.vh - y);
+        if (d > bestD) { bestD = d; best = { x, y }; }
+      }
+    return best;
+  },
+  state() {
+    const e = document.getElementById('creature-card');
+    const r = e && !e.hidden ? e.getBoundingClientRect() : null;
+    return {
+      hidden: !e || e.hidden,
+      visible: !!(e && !e.hidden && r.width > 0 && r.height > 0),
+      rect: r ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height } : null,
+      active: document.activeElement ? String(document.activeElement.id || document.activeElement.className || document.activeElement.tagName) : '',
+      inCard: !!(e && document.activeElement && e.contains(document.activeElement)),
+      zrna: ZRNA.length,
+      krmeni: EKO_HIST.u.filter((u) => u[1] == 'krmeni').length,
+      kam: [kam.x, kam.y, kam.cx, kam.cy],
+      roz: PL.roz,
+      vw: PL.vw,
+      vh: PL.vh,
+      diary: e ? [...e.querySelectorAll('.cc-diary li')].map((x) => x.textContent) : [],
+      name: e ? e.querySelector('.cc-name')?.textContent || '' : '',
+      species: e ? e.querySelector('.cc-species')?.textContent || '' : '',
+      stateText: e ? e.querySelector('.cc-state')?.textContent || '' : '',
+      id: e ? e.dataset.creature || '' : '',
+    };
+  },
+  placeFishCenter() {
+    const F = RYBY.find((f) => f.n && !f.mimo) || RYBY[0];
+    if (!F) return null;
+    F.p = naPlose(PL.vw / 2, PL.vh / 2, 18);
+    F.f = [1, 0, 0];
+    F.mimo = false;
+    F.odch = false;
+    F.cil = null;
+    F.zr = null;
+    F.v = 0;
+    return { x: PL.vw / 2, y: PL.vh / 2, id: F.cardId || creatureAssign(F), n: F.n };
+  },
+  eventForTarget(typ) {
+    const x = CREATURE_STATE.target;
+    if (!x) return false;
+    ekoUdalost(typ, x.objekt, '', x.objekt.p || null, 0.4);
+    return true;
+  },
+  clearFood() {
+    ZRNA.length = 0;
+  },
+  focusCanvas() {
+    cv.focus();
+  },
+  cardTexts() {
+    const e = document.getElementById('creature-card');
+    if (!e) return [];
+    const out = [];
+    const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode());) out.push(n.textContent.trim());
+    for (const q of e.querySelectorAll('*'))
+      for (const a of ['aria-label', 'title', 'alt', 'placeholder'])
+        if (q.hasAttribute(a)) out.push(q.getAttribute(a));
+    return out.filter(Boolean);
+  },
+
+};
+`;
+
+const html = fs
+  .readFileSync(HTML, 'utf8')
+  .replace('PEC = 4096', 'PEC = 256')
+  .replace('requestAnimationFrame(smycka)})</script>', HELPER + ';requestAnimationFrame(smycka)})</script>');
+if (!html.includes('window.__cardTest')) throw Error('sestavení se změnilo: chybí konec smyčky');
+const srv = http.createServer((q, r) => {
+  const u = q.url.split('?')[0];
+  if (u == '/stav' || u == '/zije') {
+    r.setHeader('content-type', 'application/json');
+    r.end('{}');
+    return;
+  }
+  if (u != '/' && u != '/index.html') {
+    r.statusCode = 404;
+    r.end();
+    return;
+  }
+  r.setHeader('content-type', 'text/html; charset=utf-8');
+  r.end(html);
+});
+await new Promise((r) => srv.listen(0, r));
+const URL_ = `http://localhost:${srv.address().port}`;
+
+let chyb = 0;
+const over = (jm, ok, co = '') => {
+  console.log(`${ok ? 'ok   ' : 'CHYBA'} ${jm}${co === '' ? '' : ': ' + co}`);
+  if (!ok) chyb++;
+};
+const DEN = 'cas=2026-12-26T11:30:00&mraky=0';
+const NOC = 'cas=2027-01-07T23:30:00&mraky=0';
+
+const b = await chromium.launch({ args: PREP });
+const stranka = async (kontext, adresa) => {
+  const p = await kontext.newPage(),
+    ch = [];
+  p.setDefaultTimeout(120000);
+  p.on('pageerror', (e) => ch.push(e.message));
+  p.on('console', (m) => {
+    if (m.type() == 'error' && !/404/.test(m.text())) ch.push(m.text().slice(0, 300));
+  });
+  await p.goto(URL_ + adresa);
+  await p.waitForFunction(() => window.__cardTest && window.__cardTest.targets().length > 0);
+  return { p, ch };
+};
+const dlouhy = async (p, t, ms = 650) => {
+  await p.mouse.move(t.x, t.y);
+  await p.mouse.down();
+  await p.waitForTimeout(ms);
+  await p.mouse.up();
+  await p.waitForTimeout(90);
+};
+const zavri = async (p) => {
+  await p.keyboard.press('Escape');
+  await p.waitForFunction(() => {
+    const e = document.getElementById('creature-card');
+    return !e || e.hidden;
+  });
+};
+const vyber = async (p, pouzite = new Set(), zvirata = true) => {
+  const ts = await p.evaluate(() => __cardTest.targets());
+  const podle = (t) => `${t.kind}:${t.id}:${t.n}`;
+  let S = ts.filter((t) => (zvirata ? t.kind == 'zvire' : true));
+  if (!S.length) S = ts;
+  const velke = S.filter((t) => !t.hejno);
+  if (velke.length) S = velke;
+  const volne = S.filter((t) => !pouzite.has(podle(t)));
+  return (volne.length ? volne : S)[0] || null;
+};
+
+try {
+  // 1. Dlouhé stisky na viditelné tvory na telefonu 430×620
+  {
+    const c = await b.newContext({ locale: 'cs-CZ', viewport: { width: 430, height: 620 }, reducedMotion: 'reduce' });
+    const { p, ch } = await stranka(c, `/?webgl#${DEN}&dni=60&panel=1`);
+    let trefy = 0;
+    const pouzite = new Set(),
+      selhani = [];
+    for (let i = 0; i < 20; i++) {
+      let t = await vyber(p, pouzite, true);
+      if (!t || pouzite.size >= 6) {
+        await p.evaluate((d) => dispatchEvent(new WheelEvent('wheel', { deltaY: d })), i % 2 ? 90 : -90);
+        await p.waitForTimeout(260);
+        t = await vyber(p, pouzite, true);
+      }
+      if (!t) {
+        selhani.push(`${i}: žádný viditelný tvor`);
+        continue;
+      }
+      pouzite.add(`${t.kind}:${t.id}:${t.n}`);
+      await dlouhy(p, t);
+      const s = await p.evaluate(() => __cardTest.state());
+      if (s.visible && s.id === t.id) trefy++;
+      else selhani.push(`${i}: cíl ${t.kind} ${t.id} na ${t.x},${t.y} -> ${s.visible ? 'karta ' + s.id : 'zavřeno'}`);
+      if (s.visible) await zavri(p);
+      await p.waitForTimeout(120);
+    }
+    over('20 dlouhých stisků otevře správnou kartu aspoň 18krát', trefy >= 18, `${trefy}/20${selhani.length ? ', ' + selhani.slice(0, 4).join(' | ') : ''}`);
+    const s = await p.evaluate(() => {
+      const t = __cardTest.targets()[0];
+      return { t, vh: innerHeight, vw: innerWidth };
+    });
+    if (s.t) {
+      await dlouhy(p, s.t);
+      const st = await p.evaluate(() => __cardTest.state());
+      const r = st.rect;
+      over(
+        'karta na telefonu je nejvýš v polovině výšky a celá v okně',
+        st.visible && r.height <= s.vh / 2 + 1 && r.left >= -1 && r.right <= s.vw + 1 && r.top >= -1 && r.bottom <= s.vh + 1,
+        r ? `${Math.round(r.width)}×${Math.round(r.height)} z ${s.vw}×${s.vh}` : 'neviditelná',
+      );
+      over('po otevření má fokus uvnitř karty', st.inCard && st.active.includes('cc-close'), st.active);
+      over('karta je na spodním rozložení mimo boční panel', st.roz === 'spodek');
+      await zavri(p);
+    } else over('karta na telefonu je nejvýš v polovině výšky a celá v okně', false, 'žádný cíl');
+    over('bez chyb stránky při dlouhých stiscích', !ch.length, ch.slice(0, 3).join(' | '));
+    await c.close();
+  }
+
+  // 2. Tažení, klepnutí a dlouhý stisk se nepletou; prázdná voda nic nedělá
+  {
+    const c = await b.newContext({ locale: 'cs-CZ', viewport: { width: 430, height: 620 }, reducedMotion: 'reduce' });
+    const { p, ch } = await stranka(c, `/?webgl#${DEN}&dni=60&panel=1`);
+    let t = await vyber(p, new Set(), true);
+    await p.evaluate(() => __cardTest.clearFood());
+    const pred = await p.evaluate(() => __cardTest.state());
+    // klepnutí na tvora nakrmí, ale neotevře kartu
+    await p.mouse.move(t.x, t.y);
+    await p.mouse.down();
+    await p.waitForTimeout(45);
+    await p.mouse.up();
+    await p.waitForTimeout(160);
+    const poTapu = await p.evaluate(() => __cardTest.state());
+    over('klepnutí na tvora neotevře kartu a nakrmí', poTapu.hidden && (poTapu.zrna > pred.zrna || poTapu.krmeni > pred.krmeni), `zrna ${pred.zrna}→${poTapu.zrna}, krmení ${pred.krmeni}→${poTapu.krmeni}`);
+
+    // tažení od tvora posune kameru, neotevře kartu a nenakrmí
+    t = await vyber(p, new Set(), true);
+    const predD = await p.evaluate(() => __cardTest.state());
+    const dx = t.x < 300 ? 90 : -90;
+    await p.mouse.move(t.x, t.y);
+    await p.mouse.down();
+    for (let i = 1; i <= 6; i++) {
+      await p.mouse.move(t.x + (dx * i) / 6, t.y + i * 2);
+      await p.waitForTimeout(22);
+    }
+    await p.waitForTimeout(520);
+    await p.mouse.up();
+    await p.waitForTimeout(120);
+    const poDragu = await p.evaluate(() => __cardTest.state());
+    over(
+      'tažení neotevře kartu a posune kameru',
+      poDragu.hidden && Math.abs(poDragu.kam[2] - predD.kam[2]) + Math.abs(poDragu.kam[1] - predD.kam[1]) > 0.01 && poDragu.krmeni === predD.krmeni,
+      `karta ${poDragu.hidden ? 'zavřená' : 'otevřená'}, kam ${predD.kam.map((x) => x.toFixed(2)).join(',')} → ${poDragu.kam.map((x) => x.toFixed(2)).join(',')}`,
+    );
+
+    // dlouhý stisk otevře správnou kartu a tlačítko Zavřít ji zavře
+    t = await vyber(p, new Set(), true);
+    await dlouhy(p, t);
+    const poDl = await p.evaluate(() => __cardTest.state());
+    over('dlouhý stisk otevře správnou kartu', poDl.visible && poDl.id === t.id, `${t.kind} ${t.id} → ${poDl.visible ? poDl.id : 'zavřeno'}`);
+    if (poDl.visible) {
+      await p.locator('#creature-card .cc-close').click();
+      const poZav = await p.evaluate(() => __cardTest.state());
+      over('tlačítko Zavřít kartu zavře', poZav.hidden);
+    }
+
+    // dlouhý stisk do volné vody neotevře kartu a nenakrmí
+    const w = await p.evaluate(() => __cardTest.freeWater());
+    await p.evaluate(() => __cardTest.clearFood());
+    const predW = await p.evaluate(() => __cardTest.state());
+    if (w) {
+      await dlouhy(p, w);
+      const poW = await p.evaluate(() => __cardTest.state());
+      over('dlouhý stisk volné vody nic neudělá', poW.hidden && poW.krmeni === predW.krmeni && poW.zrna === 0, `karta ${poW.hidden ? 'zavřená' : 'otevřená'}, krmení ${predW.krmeni}→${poW.krmeni}`);
+    } else over('dlouhý stisk volné vody nic neudělá', false, 'nenašla se volná voda');
+
+    // klávesnice: Enter uprostřed obrazu otevře kartu a Esc vrátí fokus na plátno
+    const stred = await p.evaluate(() => __cardTest.placeFishCenter());
+    await p.waitForTimeout(30);
+    await p.evaluate(() => __cardTest.focusCanvas());
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(100);
+    const poKl = await p.evaluate(() => __cardTest.state());
+    over('Enter na plátně otevře kartu tvora uprostřed', poKl.visible && poKl.id === stred.id && poKl.inCard, `${poKl.visible ? poKl.id : 'zavřeno'}, fokus ${poKl.active}`);
+    await p.keyboard.press('Escape');
+    await p.waitForTimeout(80);
+    const poEsc = await p.evaluate(() => __cardTest.state());
+    over('Esc zavře kartu a vrátí fokus na plátno', poEsc.hidden && poEsc.active === 'c', `fokus ${poEsc.active}`);
+    over('bez chyb stránky při gestech', !ch.length, ch.slice(0, 3).join(' | '));
+    await c.close();
+  }
+
+  // 3. Přejmenovaná ryba v #hra má po obnovení stejné jméno i deník
+  {
+    const c = await b.newContext({ locale: 'cs-CZ', viewport: { width: 430, height: 620 }, reducedMotion: 'reduce' });
+    const { p, ch } = await stranka(c, '/?webgl#hra');
+    let t = await vyber(p, new Set(), true);
+    if (!t) throw Error('#hra nemá viditelnou rybu');
+    await dlouhy(p, t);
+    const otevreno = await p.evaluate(() => __cardTest.state());
+    const novy = 'Berta';
+    await p.locator('#creature-card .cc-name').fill(novy);
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(150);
+    // Zapsat skutečnou událost do deníku přes běžnou cestu historie
+    await p.evaluate(() => __cardTest.eventForTarget('okusovani'));
+    await p.waitForTimeout(500);
+    const pred = await p.evaluate(() => __cardTest.state());
+    const diarPred = JSON.stringify(pred.diary);
+    over('přejmenování a deník před obnovením', otevreno.visible && pred.visible && pred.name === novy && pred.diary.length > 0 && !pred.diary[0].includes('žádná'), `${pred.name}; ${pred.diary.join(' | ')}`);
+    await zavri(p);
+    await p.reload();
+    await p.waitForFunction(() => window.__cardTest && window.__cardTest.targets().length > 0);
+    t = await vyber(p, new Set(), true);
+    if (!t) throw Error('po obnovení není viditelná ryba');
+    await dlouhy(p, t);
+    const po = await p.evaluate(() => __cardTest.state());
+    over(
+      'po obnovení má stejné jméno i deník',
+      po.visible && po.name === novy && JSON.stringify(po.diary) === diarPred,
+      `jméno ${po.name}; deník ${po.diary.join(' | ')}`,
+    );
+    over('bez chyb stránky při #hra', !ch.length, ch.slice(0, 3).join(' | '));
+    await c.close();
+  }
+
+  // 4. Staré uložení bez nových dat se načte
+  {
+    const c = await b.newContext({ locale: 'cs-CZ', viewport: { width: 430, height: 620 }, reducedMotion: 'reduce' });
+    await c.addInitScript(() => {
+      const d = new Date(),
+        den = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+      if (!sessionStorage.getItem('old-save-set')) {
+        localStorage.setItem('utes', JSON.stringify({ dny: 60, den, prvni: false }));
+        localStorage.setItem('utes-panel', JSON.stringify({ paprsky: 0.8, ryby: 0.5 }));
+        sessionStorage.setItem('old-save-set', '1');
+      }
+    });
+    const { p, ch } = await stranka(c, '/?webgl#hra');
+    const t = await vyber(p, new Set(), true);
+    if (t) await dlouhy(p, t);
+    const s = await p.evaluate(() => ({
+      state: __cardTest.state(),
+      panel: JSON.parse(localStorage.getItem('utes-panel') || '{}'),
+    }));
+    over(
+      'staré uložení bez nových dat se načte a karta se otevře',
+      !ch.length && s.state.visible && s.state.name.length > 0 && !/undefined|null/.test(s.state.name) && s.panel.paprsky === 0.8,
+      ch.length ? ch.slice(0, 2).join(' | ') : `${s.state.name}, panel ${JSON.stringify(s.panel)}`,
+    );
+    await c.close();
+  }
+
+  // 5. Anglická stránka nemá v kartě žádnou češtinu
+  {
+    const c = await b.newContext({ locale: 'en-US', viewport: { width: 430, height: 620 }, reducedMotion: 'reduce' });
+    const { p, ch } = await stranka(c, `/?webgl#${DEN}&dni=60&panel=1`);
+    const t = await vyber(p, new Set(), true);
+    await dlouhy(p, t);
+    await p.evaluate(() => __cardTest.eventForTarget('okusovani'));
+    await p.waitForTimeout(550);
+    const texty = await p.evaluate(() => __cardTest.cardTexts());
+    const cesky = (T) => [...new Set(T)].filter((x) => /[áčďéěíňóřšťúůýž]/i.test(x)).map((x) => x.slice(0, 80));
+    const klice = (T) => T.filter((x) => /^(card|species|atlas|value)\.[\w.]+$/.test(x));
+    over(
+      'anglická karta neobsahuje češtinu ani klíče',
+      !cesky(texty).length && !klice(texty).length && texty.includes('Close card'),
+      [...cesky(texty), ...klice(texty)].slice(0, 3).join(' | ') || `anglicky: ${texty.slice(0, 6).join(' / ')}`,
+    );
+    if (texty.includes('Close card')) await zavri(p);
+    // i karta korálu v angličtině
+    const kor = (await p.evaluate(() => __cardTest.targets())).find((x) => x.kind == 'koral' || x.kind == 'sasanka');
+    if (kor) {
+      await dlouhy(p, kor);
+      const t2 = await p.evaluate(() => __cardTest.cardTexts());
+      over('anglická karta korálu neobsahuje češtinu', !cesky(t2).length && !klice(t2).length, [...cesky(t2), ...klice(t2)].slice(0, 3).join(' | '));
+    }
+    over('bez chyb stránky v angličtině', !ch.length, ch.slice(0, 3).join(' | '));
+    await c.close();
+  }
+
+  // 6. Široké rozložení vloží kartu do #vyzkum-panel
+  {
+    const c = await b.newContext({ locale: 'cs-CZ', viewport: { width: 960, height: 600 }, reducedMotion: 'reduce' });
+    const { p, ch } = await stranka(c, `/?webgl#${DEN}&dni=60&panel=1`);
+    const t = await vyber(p, new Set(), true);
+    await dlouhy(p, t);
+    const v = await p.evaluate(() => {
+      const e = document.getElementById('creature-card'),
+        st = __cardTest.state();
+      return {
+        roz: st.roz,
+        visible: !!(e && !e.hidden && e.getBoundingClientRect().width > 0),
+        parent: e && e.parentElement ? e.parentElement.id : '',
+        inPanel: !!(e && e.closest('#vyzkum-panel')),
+        vh: innerHeight,
+      };
+    });
+    over('na širokém rozložení je karta ve #vyzkum-panel', v.roz === 'bok' && v.visible && v.parent === 'vyzkum-panel' && v.inPanel, JSON.stringify(v));
+    over('bez chyb stránky na širokém rozložení', !ch.length, ch.slice(0, 3).join(' | '));
+    await c.close();
+  }
+
+  // Volitelně dva snímky karty na telefonu 430×620 (den a noc) pro ruční kontrolu
+  if (process.env.CARD_SHOTS) {
+    fs.mkdirSync(process.env.CARD_SHOTS, { recursive: true });
+    for (const [jm, adresa] of [
+      ['card-day', `/?webgl#${DEN}&dni=60&panel=1`],
+      ['card-night', `/?webgl#${NOC}&dni=60&panel=1`],
+    ]) {
+      const c = await b.newContext({ locale: 'cs-CZ', viewport: { width: 430, height: 620 }, reducedMotion: 'reduce' });
+      const { p } = await stranka(c, adresa);
+      const t = await vyber(p, new Set(), true);
+      if (t) {
+        await dlouhy(p, t);
+        await p.waitForTimeout(350);
+        await p.screenshot({ path: path.join(process.env.CARD_SHOTS, jm + '.png') });
+      }
+      await c.close();
+    }
+  }
+} finally {
+  await b.close();
+  srv.close();
+}
+process.exit(chyb ? 1 : 0);
