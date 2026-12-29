@@ -320,15 +320,19 @@ try {
       if (!t || pouzite.size >= 6) {
         await p.evaluate((d) => dispatchEvent(new WheelEvent('wheel', { deltaY: d })), i % 2 ? 90 : -90);
         await p.waitForTimeout(260);
-        t = await vyber(p, pouzite, true);
       }
+      // svět stojí jen od výběru po otevření karty, sledování tvora pak běží naživo
+      await p.evaluate(() => __cardTest.stop(true));
+      t = await vyber(p, pouzite, true);
       if (!t) {
+        await p.evaluate(() => __cardTest.stop(false));
         selhani.push(`${i}: žádný viditelný tvor`);
         continue;
       }
       pouzite.add(`${t.kind}:${t.id}:${t.n}`);
       await dlouhy(p, t);
       const s = await p.evaluate(() => __cardTest.state());
+      await p.evaluate(() => __cardTest.stop(false));
       if (s.visible && s.id === t.id) trefy++;
       else selhani.push(`${i}: cíl ${t.kind} ${t.id} na ${t.x},${t.y} -> ${s.visible ? 'karta ' + s.id : 'zavřeno'}`);
       if (s.visible) {
