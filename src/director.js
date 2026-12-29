@@ -7,6 +7,8 @@ const FILM_TEXTY = {
     pokracovat: 'Pokračovat',
     preskocit: 'Další scéna',
     ukoncit: 'Ukončit film',
+    ztlumit: 'Vypnout zvuk',
+    ozvucit: 'Zapnout zvuk',
     pauza: 'Pozastaveno',
     scena: 'Scéna',
     den: (n) => (n == 1 ? 'den' : n >= 2 && n <= 4 ? 'dny' : 'dní'),
@@ -17,6 +19,8 @@ const FILM_TEXTY = {
     pokracovat: 'Resume',
     preskocit: 'Next scene',
     ukoncit: 'Exit film',
+    ztlumit: 'Turn off sound',
+    ozvucit: 'Turn on sound',
     pauza: 'Paused',
     scena: 'Scene',
     den: (n) => (n == 1 ? 'day' : 'days'),
@@ -1591,6 +1595,7 @@ const REZISER = (() => {
     const realDt = Math.min(0.05, Math.max(0, dt));
     zaberT += realDt;
     celkemT += realDt;
+    if (ui && ui.tip && !ui.tip.hidden && celkemT > TIP_S) ui.tip.hidden = true;
     spustAkceDo(zaberT, false);
     nastavTitulek(titulekTed());
     krokTitulku(realDt);
@@ -1676,8 +1681,12 @@ html[data-rezim=film] :is(#volna-kamera,#bok-skr,#vyzkum-panel,#vyzkum-osa,#crea
 #film-pruh button:active{transform:scale(.96)}
 #film-pruh button:focus-visible{outline:2px solid #ffd23f;outline-offset:2px}
 #film-pruh svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#film-scena i{font-style:normal}
+#film-tip{position:absolute;left:50%;bottom:0;transform:translateX(-50%);display:flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:0;border-radius:999px;pointer-events:auto;cursor:pointer;touch-action:manipulation;white-space:nowrap;color:#eef8fa;font:500 15px/1 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif;background:rgba(6,30,44,.72);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:inset 0 0 0 1px rgba(220,245,252,.22),0 8px 24px rgba(0,10,18,.42)}
+#film-tip svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#film-tip[hidden],#film-ui[data-lista="1"] #film-tip{display:none}
 #film-scena{padding:0 8px;font-size:12.5px;color:rgba(226,243,247,.78);white-space:nowrap}
-@media(max-width:480px){#film-pruh button span{display:none}#film-pruh button{padding:0 12px}}
+@media(max-width:560px){#film-pruh button span,#film-scena i{display:none}#film-pruh button{padding:0 12px}}
 @media(prefers-reduced-motion:reduce){#film-ui *,#film-clona,#film-zpet{transition-duration:.01s!important;animation-duration:.01s!important}}`;
 
   const IKONY = {
@@ -1685,6 +1694,8 @@ html[data-rezim=film] :is(#volna-kamera,#bok-skr,#vyzkum-panel,#vyzkum-osa,#crea
     hraj: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg>',
     dal: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l9 6-9 6z" fill="currentColor"/><path d="M17 6v12"/></svg>',
     konec: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    zvuk: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></svg>',
+    nezvuk: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
   };
 
   function zalozUI() {
@@ -1705,8 +1716,11 @@ html[data-rezim=film] :is(#volna-kamera,#bok-skr,#vyzkum-panel,#vyzkum-osa,#crea
       `<button type="button" id="film-pauza" aria-label="${txt('pozastavit')}" aria-pressed="false">${IKONY.pauza}<span>${txt('pozastavit')}</span></button>` +
       `<button type="button" id="film-dal" aria-label="${txt('preskocit')}">${IKONY.dal}<span>${txt('preskocit')}</span></button>` +
       `<span id="film-scena" aria-live="off"></span>` +
+      `<button type="button" id="film-zvuk"></button>` +
       `<button type="button" id="film-konec" aria-label="${txt('ukoncit')}">${IKONY.konec}<span>${txt('ukoncit')}</span></button>` +
-      `</div></div>`;
+      `</div>` +
+      `<button type="button" id="film-tip" tabindex="-1" hidden>${IKONY.nezvuk}${txt('ozvucit')}</button>` +
+      `</div>`;
     document.body.append(el);
     const bP = el.querySelector('#film-pauza'),
       bD = el.querySelector('#film-dal'),
@@ -1714,6 +1728,7 @@ html[data-rezim=film] :is(#volna-kamera,#bok-skr,#vyzkum-panel,#vyzkum-osa,#crea
     if (bP) bP.onclick = () => prepniPauzu();
     if (bD) bD.onclick = () => preskocScenu();
     if (bK) bK.onclick = () => odejdi();
+    el.querySelector('#film-zvuk').onclick = () => prepniZvuk();
     for (const ev of ['pointerdown', 'pointerup', 'wheel'])
       el.addEventListener(ev, (e) => e.stopPropagation());
     ui = {
@@ -1722,6 +1737,8 @@ html[data-rezim=film] :is(#volna-kamera,#bok-skr,#vyzkum-panel,#vyzkum-osa,#crea
       tit: el.querySelector('#film-tit'),
       scena: el.querySelector('#film-scena'),
       pauza: bP,
+      zvuk: el.querySelector('#film-zvuk'),
+      tip: el.querySelector('#film-tip'),
     };
     const pn = document.getElementById('pn');
     if (pn) {
@@ -1790,7 +1807,12 @@ html[data-rezim=film] :is(#volna-kamera,#bok-skr,#vyzkum-panel,#vyzkum-osa,#crea
     nastavTitulek(titulekTed());
     if (ui.scena && scenar && scenar.sceny[scenaI]) {
       const sc = scenar.sceny[scenaI];
-      ui.scena.textContent = `${scenaI + 1}/${scenar.sceny.length}${pauza ? ' · ' + txt('pauza') : ''}`;
+      ui.scena.textContent = `${scenaI + 1}/${scenar.sceny.length}`;
+      if (pauza) {
+        const stoji = document.createElement('i');
+        stoji.textContent = ' · ' + txt('pauza');
+        ui.scena.append(stoji);
+      }
       ui.scena.title = preloz(sc.nazev);
     }
     if (ui.pauza) {
@@ -1802,7 +1824,46 @@ html[data-rezim=film] :is(#volna-kamera,#bok-skr,#vyzkum-panel,#vyzkum-osa,#crea
     aktualizujClonu();
   }
 
-  // Klávesnice při filmu: mezerník/p = pauza, šipka vpravo/n = další scéna, Esc/q = ukončit
+  // ---- zvuk: film hraje i hráči, který má útes ztlumený, a jeho nastavení nemění. Ztlumení filmu platí do zavření stránky.
+  // Film otevřený rovnou z adresy smí prohlížeč ozvučit až po doteku: do té doby to lišta i nabídka na začátku říkají.
+  const TIP_S = 15;
+  let ztlumeno = false,
+    zvukOd = 0,
+    zvukPredem = true; // hrál zvuk v okamžiku stisku? Stisk sám ho může odblokovat a nesmí ho pak hned vypnout
+  const zvukCeka = () => FILM_BEZI && !ztlumeno && !pauza && !zvukBezi();
+  function nastavZvuk() {
+    zvukOd = performance.now();
+    try {
+      zvukFilm(!FILM_BEZI ? null : ztlumeno ? 'ticho' : pauza ? 'stoji' : 'hraje');
+    } catch (e) {
+      console.warn(e); // bez zvuku film běží dál
+    }
+    aktualizujZvuk();
+    setTimeout(aktualizujZvuk, 750); // rozběh zvuku chvíli trvá, zatím se nehlásí jako vypnutý
+  }
+  function aktualizujZvuk() {
+    if (!ui || !ui.zvuk) return;
+    const ceka = zvukCeka() && performance.now() - zvukOd > 700,
+      l = txt(ztlumeno || ceka ? 'ozvucit' : 'ztlumit');
+    if (ui.zvuk.title != l) {
+      ui.zvuk.title = l;
+      ui.zvuk.setAttribute('aria-label', l);
+      ui.zvuk.innerHTML = ztlumeno || ceka ? IKONY.nezvuk : IKONY.zvuk;
+    }
+    const tip = ui.tip;
+    if (ceka && celkemT < TIP_S) tip.hidden = false;
+    else if (!tip.hidden) setTimeout(() => (tip.hidden = !zvukCeka() || celkemT > TIP_S), 400); // až po kliknutí, které zvuk pustilo
+  }
+  function prepniZvuk() {
+    if (zvukCeka() || (!ztlumeno && !pauza && !zvukPredem)) zvukPust();
+    else ztlumeno = !ztlumeno;
+    zvukPredem = true;
+    nastavZvuk();
+  }
+  zvukStav = aktualizujZvuk;
+  for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => (zvukPredem = !zvukCeka()), true);
+
+  // Klávesnice při filmu: mezerník/p = pauza, šipka vpravo/n = další scéna, m = zvuk, Esc/q = ukončit
   addEventListener(
     'keydown',
     (e) => {
@@ -1824,7 +1885,7 @@ html[data-rezim=film] :is(#volna-kamera,#bok-skr,#vyzkum-panel,#vyzkum-osa,#crea
         }
       }
       // držená šipka, která film v přepínači vybrala, nesmí hned přeskakovat scény
-      if (e.repeat && /^( |k|p|ArrowRight|n)$/.test(e.key)) {
+      if (e.repeat && /^( |k|p|ArrowRight|n|m)$/.test(e.key)) {
         e.preventDefault();
         e.stopImmediatePropagation();
         return;
@@ -1837,6 +1898,9 @@ html[data-rezim=film] :is(#volna-kamera,#bok-skr,#vyzkum-panel,#vyzkum-osa,#crea
         e.preventDefault();
         e.stopImmediatePropagation();
         preskocScenu();
+      } else if (e.key == 'm' && !e.metaKey && !e.ctrlKey) {
+        e.stopImmediatePropagation();
+        prepniZvuk();
       } else if (e.key == 'Escape' || e.key == 'q') {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -1907,9 +1971,10 @@ html[data-rezim=film] :is(#volna-kamera,#bok-skr,#vyzkum-panel,#vyzkum-osa,#crea
     titOp = 0;
     titFaze = 'drzi';
     hudbaAkt = hudbaCil = null;
-    hudbaHlas = hudbaZaklad = 1;
+    hudbaHlas = 0; // první nálada nastoupí z ticha
+    hudbaZaklad = 1;
     hudbaFaze = 'drzi';
-    FILM_HUDBA = { sila: 1, m: null };
+    FILM_HUDBA = { sila: 0, m: null };
     udalosti = [];
     vZaberuBylo = {};
     mimoZaberPriStartu = {};
@@ -1920,6 +1985,7 @@ html[data-rezim=film] :is(#volna-kamera,#bok-skr,#vyzkum-panel,#vyzkum-osa,#crea
     zalozUI();
     nastavListu(false);
     spustScenu(0);
+    nastavZvuk();
     hlidejDisplej();
     return true;
   }
@@ -1929,6 +1995,7 @@ html[data-rezim=film] :is(#volna-kamera,#bok-skr,#vyzkum-panel,#vyzkum-osa,#crea
     pauza = true;
     udalosti.push({ typ: 'pauza', cas: celkemT });
     aktualizujUI();
+    nastavZvuk();
     ukazListu();
     hlidejDisplej();
   }
@@ -1938,6 +2005,7 @@ html[data-rezim=film] :is(#volna-kamera,#bok-skr,#vyzkum-panel,#vyzkum-osa,#crea
     pauza = false;
     udalosti.push({ typ: 'pokracuj', cas: celkemT });
     aktualizujUI();
+    nastavZvuk();
     ukazListu();
     hlidejDisplej();
   }
@@ -1949,8 +2017,10 @@ html[data-rezim=film] :is(#volna-kamera,#bok-skr,#vyzkum-panel,#vyzkum-osa,#crea
   function preskocScenu() {
     if (!FILM_BEZI || !scenar) return;
     udalosti.push({ typ: 'preskok', zeSceny: scenaI, cas: celkemT });
+    const stala = pauza;
     pauza = false;
     spustScenu(scenaI + 1);
+    if (stala) nastavZvuk();
     hlidejDisplej();
   }
 
@@ -1964,6 +2034,7 @@ html[data-rezim=film] :is(#volna-kamera,#bok-skr,#vyzkum-panel,#vyzkum-osa,#crea
     zaberAktivni = null;
     zaberPuvodni = null;
     pauza = false;
+    nastavZvuk();
     vyzkumFilmSkoncil();
     hlidejDisplej();
   }
@@ -1978,6 +2049,7 @@ html[data-rezim=film] :is(#volna-kamera,#bok-skr,#vyzkum-panel,#vyzkum-osa,#crea
     zaberAktivni = null;
     zaberPuvodni = null;
     pauza = false;
+    nastavZvuk();
     vyzkumFilmSkoncil();
     hlidejDisplej();
   }

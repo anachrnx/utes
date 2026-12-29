@@ -35,6 +35,7 @@ Approved together with the storyboard. They apply in the film only, the reef out
 - `host` má pro každý záběr vlastní `draha` (body, kterými manta pluje) a `doba`. `tise` vynechá zvuk příchodu, když je to tatáž manta po střihu.
 - `cisteni` přivede klienta na čisticí stanici. `kde` říká, co čistič dělá: `tanec` čeká u stanice, `bok` jede po boku od ocasu k hlavě, `tlama` vpluje do tlamy a zase ven. `hned` klienta na stanici při střihu rovnou postaví, `yaw` ho natočí.
 - `zalez` stáhne murénu do díry. Před první scénou, kde hraje, není muréna ve filmu vůbec vidět.
+- Mantě uhýbají všechny ryby: `mantaUhni` v `src/manta.js` je pošle nad ni, nebo pod ni dřív, než připluje. Rybu vedenou scénářem (`filmCil`) odsune až skutečný dotyk, aby nezmizela ze záběru.
 
 ## Návrat do hráčova útesu
 
@@ -43,8 +44,17 @@ Approved together with the storyboard. They apply in the film only, the reef out
 - `titulekBezUtesu` nahradí titulek hráči, který má útes na dni 0.
 - Tlačítko Ukončit a Esc vedou stejnou cestou, jen kratší: obraz zakryje třpyt a pod ním se útes vrátí.
 
+## Zvuk
+
+- Film hraje i hráči, který má útes ztlumený: hudba na 75 %, útes na 20 % (`FILM_HUD`, `FILM_HLAS` v `src/sound.js`). Kdo má hlasitosti nastavené, tomu platí i ve filmu. Uložené nastavení film nemění.
+- `hudba` u záběru je nálada z `NALADY` v `src/director.js`. Nová začne hned prvním akordem, stará pod ní dozní. Ticho je ve filmu jen tam, kde ho má scénář (`ticho`), a pak je slyšet moře.
+- Pauza zvuk zastaví a po ní hudba naváže. Tlačítko zvuku a klávesa `m` film ztlumí do zavření stránky.
+- Z adresy `#film` smí prohlížeč pustit zvuk až po prvním klepnutí. Prvních 15 vteřin to film nabízí tlačítkem Zapnout zvuk, potom přeškrtnutým reproduktorem na liště.
+
 ## Zkoušky
 
 - `node tests/film-full.mjs`: celý film 10× na vnějším i vnitřním displeji, odchod z každé scény, uložený postup.
 - `node tests/director.mjs`, `film-frame.mjs`, `film-transitions.mjs`, `film-hard-cut.mjs`, `film-camera.mjs`: režisér, ovládání, prolínání, střihy, kamera.
+- `node tests/sound.mjs film`: zvuk filmu na výstupu, ztlumení, pauza, omezení iPhonu.
+- `node tests/manta-fish.mjs`: manta neproplouvá rybami, osm náhodných běhů.
 - `node tests/big-fish.mjs`: velká ryba na jemném displeji.
