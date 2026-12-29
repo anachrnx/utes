@@ -8,6 +8,7 @@
     "test:renderers": "node tests/compare-renderers.mjs",
     "test:fallback": "node tests/webgl-fallback.mjs",
     "test:ecosystem": "node tests/ecosystem.mjs",
+    "test:stuck": "node tests/stuck-fish.mjs",
     "test:picking": "node tests/picking.mjs",
     "test:rare-events": "node tests/rare-events.mjs",
     "test:saving": "node tests/saving-mode.mjs",
