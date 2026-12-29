@@ -87,6 +87,7 @@ function hostKrok(dt) {
     const D = 30,
       u = m.t / D;
     if (u >= 1) {
+      if (HOST && typeof creatureLeave == 'function') creatureLeave(HOST);
       HOST = null;
       ekoHost('zelva');
       return;
@@ -138,6 +139,7 @@ function hostKrok(dt) {
     return;
   }
   if (mantaPlave(m, dt)) {
+    if (HOST && typeof creatureLeave == 'function') creatureLeave(HOST);
     HOST = null;
     ekoHost('manta');
   }

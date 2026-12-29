@@ -737,15 +737,18 @@ addEventListener('pointerdown', (e) => {
     lt: performance.now(),
     vx: 0,
     vy: 0,
+    cil: najdiPodPrstem(e.clientX, e.clientY),
   };
   dr.c = setTimeout(() => {
     if (dr && dr.m <= 12) {
       dr.vola = true;
-      VOLA = predStenou(dr.px, dr.py);
-      volej();
-      zvukJev('vola', VOLA);
+      const x = dr.cil;
+      if (x) {
+        creatureCardInit();
+        creatureOpen(x);
+      }
     }
-  }, 420);
+  }, 480);
 });
 addEventListener('pointermove', (e) => {
   if (H.has('sporic') && Math.hypot(e.movementX, e.movementY) > 3) vstup();
@@ -760,12 +763,7 @@ addEventListener('pointermove', (e) => {
   dr.py = e.clientY;
   dr.lt = n;
   dr.m = Math.max(dr.m, Math.hypot(x, y));
-  if (dr.vola) {
-    const n = VOLA.n;
-    VOLA = predStenou(dr.px, dr.py);
-    VOLA.n = n;
-    return;
-  }
+  if (dr.vola) return;
   if (dr.m > 12) {
     const xx = Math.sign(x) * Math.max(0, Math.abs(x) - Math.max(20, Math.abs(y) * 0.4));
     kam.cx = mez(-1, 1, dr.a - (xx / PL.w) * 2.2);
@@ -776,8 +774,7 @@ const pust = (e) => {
   if (!dr) return;
   clearTimeout(dr.c);
   if (dr.vola) {
-    VOLA = null;
-    volej();
+    // Karta zůstane otevřená; pohyb po otevření ji nesmí změnit na tažení kamery.
   } else if (dr.m <= 12 && e.type == 'pointerup') tukni(dr.x, dr.y) || krm(dr.x, dr.y);
   else if (performance.now() - dr.lt < 70)
     setr = [

@@ -54,6 +54,7 @@ const SOURCES = [
   'jellyfish',
   'hazards',
   'picking',
+  'creature-card',
   'manta',
   'rare-events',
   'atlas',

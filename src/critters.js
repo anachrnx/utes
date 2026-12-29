@@ -963,6 +963,7 @@ function zijChovani(F, dt) {
         KLI.tam = true;
         KLI.t = 0;
         KLI.do = 11 + rn() * 7;
+        if (typeof creatureCisteni == 'function') creatureCisteni(KLI.F, CIST());
       }
       visi(F, c, KLI.yaw, dt, 3, 0.3);
     }

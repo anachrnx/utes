@@ -87,6 +87,7 @@ function populaceKrok(dt) {
       if (F) {
         F.pryc = true;
         F.por = 9;
+        if (typeof creatureLeave == 'function') creatureLeave(F);
       }
     }
     // u anthias vede hejno jeden samec; když zmizí, změní se v něj největší samice
@@ -110,7 +111,10 @@ function populaceKrok(dt) {
   if (c > M.length) {
     const F = nova('zluty', { mlade: 1, k: 0.4 + rn() * 0.08, pasmo: [-50, 14], rych: 5.5, p: [-93, -8, -38] });
     RYBY.splice(1, 0, F);
-  } else if (c < M.length && !tedLovi(M[0])) M[0].pryc = 1;
+  } else if (c < M.length && !tedLovi(M[0])) {
+    M[0].pryc = 1;
+    if (typeof creatureLeave == 'function') creatureLeave(M[0]);
+  }
   for (const F of M) if (F.pryc && F.mimo) RYBY.splice(RYBY.indexOf(F), 1);
 }
 // ---- kde se zdržují: kout u skály, před kterým je volno
@@ -201,6 +205,7 @@ function zijKranas(F, dt) {
   if (F.kr == 3 && F.p[0] < -88) {
     F.mimo = true;
     F.pt = 130 + rn() * 170;
+    if (typeof creatureLeave == 'function') creatureLeave(F);
   }
   pohon(F, dt);
 }
