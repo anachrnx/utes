@@ -119,7 +119,12 @@ function snimek(dt = 0) {
   s.uZK *= MRAK;
   s.uMr = MRAK;
   gl.disable(gl.DEPTH_TEST);
-  post(R.fp1, R.qw, R.qh, pPap, { ...s, uIVP: HL_.IVP, uHl: HL_.d });
+  post(R.fp1, R.qw, R.qh, pPap, {
+    ...s,
+    uIVP: HL_.IVP,
+    uHl: HL_.d,
+    uHrl: ss(NAD_HY - 30, NAD_HY - 8, OKO[1]),
+  });
   for (const m of [1, 2.4]) {
     post(R.fp2, R.qw, R.qh, pRoH, { uX: R.p1, uD: [m / R.qw, 0] });
     post(R.fp1, R.qw, R.qh, pRoH, { uX: R.p2, uD: [0, m / R.qh] });
