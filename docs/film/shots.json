@@ -1,0 +1,1330 @@
+{
+  "film": "Jeden den na útesu",
+  "delka_sekund": 464,
+  "kamera": "cil = bod, na který kamera míří [x, y, z]; azimut a vyska v radiánech; vzdalenost od cíle. Stejné jednotky jako volná kamera ve větvi spike/free-camera-test. Zorný úhel se mění podle orientace displeje.",
+  "zabery": [
+    {
+      "cislo": 1,
+      "zacatek": "0:00",
+      "sekund": 16,
+      "scena": "Nad hladinou",
+      "svetlo": "zlaté ráno",
+      "kamera": {
+        "od": null,
+        "do": null,
+        "pohyb": "pomalý let nízko nad vodou směrem vpřed"
+      },
+      "akce": "Klidné moře za svítání. Objeví se název filmu.",
+      "titulek": "Jeden den na útesu",
+      "hudba": "tichý úvod, drží se jeden tón a šum vln"
+    },
+    {
+      "cislo": 2,
+      "zacatek": "0:16",
+      "sekund": 12,
+      "scena": "Nad hladinou",
+      "svetlo": "zlaté ráno",
+      "kamera": {
+        "od": null,
+        "do": null,
+        "pohyb": "sklopení dolů a přiblížení k hladině"
+      },
+      "akce": "Kamera se sklání k vlnám, pod hladinou prosvítají tmavé obrysy útesu.",
+      "titulek": "",
+      "hudba": "přidají se měkké akordy"
+    },
+    {
+      "cislo": 3,
+      "zacatek": "0:28",
+      "sekund": 12,
+      "scena": "Nad hladinou",
+      "svetlo": "zlaté ráno",
+      "kamera": {
+        "od": {
+          "cil": [
+            -6,
+            24,
+            0
+          ],
+          "azimut": 0,
+          "vyska": -0.3,
+          "vzdalenost": 62
+        },
+        "do": {
+          "cil": [
+            -6,
+            10,
+            0
+          ],
+          "azimut": 0,
+          "vyska": 0.03,
+          "vzdalenost": 70
+        },
+        "pohyb": "klesání od hladiny k vrcholu útesu"
+      },
+      "akce": "Ponor. Obraz projde hladinou a kamera klesá k útesu.",
+      "titulek": "Pod hladinou začíná ráno.",
+      "hudba": "vlny utichnou, nastoupí hlavní motiv"
+    },
+    {
+      "cislo": 4,
+      "zacatek": "0:40",
+      "sekund": 12,
+      "scena": "Probouzení",
+      "svetlo": "šikmé ranní paprsky",
+      "kamera": {
+        "od": {
+          "cil": [
+            -7,
+            -2,
+            0
+          ],
+          "azimut": -0.1,
+          "vyska": 0.06,
+          "vzdalenost": 82
+        },
+        "do": {
+          "cil": [
+            -7,
+            -2,
+            0
+          ],
+          "azimut": -0.1,
+          "vyska": 0.06,
+          "vzdalenost": 82
+        },
+        "pohyb": "pomalý sjezd dolů s mírným otáčením"
+      },
+      "akce": "Široký pohled na útes, ze kterého se zvedají první ryby.",
+      "titulek": "Ryby opouštějí noční úkryty.",
+      "hudba": "hlavní motiv, pomalý"
+    },
+    {
+      "cislo": 5,
+      "zacatek": "0:52",
+      "sekund": 12,
+      "scena": "Probouzení",
+      "svetlo": "šikmé ranní paprsky",
+      "kamera": {
+        "od": {
+          "cil": [
+            -20,
+            9,
+            10
+          ],
+          "azimut": -0.15,
+          "vyska": -0.05,
+          "vzdalenost": 44
+        },
+        "do": {
+          "cil": [
+            -14,
+            9,
+            10
+          ],
+          "azimut": -0.15,
+          "vyska": -0.05,
+          "vzdalenost": 44
+        },
+        "pohyb": "pomalý boční posun"
+      },
+      "akce": "Sapíni se rojí nad větevníky.",
+      "titulek": "Sapíni chytají drobné korýše nad větevníky.",
+      "hudba": "přidá se lehká figura"
+    },
+    {
+      "cislo": 6,
+      "zacatek": "1:04",
+      "sekund": 12,
+      "scena": "Probouzení",
+      "svetlo": "šikmé ranní paprsky",
+      "kamera": {
+        "od": {
+          "cil": [
+            -12,
+            -2,
+            19
+          ],
+          "azimut": 0.2,
+          "vyska": 0.05,
+          "vzdalenost": 30
+        },
+        "do": {
+          "cil": [
+            -5,
+            -2,
+            19
+          ],
+          "azimut": 0.2,
+          "vyska": 0.05,
+          "vzdalenost": 30
+        },
+        "pohyb": "sledování ryby zleva doprava"
+      },
+      "akce": "Bodlok vyplouvá ze štěrbiny a protáhne se kolem kamery.",
+      "titulek": "Bodlok celý den spásá řasy.",
+      "hudba": "hravá figura"
+    },
+    {
+      "cislo": 7,
+      "zacatek": "1:16",
+      "sekund": 12,
+      "scena": "Probouzení",
+      "svetlo": "šikmé ranní paprsky",
+      "kamera": {
+        "od": {
+          "cil": [
+            -14,
+            -7,
+            25
+          ],
+          "azimut": 0.1,
+          "vyska": 0.05,
+          "vzdalenost": 38
+        },
+        "do": {
+          "cil": [
+            -14,
+            -7,
+            25
+          ],
+          "azimut": 0.1,
+          "vyska": 0.05,
+          "vzdalenost": 30.4
+        },
+        "pohyb": "přiblížení k hejnu"
+      },
+      "akce": "Hejno anthiasů vystupuje z úkrytu mezi korály. Jeden malý zůstává vzadu.",
+      "titulek": "",
+      "hudba": "motiv hrdiny: tři tóny"
+    },
+    {
+      "cislo": 8,
+      "zacatek": "1:28",
+      "sekund": 12,
+      "scena": "Probouzení",
+      "svetlo": "šikmé ranní paprsky",
+      "kamera": {
+        "od": {
+          "cil": [
+            -10,
+            -3,
+            23
+          ],
+          "azimut": 0.25,
+          "vyska": 0.04,
+          "vzdalenost": 20
+        },
+        "do": {
+          "cil": [
+            -10,
+            -3,
+            23
+          ],
+          "azimut": 0.4,
+          "vyska": 0.04,
+          "vzdalenost": 20
+        },
+        "pohyb": "pomalé přiblížení a jemné obtočení"
+      },
+      "akce": "Detail: poznáváme hrdinu. Vyplave před kameru a rozhlédne se.",
+      "titulek": "Jeden z nich je ještě malý.\nDnes půjdeme s ním.",
+      "hudba": "motiv hrdiny, sólo"
+    },
+    {
+      "cislo": 9,
+      "zacatek": "1:40",
+      "sekund": 12,
+      "scena": "Město",
+      "svetlo": "poledne",
+      "kamera": {
+        "od": {
+          "cil": [
+            -4,
+            -42,
+            0
+          ],
+          "azimut": 0.18,
+          "vyska": 0.04,
+          "vzdalenost": 258.5
+        },
+        "do": {
+          "cil": [
+            -4,
+            -42,
+            0
+          ],
+          "azimut": 0.18,
+          "vyska": 0.04,
+          "vzdalenost": 284.4
+        },
+        "pohyb": "odjezd od hejna na celý útes"
+      },
+      "akce": "Celý útes od hladiny po hloubku.",
+      "titulek": "Přes den je útes plný života.",
+      "hudba": "plný orchestr, hlavní motiv"
+    },
+    {
+      "cislo": 10,
+      "zacatek": "1:52",
+      "sekund": 12,
+      "scena": "Město",
+      "svetlo": "poledne",
+      "kamera": {
+        "od": {
+          "cil": [
+            -13.1,
+            -11.3,
+            9.6
+          ],
+          "azimut": 0.1,
+          "vyska": 0.12,
+          "vzdalenost": 30
+        },
+        "do": {
+          "cil": [
+            -13.1,
+            -11.3,
+            9.6
+          ],
+          "azimut": 0.4,
+          "vyska": 0.12,
+          "vzdalenost": 30
+        },
+        "pohyb": "pomalé kroužení kolem sasanky"
+      },
+      "akce": "Klauni mezi chapadly sasanky.",
+      "titulek": "Klauni bydlí v sasance. Jiné ryby popálí,\nje chrání sliz.",
+      "hudba": "hravé, rytmické"
+    },
+    {
+      "cislo": 11,
+      "zacatek": "2:04",
+      "sekund": 12,
+      "scena": "Město",
+      "svetlo": "poledne",
+      "kamera": {
+        "od": {
+          "cil": [
+            -9.8,
+            -22.5,
+            13.2
+          ],
+          "azimut": -0.1,
+          "vyska": 0.12,
+          "vzdalenost": 32
+        },
+        "do": {
+          "cil": [
+            -4.8,
+            -22.5,
+            13.2
+          ],
+          "azimut": -0.1,
+          "vyska": 0.12,
+          "vzdalenost": 32
+        },
+        "pohyb": "boční sledování těsně u skály"
+      },
+      "akce": "Bodlok okusuje řasy na skále.",
+      "titulek": "Spásáním řas dělá korálům místo ke světlu.",
+      "hudba": "hravé, rytmické"
+    },
+    {
+      "cislo": 12,
+      "zacatek": "2:16",
+      "sekund": 12,
+      "scena": "Město",
+      "svetlo": "poledne",
+      "kamera": {
+        "od": {
+          "cil": [
+            -8,
+            -30,
+            21
+          ],
+          "azimut": 0.15,
+          "vyska": 0.08,
+          "vzdalenost": 28
+        },
+        "do": {
+          "cil": [
+            -8,
+            -30,
+            21
+          ],
+          "azimut": 0.15,
+          "vyska": 0.08,
+          "vzdalenost": 23
+        },
+        "pohyb": "pomalé přiblížení"
+      },
+      "akce": "Zobec vybírá kořist ze štěrbin ve skále.",
+      "titulek": "Zobec vybírá drobnou kořist\nze štěrbin dlouhým čenichem.",
+      "hudba": "jemná figura, dřevěné dechy"
+    },
+    {
+      "cislo": 13,
+      "zacatek": "2:28",
+      "sekund": 12,
+      "scena": "Město",
+      "svetlo": "poledne",
+      "kamera": {
+        "od": {
+          "cil": [
+            -20,
+            -4,
+            23
+          ],
+          "azimut": -0.1,
+          "vyska": 0.03,
+          "vzdalenost": 36
+        },
+        "do": {
+          "cil": [
+            -14,
+            -4,
+            23
+          ],
+          "azimut": -0.1,
+          "vyska": 0.03,
+          "vzdalenost": 36
+        },
+        "pohyb": "sledování hejna"
+      },
+      "akce": "Hrdina v hejnu chytá plankton ve volné vodě. Je nejmenší.",
+      "titulek": "Drží se u svého hejna.",
+      "hudba": "hlavní motiv s motivem hrdiny"
+    },
+    {
+      "cislo": 14,
+      "zacatek": "2:40",
+      "sekund": 12,
+      "scena": "Čisticí stanice",
+      "svetlo": "odpoledne",
+      "kamera": {
+        "od": {
+          "cil": [
+            -5.8,
+            -8.9,
+            24.7
+          ],
+          "azimut": 0.05,
+          "vyska": 0.08,
+          "vzdalenost": 56
+        },
+        "do": {
+          "cil": [
+            -5.8,
+            -8.9,
+            24.7
+          ],
+          "azimut": 0.05,
+          "vyska": 0.08,
+          "vzdalenost": 44.8
+        },
+        "pohyb": "klidný nájezd ke stanici"
+      },
+      "akce": "Kanic připlouvá ke stanici čističe a zastaví se.",
+      "titulek": "I lovec si chodí pro očistu.",
+      "hudba": "lehký, pomalý valčík"
+    },
+    {
+      "cislo": 15,
+      "zacatek": "2:52",
+      "sekund": 12,
+      "scena": "Čisticí stanice",
+      "svetlo": "odpoledne",
+      "kamera": {
+        "od": {
+          "cil": [
+            -4.8,
+            -8.9,
+            24.7
+          ],
+          "azimut": 0.25,
+          "vyska": 0.04,
+          "vzdalenost": 32
+        },
+        "do": {
+          "cil": [
+            -4.8,
+            -8.9,
+            24.7
+          ],
+          "azimut": 0.5,
+          "vyska": 0.04,
+          "vzdalenost": 32
+        },
+        "pohyb": "sledování čističe podél těla"
+      },
+      "akce": "Pyskoun prohlíží kaniči bok a hlavu.",
+      "titulek": "Pyskoun rozpůlený vyzobává rybám parazity.",
+      "hudba": "valčík, přidá se pizzicato"
+    },
+    {
+      "cislo": 16,
+      "zacatek": "3:04",
+      "sekund": 14,
+      "scena": "Čisticí stanice",
+      "svetlo": "odpoledne",
+      "kamera": {
+        "od": {
+          "cil": [
+            2.7,
+            -8.9,
+            26.6
+          ],
+          "azimut": 0.5,
+          "vyska": 0.02,
+          "vzdalenost": 19
+        },
+        "do": {
+          "cil": [
+            2.7,
+            -8.9,
+            26.6
+          ],
+          "azimut": 0.5,
+          "vyska": 0.02,
+          "vzdalenost": 16.1
+        },
+        "pohyb": "velký detail tlamy"
+      },
+      "akce": "Kanic otevře tlamu a čistič vpluje dovnitř. Lehčí, úsměvná chvíle.",
+      "titulek": "Velké ryby ho pustí i do tlamy.",
+      "hudba": "valčík se zastaví na pauze a vtipně dohraje"
+    },
+    {
+      "cislo": 17,
+      "zacatek": "3:18",
+      "sekund": 12,
+      "scena": "Čisticí stanice",
+      "svetlo": "odpoledne",
+      "kamera": {
+        "od": {
+          "cil": [
+            -11.8,
+            -5.9,
+            30.7
+          ],
+          "azimut": -0.25,
+          "vyska": 0.08,
+          "vzdalenost": 40
+        },
+        "do": {
+          "cil": [
+            -11.8,
+            -5.9,
+            30.7
+          ],
+          "azimut": -0.4,
+          "vyska": 0.08,
+          "vzdalenost": 40
+        },
+        "pohyb": "přeostření z hrdiny na stanici"
+      },
+      "akce": "Hrdina z povzdálí přihlíží, pak spěchá za hejnem.",
+      "titulek": "",
+      "hudba": "valčík doznívá"
+    },
+    {
+      "cislo": 18,
+      "zacatek": "3:30",
+      "sekund": 10,
+      "scena": "Návštěvník",
+      "svetlo": "pozdní odpoledne",
+      "kamera": {
+        "od": {
+          "cil": [
+            -67.4,
+            -4.5,
+            -104.4
+          ],
+          "azimut": 0.1,
+          "vyska": -0.05,
+          "vzdalenost": 120
+        },
+        "do": {
+          "cil": [
+            -67.4,
+            -4.5,
+            -104.4
+          ],
+          "azimut": -0.1,
+          "vyska": -0.05,
+          "vzdalenost": 120
+        },
+        "pohyb": "kamera pomalu otáčí k modré vodě"
+      },
+      "akce": "Z modré vody se vynořuje velký stín.",
+      "titulek": "",
+      "hudba": "hluboký táhlý tón, vše ostatní ztichne"
+    },
+    {
+      "cislo": 19,
+      "zacatek": "3:40",
+      "sekund": 14,
+      "scena": "Návštěvník",
+      "svetlo": "pozdní odpoledne",
+      "kamera": {
+        "od": {
+          "cil": [
+            -38.7,
+            -2.7,
+            -72.9
+          ],
+          "azimut": 0.25,
+          "vyska": -0.2,
+          "vzdalenost": 82
+        },
+        "do": {
+          "cil": [
+            -28.7,
+            -2.7,
+            -72.9
+          ],
+          "azimut": 0.25,
+          "vyska": -0.2,
+          "vzdalenost": 82
+        },
+        "pohyb": "sledování manty, pohled vzhůru"
+      },
+      "akce": "Manta proplouvá volnou vodou za hranou útesu, pohled mírně zdola.",
+      "titulek": "Manta měří od křídla ke křídlu\ntři až pět metrů.",
+      "hudba": "široké smyčce, úžas"
+    },
+    {
+      "cislo": 20,
+      "zacatek": "3:54",
+      "sekund": 11,
+      "scena": "Návštěvník",
+      "svetlo": "pozdní odpoledne",
+      "kamera": {
+        "od": {
+          "cil": [
+            -41.5,
+            -3.7,
+            -72.5
+          ],
+          "azimut": 0.15,
+          "vyska": -0.12,
+          "vzdalenost": 100
+        },
+        "do": {
+          "cil": [
+            -37.5,
+            -3.7,
+            -72.5
+          ],
+          "azimut": 0.15,
+          "vyska": -0.12,
+          "vzdalenost": 100
+        },
+        "pohyb": "kamera drží hrdinu, manta jím prochází v pozadí"
+      },
+      "akce": "Malý hrdina vpředu, za ním obrovské křídlo. Měřítko.",
+      "titulek": "Živí se planktonem.",
+      "hudba": "smyčce s motivem hrdiny"
+    },
+    {
+      "cislo": 21,
+      "zacatek": "4:05",
+      "sekund": 10,
+      "scena": "Návštěvník",
+      "svetlo": "pozdní odpoledne",
+      "kamera": {
+        "od": {
+          "cil": [
+            -49.3,
+            -0.6,
+            -95.2
+          ],
+          "azimut": 0.05,
+          "vyska": -0.05,
+          "vzdalenost": 125
+        },
+        "do": {
+          "cil": [
+            -49.3,
+            -0.6,
+            -95.2
+          ],
+          "azimut": 0.05,
+          "vyska": -0.05,
+          "vzdalenost": 131.3
+        },
+        "pohyb": "kamera zůstává, manta mizí v dálce"
+      },
+      "akce": "Manta odplouvá zpět do modré. Ryby se vracejí na svá místa.",
+      "titulek": "",
+      "hudba": "smyčce se ztišují"
+    },
+    {
+      "cislo": 22,
+      "zacatek": "4:15",
+      "sekund": 17,
+      "scena": "Soumrak",
+      "svetlo": "západ slunce",
+      "kamera": {
+        "od": {
+          "cil": [
+            -13,
+            2,
+            6
+          ],
+          "azimut": -0.2,
+          "vyska": 0.06,
+          "vzdalenost": 56
+        },
+        "do": {
+          "cil": [
+            -13,
+            -4,
+            6
+          ],
+          "azimut": -0.2,
+          "vyska": 0.06,
+          "vzdalenost": 56
+        },
+        "pohyb": "pomalý sjezd od hejna sapínů ke korálu"
+      },
+      "akce": "Slunce zapadá. Bodlok míří ke skále, sapíni se stahují mezi větve.",
+      "titulek": "Stmívá se. Sapíni se schovají\nmezi větve a tam budou spát.",
+      "hudba": "teplé, zpomalující; první nízké tóny"
+    },
+    {
+      "cislo": 23,
+      "zacatek": "4:32",
+      "sekund": 15,
+      "scena": "Drama: pilot",
+      "svetlo": "západ slunce",
+      "kamera": {
+        "od": {
+          "cil": [
+            -12,
+            2,
+            24
+          ],
+          "azimut": 0.15,
+          "vyska": 0.1,
+          "vzdalenost": 76
+        },
+        "do": {
+          "cil": [
+            -15,
+            -5,
+            26
+          ],
+          "azimut": 0.02,
+          "vyska": 0.05,
+          "vzdalenost": 44
+        },
+        "pohyb": "široký, pomalý sjezd dolů (15 s)"
+      },
+      "akce": "Široký záběr, pomalý sjezd. Hejno anthiasů se shromažďuje, mezi nimi hrdina.",
+      "titulek": "Anthiasové se stahují k sobě.",
+      "hudba": "klidný tep, hluboké smyčce",
+      "pilot": {
+        "beaty": [
+          [
+            "0:00–0:04",
+            "Celek stojí, hejno je rozptýlené. Hrdina plave na pravém okraji hejna."
+          ],
+          [
+            "0:04–0:11",
+            "Kamera pomalu klesá a přibližuje se. Ryby se stahují k sobě."
+          ],
+          [
+            "0:11–0:15",
+            "Hrdina zapluje do hejna. Kamera dojede na střední velikost záběru."
+          ]
+        ],
+        "zvuk": "Hluboké smyčce, pomalý tep asi 60 úderů za minutu.",
+        "vystavba": "Rozmístění hejna a plynulá jízda kamery po dané dráze."
+      }
+    },
+    {
+      "cislo": 24,
+      "zacatek": "4:47",
+      "sekund": 13,
+      "scena": "Drama: pilot",
+      "svetlo": "poslední světlo",
+      "kamera": {
+        "od": {
+          "cil": [
+            -26,
+            -12,
+            30
+          ],
+          "azimut": 0.1,
+          "vyska": 0.04,
+          "vzdalenost": 46
+        },
+        "do": {
+          "cil": [
+            -20,
+            -12,
+            31
+          ],
+          "azimut": 0.18,
+          "vyska": 0.04,
+          "vzdalenost": 34
+        },
+        "pohyb": "sledování perutýna zboku, hejno vpravo"
+      },
+      "akce": "Perutýn se plíží s roztaženými ploutvemi. Hejno se tiskne k sobě.",
+      "titulek": "Perutýn se plíží s roztaženými ploutvemi.",
+      "hudba": "tichý ostinátní motiv, napětí",
+      "pilot": {
+        "beaty": [
+          [
+            "0:15–0:19",
+            "Perutýn vpluje zleva, ploutve roztažené. Hejno ho zatím nevnímá."
+          ],
+          [
+            "0:19–0:25",
+            "Kamera jede s ním doprava. Hejno se tiskne k sobě a ustupuje."
+          ],
+          [
+            "0:25–0:28",
+            "Perutýn zastaví, střih ke skále. Hrdina zůstává nejdál od něj."
+          ]
+        ],
+        "zvuk": "Ostinátní motiv, velmi tiše; každé přiblížení o stupeň výš.",
+        "vystavba": "Perutýn na předem dané dráze, bez náhodného lovu."
+      }
+    },
+    {
+      "cislo": 25,
+      "zacatek": "5:00",
+      "sekund": 12,
+      "scena": "Drama: pilot",
+      "svetlo": "soumrak přechází v měsíční svit",
+      "kamera": {
+        "od": {
+          "cil": [
+            8.1,
+            -7.2,
+            19.7
+          ],
+          "azimut": 0.1,
+          "vyska": 0.06,
+          "vzdalenost": 27
+        },
+        "do": {
+          "cil": [
+            0.4,
+            -5.1,
+            22.5
+          ],
+          "azimut": 0.1,
+          "vyska": 0.06,
+          "vzdalenost": 27
+        },
+        "pohyb": "velmi pomalý nájezd, přeostření na hrdinu"
+      },
+      "akce": "Detail: muréna v díře pomalu dýchá. Ostří přejde z ní na hrdinu.",
+      "titulek": "Ve skále čeká muréna.",
+      "hudba": "hudba skoro zmizí, zůstane pomalý tep",
+      "pilot": {
+        "beaty": [
+          [
+            "0:28–0:32",
+            "Detail díry. Muréna pomalu otevírá a zavírá tlamu."
+          ],
+          [
+            "0:32–0:36",
+            "V pozadí vlevo připlouvá hrdina s jinou rybou."
+          ],
+          [
+            "0:36–0:40",
+            "Ostří se přenese z murény na hrdinu. Muréna otočí hlavu za ním."
+          ]
+        ],
+        "zvuk": "Hudba téměř zmizí, zůstane jen tep.",
+        "vystavba": "Přeostření (hra dnes ostří samočinně na skálu uprostřed záběru)."
+      }
+    },
+    {
+      "cislo": 26,
+      "zacatek": "5:12",
+      "sekund": 8,
+      "scena": "Drama: pilot",
+      "svetlo": "měsíční svit",
+      "kamera": {
+        "od": {
+          "cil": [
+            2.3,
+            -6.4,
+            22.1
+          ],
+          "azimut": 0.05,
+          "vyska": 0.08,
+          "vzdalenost": 26
+        },
+        "do": {
+          "cil": [
+            2.3,
+            -6.4,
+            22.1
+          ],
+          "azimut": 0.05,
+          "vyska": 0.08,
+          "vzdalenost": 26
+        },
+        "pohyb": "statický střední záběr, zpomalený pohyb"
+      },
+      "akce": "Úder, zpomaleně. Muréna vyrazí z díry, hrdina uhne o vlásek a muréna chytí jinou rybu.",
+      "titulek": "",
+      "hudba": "vzestup přesně k úderu, pak uříznutí do ticha",
+      "pilot": {
+        "beaty": [
+          [
+            "0:40–0:42",
+            "Muréna se napne. Hudba vzestupuje."
+          ],
+          [
+            "0:42–0:44",
+            "Výpad zpomaleně: hrdina uhne vzhůru, tlama ho mine."
+          ],
+          [
+            "0:44–0:47",
+            "Muréna sevře jinou rybu a stahuje ji do díry. Obláček ve vodě."
+          ],
+          [
+            "0:47–0:48",
+            "Kamera se nehýbe, ticho."
+          ]
+        ],
+        "zvuk": "Vzestup, přesně na úderu uříznout. Po úderu jen voda.",
+        "vystavba": "Zpomalený čas a skriptovaný lov s pevným výsledkem a pevnou dráhou, aby byl úder vždy v záběru (20 z 20)."
+      }
+    },
+    {
+      "cislo": 27,
+      "zacatek": "5:20",
+      "sekund": 6,
+      "scena": "Drama: pilot",
+      "svetlo": "měsíční svit",
+      "kamera": {
+        "od": {
+          "cil": [
+            4.3,
+            -5.3,
+            25.2
+          ],
+          "azimut": 0.05,
+          "vyska": 0.08,
+          "vzdalenost": 30
+        },
+        "do": {
+          "cil": [
+            4.3,
+            -5.3,
+            25.2
+          ],
+          "azimut": 0.05,
+          "vyska": 0.08,
+          "vzdalenost": 62
+        },
+        "pohyb": "rychlý odjezd na široký záběr a zastavení"
+      },
+      "akce": "Hejno se rozprskne a zmizí. Ticho.",
+      "titulek": "",
+      "hudba": "ticho, jen voda",
+      "pilot": {
+        "beaty": [
+          [
+            "0:48–0:50",
+            "Hejno se rozprskne do všech stran."
+          ],
+          [
+            "0:50–0:54",
+            "Kamera odjede na celek a zastaví. Ve vodě zůstane prázdno."
+          ]
+        ],
+        "zvuk": "Ticho.",
+        "vystavba": "Rozprsknutí hejna podle skriptu."
+      }
+    },
+    {
+      "cislo": 28,
+      "zacatek": "5:26",
+      "sekund": 6,
+      "scena": "Drama: pilot",
+      "svetlo": "měsíční svit",
+      "kamera": {
+        "od": {
+          "cil": [
+            -10.2,
+            -25.9,
+            12.4
+          ],
+          "azimut": 0.15,
+          "vyska": 0.2,
+          "vzdalenost": 22
+        },
+        "do": {
+          "cil": [
+            -10.2,
+            -25.9,
+            12.4
+          ],
+          "azimut": 0.15,
+          "vyska": 0.2,
+          "vzdalenost": 22
+        },
+        "pohyb": "detail, lehké chvění"
+      },
+      "akce": "Detail: hrdina se chvěje v úkrytu mezi korály.",
+      "titulek": "Tentokrát unikl.",
+      "hudba": "osamocený motiv hrdiny, velmi tiše",
+      "pilot": {
+        "beaty": [
+          [
+            "0:54–0:57",
+            "Detail hrdiny mezi korály, chvěje se."
+          ],
+          [
+            "0:57–1:00",
+            "Chvění slábne. Titulek zůstane, obraz se pomalu uklidní."
+          ]
+        ],
+        "zvuk": "Tři tóny motivu hrdiny, velmi tiše.",
+        "vystavba": "Chvění a pevné místo úkrytu."
+      }
+    },
+    {
+      "cislo": 29,
+      "zacatek": "5:32",
+      "sekund": 12,
+      "scena": "Ticho",
+      "svetlo": "měsíční svit",
+      "kamera": {
+        "od": {
+          "cil": [
+            8.1,
+            -7.2,
+            19.7
+          ],
+          "azimut": -0.15,
+          "vyska": 0.1,
+          "vzdalenost": 42
+        },
+        "do": {
+          "cil": [
+            8.1,
+            -7.2,
+            19.7
+          ],
+          "azimut": -0.15,
+          "vyska": 0.1,
+          "vzdalenost": 52.5
+        },
+        "pohyb": "pomalý odjezd od díry"
+      },
+      "akce": "Muréna se stahuje zpět do díry. Voda se uklidňuje.",
+      "titulek": "",
+      "hudba": "dlouhý dozvuk, žádný rytmus"
+    },
+    {
+      "cislo": 30,
+      "zacatek": "5:44",
+      "sekund": 20,
+      "scena": "Ticho",
+      "svetlo": "úplněk",
+      "kamera": {
+        "od": {
+          "cil": [
+            -49.9,
+            4.1,
+            -56.9
+          ],
+          "azimut": -0.1,
+          "vyska": -0.05,
+          "vzdalenost": 46
+        },
+        "do": {
+          "cil": [
+            -49.9,
+            12.1,
+            -56.9
+          ],
+          "azimut": -0.1,
+          "vyska": -0.05,
+          "vzdalenost": 46
+        },
+        "pohyb": "pomalé stoupání mezi medúzami"
+      },
+      "akce": "Medúzy tiše plují modrou vodou.",
+      "titulek": "Talířovka je skoro celá z vody.\nNemá mozek ani srdce.",
+      "hudba": "skleněné tóny, velký prostor"
+    },
+    {
+      "cislo": 31,
+      "zacatek": "6:04",
+      "sekund": 18,
+      "scena": "Ticho",
+      "svetlo": "hloubka v noci",
+      "kamera": {
+        "od": {
+          "cil": [
+            -25.4,
+            -91.8,
+            8.5
+          ],
+          "azimut": 0.02,
+          "vyska": 0.02,
+          "vzdalenost": 36
+        },
+        "do": {
+          "cil": [
+            -17.4,
+            -91.8,
+            8.5
+          ],
+          "azimut": 0.02,
+          "vyska": 0.02,
+          "vzdalenost": 36
+        },
+        "pohyb": "pomalý boční posun"
+      },
+      "akce": "V hloubce blikají světloočky.",
+      "titulek": "Světloočka má pod okem váček\nplný svítících bakterií.",
+      "hudba": "jemné zvonky do rytmu blikání"
+    },
+    {
+      "cislo": 32,
+      "zacatek": "6:22",
+      "sekund": 16,
+      "scena": "Ticho",
+      "svetlo": "úplněk",
+      "kamera": {
+        "od": {
+          "cil": [
+            -11.2,
+            -26.1,
+            13.4
+          ],
+          "azimut": -0.2,
+          "vyska": 0.18,
+          "vzdalenost": 24
+        },
+        "do": {
+          "cil": [
+            -11.2,
+            -26.1,
+            13.4
+          ],
+          "azimut": -0.2,
+          "vyska": 0.18,
+          "vzdalenost": 28.8
+        },
+        "pohyb": "velmi pomalý odjezd"
+      },
+      "akce": "Hrdina odpočívá schovaný mezi větvemi.",
+      "titulek": "",
+      "hudba": "motiv hrdiny, pomalu, jako ukolébavka"
+    },
+    {
+      "cislo": 33,
+      "zacatek": "6:38",
+      "sekund": 12,
+      "scena": "Úsvit",
+      "svetlo": "první světlo",
+      "kamera": {
+        "od": {
+          "cil": [
+            -17,
+            -5,
+            25
+          ],
+          "azimut": 0.2,
+          "vyska": 0,
+          "vzdalenost": 30
+        },
+        "do": {
+          "cil": [
+            -17,
+            0,
+            25
+          ],
+          "azimut": 0.2,
+          "vyska": 0,
+          "vzdalenost": 30
+        },
+        "pohyb": "kamera stoupá s hrdinou"
+      },
+      "akce": "Do vody proniká první světlo. Hrdina vyplouvá sám.",
+      "titulek": "Začíná nový den.",
+      "hudba": "motiv hrdiny, pomalu sílí"
+    },
+    {
+      "cislo": 34,
+      "zacatek": "6:50",
+      "sekund": 12,
+      "scena": "Úsvit",
+      "svetlo": "první světlo",
+      "kamera": {
+        "od": {
+          "cil": [
+            -16,
+            -4,
+            27
+          ],
+          "azimut": 0,
+          "vyska": 0.05,
+          "vzdalenost": 36
+        },
+        "do": {
+          "cil": [
+            -16,
+            -4,
+            27
+          ],
+          "azimut": 0,
+          "vyska": 0.05,
+          "vzdalenost": 45
+        },
+        "pohyb": "sledování hrdiny do hejna a mírný odjezd"
+      },
+      "akce": "Hrdina nachází své hejno.",
+      "titulek": "A hejno je zase spolu.",
+      "hudba": "hlavní motiv se vrací naplno"
+    },
+    {
+      "cislo": 35,
+      "zacatek": "7:02",
+      "sekund": 8,
+      "scena": "Návrat",
+      "svetlo": "ráno",
+      "kamera": {
+        "od": {
+          "cil": [
+            -7,
+            16,
+            4
+          ],
+          "azimut": 0,
+          "vyska": -0.18,
+          "vzdalenost": 72
+        },
+        "do": {
+          "cil": [
+            -7,
+            28,
+            4
+          ],
+          "azimut": 0,
+          "vyska": -0.18,
+          "vzdalenost": 72
+        },
+        "pohyb": "stoupání přes vrchol útesu"
+      },
+      "akce": "Kamera se od hejna zvedá k hladině.",
+      "titulek": "",
+      "hudba": "stoupající harmonie"
+    },
+    {
+      "cislo": 36,
+      "zacatek": "7:10",
+      "sekund": 10,
+      "scena": "Návrat",
+      "svetlo": "ráno",
+      "kamera": {
+        "od": {
+          "cil": [
+            -6,
+            38,
+            -10
+          ],
+          "azimut": 0,
+          "vyska": -0.35,
+          "vzdalenost": 44
+        },
+        "do": {
+          "cil": [
+            -6,
+            38,
+            -10
+          ],
+          "azimut": 0,
+          "vyska": -0.35,
+          "vzdalenost": 44
+        },
+        "pohyb": "pohled vzhůru do hladiny, prolnutí do bílé"
+      },
+      "akce": "Obraz se rozpustí v třpytu hladiny. Tady se nenápadně vymění útesy.",
+      "titulek": "",
+      "hudba": "třpyt, zvonky, na vrcholu krátké nadechnutí"
+    },
+    {
+      "cislo": 37,
+      "zacatek": "7:20",
+      "sekund": 10,
+      "scena": "Tvůj útes",
+      "svetlo": "skutečná denní doba",
+      "kamera": {
+        "od": {
+          "cil": [
+            -6,
+            38,
+            -10
+          ],
+          "azimut": 0,
+          "vyska": -0.35,
+          "vzdalenost": 44
+        },
+        "do": {
+          "cil": [
+            -6,
+            14,
+            0
+          ],
+          "azimut": 0,
+          "vyska": -0.15,
+          "vzdalenost": 72
+        },
+        "pohyb": "klesání z třpytu do obvyklého herního pohledu"
+      },
+      "akce": "Znovu se noříme, teď do hráčova útesu (v ukázce 12 dní starý).",
+      "titulek": "A tohle je tvůj útes.",
+      "hudba": "motiv hry, klidný"
+    },
+    {
+      "cislo": 38,
+      "zacatek": "7:30",
+      "sekund": 14,
+      "scena": "Tvůj útes",
+      "svetlo": "skutečná denní doba",
+      "kamera": {
+        "od": {
+          "cil": [
+            -5.5,
+            3,
+            0
+          ],
+          "azimut": 0.02,
+          "vyska": 0.03,
+          "vzdalenost": 79
+        },
+        "do": {
+          "cil": [
+            -5.5,
+            3,
+            0
+          ],
+          "azimut": 0.02,
+          "vyska": 0.03,
+          "vzdalenost": 79
+        },
+        "pohyb": "kamera se usadí na herní pohled a stojí"
+      },
+      "akce": "Obvyklý pohled hry. Titulek zmizí a hra prostě běží dál.",
+      "titulek": "Tenhle útes je starý {N} dní.\nJeho příběh teprve začíná.",
+      "titulek_bez_utesu": "Tady začíná tvůj útes.\nJeho příběh teprve začíná.",
+      "hudba": "přejde do běžné hudby hry"
+    }
+  ]
+}
