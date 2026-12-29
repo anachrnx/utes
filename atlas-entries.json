@@ -1,0 +1,58 @@
+{
+  "anthias": {
+    "n": { "cs": "Anthias", "en": "Sea goldie" },
+    "la": { "cs": "Pseudanthias squamipinnis", "en": "Pseudanthias squamipinnis" },
+    "cm": { "cs": "samec do 15 cm, samice do 7 cm", "en": "male up to 15 cm, female up to 7 cm" },
+    "ji": { "cs": "plankton", "en": "plankton" },
+    "t": {
+      "cs": "Žije v početných hejnech nad korálovými výchozy a živí se planktonem. Samci si hlídají harém samiček a jsou větší než ony. Když samec z hejna zmizí, některá ze samiček se během několika týdnů změní na samce.",
+      "en": "They live in large groups above coral outcrops and feed on plankton. Males guard a harem of females and grow larger than they do. When a male disappears from the group, one of the females changes into a male within a few weeks."
+    },
+    "sources": [
+      "https://www.fishbase.se/summary/Pseudanthias-squamipinnis.html",
+      "https://www.fishbase.se/ComNames/CommonNamesList.php?ID=6568&GenusName=Pseudanthias&SpeciesName=squamipinnis&StockCode=6889"
+    ]
+  },
+  "perutyn": {
+    "n": { "cs": "Perutýn", "en": "Red lionfish" },
+    "la": { "cs": "Pterois volitans", "en": "Pterois volitans" },
+    "cm": { "cs": "do 46 cm", "en": "up to 46 cm" },
+    "ji": { "cs": "malé ryby, krevety a kraby", "en": "small fish, shrimps and crabs" },
+    "t": {
+      "cs": "Přes den se schovává hlavou dolů a téměř se nehýbe. V noci loví malé ryby, krevety a kraby: roztaženými prsními ploutvemi je zažene do rohu a spolkne. Hřbetní trny jsou jedovaté.",
+      "en": "By day it hides head down and barely moves. At night it hunts small fish, shrimps and crabs: it spreads its pectoral fins to corner the prey and swallows it. Its dorsal spines are venomous."
+    },
+    "sources": [
+      "https://www.fishbase.se/summary/Pterois-volitans.html",
+      "https://www.fishbase.se/ComNames/CommonNamesList.php?ID=5195&GenusName=Pterois&SpeciesName=volitans&StockCode=6124"
+    ]
+  },
+  "kanic": {
+    "n": { "cs": "Kanic", "en": "Coral hind" },
+    "la": { "cs": "Cephalopholis miniata", "en": "Cephalopholis miniata" },
+    "cm": { "cs": "do 50 cm", "en": "up to 50 cm" },
+    "ji": { "cs": "ryby, hlavně anthiasové, a korýši", "en": "fish, mainly anthias, and crustaceans" },
+    "t": {
+      "cs": "Drží se spíš na vystavených částech korálového útesu než v chráněných. Ryby tvoří asi 80 % jeho potravy, hlavně anthiasové, zbytek doplňují korýši. Na oranžovočerveném těle a ploutvích má jasně modré tečky menší než zornici. Samec si hlídá harém dvou až dvanácti samic.",
+      "en": "It is found more often on exposed parts of coral reefs than on sheltered ones. Fish make up about 80% of its diet, mainly anthias, with crustaceans making up the rest. Its orange-red body and fins carry bright blue spots smaller than its pupil. A male guards a harem of two to twelve females."
+    },
+    "sources": [
+      "https://www.fishbase.se/summary/Cephalopholis-miniata.html",
+      "https://www.fishbase.se/ComNames/CommonNamesList.php?ID=6450&GenusName=Cephalopholis&SpeciesName=miniata&StockCode=6772"
+    ]
+  },
+  "murena": {
+    "n": { "cs": "Muréna běloústá", "en": "Turkey moray" },
+    "la": { "cs": "Gymnothorax meleagris", "en": "Gymnothorax meleagris" },
+    "cm": { "cs": "běžně kolem 80 cm, až 120 cm", "en": "commonly around 80 cm, up to 120 cm" },
+    "ji": { "cs": "ryby a korýši", "en": "fish and crustaceans" },
+    "t": {
+      "cs": "Tělo má hadovité a drží se při dně v místech s bohatými korály. Ústa má uvnitř bílá, což ostře kontrastuje s tmavou kůží s drobnými bílými skvrnami. Loví hlavně ryby a korýše, často i za odlivu mezi odkrytými částmi útesu.",
+      "en": "Its body is eel-like and it stays near the bottom in coral-rich areas. The inside of its mouth is white, contrasting sharply with its dark skin and small white spots. It feeds mainly on fish and crustaceans, often hunting during low tide among partly exposed reefs."
+    },
+    "sources": [
+      "https://www.fishbase.se/summary/Gymnothorax-meleagris.html",
+      "https://www.fishbase.se/ComNames/CommonNamesList.php?ID=5394&GenusName=Gymnothorax&SpeciesName=meleagris&StockCode=5653"
+    ]
+  }
+}
