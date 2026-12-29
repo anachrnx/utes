@@ -112,6 +112,7 @@ document.addEventListener('visibilitychange', () =>
 function zvukKrok(dt) {
   if (!AU) return;
   hudbaKrok(dt);
+  vzacZvukKrok(dt);
   // po ztlumení nechá doznít ozvěnu a pak zvuk uvolní ostatním aplikacím
   if (zvukHraje()) tichoT = AU.a.currentTime;
   else if (AU.a.currentTime - tichoT > 6 && AU.a.state == 'running') {

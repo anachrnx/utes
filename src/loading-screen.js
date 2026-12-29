@@ -140,6 +140,7 @@ async function pripravRouryWebGPU() {
         },
         { manta: true, kdo: 'zelva', p: bod, rr: 29, fl: 0, gl: 0, zab: 1, hy: 0, hx: 0, MF: JED },
         { manta: true, kdo: 'manta', p: bod, rr: 62, fl: 0, zb: 1, MF: JED },
+        { manta: true, kdo: 'velryba', p: bod, rr: 62, fl: 0, al: 0, MF: JED },
       ];
     if (SAS) sk.push({ sas: true, p: bod, rr: 9, d: { vel: 1 }, k: 1 });
     if (vzorD) {

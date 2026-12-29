@@ -353,20 +353,24 @@ const ATLAS = [
     ],
   ],
 ];
+if (typeof vzacAtlasPridej == 'function') vzacAtlasPridej(ATLAS, KRESBY_ATLAS);
 const ATLAS_VSE = ATLAS.flatMap(([, S]) => S);
 // kde tvor je: žije tu, ještě nepřišel, nebo se ukáže jen na návštěvě
 const atlasStav = (a) => {
+  if (a.stav) return a.stav();
   if (a.tu()) return [tx('atlas.here'), 1];
   const od = typeof a.od == 'function' ? a.od() : a.od;
   if (od === null) return [tx('atlas.visitor'), 0];
   return [od > DNU ? tx('atlas.arrives', { n: Math.ceil(od) }) : tx('atlas.away'), 0];
 };
+// skupina vzácných chvil má název rovnou, ostatní v textech
+const a_skup = (s) => (TEXTY.cs['atlas.group.' + s] ? tx('atlas.group.' + s) : s);
 const ATLAS_HTML = () =>
   ATLAS.map(
     ([skupina, S]) =>
-      `<h3>${tx('atlas.group.' + skupina)}</h3>${S.map((a) => {
-        const jm = tx('species.' + a.k),
+      `<h3>${a_skup(skupina)}</h3>${S.map((a) => {
+        const jm = a.n || tx('species.' + a.k),
           latin = a.rad ? tx('latin.' + a.rad, { name: a.la }) : a.la;
-        return `<details name="atlas" id="a_${a.k}"><summary>${kresbaAtlas(a.k).replace('<svg ', '<svg aria-hidden="true" ')}<span><b>${jm}</b><i>${latin}</i></span><em></em></summary><div><p>${tx(`atlas.${a.k}.text`)}</p><dl><dt>${tx('atlas.size')}</dt><dd>${tx(`atlas.${a.k}.size`)}</dd><dt>${tx('atlas.food')}</dt><dd>${tx(`atlas.${a.k}.food`)}</dd></dl>${a.pri ? `<div class="dv"><button type="button" data-pri="${a.pri}" aria-label="${tx('summon.one', { name: jm })}">${tx('atlas.summon')}</button></div>` : ''}</div></details>`;
+        return `<details name="atlas" id="a_${a.k}"><summary>${kresbaAtlas(a.k).replace('<svg ', '<svg aria-hidden="true" ')}<span><b>${jm}</b><i>${latin}</i></span><em></em></summary><div><p>${a.t || tx(`atlas.${a.k}.text`)}</p><dl>${a.dl || `<dt>${tx('atlas.size')}</dt><dd>${tx(`atlas.${a.k}.size`)}</dd><dt>${tx('atlas.food')}</dt><dd>${tx(`atlas.${a.k}.food`)}</dd>`}</dl>${a.pri ? `<div class="dv"><button type="button" data-pri="${a.pri}" aria-label="${tx('summon.one', { name: jm })}">${tx('atlas.summon')}</button></div>` : ''}</div></details>`;
       }).join('')}`,
   ).join('');

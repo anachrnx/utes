@@ -52,6 +52,7 @@ const SOURCES = [
   'hazards',
   'picking',
   'manta',
+  'rare-events',
   'atlas',
   'collisions',
   'menu',
