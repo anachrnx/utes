@@ -115,6 +115,7 @@ function ekoPriciny(e, v = {}) {
       lov: -0.0337 * P * up(e.n[q]) * (1.5 - 0.5 * ko) * (w.zive && q != 'h' ? 0.35 : 1),
     };
     if (si > 0) druhy[q].sit = -0.06 * si * e.n[q];
+    if (w.lovDrav > 0) druhy[q].lovDrav = bezDravcu(e01(w.lovDrav), e.n[q]);
   }
   for (const [j, x] of Object.entries(POTRAVA)) {
     const ww = KORIST.reduce((a, q) => a + x[q], 0), f = (KORIST.reduce((a, q) => a + x[q] * up(e.n[q]), 0) / ww) * (0.5 + 0.5 * ko) * (1 - 0.7 * zp);
@@ -173,6 +174,8 @@ const e01 = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)),
   ekoRas = (e) => e.r.reduce((a, b) => a + b, 0) / e.r.length;
 // Kořist roste k únosnosti prostředí a trochu jí vždy přiteče jako larvy z volné vody. Dravci berou hlavně hojné druhy: vzácná kořist
 // se skryje mezi korály, takže nevymře. Dravců přibývá, když mají co jíst, a drží se navzájem na uzdě. Bez dravců by se hejna přemnožila o třetinu.
+// když někdo vyloví dravce, dorostou i mláďata, která by jinak padla dřív, než je kdo uvidí: kořist přeroste obvyklý stav
+const bezDravcu = (lov, n) => 0.2 * lov * n * (1 - n / 1.6);
 function popKrok(e, d, den, zive, v) {
   const n = e.n,
     R = ekoRas(e),
@@ -201,7 +204,10 @@ function popKrok(e, d, den, zive, v) {
   }
   if (v) {
     if (v.lovByl > 0) s.b -= 0.65 * v.lovByl * n.b;
-    if (v.lovDrav > 0) for (const j in POTRAVA) s[j] -= 0.55 * v.lovDrav * n[j];
+    if (v.lovDrav > 0) {
+      for (const j in POTRAVA) s[j] -= 0.55 * v.lovDrav * n[j];
+      for (const k of KORIST) s[k] += bezDravcu(v.lovDrav, n[k]);
+    }
     if (v.sit > 0) for (const k of KORIST) s[k] -= 0.06 * v.sit * n[k];
   }
   for (const k in s) n[k] = e01(n[k] + d * s[k], 0.08, 1.6);
