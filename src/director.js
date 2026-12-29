@@ -1,0 +1,1231 @@
+// ---------- režisér filmu: přehrává scénář zapsaný jako čistá data se živými zvířaty útesu
+// Viditelné texty držíme pohromadě v jednom objektu pro budoucí přesun do src/texts.js (#68).
+const FILM_TEXTY = {
+  cs: {
+    ovladani: 'Ovládání filmu',
+    pozastavit: 'Pozastavit',
+    pokracovat: 'Pokračovat',
+    preskocit: 'Další scéna',
+    ukoncit: 'Ukončit film',
+    pauza: 'Pozastaveno',
+    scena: 'Scéna',
+    den: (n) => (n == 1 ? 'den' : n >= 2 && n <= 4 ? 'dny' : 'dní'),
+  },
+  en: {
+    ovladani: 'Film controls',
+    pozastavit: 'Pause',
+    pokracovat: 'Resume',
+    preskocit: 'Next scene',
+    ukoncit: 'Exit film',
+    pauza: 'Paused',
+    scena: 'Scene',
+    den: (n) => (n == 1 ? 'day' : 'days'),
+  },
+};
+
+// Sdílené příznaky viditelné pro háčky v ostatních souborech (při vypnutém filmu nemění nic).
+var FILM_BEZI = false,
+  FILM_JAS = 1,
+  FILM_HUDBA = null;
+
+const REZISER = (() => {
+  // Aplikace zůstává česky do propojení s src/texts.js (#68), anglické texty jsou připravené v FILM_TEXTY.en
+  const JAZYK = () => (window.UTES_JAZYK == 'en' ? 'en' : 'cs');
+  const txt = (k) => (FILM_TEXTY[JAZYK()] || FILM_TEXTY.cs)[k];
+  const preloz = (t) => (typeof t == 'string' ? t : t ? t[JAZYK()] ?? t.cs ?? '' : '');
+
+  // ---- hudební nálady pro src/music.js (přes FILM_HUDBA)
+  const NALADY = {
+    ticho: { sila: 0, m: null },
+    klid: { sila: 0.7, m: { s: [0, 2, 4, 6, 7, 9, 11], p: [0, 1, 5, 4], z: 146.83, d: 1.35 } },
+    rano: { sila: 0.85, m: { s: [0, 2, 4, 6, 7, 9, 11], p: [0, 1, 5, 4], z: 164.81, d: 1.15 } },
+    den: { sila: 1.0, m: { s: [0, 2, 4, 6, 7, 9, 11], p: [0, 1, 5, 4], z: 146.83, d: 1.08 } },
+    hrave: { sila: 0.95, m: { s: [0, 2, 4, 7, 9, 11, 12], p: [0, 4, 5, 1], z: 164.81, d: 0.95 } },
+    valcik: { sila: 0.85, m: { s: [0, 2, 4, 6, 7, 9, 11], p: [0, 5, 1, 4], z: 146.83, d: 1.02 } },
+    uzas: { sila: 1.0, m: { s: [0, 2, 4, 6, 7, 9, 11], p: [0, 3, 4, 0], z: 130.81, d: 1.6 } },
+    soumrak: { sila: 0.85, m: { s: [0, 2, 3, 5, 7, 9, 10], p: [0, 5, 3, 4], z: 130.81, d: 1.38 } },
+    napeti: { sila: 0.85, m: { s: [0, 1, 3, 5, 7, 8, 10], p: [0, 5, 0, 4], z: 116.54, d: 1.0 } },
+    napeti_tep: { sila: 0.8, m: { s: [0, 2, 3, 5, 7, 8, 10], p: [0, 0, 5, 4], z: 110.0, d: 1.0 } },
+    napeti_ostinato: { sila: 0.92, m: { s: [0, 1, 3, 5, 6, 8, 10], p: [0, 1, 0, 4], z: 116.54, d: 0.78 } },
+    vrchol: { sila: 1.15, m: { s: [0, 1, 3, 6, 7, 8, 11], p: [0, 4, 5, 0], z: 123.47, d: 0.62 } },
+    noc: { sila: 0.65, m: { s: [0, 2, 3, 5, 7, 9, 10], p: [0, 3, 6, 0], z: 130.81, d: 1.65 } },
+    hrdina: { sila: 0.75, m: { s: [0, 2, 4, 7, 9, 11, 12], p: [0, 5, 3, 0], z: 146.83, d: 1.45 } },
+    usvit: { sila: 0.9, m: { s: [0, 2, 4, 6, 7, 9, 11], p: [0, 3, 4, 0], z: 146.83, d: 1.2 } },
+    navrat: { sila: 0.95, m: { s: [0, 2, 4, 6, 7, 9, 11], p: [0, 1, 5, 4], z: 146.83, d: 1.18 } },
+  };
+
+  // ---- čisté funkce záložní kamery + jediný adaptér na kameru z #63 (src/film-camera.js)
+  const ZMEKCENI = {
+    linearni: (t) => t,
+    hladce: (t) => t * t * (3 - 2 * t),
+    najezd: (t) => t * t,
+    dojezd: (t) => 1 - (1 - t) * (1 - t),
+  };
+
+  function pozaOko(p, cil) {
+    const ca = Math.sin(p.azimut),
+      sa = Math.cos(p.azimut),
+      ce = Math.cos(p.vyska),
+      se = Math.sin(p.vyska);
+    return [
+      cil[0] + p.vzdalenost * ca * ce,
+      cil[1] + p.vzdalenost * se,
+      cil[2] + p.vzdalenost * sa * ce,
+    ];
+  }
+
+  // Záložní čistá funkce vyhodnocení záběru, dokud není připojený src/film-camera.js (#63)
+  function zalozniKameraVyhodnot(zaber, u, kontext) {
+    const k = zaber.kamera || {},
+      od = k.od || { cil: [-5.5, 3, 0], azimut: 0, vyska: 0.03, vzdalenost: 79 },
+      do_ = k.do || od,
+      t = mez(0, 1, u),
+      f = ZMEKCENI[k.easing || 'hladce'] || ZMEKCENI.hladce,
+      q = kontext.klidne ? 0.5 : f(t);
+    const cil = [
+      od.cil[0] + (do_.cil[0] - od.cil[0]) * q,
+      od.cil[1] + (do_.cil[1] - od.cil[1]) * q,
+      od.cil[2] + (do_.cil[2] - od.cil[2]) * q,
+    ];
+    if (kontext.subjekt && !kontext.klidne) {
+      for (let i = 0; i < 3; i++) cil[i] += mez(-8, 8, (kontext.subjekt[i] - cil[i]) * 0.35);
+    }
+    let azimut = od.azimut + (do_.azimut - od.azimut) * q,
+      vyska = od.vyska + (do_.vyska - od.vyska) * q;
+    const vzdalenost = od.vzdalenost * Math.pow(do_.vzdalenost / od.vzdalenost, q);
+    const chv = !kontext.klidne && k.chveni ? k.chveni : 0;
+    if (chv > 0) {
+      const c = kontext.casZaberu || 0;
+      azimut += Math.sin(c * 11.3) * 0.008 * chv;
+      vyska += Math.cos(c * 8.7 + 1.2) * 0.006 * chv;
+    }
+    const poza = { cil, azimut, vyska, vzdalenost },
+      oko = pozaOko(poza, cil),
+      ostrost = kontext.ostriNa ? vzdal(oko, kontext.ostriNa) : vzdalenost;
+    let clona = 0,
+      clonaBarva = 'cerna';
+    const prechod = k.prechod || 'strih';
+    if (prechod == 'prolnuti' || prechod == 'cerna' || prechod == 'bila' || kontext.klidne) {
+      const tr = kontext.klidne ? 0.35 : 0.6;
+      const zCas = kontext.casZaberu || 0,
+        zDelka = zaber.sekund || 1;
+      if (!kontext.prvni && zCas < tr && prechod != 'strih') clona = Math.max(clona, 1 - zCas / tr);
+      if (prechod == 'bila' && zDelka - zCas < 1.6) {
+        clona = Math.max(clona, 1 - (zDelka - zCas) / 1.6);
+        clonaBarva = 'bila';
+      }
+    }
+    return {
+      poza,
+      oko,
+      ostrost,
+      cas: k.cas || 1,
+      clona: mez(0, 1, clona),
+      clonaBarva,
+    };
+  }
+
+  // Jediný adaptér na kameru z #63 (src/film-camera.js).
+  // Připojení #63: stačí v src/film-camera.js zveřejnit filmKameraPoza(zaber, u, kontext) nebo window.FILM_KAMERA.vyhodnot.
+  const kameraAdapter = {
+    zdroj() {
+      if (typeof filmKameraPoza == 'function') return 'film-camera';
+      if (window.FILM_KAMERA && typeof window.FILM_KAMERA.vyhodnot == 'function') return 'film-camera';
+      return 'zaloha';
+    },
+    vyhodnot(zaber, u, kontext) {
+      if (typeof filmKameraPoza == 'function') return filmKameraPoza(zaber, u, kontext);
+      if (window.FILM_KAMERA && typeof window.FILM_KAMERA.vyhodnot == 'function')
+        return window.FILM_KAMERA.vyhodnot(zaber, u, kontext);
+      return zalozniKameraVyhodnot(zaber, u, kontext);
+    },
+  };
+
+  // ---- hrdina: menší samice anthiase s bílou tečkou u ocasu (jen ve filmu)
+  function pripravHrdinuDruh() {
+    if (DR.anthiasH) return;
+    const zak = ANT(false);
+    // Přidá zřetelnou bílou tečku u ocasního násadce (x ~ 842, y ~ 433 v bodech předlohy)
+    zak.vel = 0.36;
+    zak.barva =
+      zak.barva +
+      `\nc=mix(c,vec3(.96,.97,.99),smoothstep(20.,10.,length(p-vec2(842.,433.)))*.95);`;
+    DR.anthiasH = zak;
+    if (typeof POVAHA == 'object') POVAHA.anthiasH = POVAHA.anthias;
+  }
+
+  // ---- odložení a návrat hráčova útesu (nikdy nesahá do localStorage)
+  let odlozeno = null;
+
+  function klon(o) {
+    return JSON.parse(JSON.stringify(o));
+  }
+
+  function odlozUtes() {
+    if (odlozeno) return;
+    odlozeno = {
+      ST: klon(ST),
+      DNU,
+      EKO: klon(EKO),
+      EKV: {
+        r: new Float32Array(EKV.r),
+        k: EKV.k,
+        sp: new Float32Array(EKV.sp),
+        n: EKV.n,
+        hl: EKV.hl,
+        oc: [...EKV.oc],
+        sn: [...EKV.sn],
+        st: [...EKV.st],
+        jz: EKV.jz.map((q) => [...q]),
+      },
+      ekoRych,
+      ROZD,
+      POC: { ...POC },
+      BOUR,
+      SVIT,
+      TRENI,
+      L: { ...L, S: [...L.S] },
+      Lz: { ...Lz, S: [...Lz.S] },
+      Ld: { ...Ld, S: [...Ld.S] },
+      Lt,
+      DUR,
+      mrakOd,
+      UVOD,
+      UKAZ,
+      VOLA,
+      DOTEK,
+      kam: { x: kam.x, y: kam.y, cx: kam.cx, cy: kam.cy, vx: kam.vx || 0, vy: kam.vy || 0 },
+      setr: [...setr],
+      RYBY: RYBY.slice(),
+      HEJNA: HEJNA.slice(),
+      MUR,
+      LOV,
+      lovT,
+      lovChci,
+      KLI,
+      kliT,
+      HON,
+      honT,
+      AKCE,
+      akceT,
+      krytT,
+      ZRNA: ZRNA.slice(),
+      DROBKY: DROBKY.slice(),
+      HOST,
+      hostKdy,
+      hostKdo,
+      hostZapsat,
+      NEPO,
+      LAKA,
+      korDelka: KOR.length,
+      JIZVY: JIZVY.map((q) => [...q]),
+      NAS: { ...NAS },
+      T,
+      TK,
+      sR,
+      svT,
+      poT,
+    };
+  }
+
+  function obnovStavUtesu(s, iKam = true) {
+    for (const k in ST) delete ST[k];
+    Object.assign(ST, klon(s.ST));
+    DNU = s.DNU;
+    EKO = klon(s.EKO);
+    EKV = {
+      r: new Float32Array(s.EKV.r),
+      k: s.EKV.k,
+      sp: new Float32Array(s.EKV.sp),
+      n: s.EKV.n,
+      hl: s.EKV.hl,
+      oc: [...s.EKV.oc],
+      sn: [...s.EKV.sn],
+      st: [...s.EKV.st],
+      jz: s.EKV.jz.map((q) => [...q]),
+    };
+    ekoRych = s.ekoRych;
+    ROZD = s.ROZD;
+    POC = { ...s.POC };
+    BOUR = s.BOUR;
+    SVIT = s.SVIT;
+    TRENI = s.TRENI;
+    L = { ...s.L, S: [...s.L.S] };
+    Lz = { ...s.Lz, S: [...s.Lz.S] };
+    Ld = { ...s.Ld, S: [...s.Ld.S] };
+    Lt = s.Lt;
+    DUR = s.DUR;
+    mrakOd = s.mrakOd;
+    UVOD = s.UVOD;
+    UKAZ = s.UKAZ;
+    VOLA = s.VOLA;
+    DOTEK = s.DOTEK;
+    while (KOR.length > s.korDelka) KOR.pop();
+    rust();
+    KUL = KOUL();
+    RYBY.length = 0;
+    RYBY.push(...s.RYBY);
+    HEJNA.length = 0;
+    HEJNA.push(...s.HEJNA);
+    MUR = s.MUR;
+    LOV = s.LOV;
+    lovT = s.lovT;
+    lovChci = s.lovChci;
+    KLI = s.KLI;
+    kliT = s.kliT;
+    HON = s.HON;
+    honT = s.honT;
+    AKCE = s.AKCE;
+    akceT = s.akceT;
+    krytT = s.krytT;
+    ZRNA.length = 0;
+    ZRNA.push(...s.ZRNA);
+    DROBKY.length = 0;
+    DROBKY.push(...s.DROBKY);
+    HOST = s.HOST;
+    hostKdy = s.hostKdy;
+    hostKdo = s.hostKdo;
+    hostZapsat = s.hostZapsat;
+    NEPO = s.NEPO;
+    LAKA = s.LAKA;
+    JIZVY = s.JIZVY.map((q) => [...q]);
+    Object.assign(NAS, s.NAS);
+    svT = s.svT;
+    poT = s.poT;
+    if (iKam) {
+      Object.assign(kam, s.kam);
+      setr = [...s.setr];
+      T = s.T;
+      TK = s.TK;
+      sR = s.sR;
+    }
+  }
+
+  function vratUtes() {
+    if (!odlozeno) return;
+    const s = odlozeno;
+    odlozeno = null;
+    FILM_JAS = 1;
+    FILM_HUDBA = null;
+    aktivniPoza = null;
+    obnovStavUtesu(s, true);
+    if (typeof odZacatku == 'function') odZacatku();
+    kamera();
+  }
+
+  // ---- příprava filmového útesu a obsazení
+  let scenar = null,
+    scenaI = -1,
+    zaberI = -1,
+    zaberAktivni = null,
+    zaberPuvodni = null,
+    zaberT = 0,
+    celkemT = 0,
+    pauza = false,
+    dokonceno = false,
+    aktivniPoza = null,
+    aktivniOko = null,
+    aktivniClona = 0,
+    aktivniClonaBarva = 'cerna',
+    akceProvedene = null,
+    cekani = null,
+    role = new Map(),
+    hrdina = null,
+    udalosti = [],
+    vZaberuBylo = {},
+    mimoZaberPriStartu = {},
+    lovVypadVZaberu = false,
+    hrdinaUnikl = false,
+    zalohaPouzita = false,
+    klidneMQ = null,
+    ui = null;
+
+  const jeKlidne = () => !!(klidneMQ && klidneMQ.matches);
+
+  function zalozFilmovyUtes(s) {
+    DNU = s.vek ?? 60;
+    EKO = EKO0();
+    EKV = ekoVid();
+    ekoRych = 1;
+    BOUR = 0;
+    UVOD = false;
+    UKAZ = null;
+    VOLA = null;
+    DOTEK = null;
+    LOV = null;
+    lovChci = null;
+    lovT = 999;
+    KLI = null;
+    kliT = 999;
+    HON = null;
+    honT = 999;
+    AKCE = null;
+    akceT = 999;
+    krytT = 999;
+    HOST = null;
+    hostKdy = 1e9;
+    NEPO = null;
+    LAKA = null;
+    ZRNA.length = 0;
+    DROBKY.length = 0;
+    RYBY.length = 0;
+    HEJNA.length = 0;
+    MUR = null;
+    rust();
+    KUL = KOUL();
+    osazeni();
+    pripravHrdinuDruh();
+    role.clear();
+    hrdina = null;
+    // Zajistit anthias hejno a označit hrdinu
+    const h = hejnoJ('anthias');
+    if (h && h.F.length) {
+      const samice = h.F.find((F) => F.n == 'anthias') || h.F[0];
+      nastavHrdinu(samice, s.hrdina);
+    }
+  }
+
+  function nastavHrdinu(F, spec) {
+    const vel = (spec && spec.velikost) || 0.78;
+    F.hrdina = true;
+    F.n = 'anthiasH';
+    F.d = druhR('anthiasH');
+    F.k = vel;
+    F.kc = null;
+    F.dl = 6.6 * F.d.vel * F.k;
+    F.mimo = false;
+    F.pryc = false;
+    F.odch = false;
+    hrdina = F;
+    role.set('hrdina', F);
+  }
+
+  function aplikujSvetlo(o) {
+    if (!o) return;
+    if (o.jasNoci !== undefined) FILM_JAS = o.jasNoci;
+    if (o.doba === 'skutecna' && odlozeno) {
+      ROZD = odlozeno.ROZD;
+    } else if (o.doba !== undefined || o.mesic !== undefined) {
+      const mes = o.mesic == 'uplnek' ? '1' : o.mesic == 'nov' ? '0' : '';
+      const h = o.doba === 'skutecna' ? undefined : o.doba;
+      nastavCas(h, mes, odlozeno ? odlozeno.ROZD : 0);
+    }
+    if (o.pocasi !== undefined) {
+      if (o.pocasi === 'skutecne' && odlozeno) POC = { ...odlozeno.POC };
+      else nastavPocasi(o.pocasi, odlozeno ? odlozeno.POC : POC);
+    }
+    SVIT = mesNoc();
+    const dur = o.prechod ?? 0.8;
+    if (dur <= 0.1) {
+      Ld = podobaTed();
+      L = { ...Ld, S: [...Ld.S] };
+      Lz = L;
+      Lt = 1;
+      if (typeof zadej == 'function') zadej(Ld, 0.2);
+    } else {
+      noveSvetlo(dur);
+    }
+  }
+
+  function aplikujHudbu(nalada) {
+    if (!nalada) return;
+    const n = NALADY[nalada];
+    if (!n) return;
+    FILM_HUDBA = n;
+    if (nalada == 'ticho' && typeof HU != 'undefined' && HU) {
+      HU.hraje = false;
+    }
+  }
+
+  // Najde volný bod ve vodě co nejblíže p
+  function najdiVolno(p, minOdstup = 3.5) {
+    if (odstup(...p) >= minOdstup) return [...p];
+    let b = [...p],
+      bo = odstup(...p);
+    for (let r = 2; r <= 14; r += 3) {
+      for (const d of [
+        [0, 0, 1],
+        [-1, 0, 0.5],
+        [1, 0, 0.5],
+        [0, 1, 0.5],
+        [0, -1, 0.5],
+        [-1, 0.4, 1],
+        [1, 0.4, 1],
+      ]) {
+        const q = [p[0] + d[0] * r, p[1] + d[1] * r, p[2] + d[2] * r],
+          o = odstup(...q);
+        if (o > bo) {
+          bo = o;
+          b = q;
+          if (bo >= minOdstup) return b;
+        }
+      }
+    }
+    return b;
+  }
+
+  // Nastaví kameru na pózu (používá se před umístěním obsazení i v každém snímku)
+  function aplikujPozuNaKameru(poza) {
+    const a = cv.width / Math.max(1, cv.height),
+      f = a > 1.25 ? 0.5 : 2 * Math.atan((Math.tan(0.25) * 1.25) / a);
+    TGY = Math.tan(f / 2);
+    TGX = TGY * a;
+    OKO = pozaOko(poza, poza.cil);
+    const v = pohled(OKO, poza.cil),
+      p = persp(f, a, NEAR, FAR);
+    for (const c of [0, 4, 8, 12]) {
+      p[c] *= PRES[0];
+      p[c + 1] *= PRES[1];
+    }
+    VP = mul(p, v);
+    IVP = inv(VP);
+    // Udržet standardní rozvrh dlaždic na nejbližším uzlu mřížky (stačí jeden hotový obraz)
+    const kx = mez(-1, 1, (OKO[0] + 4) / 17),
+      ky = mez(DOLE, NAHORE, poza.cil[1] - 3);
+    kam.x = kam.cx = SLOUPY.reduce((a, b) => (Math.abs(b - kx) < Math.abs(a - kx) ? b : a));
+    kam.y = kam.cy = RADY.reduce((a, b) => (Math.abs(b - ky) < Math.abs(a - ky) ? b : a));
+  }
+
+  function pripravObrazProZaber() {
+    if (typeof smiNa != 'function' || typeof odZacatku != 'function' || typeof pripravuj != 'function') return;
+    if (typeof OBRAZY == 'undefined' || !OBRAZY.length) return;
+    if (smiNa(kam.x, kam.y)) return;
+    odZacatku();
+    const v0 = (typeof gl != 'undefined' && gl && gl.vynechane) || 0;
+    while (pripravuj()) if (((typeof gl != 'undefined' && gl && gl.vynechane) || 0) != v0) break;
+    L = { ...Ld, S: [...Ld.S] };
+    Lt = 1;
+  }
+
+  // Vypočte bod mimo záběr aktuální kamery (VP/OKO) ze zvolené strany
+  function bodMimoZaber(cil, strana, F) {
+    const sm = norm(OKO.map((v, i) => cil[i] - v)),
+      vpravo = norm(cross(sm, [0, 1, 0])),
+      nahoru = cross(vpravo, sm),
+      hl = Math.max(12, dot(cil.map((v, i) => v - OKO[i]), sm)),
+      sir = TGX * hl,
+      vys = TGY * hl,
+      rezerva = Math.min(5, (F ? F.dl : 5) * 0.55) + 1.5;
+    let posunV = [0, 0, 0];
+    if (strana == 'vlevo') posunV = vpravo.map((v) => -v * (sir + rezerva));
+    else if (strana == 'vpravo') posunV = vpravo.map((v) => v * (sir + rezerva));
+    else if (strana == 'nahore') posunV = nahoru.map((v) => v * (vys + rezerva));
+    else if (strana == 'dole') posunV = nahoru.map((v) => -v * (vys + rezerva));
+    else posunV = sm.map((v) => v * (rezerva * 2));
+    let p = najdiVolno([cil[0] + posunV[0], cil[1] + posunV[1], cil[2] + posunV[2]], (F ? F.dl : 4) * 0.6);
+    // Pokud by volný bod přece jen vykukoval do obrazu, posunout ho ještě kousek dál za okraj
+    const test = { p };
+    for (let k = 0; k < 5 && vidiSe(test); k++) {
+      p = [p[0] + posunV[0] * 0.15, p[1] + posunV[1] * 0.15, p[2] + posunV[2] * 0.15];
+      test.p = p;
+    }
+    return p;
+  }
+
+  function ziskejNeboZaloz(spec) {
+    if (spec.hrdina || spec.role == 'hrdina') {
+      if (!hrdina) {
+        const h = hejnoJ('anthias');
+        if (h && h.F.length) nastavHrdinu(h.F[0], scenar && scenar.hrdina);
+        else {
+          const F = nova('anthiasH', { maly: false, rych: 6 });
+          nastavHrdinu(F, scenar && scenar.hrdina);
+          RYBY.push(F);
+        }
+      }
+      return hrdina;
+    }
+    if (role.has(spec.role)) {
+      const ex = role.get(spec.role);
+      if (ex && !ex.snedena) return ex;
+    }
+    if (spec.druh == 'murena') {
+      const d = spec.dira ?? 0;
+      if (!MUR || MUR.i != d) MUR = murNova(Math.min(d, DIRY.length - 1));
+      MUR.stav = 'dira';
+      MUR.zas = 0;
+      MUR.klid = 0;
+      MUR.mt = 999;
+      role.set(spec.role, MUR);
+      return MUR;
+    }
+    if (spec.druh == 'anthias' || spec.druh == 'drobna' || spec.druh == 'bleskova') {
+      const h = hejnoJ(spec.druh);
+      if (h) {
+        const pouzite = new Set(role.values());
+        let F = h.F.find((G) => !G.hrdina && !G.snedena && !G.pryc && !pouzite.has(G) && G.n == spec.druh);
+        if (!F) {
+          F = hejnuNova(h, spec.druh);
+          h.F.push(F);
+        }
+        if (spec.velikost) {
+          F.k = spec.velikost;
+          F.dl = 6.6 * F.d.vel * F.k;
+        }
+        role.set(spec.role, F);
+        return F;
+      }
+    }
+    const pouzite = new Set(role.values());
+    let F = RYBY.find((G) => G.n == spec.druh && !pouzite.has(G));
+    if (!F) {
+      const drav = ['kanic', 'perutyn', 'kranas'].includes(spec.druh) ? 1 : 0;
+      F = nova(spec.druh, {
+        drav,
+        rych: drav ? (spec.druh == 'perutyn' ? 3.4 : spec.druh == 'kranas' ? 14 : 5) : 4.8,
+        k: spec.velikost || 1,
+      });
+      RYBY.push(F);
+    }
+    role.set(spec.role, F);
+    return F;
+  }
+
+  function umistiObsazeni(seznam) {
+    if (!seznam || !seznam.length) return;
+    for (const o of seznam) {
+      const F = ziskejNeboZaloz(o);
+      if (!F) continue;
+      if (F.had) {
+        const D = DIRY[F.i];
+        F.stav = 'dira';
+        F.zas = 0;
+        F.klid = 0;
+        F.mt = 999;
+        F.hl = posun(posun(D.p, D.n, 6), D.g, 9);
+        F.f = [...D.g];
+        F.ST = murOblouk(F, D);
+        murTelo(F, F.ST, 0);
+        continue;
+      }
+      F.mimo = false;
+      F.odch = false;
+      F.pryc = false;
+      F.ukr = null;
+      F.usnul = false;
+      F.spi = 0;
+      F.utek = null;
+      F.chycen = false;
+      F.filmCil = null;
+      F.filmUkryt = false;
+      F.filmChveni = 0;
+      priprav(F);
+      const cil = o.bod || (aktivniPoza ? aktivniPoza.cil : [0, 0, 20]);
+      if (o.mimoZaber) {
+        F.p = bodMimoZaber(cil, o.mimoZaber, F);
+        const sm = norm(cil.map((v, i) => v - F.p[i]));
+        F.f = sm;
+        F.yaw = F.vy = Math.atan2(sm[2], sm[0]);
+        F.pit = F.vp = Math.asin(mez(-0.4, 0.4, sm[1]));
+        F.v = F.rych;
+        F.dr = [0, 0, 0];
+        if (F.cv) F.cv = sm.map((v) => v * F.rych);
+        mimoZaberPriStartu[o.role] = !vidiSe(F);
+      } else if (o.bod) {
+        F.p = najdiVolno(o.bod, F.dl * 0.5);
+        F.v = F.rych * 0.6;
+        F.dr = [0, 0, 0];
+      }
+      matice(F);
+    }
+  }
+
+  function najdiRoli(jmeno) {
+    if (!jmeno) return null;
+    if (jmeno == 'manta' || jmeno == 'zelva') return HOST && HOST.kdo == jmeno ? HOST : null;
+    if (jmeno == 'murena') return MUR;
+    if (role.has(jmeno)) return role.get(jmeno);
+    return RYBY.find((F) => F.n == jmeno && !F.odch) || null;
+  }
+
+  // ---- spouštění akcí ze scénáře
+  function provedAkci(a) {
+    if (a.typ == 'hejno') {
+      const h = hejnoJ(a.druh);
+      if (!h) return;
+      if (a.cil) {
+        h.filmCil = [...a.cil];
+        h.w = [...a.cil];
+        h.t = 20;
+        if (!h.V || vzdal(h.V.p, a.cil) > 35) {
+          h.c = [...a.cil];
+          if (h.V) h.V.p = [...a.cil];
+          for (const F of h.F)
+            if (!F.hrdina && !role.has('obet') && F !== role.get('obet')) {
+              F.p = najdiVolno([a.cil[0] + F.of[0], a.cil[1] + F.of[1], a.cil[2] + F.of[2]], 2.5);
+              F.mimo = false;
+            }
+        }
+      }
+      if (a.rozptyl !== undefined) h.filmRozptyl = a.rozptyl;
+      if (a.bezSpanku !== undefined) h.filmBezSpanku = !!a.bezSpanku;
+      h.kryt = null;
+      return;
+    }
+    if (a.typ == 'naved') {
+      const F = najdiRoli(a.role);
+      if (!F || F.had) return;
+      F.filmCil = [...a.cil];
+      F.filmRych = a.rychlost || F.rych;
+      F.filmUkryt = false;
+      F.filmChveni = 0;
+      F.ukr = null;
+      F.usnul = false;
+      F.mimo = false;
+      F.odch = false;
+      return;
+    }
+    if (a.typ == 'ukryt') {
+      const F = najdiRoli(a.role);
+      if (!F || F.had) return;
+      const c = najdiVolno(a.cil, F.dl * 0.4);
+      if (vzdal(F.p, c) > 12) F.p = [...c];
+      F.filmCil = c;
+      F.filmUkryt = true;
+      F.filmChveni = a.chveni || 0;
+      F.utek = null;
+      F.mimo = false;
+      return;
+    }
+    if (a.typ == 'pozice') {
+      const F = najdiRoli(a.role);
+      if (!F || F.had) return;
+      F.p = najdiVolno(a.bod || a.cil, F.dl * 0.5);
+      F.mimo = false;
+      matice(F);
+      return;
+    }
+    if (a.typ == 'lov') {
+      const D = a.dravec == 'murena' ? MUR : najdiRoli(a.dravec) || RYBY.find((F) => F.n == a.dravec);
+      const K = a.korist ? najdiRoli(a.korist) : null;
+      const unikne = a.unikne ? najdiRoli(a.unikne) : null;
+      if (!D) return;
+      if (LOV) lovKonec(0);
+      if (D.had) {
+        D.stav = 'dira';
+        D.zas = 0;
+        D.klid = 0;
+        D.mt = 999;
+      }
+      if (K && a.bod) {
+        K.filmCil = [...a.bod];
+        K.filmRych = (K.rych || 6) * 1.3;
+        // Aby byl výpad murény spolehlivě v záběru, přiblížíme kořist k bodu lovu, pokud byla daleko
+        if (vzdal(K.p, a.bod) > 10) K.p = najdiVolno(a.bod, 2.5);
+      }
+      if (unikne && a.bod) {
+        const vedle = [a.bod[0] - 1.4, a.bod[1] + 1.1, a.bod[2] + 0.5];
+        if (vzdal(unikne.p, vedle) > 10) unikne.p = najdiVolno(vedle, 2.5);
+        unikne.filmCil = vedle;
+      }
+      const uspech = K && K.hrdina ? false : !!a.uspech;
+      lovZacni(a.dravec, {
+        D,
+        K: K || undefined,
+        h: K && K.hejno ? K.hejno : undefined,
+        uspech,
+        misto: a.bod ? [...a.bod] : undefined,
+        unikne,
+        film: true,
+      });
+      udalosti.push({ typ: 'lov_start', dravec: a.dravec, uspech, cas: celkemT });
+      return;
+    }
+    if (a.typ == 'rozprskni') {
+      const h = hejnoJ(a.druh);
+      if (!h) return;
+      h.filmCil = null;
+      h.filmRozptyl = null;
+      for (const F of h.F)
+        if (!F.hrdina) {
+          F.filmCil = null;
+          F.filmUkryt = false;
+        }
+      lekni(h, a.od, 1);
+      udalosti.push({ typ: 'rozprskni', druh: a.druh, cas: celkemT });
+      return;
+    }
+    if (a.typ == 'cisteni') {
+      const F = a.klient ? najdiRoli(a.klient) : null;
+      if (F && typeof cisteniZacni == 'function') {
+        if (STAN && vzdal(F.p, STAN.p) > 45) F.p = najdiVolno(posun(STAN.p, STAN.n, 16), F.dl * 0.6);
+        cisteniZacni(F, a.doba || 20);
+      }
+      return;
+    }
+    if (a.typ == 'host') {
+      if (typeof hostZacni == 'function') {
+        hostZacni(a.kdo, { draha: a.draha, doba: a.doba });
+        udalosti.push({ typ: 'host_start', kdo: a.kdo, cas: celkemT });
+      }
+      return;
+    }
+    if (a.typ == 'mrak') {
+      mrakOd = T;
+      return;
+    }
+    if (a.typ == 'vratUtes') {
+      if (odlozeno) {
+        obnovStavUtesu(odlozeno, false);
+        udalosti.push({ typ: 'utes_vymenen', cas: celkemT });
+      }
+    }
+  }
+
+  // ---- vyhodnocení podmínky čekání s limitem
+  function splnenoCekani(q) {
+    if (q.co == 'v_zaberu') {
+      const F = najdiRoli(q.role);
+      return !!(F && !F.mimo && vidiSe(F));
+    }
+    if (q.co == 'lov_vypad') {
+      const f = LOV && (LOV.vypadByl || LOV.faze == 'vypad' || LOV.faze == 'stisk' || LOV.faze == 'polyka' || LOV.faze == 'zpet');
+      if (!f) return false;
+      const p = LOV.D.had ? LOV.D.hl : LOV.D.p;
+      return vObraze(p, 0.95);
+    }
+    if (q.co == 'lov_hotovo') {
+      return !!(LOV && (LOV.faze == 'stisk' || LOV.faze == 'polyka' || LOV.faze == 'zpet' || LOV.faze == 'mimo'));
+    }
+    if (q.co == 'host_v_zaberu') {
+      return !!(HOST && HOST.kdo == q.role && vObraze(HOST.p, 0.95));
+    }
+    if (q.co == 'cisteni') {
+      return !!(KLI && KLI.tam && vObraze(KLI.F.p, 0.95));
+    }
+    if (q.co == 'blizko') {
+      const F = najdiRoli(q.role);
+      return !!(F && !F.mimo && vzdal(F.p, q.bod) <= q.vzdalenost);
+    }
+    return true;
+  }
+
+  // ---- titulky (včetně {N} stáří hráčova útesu a českého skloňování)
+  function sestavTitulek(z) {
+    const vekHrace = odlozeno ? odlozeno.DNU : DNU;
+    let t = vekHrace <= 0 && z.titulekBezUtesu ? preloz(z.titulekBezUtesu) : preloz(z.titulek);
+    if (!t) return '';
+    if (t.includes('{N}')) {
+      const sklon = (FILM_TEXTY[JAZYK()] || FILM_TEXTY.cs).den(vekHrace);
+      t = t.replace(/\{N\}\s*(?:dní|dny|den|days|day)/g, `${vekHrace} ${sklon}`).replace(/\{N\}/g, String(vekHrace));
+    }
+    return t;
+  }
+
+  // ---- řízení scén a záběrů
+  function spustScenu(index) {
+    if (!scenar || index >= scenar.sceny.length) return dokonciFilm();
+    if (LOV) lovKonec(0);
+    scenaI = index;
+    const sc = scenar.sceny[scenaI];
+    FILM_JAS = sc.jasNoci ?? 1;
+    aplikujSvetlo(sc);
+    udalosti.push({ typ: 'scena', id: sc.id, index: scenaI, cas: celkemT });
+    // Před umístěním obsazení scény nastavit kameru na první záběr, aby mimoZaber platil přesně pro něj
+    const prvni = sc.zabery[0];
+    if (prvni && prvni.kamera && prvni.kamera.od) {
+      aktivniPoza = prvni.kamera.od;
+      aplikujPozuNaKameru(aktivniPoza);
+    }
+    umistiObsazeni(sc.obsazeni);
+    spustZaber(0);
+  }
+
+  function spustZaber(index, nahradni = null) {
+    const sc = scenar.sceny[scenaI];
+    if (!nahradni && index >= sc.zabery.length) return spustScenu(scenaI + 1);
+    if (!nahradni) {
+      zaberI = index;
+      zaberPuvodni = sc.zabery[zaberI];
+      zaberAktivni = zaberPuvodni;
+    } else {
+      zaberAktivni = nahradni;
+    }
+    zaberT = 0;
+    akceProvedene = new Set();
+    cekani =
+      !nahradni && zaberAktivni.cekej
+        ? { spec: zaberAktivni.cekej, cekano: 0, splneno: false }
+        : null;
+    if (zaberAktivni.svetlo) aplikujSvetlo(zaberAktivni.svetlo);
+    if (zaberAktivni.hudba) aplikujHudbu(zaberAktivni.hudba);
+    // První vyhodnocení kamery ještě před umístěním obsazení záběru
+    const kamVysl = kameraAdapter.vyhodnot(zaberAktivni, 0, {
+      dt: 0,
+      casZaberu: 0,
+      prvni: scenaI === 0 && zaberI === 0 && !nahradni,
+      subjekt: null,
+      ostriNa: null,
+      pomer: cv.width / Math.max(1, cv.height),
+      klidne: jeKlidne(),
+    });
+    aktivniPoza = kamVysl.poza;
+    aktivniOko = kamVysl.oko;
+    aktivniClona = kamVysl.clona;
+    aktivniClonaBarva = kamVysl.clonaBarva;
+    aplikujPozuNaKameru(aktivniPoza);
+    pripravObrazProZaber();
+    if (zaberAktivni.obsazeni) umistiObsazeni(zaberAktivni.obsazeni);
+    // Akce v čase 0 spustíme hned
+    spustAkceDo(0);
+    aktualizujUI();
+    udalosti.push({
+      typ: nahradni ? 'zaloha' : 'zaber',
+      id: zaberPuvodni ? zaberPuvodni.id : '',
+      cas: celkemT,
+    });
+  }
+
+  function spustAkceDo(t) {
+    const ak = zaberAktivni && zaberAktivni.akce;
+    if (!ak) return;
+    for (let i = 0; i < ak.length; i++) {
+      if (!akceProvedene.has(i) && t >= ak[i].v) {
+        akceProvedene.add(i);
+        provedAkci(ak[i]);
+      }
+    }
+  }
+
+  function sledujTelemetrii() {
+    for (const [jmeno, F] of role.entries()) {
+      if (F && !F.mimo && (F.had ? vObraze(F.hl, 0.95) : vidiSe(F))) vZaberuBylo[jmeno] = true;
+    }
+    if (HOST && vObraze(HOST.p, 0.95)) vZaberuBylo[HOST.kdo] = true;
+    if (LOV && (LOV.vypadByl || LOV.faze == 'vypad' || LOV.faze == 'stisk' || LOV.faze == 'zpet')) {
+      const p = LOV.D.had ? LOV.D.hl : LOV.D.p;
+      if (vObraze(p, 0.95)) lovVypadVZaberu = true;
+      if (LOV.unikne && LOV.unikne.hrdina && LOV.unikne.utek) hrdinaUnikl = true;
+      if (LOV.faze == 'stisk' && zaberAktivni && zaberAktivni.hudba == 'vrchol') {
+        aplikujHudbu('ticho'); // přesně na úderu uříznout hudbu do ticha
+      }
+    }
+    if (hrdina && hrdina.utek) hrdinaUnikl = true;
+  }
+
+  // ---- krok režiséra z hlavní smyčky (vrací časové měřítko pro simulaci: 0 = pauza)
+  function krokFilmu(dt) {
+    if (!FILM_BEZI || !zaberAktivni) return 1;
+    if (pauza) return 0;
+    const realDt = Math.min(0.05, Math.max(0, dt));
+    zaberT += realDt;
+    celkemT += realDt;
+    spustAkceDo(zaberT);
+
+    // Vyhodnocení kamery přes jediný adaptér (#63 nebo záložní)
+    const kSpec = zaberAktivni.kamera || {},
+      sub = kSpec.subjekt ? najdiRoli(kSpec.subjekt) : null,
+      ost = Array.isArray(kSpec.ostriNa)
+        ? kSpec.ostriNa
+        : typeof kSpec.ostriNa == 'string'
+          ? najdiRoli(kSpec.ostriNa)
+          : null,
+      u = zaberT / Math.max(0.01, zaberAktivni.sekund);
+    const kamVysl = kameraAdapter.vyhodnot(zaberAktivni, u, {
+      dt: realDt,
+      casZaberu: zaberT,
+      prvni: scenaI === 0 && zaberI === 0 && zaberAktivni === zaberPuvodni,
+      subjekt: sub ? (sub.had ? sub.hl : sub.p) : null,
+      ostriNa: Array.isArray(ost) ? ost : ost ? (ost.had ? ost.hl : ost.p) : null,
+      pomer: cv.width / Math.max(1, cv.height),
+      klidne: jeKlidne(),
+    });
+    aktivniPoza = kamVysl.poza;
+    aktivniOko = kamVysl.oko;
+    aktivniClona = kamVysl.clona;
+    aktivniClonaBarva = kamVysl.clonaBarva;
+    aplikujPozuNaKameru(aktivniPoza);
+    sledujTelemetrii();
+
+    // Čekání na akci s časovým limitem -> přepnutí na záložní záběr
+    if (cekani && !cekani.splneno) {
+      if (splnenoCekani(cekani.spec)) {
+        cekani.splneno = true;
+        udalosti.push({ typ: 'cekani_ok', co: cekani.spec.co, cas: celkemT });
+      } else {
+        cekani.cekano += realDt;
+        if (cekani.cekano >= cekani.spec.limit) {
+          zalohaPouzita = true;
+          const zal = cekani.spec.zaloha;
+          cekani = null;
+          spustZaber(zaberI, zal);
+          return 1;
+        }
+      }
+    }
+
+    aktualizujClonu();
+    if (zaberT >= zaberAktivni.sekund) {
+      spustZaber(zaberI + 1);
+    }
+    return kamVysl.cas || 1;
+  }
+
+  // ---- uživatelské rozhraní filmu (přístupné, klávesnice, bezpečné pro iPhone Duo, reduced motion)
+  const UI_CSS = `#film-ui{position:fixed;inset:0;z-index:9;pointer-events:none;color:#eef8fa;font:15px/21px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;user-select:none}
+.duo #film-ui{position:absolute;inset:0 auto auto 0;width:var(--vw);height:var(--vh)}
+#film-clona{position:absolute;inset:0;background:#020d15;opacity:0;pointer-events:none;transition:opacity .12s linear}
+#film-clona[data-barva="bila"]{background:#eef7fb}
+#film-tit{position:absolute;left:max(20px,env(safe-area-inset-left));right:max(20px,env(safe-area-inset-right));bottom:max(82px,calc(env(safe-area-inset-bottom) + 74px));text-align:center;font-size:clamp(16px,2.4vw,22px);line-height:1.38;font-weight:500;text-shadow:0 2px 12px rgba(0,8,16,.92),0 1px 3px rgba(0,0,0,.95);white-space:pre-line;pointer-events:none}
+#film-tit:empty{display:none}
+#film-ovl{position:absolute;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:8px;pointer-events:none}
+[data-zar=duo] #film-tit,[data-zar=duo] #film-ovl{right:84px}
+#film-pruh{display:inline-flex;align-items:center;gap:6px;padding:4px 6px;border-radius:999px;pointer-events:auto;background:rgba(6,30,44,.72);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:inset 0 0 0 1px rgba(220,245,252,.22),0 8px 24px rgba(0,10,18,.42)}
+#film-pruh button{display:inline-flex;align-items:center;gap:6px;min-width:44px;min-height:44px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:#eef8fa;font:500 14px/1 inherit;cursor:pointer;touch-action:manipulation}
+#film-pruh button:hover{background:rgba(214,240,247,.16)}
+#film-pruh button:active{transform:scale(.96)}
+#film-pruh button:focus-visible{outline:2px solid #ffd23f;outline-offset:2px}
+#film-pruh svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#film-scena{padding:0 8px;font-size:12.5px;color:rgba(226,243,247,.78);white-space:nowrap}
+@media(max-width:420px){#film-pruh button span{display:none}#film-pruh button{padding:0 12px}}
+@media(prefers-reduced-motion:reduce){#film-ui *,#film-clona{transition-duration:.01s!important}}`;
+
+  const IKONY = {
+    pauza: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>',
+    hraj: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg>',
+    dal: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l9 6-9 6z" fill="currentColor"/><path d="M17 6v12"/></svg>',
+    konec: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  };
+
+  function zalozUI() {
+    if (ui || typeof document == 'undefined' || !document.body) return;
+    if (!document.getElementById('film-styl')) {
+      const st = document.createElement('style');
+      st.id = 'film-styl';
+      st.textContent = UI_CSS;
+      document.head.append(st);
+    }
+    const el = document.createElement('div');
+    el.id = 'film-ui';
+    el.innerHTML =
+      `<div id="film-clona" aria-hidden="true"></div>` +
+      `<div id="film-tit" role="status" aria-live="polite"></div>` +
+      `<div id="film-ovl" role="toolbar" aria-label="${txt('ovladani')}">` +
+      `<div id="film-pruh">` +
+      `<button type="button" id="film-pauza" aria-label="${txt('pozastavit')}" aria-pressed="false">${IKONY.pauza}<span>${txt('pozastavit')}</span></button>` +
+      `<button type="button" id="film-dal" aria-label="${txt('preskocit')}">${IKONY.dal}<span>${txt('preskocit')}</span></button>` +
+      `<span id="film-scena" aria-live="off"></span>` +
+      `<button type="button" id="film-konec" aria-label="${txt('ukoncit')}">${IKONY.konec}<span>${txt('ukoncit')}</span></button>` +
+      `</div></div>`;
+    document.body.append(el);
+    const bP = el.querySelector('#film-pauza'),
+      bD = el.querySelector('#film-dal'),
+      bK = el.querySelector('#film-konec');
+    if (bP) bP.onclick = () => prepniPauzu();
+    if (bD) bD.onclick = () => preskocScenu();
+    if (bK) bK.onclick = () => ukonci();
+    for (const ev of ['pointerdown', 'pointerup', 'wheel'])
+      el.addEventListener(ev, (e) => e.stopPropagation());
+    ui = {
+      el,
+      clona: el.querySelector('#film-clona'),
+      tit: el.querySelector('#film-tit'),
+      scena: el.querySelector('#film-scena'),
+      pauza: bP,
+    };
+    const pn = document.getElementById('pn');
+    if (pn) {
+      ui.pnSkryte = pn.hidden;
+      pn.hidden = true;
+    }
+  }
+
+  function zrusUI() {
+    if (!ui) return;
+    const pn = document.getElementById('pn');
+    if (pn && ui.pnSkryte !== undefined) pn.hidden = ui.pnSkryte;
+    if (ui.el && ui.el.remove) ui.el.remove();
+    ui = null;
+  }
+
+  function aktualizujClonu() {
+    if (!ui || !ui.clona) return;
+    ui.clona.style.opacity = aktivniClona.toFixed(3);
+    ui.clona.dataset.barva = aktivniClonaBarva;
+  }
+
+  function aktualizujUI() {
+    if (!ui) return;
+    if (ui.tit && zaberAktivni) ui.tit.textContent = sestavTitulek(zaberAktivni);
+    if (ui.scena && scenar && scenar.sceny[scenaI]) {
+      const sc = scenar.sceny[scenaI];
+      ui.scena.textContent = `${scenaI + 1}/${scenar.sceny.length}${pauza ? ' · ' + txt('pauza') : ''}`;
+      ui.scena.title = preloz(sc.nazev);
+    }
+    if (ui.pauza) {
+      const l = pauza ? txt('pokracovat') : txt('pozastavit');
+      ui.pauza.setAttribute('aria-label', l);
+      ui.pauza.setAttribute('aria-pressed', String(pauza));
+      ui.pauza.innerHTML = `${pauza ? IKONY.hraj : IKONY.pauza}<span>${l}</span>`;
+    }
+    aktualizujClonu();
+  }
+
+  // Klávesnice při filmu: mezerník/p = pauza, šipka vpravo/n = další scéna, Esc/q = ukončit
+  addEventListener(
+    'keydown',
+    (e) => {
+      if (!FILM_BEZI) return;
+      if (e.key == ' ' || e.key == 'k' || e.key == 'p') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        prepniPauzu();
+      } else if (e.key == 'ArrowRight' || e.key == 'n') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        preskocScenu();
+      } else if (e.key == 'Escape' || e.key == 'q') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        ukonci();
+      }
+    },
+    true,
+  );
+
+  // ---- veřejné ovládání režiséra
+  function najdiScenar(co) {
+    if (co && typeof co == 'object') return co;
+    const seznam = (typeof FILM_SCENARE != 'undefined' && FILM_SCENARE && FILM_SCENARE.scenare) || [];
+    if (!co) return seznam[0] || null;
+    return seznam.find((s) => s.id == co) || null;
+  }
+
+  function spust(co) {
+    const s = najdiScenar(co);
+    if (!s) throw Error('Neznámý scénář: ' + co);
+    if (FILM_BEZI) ukonci();
+    klidneMQ = typeof matchMedia == 'function' ? matchMedia('(prefers-reduced-motion:reduce)') : null;
+    odlozUtes();
+    FILM_BEZI = true;
+    scenar = s;
+    scenaI = -1;
+    zaberI = -1;
+    zaberAktivni = null;
+    zaberPuvodni = null;
+    zaberT = 0;
+    celkemT = 0;
+    pauza = false;
+    dokonceno = false;
+    udalosti = [];
+    vZaberuBylo = {};
+    mimoZaberPriStartu = {};
+    lovVypadVZaberu = false;
+    hrdinaUnikl = false;
+    zalohaPouzita = false;
+    zalozFilmovyUtes(s);
+    zalozUI();
+    spustScenu(0);
+    return true;
+  }
+
+  function pozastav() {
+    if (!FILM_BEZI || pauza) return;
+    pauza = true;
+    udalosti.push({ typ: 'pauza', cas: celkemT });
+    aktualizujUI();
+  }
+
+  function pokracuj() {
+    if (!FILM_BEZI || !pauza) return;
+    pauza = false;
+    udalosti.push({ typ: 'pokracuj', cas: celkemT });
+    aktualizujUI();
+  }
+
+  function prepniPauzu() {
+    pauza ? pokracuj() : pozastav();
+  }
+
+  function preskocScenu() {
+    if (!FILM_BEZI || !scenar) return;
+    udalosti.push({ typ: 'preskok', zeSceny: scenaI, cas: celkemT });
+    pauza = false;
+    spustScenu(scenaI + 1);
+  }
+
+  function dokonciFilm() {
+    dokonceno = true;
+    udalosti.push({ typ: 'konec', cas: celkemT });
+    zrusUI();
+    FILM_BEZI = false;
+    vratUtes();
+    scenar = null;
+    zaberAktivni = null;
+    zaberPuvodni = null;
+    pauza = false;
+  }
+
+  function ukonci() {
+    if (!FILM_BEZI) return;
+    udalosti.push({ typ: 'ukonceno', cas: celkemT });
+    zrusUI();
+    FILM_BEZI = false;
+    vratUtes();
+    scenar = null;
+    zaberAktivni = null;
+    zaberPuvodni = null;
+    pauza = false;
+  }
+
+  function kameraAplikuj() {
+    if (!FILM_BEZI || !aktivniPoza) return false;
+    aplikujPozuNaKameru(aktivniPoza);
+    return true;
+  }
+
+  function stav() {
+    return {
+      bezi: FILM_BEZI,
+      pauza,
+      dokonceno,
+      scenarId: scenar ? scenar.id : null,
+      scenaIndex: scenaI,
+      scenaId: scenar && scenar.sceny[scenaI] ? scenar.sceny[scenaI].id : null,
+      zaberIndex: zaberI,
+      zaberId: zaberPuvodni ? zaberPuvodni.id : null,
+      zaberT,
+      celkemT,
+      kameraZdroj: kameraAdapter.zdroj(),
+      poza: aktivniPoza,
+      hrdinaZije: !hrdina || (!hrdina.snedena && !hrdina.chycen),
+      hrdinaUnikl,
+      lovVypadVZaberu,
+      zalohaPouzita,
+      vZaberuBylo: { ...vZaberuBylo },
+      mimoZaberPriStartu: { ...mimoZaberPriStartu },
+      udalosti: udalosti.slice(),
+    };
+  }
+
+  return {
+    spust,
+    pozastav,
+    pokracuj,
+    prepniPauzu,
+    preskocScenu,
+    ukonci,
+    krok: krokFilmu,
+    kameraAplikuj,
+    kameraAdapter,
+    stav,
+    hrdina: () => hrdina,
+    role: (j) => najdiRoli(j),
+  };
+})();
+
+var filmKrok = (dt) => REZISER.krok(dt),
+  filmKameraAplikuj = () => REZISER.kameraAplikuj();
+window.REZISER = REZISER;
+
+// Spuštění z adresy: #film, #film=pilot nebo #film=jeden-den
+if (H.has('film')) {
+  const jaky = H.get('film') || 'jeden-den';
+  setTimeout(() => {
+    try {
+      REZISER.spust(jaky);
+    } catch (e) {
+      console.error(e);
+    }
+  }, 0);
+}

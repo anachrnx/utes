@@ -16,6 +16,7 @@ let VP,
   TGY = 0.255,
   TGX = 0.38;
 function kamera(px = kam.x, py = kam.y) {
+  if (!arguments.length && typeof filmKameraAplikuj == 'function' && filmKameraAplikuj()) return;
   const a = cv.width / cv.height,
     f = a > 1.25 ? 0.5 : 2 * Math.atan((Math.tan(0.25) * 1.25) / a);
   TGY = Math.tan(f / 2);

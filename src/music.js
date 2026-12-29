@@ -120,7 +120,9 @@ const HMOD = {
   noc: { s: [0, 2, 3, 5, 7, 9, 10], p: [0, 3, 6, 0], z: 130.81, d: 1.55 },
   slaby: { s: [0, 2, 3, 5, 7, 8, 10], p: [0, 5, 3, 4], z: 123.47, d: 1.45 },
 };
-const hNalada = () => HMOD[EKO.zp > 0.45 || EKO.k < 0.45 ? 'slaby' : (L.noc || 0) > 0.5 ? 'noc' : 'den'],
+const hNalada = () =>
+    (typeof FILM_HUDBA == 'object' && FILM_HUDBA && FILM_HUDBA.m) ||
+    HMOD[EKO.zp > 0.45 || EKO.k < 0.45 ? 'slaby' : (L.noc || 0) > 0.5 ? 'noc' : 'den'],
   hFr = (m, st) => m.z * 2 ** (Math.floor(st / 7) + m.s[((st % 7) + 7) % 7] / 12);
 // motiv patří ke dni útesu: osm dob, na některých tón akordu nebo nona nad ním
 const hMotiv = (den) => {
@@ -263,7 +265,8 @@ function hudbaKrok(dt) {
     t = a.currentTime,
     n = (p, v, c = 0.8) => p.setTargetAtTime(v, t, c),
     h = hlo();
-  n(HU.hu.gain, hudC * 2);
+  const fSila = typeof FILM_HUDBA == 'object' && FILM_HUDBA ? FILM_HUDBA.sila : 1;
+  n(HU.hu.gain, hudC * 2 * fSila);
   n(HU.ef.gain, hlasC * 5, 0.1);
   n(HU.hf.frequency, (2900 - 1700 * h) * (1 - 0.45 * Math.min(1, BOUR)));
   n(HU.ef_.frequency, 6500 - 4200 * h);

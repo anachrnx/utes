@@ -81,7 +81,7 @@ function populaceKrok(dt) {
       F.por = rn() * 0.5;
       h.F.push(F);
     } else if (c < z - 1 && !h.kryt) {
-      const F = h.F.filter((F) => !F.pryc && !tedLovi(F)).at(-1);
+      const F = h.F.filter((F) => !F.pryc && !F.hrdina && !tedLovi(F)).at(-1);
       if (F) {
         F.pryc = true;
         F.por = 9;
@@ -90,7 +90,7 @@ function populaceKrok(dt) {
     // u anthias vede hejno jeden samec; když zmizí, změní se v něj největší samice
     if (h.j == 'anthias' && z > 3 && !h.F.some((F) => F.n == 'anthiasM')) {
       if ((samT += 1.6) > 45) {
-        const F = h.F.filter((F) => !tedLovi(F)).sort((a, b) => b.k - a.k)[0];
+        const F = h.F.filter((F) => !F.hrdina && !tedLovi(F)).sort((a, b) => b.k - a.k)[0];
         if (F && (!vidiSe(F) || samT > 120)) {
           F.n = 'anthiasM';
           F.d = druhR('anthiasM');
@@ -250,7 +250,7 @@ function vyberKorist(D, j) {
     let b = null,
       bs = -1e9;
     for (const F of h.F) {
-      if (F.mimo || F.pryc || F.p[0] < -60) continue;
+      if (F.mimo || F.pryc || F.hrdina || F.p[0] < -60) continue;
       const d = h.F.filter((G) => G !== F && !G.mimo)
           .map((G) => vzdal(G.p, F.p))
           .sort((a, b) => a - b),
@@ -264,17 +264,32 @@ function vyberKorist(D, j) {
   }
   return null;
 }
-function lovZacni(kdo) {
-  const D = vyberDravce(kdo == 'vse' ? ['kanic', 'perutyn', 'kranas', 'murena'][(rn() * 4) | 0] : kdo);
+function lovZacni(kdo, moznosti = null) {
+  const D =
+    (moznosti && moznosti.D) ||
+    vyberDravce(kdo == 'vse' ? ['kanic', 'perutyn', 'kranas', 'murena'][(rn() * 4) | 0] : kdo);
   if (!D) return false;
   const j = D.had ? 'murena' : D.n,
-    k = vyberKorist(D, j);
+    k = moznosti && moznosti.K ? { K: moznosti.K, h: moznosti.h ?? moznosti.K.hejno ?? null } : vyberKorist(D, j);
   if (!k) return false;
-  const u = DRUHY_D[j].uspech * (1.18 - 0.2 * EKO.k) * (k.K.k < 0.7 ? 1.25 : 1);
-  LOV = { D, j, ...k, faze: 'plizi', t: 0, uspech: rn() < u, pokus: 1 };
+  const u = DRUHY_D[j].uspech * (1.18 - 0.2 * EKO.k) * (k.K.k < 0.7 ? 1.25 : 1),
+    uspech = k.K.hrdina ? false : moznosti && typeof moznosti.uspech == 'boolean' ? moznosti.uspech : rn() < u;
+  LOV = {
+    D,
+    j,
+    ...k,
+    faze: 'plizi',
+    t: 0,
+    uspech,
+    pokus: 1,
+    unikne: (moznosti && moznosti.unikne) || null,
+    film: !!(moznosti && moznosti.film),
+    vypadByl: false,
+  };
   if (j != 'kranas') {
     // kořist se zdrží na dohled od dravce, zbytek hejna se pase kousek dál
-    const o = D.had ? posun(posun(DIRY[D.i].p, DIRY[D.i].n, 7), DIRY[D.i].g, 19) : null;
+    const o =
+      (moznosti && moznosti.misto) || (D.had ? posun(posun(DIRY[D.i].p, DIRY[D.i].n, 7), DIRY[D.i].g, 19) : null);
     let m = o;
     if (!m) {
       let bs = -1e9;
@@ -358,6 +373,11 @@ function uhni(K, D) {
 }
 function snezK() {
   const { K, h, D } = LOV;
+  if (K.hrdina) {
+    uhni(K, D);
+    K.chycen = false;
+    return;
+  }
   K.snedena = true;
   if (h) {
     h.F = h.F.filter((F) => F !== K);
@@ -414,6 +434,7 @@ function lovKrok(dt) {
   for (const h of HEJNA) if (h.strach && (h.strach.t += dt) > 2.4) h.strach = null;
   const klid = !UVOD && !UKAZ && !VOLA && BOUR < 0.75 && !(HOST && HOST.kdo == 'zelva');
   if (!LOV) {
+    if (typeof FILM_BEZI != 'undefined' && FILM_BEZI && !lovChci) return;
     if (klid && !lovChci && !DR_ST && murCiha(dt)) return;
     if (!klid && !lovChci) return;
     if ((lovT -= dt) < 0) {
@@ -514,13 +535,21 @@ function lovVed(F, dt) {
     F.zb = 0.2;
     F.ocas += dt * 34;
     F.tlama = Math.max(F.tlama || 0, ss(j == 'kranas' ? 16 : 9, 2.5, l));
-    if (!LOV.uspech && !K.utek && (j != 'kranas' || l < 22) && LOV.t > (j == 'kranas' ? 0 : 0.035)) uhni(K, F);
+    if ((!LOV.uspech || K.hrdina) && !K.utek && (j != 'kranas' || l < 22) && LOV.t > (j == 'kranas' ? 0 : 0.035))
+      uhni(K, F);
+    if (LOV.unikne && !LOV.unikne.utek && LOV.t > 0.02) uhni(LOV.unikne, F);
     const g = odstup(...posun(F.p, F.f, F.dl * 0.5));
     if (g < F.dl * 0.25) {
       F.p = posun(F.p, grad(...F.p), 30 * dt);
       F.v *= Math.exp(-dt * 10);
     }
     if (vzdal(tlamaP(F), K.p) < 1.5 + 0.55 * F.d.vel * F.k) {
+      if (K.hrdina) {
+        uhni(K, F);
+        K.kor = false;
+        faze('mimo');
+        return;
+      }
       K.chycen = true;
       K.utek = null;
       F.tlama = 1;
@@ -566,6 +595,7 @@ function lovVed(F, dt) {
   }
 }
 function vypad(F, U) {
+  if (LOV) LOV.vypadByl = true;
   zvukJev('vypad', LOV.D.had ? F.hl : F.p);
   lekni(LOV.h, LOV.K.p, 1);
 }
@@ -576,7 +606,7 @@ function murCiha(dt) {
   m.klid = 0.4;
   if (!chutLovu(m)) return false;
   const g = DIRY[m.i].g,
-    blizko = (F) => !F.mimo && !F.pryc && vzdal(F.p, m.hl) < 19 && dot(norm(F.p.map((v, i) => v - m.hl[i])), g) > 0.35;
+    blizko = (F) => !F.mimo && !F.pryc && !F.hrdina && vzdal(F.p, m.hl) < 19 && dot(norm(F.p.map((v, i) => v - m.hl[i])), g) > 0.35;
   let K = RYBY.find((F) => F.mlade && !F.odch && blizko(F)),
     h = null;
   if (!K)
@@ -604,7 +634,7 @@ function lovMurena(m, K, dt) {
       m.klid = 1;
       return;
     }
-    if (LOV.t > (LOV.ciha ? 0.5 : 2) && l < 12.5 && dot(m.f, d) > 0.55) {
+    if (LOV.t > (LOV.ciha ? 0.5 : LOV.film ? 0.6 : 2) && l < (LOV.film ? 16 : 12.5) && dot(m.f, d) > (LOV.film ? 0.4 : 0.55)) {
       faze('vypad');
       m.v = 10;
       vypad(m);
@@ -617,8 +647,15 @@ function lovMurena(m, K, dt) {
     const n = posun(m.hl, m.f, Math.min(m.v * dt, Math.max(0, l - 0.4)));
     if (vzdal(n, D.p) < 29) m.hl = n;
     m.mu += (0.78 - m.mu) * (1 - Math.exp(-dt * 26));
-    if (!LOV.uspech && !K.utek && LOV.t > 0.02) uhni(K, m);
+    if ((!LOV.uspech || K.hrdina) && !K.utek && LOV.t > 0.02) uhni(K, m);
+    if (LOV.unikne && !LOV.unikne.utek && LOV.t > 0.01) uhni(LOV.unikne, m);
     if (vzdal(m.hl, K.p) < 2.1) {
+      if (K.hrdina) {
+        uhni(K, m);
+        K.kor = false;
+        faze('mimo');
+        return;
+      }
       K.chycen = true;
       K.utek = null;
       K.bok = norm(cross(m.f, [0, 1, 0]));

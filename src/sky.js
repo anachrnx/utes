@@ -136,8 +136,52 @@ function podobaTed() {
     const r = 1 + 0.1 * rocni();
     l.uSig = l.uSig.map((v) => v * r);
   }
+  if (typeof FILM_JAS == 'number' && FILM_JAS !== 1 && (l.noc || 0) > 0.25) {
+    const j = 1 + (FILM_JAS - 1) * ss(0.25, 0.85, l.noc);
+    l.uSl = l.uSl.map((v) => v * j);
+    l.uNah = l.uNah.map((v) => v * j);
+    l.uHor = l.uHor.map((v) => v * j);
+    l.uDol = l.uDol.map((v) => v * j);
+    l.uExp *= 1 + (j - 1) * 0.35;
+  }
   l.jm = 'teď';
   return l;
+}
+// sdílené nastavení času, měsíce a počasí pro menu i režiséra filmu
+function nastavCas(h, mesicMod = '', zakladRozd = 0, drzetHodinu = false) {
+  const o = new Date(Date.now() + zakladRozd),
+    d = new Date(+o),
+    q = drzetHodinu ? TED() : o;
+  if (h === undefined) d.setHours(q.getHours(), q.getMinutes());
+  else d.setHours(h | 0, Math.round((h % 1) * 60), 0, 0);
+  if (mesicMod !== '' && mesicMod !== null && mesicMod !== undefined) {
+    let b = null,
+      bs = -9;
+    const upl = mesicMod == '1' || mesicMod == 'uplnek';
+    for (let i = -15; i <= 15; i++) {
+      const e = new Date(+d + i * 864e5),
+        f = mesic(e).faze,
+        s = upl ? f : -f;
+      if (s > bs) {
+        bs = s;
+        b = e;
+      }
+    }
+    d.setTime(+b);
+  }
+  ROZD = +d - Date.now();
+}
+function nastavPocasi(v, vychozi) {
+  if (v === '' || v === null || v === undefined || v == 'skutecne') {
+    if (vychozi) POC = { ...vychozi };
+    return;
+  }
+  if (typeof v == 'object') {
+    POC = { mraky: v.mraky, dest: v.dest, vitr: v.vitr, mam: true, pevne: true };
+    return;
+  }
+  const i = v == 'jasno' ? 0 : v == 'mraky' ? 1 : v == 'bourka' ? 2 : +v;
+  POC = { mraky: [0, 0.9, 1][i] ?? 0, dest: [0, 0, 6][i] ?? 0, vitr: [6, 14, 60][i] ?? 6, mam: true, pevne: true };
 }
 async function pocasi() {
   if (!MISTO_JE || H.has('mraky') || POC.pevne || UTES_NAST.pocasi === false) return;

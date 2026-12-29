@@ -761,7 +761,7 @@ function neporPryc() {
         r: 0.3 + rn() * 0.4,
       });
   else novyKoral(N);
-  if (!NAHLED) {
+  if (!NAHLED && !(typeof FILM_BEZI != 'undefined' && FILM_BEZI)) {
     ST.nep = { den: denCislo() + 14 + Math.floor(rn() * 8) };
     ST.rd = (ST.rd || 0) + 0.34;
     ekoUloz();
@@ -809,14 +809,14 @@ function novyKoral(N) {
     };
   pridejKoral(q);
   rust();
-  if (!NAHLED) {
+  if (!NAHLED && !(typeof FILM_BEZI != 'undefined' && FILM_BEZI)) {
     (ST.nove = ST.nove || []).push(q);
     ulozST();
   }
 }
 // ---- kdy se něco stane: nejvýš jednou za dva až tři týdny a jen když se někdo dívá
 function neporNaplanuj() {
-  if (NAHLED || nepNacti || NEPO || DNU < 8 || UVOD || UKAZ || HOST) return;
+  if (NAHLED || (typeof FILM_BEZI != 'undefined' && FILM_BEZI) || nepNacti || NEPO || DNU < 8 || UVOD || UKAZ || HOST) return;
   const n = denCislo();
   if (!ST.nep || ST.nep.den > n + 40) {
     ST.nep = { den: n + 5 + Math.floor(rn() * 8) };

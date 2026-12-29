@@ -36,5 +36,7 @@ export const PRESETS = {
     ukazka: 'stav=0&dni=12&ukaz=1',
     boure: 'cas=2026-06-20T14:00:00&mraky=1&dest=5&vitr=55&dni=60',
     prvni: 'stav=0&dni=0&uvod=1',
+    film: 'panel=1&film=jeden-den',
+    pilot: 'panel=1&film=pilot',
   },
 };

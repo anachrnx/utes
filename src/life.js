@@ -87,7 +87,7 @@ const denTed = () => {
       keepalive: true,
     }).catch(() => {}),
   ulozST = () => {
-    if (NAHLED) return;
+    if (NAHLED || (typeof FILM_BEZI != 'undefined' && FILM_BEZI)) return;
     localStorage.setItem('utes', JSON.stringify(ST));
     if (SLUZBA) posliST();
   };
@@ -466,7 +466,7 @@ function krokZivota(dt) {
   murKrok(dt);
   for (const F of RYBY) zijRyba(F, dt);
   hosteOdchod();
-  for (const h of HEJNA) if (Math.abs(h.c[1] - OKO[1]) < 75 || VOLA) zijHejno(h, dt);
+  for (const h of HEJNA) if (Math.abs(h.c[1] - OKO[1]) < 75 || VOLA || (typeof FILM_BEZI != 'undefined' && FILM_BEZI)) zijHejno(h, dt);
   rozestup(dt);
   drobKrok(dt);
   ulomkyKrok(dt);
@@ -493,7 +493,7 @@ function krokZivota(dt) {
   ekoTik(dt);
   hostKrok(dt);
   BOUR += (ss(0.12, 1, Math.max(0, POC.vitr - 14) / 45 + POC.dest / 6) - BOUR) * (1 - Math.exp(-dt * 0.4));
-  dohled(dt);
+  if (!(typeof FILM_BEZI != 'undefined' && FILM_BEZI)) dohled(dt);
   TRENI += ((jeTreni() ? 1 : 0) - TRENI) * (1 - Math.exp(-dt * 0.15));
 }
 // první kreslení každé vzácné věci trvá déle, proto se po startu jednou nakreslí neviditelně malá
@@ -665,7 +665,7 @@ const vstup = () => {
   if (H.has('sporic') && performance.now() > 1500) window.close();
 };
 addEventListener('pointerdown', (e) => {
-  if (e.isPrimary === false) return;
+  if (e.isPrimary === false || (typeof FILM_BEZI != 'undefined' && FILM_BEZI)) return;
   vstup();
   setr = [0, 0];
   kam.cx = kam.x;
@@ -738,6 +738,7 @@ addEventListener('pointercancel', pust);
 addEventListener(
   'wheel',
   (e) => {
+    if (typeof FILM_BEZI != 'undefined' && FILM_BEZI) return;
     vstup();
     setr = [0, 0];
     kam.cy = mez(DOLE, NAHORE, kam.cy - e.deltaY * 0.045 * (e.deltaMode ? 18 : 1));
@@ -746,6 +747,7 @@ addEventListener(
 );
 addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('keydown', (e) => {
+  if (typeof FILM_BEZI != 'undefined' && FILM_BEZI) return;
   vstup();
   if (e.key == 'f')
     document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
@@ -867,26 +869,34 @@ function smycka(n) {
   krok(dt);
 }
 function krok(dt) {
-  if (!PEV) {
-    T += dt;
-    TK += dt * (0.75 + Math.min(1.1, POC.vitr / 38));
+  const film = typeof FILM_BEZI != 'undefined' && FILM_BEZI;
+  const casMer = film && typeof filmKrok == 'function' ? filmKrok(dt) : 1;
+  if (film && casMer === 0) {
+    snimek(0);
+    zvukKrok(0);
+    return;
   }
-  Lt = Math.min(1, Lt + dt / DUR);
+  const sdt = dt * casMer;
+  if (!PEV) {
+    T += sdt;
+    TK += sdt * (0.75 + Math.min(1.1, POC.vitr / 38));
+  }
+  Lt = Math.min(1, Lt + sdt / DUR);
   // pod desetinu bodu za snímek setrvačnost končí: poloha by se už neměnila viditelně, jen by se mihotaly hrany
-  if (!dr && (Math.abs(setr[0]) > 0.002 || Math.abs(setr[1]) > 0.8)) {
+  if (!film && !dr && (Math.abs(setr[0]) > 0.002 || Math.abs(setr[1]) > 0.8)) {
     kam.cx = mez(-1, 1, kam.cx + setr[0] * dt);
     kam.cy = mez(DOLE, NAHORE, kam.cy + setr[1] * dt);
     const u = Math.exp(-dt * 2.6);
     setr = [setr[0] * u, setr[1] * u];
   }
   // do strany se kamera po puštění usadí na nejbližší sloupec: tam obraz drží jedna svislá řada a při posouvání nahoru a dolů se nemusí skládat
-  if (!dr && Math.abs(setr[0]) <= 0.002)
+  if (!film && !dr && Math.abs(setr[0]) <= 0.002)
     kam.cx = SLOUPY.reduce((a, b) => (Math.abs(b - kam.cx) < Math.abs(a - kam.cx) ? b : a));
   if (Math.abs(kam.cx - kam.x) < 0.0008 && OKO) kam.x = kam.cx;
   const k = 1 - Math.exp(-dt * (dr ? 18 : 9)),
     dx = kam.cx - kam.x,
     dy = kam.cy - kam.y;
-  pohyb = Math.abs(dx) + Math.abs(dy) * 0.05 > 0.0008;
+  pohyb = !film && Math.abs(dx) + Math.abs(dy) * 0.05 > 0.0008;
   if (pohyb) {
     stoji = false;
     const kx = brzda(SLOUPY, kam.x, dx * k, (x) => smiNa(x, kam.y)),
@@ -897,14 +907,14 @@ function krok(dt) {
     kam.vy = ky / Math.max(dt, 0.001);
   } else kam.vx = kam.vy = 0;
   if (OKO) {
-    let r = dt;
+    let r = sdt;
     while (r > 1e-4) {
       const d = Math.min(r, 1 / 60);
       krokZivota(d);
       r -= d;
     }
   }
-  if (!H.has('stav') && NAS.scena === '') {
+  if (!film && !H.has('stav') && NAS.scena === '') {
     svT -= dt;
     if (svT < 0) {
       svT = 20;
@@ -924,9 +934,9 @@ function krok(dt) {
     naT = 2;
     nactiNast();
   }
-  if (hostKdy > 1e8 && !HOST && H.has('stav') && (H.has('zelva') || H.has('manta'))) hostNaplanuj();
-  snimek(dt);
-  zvukKrok(dt);
+  if (!film && hostKdy > 1e8 && !HOST && H.has('stav') && (H.has('zelva') || H.has('manta'))) hostNaplanuj();
+  snimek(sdt);
+  zvukKrok(sdt);
 }
 if (!H.has('stav')) {
   Ld = podobaTed();
