@@ -31,6 +31,7 @@ export const TESTY = {
   'film-camera': T('unit', 1),
   random: T('unit', 1),
   lab: T('unit', 1),
+  'lab-rewind': T('unit', 2),
   // útes v Node
   ecosystem: T('utes', 130, ['life']),
   'stuck-fish': T('utes', 115, ['life']),
@@ -88,6 +89,14 @@ const MAPA = [
   [/^src\//, CASTI],
 ];
 export const castiSouboru = (f) => (MAPA.find(([r]) => r.test(f)) || [, []])[1];
+
+// testy, které přímo nebo přes jiný společný soubor načítají některý ze změněných
+export function zavisle(soubory) {
+  const zdroj = Object.fromEntries([...Object.keys(TESTY), ...POMOCNE].map((j) => [j, fs.existsSync(`tests/${j}.mjs`) ? fs.readFileSync(`tests/${j}.mjs`, 'utf8') : ''])),
+    vse = new Set(soubory.map((f) => (f.match(/^tests\/([\w-]+)\.mjs$/) || [])[1]).filter((j) => POMOCNE.has(j)));
+  for (const p of vse) for (const j in zdroj) if (zdroj[j].includes(`./${p}.mjs`)) vse.add(j); // Set se při průchodu smí prodlužovat
+  return new Set([...vse].filter((j) => TESTY[j]));
+}
 
 const vystup = (p, a) => {
   try {
@@ -156,14 +165,28 @@ function sestav() {
 
 // celou sadu smí mít na počítači rozběhnutou jen jeden worktree, ostatní počkají
 const ZAMEK = path.join(os.tmpdir(), 'utes-test-full.lock');
+// soubor vznikne odkazem, tedy rovnou i s číslem procesu; prázdný zámek by jiný worktree bral jako opuštěný
 async function zamkni() {
+  const muj = `${ZAMEK}.${process.pid}`,
+    cti = (f) => {
+      try {
+        return +fs.readFileSync(f, 'utf8');
+      } catch (e) {
+        return 0;
+      }
+    };
+  fs.writeFileSync(muj, String(process.pid));
+  process.on('exit', () => {
+    fs.rmSync(muj, { force: true });
+    if (cti(ZAMEK) == process.pid) fs.rmSync(ZAMEK, { force: true });
+  });
   for (let rekl = false; ; ) {
     try {
-      fs.writeFileSync(ZAMEK, String(process.pid), { flag: 'wx' });
-      process.on('exit', () => fs.rmSync(ZAMEK, { force: true }));
+      fs.linkSync(muj, ZAMEK);
       return;
     } catch (e) {
-      const pid = +fs.readFileSync(ZAMEK, { encoding: 'utf8', flag: 'a+' });
+      if (e.code != 'EEXIST') throw e;
+      const pid = cti(ZAMEK);
       let zije = pid > 0;
       try {
         if (zije) process.kill(pid, 0);
@@ -171,7 +194,13 @@ async function zamkni() {
         zije = e2.code == 'EPERM';
       }
       if (!zije) {
-        fs.rmSync(ZAMEK, { force: true });
+        // opuštěný zámek se odsune stranou; kdyby ho mezitím získal někdo jiný, vrátí se mu
+        const stary = muj + '.stary';
+        try {
+          fs.renameSync(ZAMEK, stary);
+          if (cti(stary) != pid) fs.linkSync(stary, ZAMEK);
+        } catch (e2) {}
+        fs.rmSync(stary, { force: true });
         continue;
       }
       if (!rekl) console.log(`čekám, až doběhne celá sada v jiném worktree (proces ${pid})`);
@@ -203,7 +232,9 @@ async function main() {
     const spatne = casti.filter((c) => !CASTI.includes(c));
     if (spatne.length) throw Error(`neznámá část ${spatne}, jsou: ${CASTI}`);
     // co trvá déle než DLOUHY, počká na celou sadu, ať je npm test do půl minuty; --long je přidá
-    const patri = Object.keys(TESTY).filter((j) => TESTY[j].casti.some((c) => casti.includes(c)));
+    // změněný společný soubor (tests/browser-pool.mjs…) patří ke všem testům, které ho používají
+    const pouzivaji = hodnota('section') ? new Set() : zavisle(soubory),
+      patri = Object.keys(TESTY).filter((j) => TESTY[j].druh != 'unit' && (pouzivaji.has(j) || TESTY[j].casti.some((c) => casti.includes(c))));
     vyber.push(...patri.filter((j) => TESTY[j].s <= DLOUHY || A.includes('--long')));
     // samy testy, které se změnily
     for (const f of hodnota('section') ? [] : soubory) {
@@ -223,9 +254,13 @@ async function main() {
     prohlizec = vyber.some((j) => TESTY[j].druh == 'web'),
     env = {};
   if (stupen == 'full' && !jen) await zamkni();
-  let pool = null;
+  let pool = null,
+    konci = false; // při ukončení se z fronty nesmí spustit další test
   const uklid = async () => {
+    konci = true;
+    const zbyle = [...deti].map((d) => new Promise((r) => d.once('close', r)));
     for (const d of deti) zabij(d);
+    await Promise.race([Promise.all(zbyle), new Promise((r) => setTimeout(r, 5000).unref())]);
     await pool?.close().catch(() => {});
   };
   for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => uklid().then(() => process.exit(130)));
@@ -244,6 +279,7 @@ async function main() {
       webu = 0;
     await new Promise((hotovo) => {
       const dal = () => {
+        if (konci) return;
         for (let i = 0; i < fronta.length; i++) {
           const j = fronta[i],
             t = TESTY[j],
@@ -253,6 +289,7 @@ async function main() {
           volno -= c;
           if (t.druh == 'web') webu++;
           spust(j, t, { ...env, LIVE_REEF_WORKERS: String(t.druh == 'utes' ? c : 1) }).then((v) => {
+            if (konci) return;
             volno += c;
             if (t.druh == 'web') webu--;
             vysl.push(v);

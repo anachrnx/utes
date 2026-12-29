@@ -170,7 +170,7 @@ const STYLE =
 // files: co má stránka načíst (src/loader.js), images: atributy pro <img>; na webu obrázek doplní až načítání
 // surova: data přijdou tak, jak leží v data/ (npm run dev a tests/live-reef.mjs), není co rozbalovat
 // narace: adresa seznamu nahrávek vypravěče (src/narrator.js), jeden soubor je nemá a mlčí
-export function page({ files, imageAttrs = () => '', web, narace = null, head = '', layouts, surova = false }) {
+export function page({ files, imageAttrs = () => '', web, narace = null, head = '', layouts, surova = false, scenare = FILM_SCRIPTS }) {
   const images = Object.keys(IMAGES)
     .map((id) => `<img id="${id}"${imageAttrs(id)}>`)
     .join('');
@@ -185,7 +185,7 @@ ${loader}</script>
 <script>const WEB=${JSON.stringify(web)};
 const O_APLIKACI=${JSON.stringify(ABOUT).replace(/</g, '\\x3c')};
 const NARACE_SEZNAM=${JSON.stringify(narace)};
-const FILM_SCENARE=${JSON.stringify(FILM_SCRIPTS).replace(/</g, '\\x3c')};
+const FILM_SCENARE=${JSON.stringify(scenare).replace(/</g, '\\x3c')};
 const DATA={mista:${fs.readFileSync('data/' + SITES_FILE, 'utf8').trim()}};
 ${surova ? 'const rozbal=async(u)=>u;' : UNPACK_SOURCE}
 const LAB_ZABERY=${JSON.stringify(zabery)};

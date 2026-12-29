@@ -508,6 +508,7 @@
   };
 
   VOLNA_POZA = (p) => {
+    if (p === null) AKTIVNI = false; // přehrání záznamu se vrací k původní kameře
     if (p) {
       aktivuj();
       POZ = kopie(p);

@@ -1,5 +1,5 @@
 // ---------- obloha: skutečné slunce, měsíc a počasí → podoba světla pod vodou
-let ROZD = H.has('cas') ? new Date(H.get('cas')).getTime() - Date.now() : SEMENO !== null ? semenoCas(SEMENO) - Date.now() : 0;
+let ROZD = H.has('cas') ? new Date(H.get('cas')).getTime() - Date.now() : 0; // se semenem hodiny stojí (src/random.js)
 const TED = () => new Date(Date.now() + ROZD),
   RD = Math.PI / 180;
 let MISTO = [50, 15],

@@ -5,53 +5,10 @@
 //   #lab=zaznam                                                                          přehraje posledních 5 s zkopírovaných z ?vykon
 // Míry v adrese jsou v decimetrech (1 = 10 cm), nula je střed záběru; se skala=1 zůstane skutečný útes a nula je jeho počátek.
 // Čas běží v pevných krocích po 1/60 s, takže stejná adresa dá pokaždé totéž. Používají ho i tests/lab.mjs a scripts/find-repro.mjs.
-const LAB_TEXTY = {
-  cs: {
-    pauza: 'Pauza',
-    hraj: 'Pustit',
-    zpet: 'O krok zpět',
-    vpred: 'O krok dál',
-    rychlost: 'Rychlost',
-    kopiruj: 'Kopírovat adresu',
-    zkopirovano: 'Zkopírováno',
-    nejde: 'Nejde zkopírovat',
-    skace: 'Přetáčím na {s} s',
-    zasekla: 'zaseklá {s} s',
-    zaber: 'Záběr {n}',
-    chybi: 'Záběr {n} ve filmu není',
-    ovladani: 'Laboratoř',
-    neznamy: 'Laboratoř nezná: {co}',
-    vloz: 'Sem vlož text zkopírovaný z ?vykon',
-    neniZaznam: 'V textu není záznam (řádek UTES1:…)',
-    stav: 'T {t} s · semeno {semeno} · {fps} FPS',
-    zaznam: 'Záznam {t} / {z} s · {fps} FPS',
-  },
-  en: {
-    pauza: 'Pause',
-    hraj: 'Play',
-    zpet: 'Step back',
-    vpred: 'Step forward',
-    rychlost: 'Speed',
-    kopiruj: 'Copy address',
-    zkopirovano: 'Copied',
-    nejde: 'Cannot copy',
-    skace: 'Skipping to {s} s',
-    zasekla: 'stuck {s} s',
-    zaber: 'Shot {n}',
-    chybi: 'Shot {n} is not in the film',
-    ovladani: 'Lab',
-    neznamy: 'The lab does not know: {co}',
-    vloz: 'Paste the text copied from ?vykon here',
-    neniZaznam: 'The text has no recording (a UTES1:… line)',
-    stav: 'T {t} s · seed {semeno} · {fps} FPS',
-    zaznam: 'Recording {t} / {z} s · {fps} FPS',
-  },
-};
 let LAB = null;
 if (LAB_ADRESA) {
   const DM = 10,
     KROK = 1 / 60,
-    t = (k, o = {}) => LAB_TEXTY[LAB_TEXTY[JAZYK] ? JAZYK : 'cs'][k].replace(/\{(\w+)\}/g, (_, j) => o[j]),
     bod = (s, d) => {
       const v = String(s || '').split(',').map(Number);
       return v.length == 3 && v.every(isFinite) ? v.map((x) => x * DM) : d;
@@ -134,7 +91,7 @@ if (LAB_ADRESA) {
   const postav = (q) => {
     if (typeof q == 'string') q = new URLSearchParams(q);
     const S = cti(q);
-    if (q.has('semeno')) sR = semenoZ(semenoCas(+q.get('semeno') || 0));
+    if (q.has('semeno')) sR = semenoZ(semenoCas(semenoCislo(q.get('semeno'))));
     if (LOV) lovKonec(0);
     LOV = MUR = HOST = KLI = HON = AKCE = VOLA = DOTEK = NEPO = LAKA = null;
     UVOD = false;
@@ -143,7 +100,7 @@ if (LAB_ADRESA) {
     lovChci = null;
     lovT = lovT0;
     hostKdy = 1e9;
-    T = TK = BOUR = kroku = 0;
+    T = TK = BOUR = kroku = rybCislo = 0;
     for (const a of [RYBY, HEJNA, ZRNA, DROBKY]) a.length = 0;
     vyprazdni(!S.skala);
     stred = S.skala ? [0, 0, 0] : [-5.5, -2.5, 0];
@@ -154,6 +111,7 @@ if (LAB_ADRESA) {
     if (!VP) kamera();
     scena = S;
     S.stredy = [];
+    S.koral = q.get('koral') || '';
     const start = posun(S.start || [-30, 0, 0], stred, 1),
       cil = S.cil && posun(S.cil, stred, 1);
     S.zvirata.forEach((z, i) => {
@@ -231,6 +189,20 @@ if (LAB_ADRESA) {
 
   // ---- přehrání záznamu z ?vykon: zvířata jdou po zaznamenaných místech, nic se nepočítá
   let ZAZN = null;
+  const cisla = (a, n) => Array.isArray(a) && (!n || a.length == n) && a.every(Number.isFinite),
+    vse = (a, f) => Array.isArray(a) && a.every(f),
+    SIRKA = { zelva: 6, manta: 6, murena: 8 }, // kolik čísel má jeden vzorek, ryba pět
+    platny = (D) =>
+      !!D &&
+      D.v === 1 &&
+      (D.lab === undefined || typeof D.lab == 'string') &&
+      cisla(D.vzorky) &&
+      D.vzorky.length > 0 &&
+      vse(D.snimky, (x) => cisla(x, 2)) &&
+      vse(D.vstupy, (x) => Array.isArray(x) && Number.isFinite(x[0]) && typeof x[1] == 'string') &&
+      vse(D.kamera, (x) => Array.isArray(x) && Number.isFinite(x[0]) && !!x[1] && (cisla(x[1], 2) || (cisla(x[1].c, 3) && cisla([x[1].a, x[1].e, x[1].d])))) &&
+      D.kamera.length > 0 &&
+      vse(D.zvirata, (z) => Array.isArray(z) && typeof z[0] == 'string' && cisla(z.slice(1, 4), 3) && cisla(z[4]) && z[4].length > 0 && z[4].length % (SIRKA[z[0]] || 5) == 0);
   const nahraj = (text) => {
     const r = String(text).split('\n').find((x) => x.startsWith('UTES1:'));
     if (!r) return false;
@@ -240,14 +212,20 @@ if (LAB_ADRESA) {
     } catch (e) {
       return false;
     }
-    if (D.v !== 1 || !Array.isArray(D.zvirata) || !Array.isArray(D.vzorky) || !D.vzorky.length) return false;
-    postav('lab=zaznam');
+    if (!platny(D)) return false; // scéna se mění až s celým záznamem
+    postav(D.lab ? 'lab=prazdno&' + D.lab : 'lab=zaznam');
     const hejna = {};
     ZAZN = { ...D, delka: Math.max(0.2, D.vzorky.at(-1) / 1000), Z: [] };
     for (const [n, k, maly, od, d] of D.zvirata) {
+      const V = [],
+        N = SIRKA[n] || 5;
+      for (let i = 0; i < d.length; i += N) V.push(d.slice(i, i + N).map((x, j) => x + (i ? V[i / N - 1][j] : 0)));
+      if (n == 'murena' ? DIRY[maly] : SIRKA[n]) {
+        const F = n == 'murena' ? murNova(maly) : { manta: true, kdo: n, t: 0, y: 0, fl: 0, MF: new Float32Array(16), rr: n == 'zelva' ? 29 : 62, p: [0, 0, 0], f: [1, 0, 0], r: 0, draha: maly ? [] : null };
+        ZAZN.Z.push({ F, od, V, host: n });
+        continue;
+      }
       if (!DR[n]) continue;
-      const V = [];
-      for (let i = 0; i < d.length; i += 5) V.push([0, 1, 2, 3, 4].map((j) => d[i + j] + (i ? V[i / 5 - 1][j] : 0)));
       const h = maly && (hejna[n] = hejna[n] || { j: n, M: 0, c: [0, 0, 0], w: null, t: 0, R: [13, 7, 9], rych: 6, pasmo: [-100, 30], F: [] }),
         F = nova(n, { k, ...(maly ? { maly: true, hejno: h, of: [0, 0, 0], fz: 0, por: 0 } : {}) });
       priprav(F);
@@ -256,7 +234,37 @@ if (LAB_ADRESA) {
     }
     HEJNA.push(...Object.values(hejna));
     prehraj(KROK);
+    zadej(Ld, 0.3); // korály a skála jsou jiné než před vložením, pozadí se musí nakreslit znovu
     return true;
+  };
+  const prehrajHosta = (m, naklon, dt) => {
+    HOST = m;
+    m.r = naklon;
+    if (m.kdo == 'zelva') {
+      zelPlave(m, dt, 0);
+      zelMatice(m);
+    } else {
+      m.fl += dt * 1.6;
+      mantaMatice(m);
+    }
+  };
+  // zaznamenaná je hlava; tělo z díry se dopočítá, plovoucí jde za hlavou po její stopě
+  const prehrajMurenu = (m, a, b, q, dt) => {
+    MUR = m;
+    const skok = vzdal(m.hl, m.p) > 6;
+    m.hl = m.p;
+    m.p = [...m.p];
+    m.zas = lerp(a[5], b[5], q) / 10;
+    m.mu = lerp(a[7], b[7], q) / 100;
+    m.stav = a[6] ? 'plave' : 'dira';
+    m.vl = a[6];
+    m.faz += dt * 7.2;
+    if (!a[6]) m.ST = murOblouk(m, DIRY[m.i]);
+    else {
+      if (skok || !m.ST.length) m.ST = Array.from({ length: 60 }, (_, i) => posun(m.hl, m.f, -0.7 * (i + 1)));
+      murStopa(m);
+    }
+    murTelo(m, a[6] ? [m.hl, ...m.ST] : m.ST, a[6] ? 0 : m.zas);
   };
   const casZaznamu = () => (kroku / 60) % ZAZN.delka;
   const prehraj = (dt) => {
@@ -265,9 +273,11 @@ if (LAB_ADRESA) {
     let i = 0;
     while (i < C.length - 2 && C[i + 1] <= ms) i++;
     const q = C.length > 1 ? mez(0, 1, (ms - C[i]) / (C[i + 1] - C[i] || 1)) : 0;
-    for (const { F, od, V } of ZAZN.Z) {
+    HOST = MUR = null;
+    for (const { F, od, V, host } of ZAZN.Z) {
       const a = V[i - od],
         b = V[i - od + 1] || a;
+      if (!a && host) continue;
       F.mimo = !a;
       if (!a) {
         F.p = [0, -1e4, 0]; // kdo v té chvíli v záběru nebyl, čeká hluboko pod útesem
@@ -279,6 +289,11 @@ if (LAB_ADRESA) {
         p = uhel(4),
         l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 10;
       F.p = [0, 1, 2].map((j) => lerp(a[j], b[j], q) / 10);
+      if (host) {
+        F.f = [Math.cos(yaw) * Math.cos(p), Math.sin(p), Math.sin(yaw) * Math.cos(p)];
+        host == 'murena' ? prehrajMurenu(F, a, b, q, dt) : prehrajHosta(F, lerp(a[5], b[5], q) / 100, dt);
+        continue;
+      }
       F.yaw = F.vy = yaw;
       F.f = [Math.cos(yaw) * Math.cos(p), Math.sin(p), Math.sin(yaw) * Math.cos(p)];
       F.v = l / ((C[i + 1] - C[i]) / 1000 || 1);
@@ -300,7 +315,9 @@ if (LAB_ADRESA) {
   const zmer = (F) => {
     const m = mereni(F),
       b = m.stopa.length >= OKNO && m.stopa[m.stopa.length - OKNO],
-      ma = !!(F.labCil && !F.utek && !F.chycen && scena && scena.chovani != 'postoj');
+      // bez cíle jen dravec, který se plíží nebo vyráží; míření a polykání je klid schválně
+      lovi = LOV && LOV.D === F && !F.had && (LOV.faze == 'plizi' || LOV.faze == 'vypad'),
+      ma = !!((F.labCil || lovi) && !F.utek && !F.chycen && scena && scena.chovani != 'postoj');
     m.zasek = ma && b && vzdal(b.p, F.p) < 0.2 * F.rych * (OKNO / 10) ? m.zasek + 0.1 : 0;
     m.nejZasek = Math.max(m.nejZasek, m.zasek);
     m.nejV = Math.max(m.nejV, F.v);
@@ -310,7 +327,7 @@ if (LAB_ADRESA) {
     if (m.stopa.length > STOPA) m.stopa.shift();
   };
 
-  // ---- krok zpět: posledních pět vteřin stavu. V laboratoři se vrátí všechno, na celém útesu jen zvířata (drobní živočichové na skále ne). Kopíruje se jen život, sítě, korály a modely zůstávají společné
+  // ---- krok zpět: posledních pět vteřin stavu. Kopíruje se jen život, sítě, korály a modely zůstávají společné
   const KOLEM = [],
     KOLEM_MAX = 300;
   const klon = (o, m) => {
@@ -325,18 +342,62 @@ if (LAB_ADRESA) {
     if (!pole && Object.getPrototypeOf(o) !== Object.prototype) return o;
     const c = pole ? new Array(o.length) : {};
     m.set(o, c);
-    for (const k in o) c[k] = k == 'd' ? o[k] : klon(o[k], m);
+    for (const k in o) {
+      // počítaná vlastnost (poloha kořisti) musí zůstat počítaná, opsaná hodnota by se už nehýbala
+      const g = !pole && k == 'p' && Object.getOwnPropertyDescriptor(o, k).get;
+      if (g) Object.defineProperty(c, k, { get: g, enumerable: true, configurable: true });
+      else c[k] = k == 'd' ? o[k] : klon(o[k], m);
+    }
     return c;
   };
-  const spolecne = () => new Map([...KOR, ...DIRY, SAS, STAN, scena].filter(Boolean).map((o) => [o, o]));
+  const spolecne = () => new Map([...KOR, ...DIRY, ...PEVNE, ...KORYSI, SAS, STAN, scena].filter(Boolean).map((o) => [o, o]));
+  // Drobní živočichové, plankton a medúzy losují ze stejné řady jako ryby, proto se vrací i oni. Ryby si na ně drží odkazy (co právě loví),
+  // takže objekty zůstávají a vrací se jen jejich obsah.
+  const PEVNE = [JEZCI, PLZI, ROJE, SMECKY, SMECKY.flatMap((h) => h.M), LILIE].flat(),
+    CERVICI = CERVI.flatMap((g) => g.w),
+    KORYSI = ROJE.flatMap((r) => r.K), // je jich přes pět set, proto jen čísla
+    KRATKE = [JISK, VIRY, PRACH],
+    drobStav = (m) => {
+      const n = new Float64Array(CERVICI.length * 2 + KORYSI.length * 8);
+      let i = 0;
+      for (const w of CERVICI) ((n[i++] = w.s), (n[i++] = w.e));
+      for (const { o, v, c, s } of KORYSI) for (const x of [o[0], o[1], o[2], v[0], v[1], v[2], c, s]) n[i++] = x;
+      return {
+        n,
+        x: klon([cervDen, plasi, medDluh, NEPO, VZAC, DOTEK, VOLA], m),
+        pevne: PEVNE.map((o) => {
+          const c = { ...o };
+          for (const k in c) if (k != 'K' && (Array.isArray(c[k]) || ArrayBuffer.isView(c[k]))) c[k] = klon(c[k], m);
+          return c;
+        }),
+        kratke: klon(KRATKE, m),
+      };
+    },
+    drobVrat = ({ n, x, pevne, kratke }) => {
+      let i = 0;
+      for (const w of CERVICI) ((w.s = n[i++]), (w.e = n[i++]));
+      for (const k of KORYSI) {
+        k.o = [n[i++], n[i++], n[i++]];
+        k.v = [n[i++], n[i++], n[i++]];
+        k.c = n[i++];
+        k.s = n[i++];
+      }
+      [cervDen, plasi, medDluh, NEPO, VZAC, DOTEK, VOLA] = x;
+      pevne.forEach((o, i) => {
+        for (const k in PEVNE[i]) if (!(k in o)) delete PEVNE[i][k]; // co do té chvíle ještě nebylo
+        Object.assign(PEVNE[i], o);
+      });
+      kratke.forEach((S, i) => KRATKE[i].splice(0, KRATKE[i].length, ...S));
+    };
   const uloz = () => {
     const m = spolecne(),
       F = vsechny();
     KOLEM.push({
       s: klon(
-        { RYBY, HEJNA, ZRNA, DROBKY, LOV, MUR, HOST, KLI, HON, AKCE, LAKA, EKO, x: [lovT, lovChci, kliT, honT, akceT, krytT, murDluh, krokN, BOUR, T, TK, sR, kroku] },
+        { RYBY, HEJNA, ZRNA, DROBKY, LOV, MUR, HOST, KLI, HON, AKCE, LAKA, EKO, x: [lovT, lovChci, kliT, honT, akceT, krytT, murDluh, krokN, BOUR, T, TK, sR, kroku, rybCislo] },
         m,
       ),
+      d: drobStav(m),
       m: F.map((f) => [m.get(f), { ...mereni(f), stopa: [...mereni(f).stopa] }]),
     });
     if (KOLEM.length > KOLEM_MAX) KOLEM.shift();
@@ -347,7 +408,8 @@ if (LAB_ADRESA) {
     const { s } = u;
     for (const [a, b] of [[RYBY, s.RYBY], [HEJNA, s.HEJNA], [ZRNA, s.ZRNA], [DROBKY, s.DROBKY]]) a.splice(0, a.length, ...b);
     ({ LOV, MUR, HOST, KLI, HON, AKCE, LAKA, EKO } = s);
-    [lovT, lovChci, kliT, honT, akceT, krytT, murDluh, krokN, BOUR, T, TK, sR, kroku] = s.x;
+    [lovT, lovChci, kliT, honT, akceT, krytT, murDluh, krokN, BOUR, T, TK, sR, kroku, rybCislo] = s.x;
+    drobVrat(u.d);
     for (const [f, m] of u.m) MERENE.set(f, m);
     return true;
   };
@@ -415,6 +477,10 @@ if (LAB_ADRESA) {
     get zaznam() {
       return ZAZN && [casZaznamu() * 1000, ZAZN];
     },
+    // korály a skála postavené scény pro záznamník, ať je v přehrání, o co se ryba zasekla; celý útes = null
+    get prostredi() {
+      return scena && !ZAZN ? new URLSearchParams({ skala: +scena.skala, koral: scena.koral }).toString() : null;
+    },
     get scena() {
       return scena;
     },
@@ -426,12 +492,12 @@ if (LAB_ADRESA) {
   UVOD = false;
   const jeReziser = H.get('lab') == 'reziser';
   if (H.has('lab') && !jeReziser) postav(H);
-  labOvladani(jeReziser, { t, skokem, zbyva: () => zbyvaSkok, uloz, zpet, krokLab, vsechny, mereni, najdi, scena: () => scena, stred: () => stred, KROK });
+  labOvladani(jeReziser, { skokem, zbyva: () => zbyvaSkok, uloz, zpet, krokLab, vsechny, mereni, najdi, scena: () => scena, stred: () => stred, KROK });
 }
 
 // ---------- ovládání laboratoře: lišta, klávesy, kreslení pomůcek přes obraz a záběry filmu
 function labOvladani(jeReziser, N) {
-  const { t, KROK } = N,
+  const { KROK } = N,
     LADI = new Set((H.get('debug') || '').split(',').filter(Boolean)),
     sleduj = H.get('sleduj');
   let pauza = H.has('pauza'),
@@ -450,17 +516,17 @@ function labOvladani(jeReziser, N) {
   const box = document.createElement('div');
   box.id = 'lab-m';
   box.setAttribute('role', 'region');
-  box.setAttribute('aria-label', t('ovladani'));
+  box.setAttribute('aria-label', tx('lab.title'));
   box.innerHTML =
-    `<div class="r"><button id="lab-z" aria-label="${t('zpet')}">⏴</button><button id="lab-p"></button><button id="lab-v" aria-label="${t('vpred')}">⏵</button>` +
-    `<input id="lab-r" type="range" min="-1" max="1" step="0.05" aria-label="${t('rychlost')}"><output id="lab-o"></output>` +
-    `<button id="lab-k">${t('kopiruj')}</button>${jeReziser ? '<button id="lab-j">CZ/EN</button>' : ''}</div><div id="lab-s" class="r z" hidden></div>${H.get('lab') == 'zaznam' ? `<textarea id="lab-x" placeholder="${t('vloz')}" aria-label="${t('vloz')}"></textarea>` : ''}<pre id="lab-t"></pre>`;
+    `<div class="r"><button id="lab-z" aria-label="${tx('lab.back')}">⏴</button><button id="lab-p"></button><button id="lab-v" aria-label="${tx('lab.forward')}">⏵</button>` +
+    `<input id="lab-r" type="range" min="-1" max="1" step="0.05" aria-label="${tx('lab.speed')}"><output id="lab-o"></output>` +
+    `<button id="lab-k">${tx('lab.copy')}</button>${jeReziser ? '<button id="lab-j">CZ/EN</button>' : ''}</div><div id="lab-s" class="r z" hidden></div>${H.get('lab') == 'zaznam' ? `<textarea id="lab-x" placeholder="${tx('lab.paste')}" aria-label="${tx('lab.paste')}"></textarea>` : ''}<pre id="lab-t"></pre>`;
   document.body.append(box);
   for (const e of ['pointerdown', 'pointermove', 'pointerup', 'wheel']) box.addEventListener(e, (x) => x.stopPropagation());
   const $ = (i) => document.getElementById(i),
     lista = () => {
       $('lab-p').textContent = pauza ? '▶' : '⏸';
-      $('lab-p').setAttribute('aria-label', t(pauza ? 'hraj' : 'pauza'));
+      $('lab-p').setAttribute('aria-label', tx(pauza ? 'lab.play' : 'lab.pause'));
       $('lab-r').value = Math.log10(rychlost);
       $('lab-o').textContent = (rychlost < 1 ? rychlost.toFixed(1) : +rychlost.toFixed(1)) + '×';
     };
@@ -490,8 +556,9 @@ function labOvladani(jeReziser, N) {
   // adresa téhle chvíle: stejné semeno a přetočení sem
   const adresaTed = () => {
     const q = new URLSearchParams(kotva);
-    q.set('semeno', SEMENO ?? q.get('semeno') ?? 1);
-    if (!jeReziser) q.set('skok', (LAB.kroku / 60).toFixed(2));
+    q.set('semeno', SEMENO);
+    if (jeReziser) q.set('zaber', zaberTed);
+    else q.set('skok', (LAB.kroku / 60).toFixed(2));
     return location.href.split('#')[0] + '#' + decodeURIComponent(q.toString());
   };
   $('lab-k').onclick = async () => {
@@ -507,8 +574,8 @@ function labOvladani(jeReziser, N) {
       ok = document.execCommand('copy');
       x.remove();
     }
-    $('lab-k').textContent = t(ok ? 'zkopirovano' : 'nejde');
-    setTimeout(() => ($('lab-k').textContent = t('kopiruj')), 2000);
+    $('lab-k').textContent = tx(ok ? 'lab.copied' : 'lab.copyFailed');
+    setTimeout(() => ($('lab-k').textContent = tx('lab.copy')), 2000);
   };
   addEventListener(
     'keydown',
@@ -529,7 +596,7 @@ function labOvladani(jeReziser, N) {
       if (!e.target.value) return;
       e.target.hidden = LAB.nahraj(e.target.value);
       e.target.value = '';
-      e.target.placeholder = t('neniZaznam');
+      e.target.placeholder = tx('lab.noRecording');
       e.target.blur();
     };
 
@@ -580,7 +647,7 @@ function labOvladani(jeReziser, N) {
       }
       b.textContent = n;
       b.dataset.n = n;
-      b.setAttribute('aria-label', t(q ? 'zaber' : 'chybi', { n }));
+      b.setAttribute('aria-label', tx(q ? 'lab.shot' : 'lab.noShot', { n }));
       b.disabled = !q;
       b.onclick = () => skocNaZaber(n);
       s.append(b);
@@ -744,17 +811,17 @@ function labOvladani(jeReziser, N) {
   const popis = (S) => {
     if (performance.now() - kresleno < 150) return;
     kresleno = performance.now();
-    const R = [t('stav', { t: T.toFixed(2), semeno: SEMENO ?? sR, fps: FPS || Math.round(1000 / hz) })];
+    const R = [tx('lab.state', { t: T.toFixed(2), semeno: LAB.zaznam ? LAB.zaznam[1].semeno : SEMENO, fps: FPS || Math.round(1000 / hz) })];
     if (LAB.zaznam) {
       const [ms, D] = LAB.zaznam,
         s = D.snimky.filter((x) => Math.abs(x[0] - ms) < 500);
-      R.push(t('zaznam', { t: (ms / 1000).toFixed(1), z: D.delka.toFixed(1), fps: s.length ? Math.round(1000 / (s.reduce((a, x) => a + x[1], 0) / s.length)) : '-' }));
+      R.push(tx('lab.recording', { t: (ms / 1000).toFixed(1), z: D.delka.toFixed(1), fps: s.length ? Math.round(1000 / (s.reduce((a, x) => a + x[1], 0) / s.length)) : '-' }));
     }
-    if (N.zbyva() > 0) R.push(t('skace', { s: ((LAB.kroku + N.zbyva()) / 60).toFixed(0) }));
-    if (N.scena() && N.scena().neznam.length) R.push(t('neznamy', { co: N.scena().neznam.join(' ') }));
+    if (N.zbyva() > 0) R.push(tx('lab.skipping', { s: ((LAB.kroku + N.zbyva()) / 60).toFixed(0) }));
+    if (N.scena() && N.scena().neznam.length) R.push(tx('lab.unknown', { co: N.scena().neznam.join(' ') }));
     if (S && S.cislo) {
       const m = N.mereni(S);
-      R.push(`#${S.cislo} ${S.n}/${S.po.stav} · ${S.v.toFixed(1)} cm/s · [${S.p.map((v) => v.toFixed(1))}]${m.zasek ? ' · ' + t('zasekla', { s: m.zasek.toFixed(1) }) : ''}`);
+      R.push(`#${S.cislo} ${S.n}/${S.po.stav} · ${S.v.toFixed(1)} cm/s · [${S.p.map((v) => v.toFixed(1))}]${m.zasek ? ' · ' + tx('lab.stuck', { s: m.zasek.toFixed(1) }) : ''}`);
     }
     if (jeReziser) {
       const s = REZISER.stav();
@@ -806,7 +873,10 @@ function labOvladani(jeReziser, N) {
     if (LAB.zaznam) {
       const [ms, D] = LAB.zaznam,
         k = D.kamera.findLast((x) => x[0] <= ms) || D.kamera[0];
-      if (k && Array.isArray(k[1])) [kam.x, kam.y] = [kam.cx, kam.cy] = k[1];
+      if (k && Array.isArray(k[1])) {
+        if (VOLNA_POZA()) VOLNA_POZA(null);
+        [kam.x, kam.y] = [kam.cx, kam.cy] = k[1];
+      }
       else if (k) VOLNA_POZA(k[1]);
     }
     // kreslení nesmí změnit čas ani náhodu života

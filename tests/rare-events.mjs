@@ -56,8 +56,9 @@ const otevriPlanovac = () => {
     'H',
     'STAVY',
     'FILM',
+    'window',
     `let DNU=60,BOUR=0,NEPO=null,HOST=null,UVOD=false,UKAZ=null,TRENI=0,T=0,OKO=[0,0,79],L={noc:0},Lz=L,Ld=L,Lt=1,DUR=1,pohyb=false;
-    const NAHLED=false,KOR=[],RYBY=[],HEJNA=[],ROJE=[],UTES_NAST={},ulozST=()=>{},zadej=()=>{},
+    const LAB_ADRESA=false,NAHLED=false,KOR=[],RYBY=[],HEJNA=[],ROJE=[],UTES_NAST={},ulozST=()=>{},zadej=()=>{},
       cis=()=>0,rn=()=>0.5,denTed=()=>'2026-6-1',denCislo=()=>20600,addEventListener=()=>{},
       document={addEventListener(){},getElementById(){return null}},cv={width:960,height:600},gl=null;
     ${glslCommonSrc.replace(/const VS =[\s\S]*/, '')}
@@ -68,7 +69,7 @@ const otevriPlanovac = () => {
     return { EKO0, ekoKrok, mesic, slunce, ss, dnyPoUplnku, vzacRok, vzacKandidati, vzacVyber, vzacProDemo,
       VZAC_KLICE, VZAC_ODSTUP, VZAC_PAUZA, VZAC_TEXTY  };`,
   );
-  return fn(ST, lerp, norm, cross, mez, H, STAVY, FILM);
+  return fn(ST, lerp, norm, cross, mez, H, STAVY, FILM, globalThis);
 };
 
 const M = otevriPlanovac();

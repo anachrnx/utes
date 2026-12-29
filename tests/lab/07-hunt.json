@@ -4,6 +4,8 @@
   "sekund": 20,
   "meze": {
     "zasek": 2,
-    "dal": 70
+    "dal": 70,
+    "lovil": true,
+    "dohrano": true
   }
 }

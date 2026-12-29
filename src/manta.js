@@ -324,6 +324,11 @@ function mantaPlave(m, dt) {
   m.r = (m.r || 0) + (zat - (m.r || 0)) * (1 - Math.exp(-dt * 1.1));
   m.f = m.f ? norm(m.f.map((v, i) => v + (f[i] - v) * (1 - Math.exp(-dt * 1.6)))) : f;
   m.p = p;
+  m.ry = (Math.hypot(...a.map((v, i) => v - b[i])) / 0.04) * (m.draha ? 1 / (m.doba || 34) : 0.03); // jak rychle pluje
+  mantaMatice(m);
+  return false;
+}
+function mantaMatice(m) {
   const F_ = m.f,
     sd = norm(cross(F_, [0, 1, 0])),
     r = m.r + 0.1,
@@ -331,9 +336,7 @@ function mantaPlave(m, dt) {
     u = [0, 1, 2].map((i) => u0[i] * Math.cos(r) + sd[i] * Math.sin(r)),
     q = cross(F_, u),
     K = MANTA_K;
-  m.ry = (Math.hypot(...a.map((v, i) => v - b[i])) / 0.04) * (m.draha ? 1 / (m.doba || 34) : 0.03); // jak rychle pluje
   m.MF.set([...F_.map((v) => v * K), 0, ...u.map((v) => v * K), 0, ...q.map((v) => v * K), 0, ...m.p, 1]);
-  return false;
 }
 // Kam má ryba mantě uhnout: nad ni, nebo pod ni. mek je, kolik jí k tomu chybí s předstihem a s celým rozmachem křídel,
 // tvr kolik chybí, aby se křídla právě teď nedotkla. null = manta je jinde.

@@ -4,10 +4,25 @@
 // korali tření korálů, pocasi počasí, zvuk hudba a zvuky, vzacne zvuky vzácných událostí, hladina zvuky nad hladinou
 const SEMENO_T0 = 1798000000000, // okamžik, ve kterém běží útes se semenem; stejný má tests/live-reef.mjs
   SEMENO_KROK = 7919,
-  SEMENO = H.has('semeno') ? Math.abs(Math.trunc(+H.get('semeno') || 0)) : null,
+  // nesmyslné nebo obří číslo by dalo neplatné datum
+  semenoCislo = (v) => (isFinite(+v) ? Math.abs(Math.trunc(+v)) % 1e9 : 0),
+  // laboratoř má semeno vždycky, i když v adrese není: jinak by zkopírovaná adresa dala jiný útes
+  SEMENO = H.has('semeno') ? semenoCislo(H.get('semeno')) : LAB_ADRESA ? 1 + (window.Date.now() % 99991) : null,
   semenoCas = (n) => SEMENO_T0 + n * SEMENO_KROK,
   semenoZ = (ms) => (ms % 2147483646) + 1,
-  SEMENO0 = SEMENO !== null ? semenoZ(semenoCas(SEMENO)) : H.has('t') ? 12345 : semenoZ(Date.now());
+  SEMENO0 = SEMENO !== null ? semenoZ(semenoCas(SEMENO)) : H.has('t') ? 12345 : semenoZ(window.Date.now()),
+  // se semenem stojí i hodiny: útes se ptá na datum (roční doba) a po pauze nebo přetočení by jinak dostal jiné. Totéž dělá tests/live-reef.mjs
+  Date =
+    SEMENO === null
+      ? window.Date
+      : class extends window.Date {
+          constructor(...a) {
+            a.length ? super(...a) : super(semenoCas(SEMENO));
+          }
+          static now() {
+            return semenoCas(SEMENO);
+          }
+        };
 // Prohlížeče a Node se v sin, exp a podobných liší v poslední číslici a útes z toho za pár sekund udělá jiný příběh.
 // Se semenem se proto výsledek zaokrouhlí na 32 bitů, pak vyjde všude stejně. Totéž dělá tests/live-reef.mjs.
 if (SEMENO !== null)

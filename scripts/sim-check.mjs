@@ -26,6 +26,7 @@ if (process.platform != 'darwin' || !fs.existsSync(SIMCTL)) {
 let udid = null,
   web = null,
   nahrava = null,
+  hlidka = null,
   uklizeno = false;
 // synchronně, ať to stihne i při ukončení signálem
 const uklid = () => {
@@ -36,6 +37,10 @@ const uklid = () => {
     const r = spawnSync(SIMCTL, ['shutdown', udid], { timeout: 60000, encoding: 'utf8' });
     console.log(r.status === 0 || /current state: Shutdown/.test(r.stderr || '') ? 'simulátor je vypnutý' : `simulátor se nevypnul, vypni ho: ${SIMCTL} shutdown ${udid}`);
   }
+  // hlídka už není potřeba; kdyby zůstala, mohla by vypnout simulátor dalšímu běhu
+  try {
+    if (hlidka) process.kill(-hlidka.pid, 'SIGKILL');
+  } catch (e) {}
   web?.zavri();
 };
 for (const [s, kod] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) process.on(s, () => (uklid(), process.exit(kod)));
@@ -56,7 +61,8 @@ try {
   }
   udid = z.udid;
   // hlídka: vypne simulátor, i když tenhle proces někdo zabije přes SIGKILL
-  spawn('/bin/sh', ['-c', `while kill -0 ${process.pid} 2>/dev/null; do sleep 2; done; exec "${SIMCTL}" shutdown ${udid}`], { detached: true, stdio: 'ignore' }).unref();
+  hlidka = spawn('/bin/sh', ['-c', `while kill -0 ${process.pid} 2>/dev/null; do sleep 2; done; exec "${SIMCTL}" shutdown ${udid}`], { detached: true, stdio: 'ignore' });
+  hlidka.unref();
   console.log(`spouštím ${jm}`);
   await sim(['bootstatus', udid, '-b'], 180);
   // hned po startu systém adresy ještě chvíli odmítá

@@ -11,7 +11,7 @@ const ODDAL_PARAM = H.has('oddal') ? +H.get('oddal') : 0;
 let VOLNA_VZ = 0;
 // Svislý posun volné kamery (nastaví src/free-camera.js); vrací false, když právě kreslí původní kamera
 let VOLNA_POSUN = null,
-  VOLNA_POZA = null; // () vrátí postoj volné kamery nebo null, (p) ji tam postaví; pro záznam a jeho přehrání
+  VOLNA_POZA = null; // () vrátí postoj volné kamery nebo null, (p) ji tam postaví, (null) ji vypne; pro záznam a jeho přehrání
 const vzdalCely = (z) =>
   z !== undefined ? z : VOLNA_VZ > 0 ? VOLNA_VZ : OKO ? OKO[2] : VYCHOZI_Z;
 

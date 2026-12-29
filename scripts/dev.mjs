@@ -8,6 +8,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { page, sit } from './build.mjs';
 import { MESHES, IMAGES } from './assets.mjs';
+import { overScenare } from './validate-script.mjs';
 import { SLOZKA_NARACE, JAZYKY, ID_NA_SOUBOR } from './validate-narace.mjs';
 
 const KORE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -25,12 +26,14 @@ const seznamNarace = () => ({
   })),
 });
 const stranka = () => {
+  const scenare = JSON.parse(fs.readFileSync('data/film-scripts.json', 'utf8')); // build.mjs ho čte jen jednou při spuštění
+  overScenare(scenare);
   const files = Object.fromEntries([
     ...Object.keys(MESHES).map((n) => [n, [`data/${n}.bin`, data(n).length]]),
     ...Object.entries(IMAGES).map(([id, f]) => [id, [`data/${f}`, fs.statSync('data/' + f).size]]),
   ]);
   // sklad prohlížeče by držel stará data pod stejnou adresou
-  return page({ files, web: null, narace: 'narace.json', layouts: {}, surova: true }).replace("const SKLAD = 'utes-data',", "const caches = null, SKLAD = 'utes-data',") + OBNOVA;
+  return page({ files, web: null, narace: 'narace.json', layouts: {}, surova: true, scenare }).replace("const SKLAD = 'utes-data',", "const caches = null, SKLAD = 'utes-data',") + OBNOVA;
 };
 
 export function spustDev(port = 3000) {
@@ -47,8 +50,13 @@ export function spustDev(port = 3000) {
     }),
   );
   const s = http.createServer((q, r) => {
-    const cesta = decodeURIComponent(q.url.split(/[?#]/)[0]);
     const posli = (typ, obsah) => r.writeHead(200, { 'content-type': typ, 'cache-control': 'no-store' }).end(obsah);
+    let cesta;
+    try {
+      cesta = decodeURIComponent(q.url.split(/[?#]/)[0]);
+    } catch (e) {
+      return r.writeHead(400).end();
+    }
     try {
       if (cesta == '/' || cesta == '/index.html') return posli('text/html; charset=utf-8', stranka());
       if (cesta == '/zmeny') {
@@ -71,7 +79,10 @@ export function spustDev(port = 3000) {
     }
   });
   return new Promise((ok, ne) => {
-    s.once('error', ne);
+    s.once('error', (e) => {
+      hlidky.forEach((h) => h.close()); // jinak by proces kvůli hlídání souborů neskončil
+      ne(e);
+    });
     s.listen(port, '127.0.0.1', () =>
       ok({
         url: `http://localhost:${s.address().port}`,

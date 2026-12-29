@@ -483,6 +483,6 @@ for (const c of casti) {
   const { zapis, utesy } = await c,
     pred = chyb;
   for (const x of zapis) over(...x);
-  if (chyb > pred) for (const a of [...utesy].slice(0, 3)) console.log(`  Repro: ${a}`);
+  if (chyb > pred) for (const a of utesy) console.log(`  Repro: ${a}`);
 }
 process.exit(chyb ? 1 : 0);

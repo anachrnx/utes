@@ -11,8 +11,7 @@ const KORE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'),
 // zdroje složené jako stránka, ale bez zabalených dat a obrázků; v jednom vlákně se skládají jen jednou
 let zeZdroju = null;
 const nactiZdroje = async () => {
-  const cwd = process.cwd();
-  if (cwd != path.resolve(KORE) && isMainThread) process.chdir(KORE);
+  if (isMainThread) process.chdir(KORE);
   const { page, sit } = await import('../scripts/build.mjs'),
     { MESHES } = await import('../scripts/assets.mjs');
   const surove = Object.fromEntries(Object.keys(MESHES).map((n) => [n, sit(n)]));
@@ -177,6 +176,7 @@ const dalsi = () => {
 };
 export const spustVedle = (...uloha) =>
   new Promise((ok, ne) => {
+    if (isMainThread) process.chdir(KORE); // sestavení čte soubory podle složky a vlákno si ji změnit nesmí
     fronta.push({ uloha, ok, ne });
     dalsi();
   });

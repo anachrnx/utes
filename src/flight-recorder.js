@@ -16,7 +16,7 @@ if (new URLSearchParams(location.search).has('vykon')) {
     cele = (x, k) => Math.round(x * k);
   // jen gesta a klávesy na útesu; co se píše do políčka, se nezaznamená
   const vstup = (e) => {
-    if (e.target && e.target.closest && e.target.closest('input,textarea,#vykon-m')) return;
+    if (e.target && e.target.closest && (e.target.closest('input,textarea,#vykon-m') || (e.type == 'keydown' && e.target.isContentEditable))) return;
     vstupy.push(
       e.type == 'keydown'
         ? [performance.now(), 'key', e.key]
@@ -24,14 +24,14 @@ if (new URLSearchParams(location.search).has('vykon')) {
     );
   };
   for (const k of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel', 'keydown']) addEventListener(k, vstup, { capture: true, passive: true });
+  const poloha = (p, f) => [...p.map((x) => cele(x, 10)), cele(Math.atan2(f[2], f[0]), 100), cele(Math.asin(mez(-1, 1, f[1])), 100)];
   const vzorek = (t) => {
     const Z = new Map();
     for (const F of [...RYBY, ...HEJNA.flatMap((h) => h.F)])
-      if (!F.mimo && !F.chycen)
-        Z.set(F.cislo, {
-          F,
-          v: [cele(F.p[0], 10), cele(F.p[1], 10), cele(F.p[2], 10), cele(Math.atan2(F.f[2], F.f[0]), 100), cele(Math.asin(mez(-1, 1, F.f[1])), 100)],
-        });
+      if (!F.mimo && !F.chycen && F.p.every(isFinite)) Z.set(F.cislo, { n: F.n, k: cislo(F.k, 1e3), typ: F.hejno ? 1 : 0, v: poloha(F.p, F.f) }); // velikost hned, spolknutá ryba se zmenšuje
+    // želva a manta mají navíc náklon, muréna číslo díry, vysunutí z ní, jestli plave, a tlamu
+    if (HOST && HOST.f) Z.set(HOST.kdo, { n: HOST.kdo, k: 1, typ: HOST.draha ? 1 : 0, v: [...poloha(HOST.p, HOST.f), cele(HOST.r || 0, 100)] });
+    if (MUR) Z.set('murena' + MUR.i, { n: 'murena', k: 1, typ: MUR.i, v: [...poloha(MUR.hl, MUR.f), cele(MUR.zas, 10), MUR.stav == 'plave' ? 1 : 0, cele(MUR.mu, 100)] });
     vzorky.push({ t, Z });
   };
   const tik = () => {
@@ -53,16 +53,16 @@ if (new URLSearchParams(location.search).has('vykon')) {
   };
   requestAnimationFrame(tik);
 
-  // zvíře = [druh, velikost, v hejnu, od kterého vzorku, rozdíly poloh]; kdo odplave a vrátí se, je v seznamu dvakrát
+  // zvíře = [druh, velikost, typ (ryba 1 = v hejnu), od kterého vzorku, rozdíly poloh]; kdo odplave a vrátí se, je v seznamu dvakrát
   const zvirata = () => {
     const R = [],
       bezi = new Map();
     vzorky.forEach(({ Z }, i) => {
       for (const c of [...bezi.keys()]) if (!Z.has(c)) bezi.delete(c);
-      for (const [c, { F, v }] of Z) {
+      for (const [c, { n, k, typ, v }] of Z) {
         let b = bezi.get(c);
         if (!b) {
-          bezi.set(c, (b = { r: [F.n, cislo(F.k, 1e3), F.hejno ? 1 : 0, i, []], m: [0, 0, 0, 0, 0] }));
+          bezi.set(c, (b = { r: [n, k, typ, i, []], m: v.map(() => 0) }));
           R.push(b.r);
         }
         b.r[4].push(...v.map((x, j) => x - b.m[j]));
@@ -83,6 +83,7 @@ if (new URLSearchParams(location.search).has('vykon')) {
       if (!volby.has('stav') && !volby.has('cas')) volby.set('cas', TED().toISOString());
       const D = {
         v: 1,
+        lab: (LAB && LAB.prostredi) || undefined,
         dni: DNU,
         semeno: SEMENO ?? SEMENO0,
         sr: sR,

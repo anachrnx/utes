@@ -23,12 +23,14 @@ export async function arch(b, bunky, { sloupcu, sirka, vyska, nadpis, soubor }) 
 export const vykresli = (p) =>
   p.evaluate(
     () =>
-      new Promise((ok) => {
+      new Promise((ok, ne) => {
         let klid = 0,
           n = 0;
         const f = () => {
           klid = UTES_LAB.vykresleno ? klid + 1 : 0;
-          ++n > 1200 || (klid > 12 && n > 25) ? ok() : requestAnimationFrame(f);
+          if (++n > 25 && klid > 12) ok();
+          else if (n > 1200) ne(Error('obraz se do 1200 snímků nedokreslil'));
+          else requestAnimationFrame(f);
         };
         f();
       }),
