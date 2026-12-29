@@ -74,9 +74,10 @@ const SOURCES = [
   'timeline',
   'above-water',
   'director',
+  'free-camera',
+  'frame-parts',
   'pipeline-diag',
   'performance-overlay',
-  'free-camera',
   'loading-screen',
 ];
 const REEF_PARTS = [0, 1, 2, 3, 4, 5];

@@ -18,7 +18,8 @@ if (!S.includes(HAK)) throw Error('sestavení se změnilo');
 const F = Buffer.from(
     S.replace(
       HAK,
-      `window.__k=()=>{const v=vrstvy().at(-1);return{y:OKO[1],z:OKO[2],d:VOLNA_VZ||79,obraz:v&&v.a.poza?v.a.poza.d:0,presah:PRESAH[0]}};` + HAK,
+      `window.__k=()=>{const v=vrstvy().at(-1);return{y:OKO[1],z:OKO[2],d:VOLNA_VZ||79,obraz:v&&v.a.poza?v.a.poza.d:0,presah:PRESAH[0]}};` +
+        `window.__puvodni=()=>({ceka:stoji,zbyva:Math.abs(kam.cx-kam.x)*50+Math.abs(kam.cy-kam.y)});window.__posli=(y)=>{kam.cy=y};` + HAK,
     ),
   ),
   srv = http.createServer((q, r) => {
@@ -114,6 +115,42 @@ try {
   const dole = await K();
   over('opakovaný tah vynoří kameru nad hladinu', nahore.y > 75, `${nahore.y.toFixed(0)} cm`);
   over('tři tahy opačně ji vrátí pod vodu', dole.y < 50, `${dole.y.toFixed(0)} cm`);
+  // Původní kamera pod volnou nesmí zůstat na cestě: hra by dál čekala na obraz a v každém snímku kreslila díly navíc.
+  // Každý případ má vlastní stránku, volná kamera se po zapnutí už nevypíná.
+  const zBehu = await Promise.all(
+    ['druhý prst uprostřed tahu', 'cíl zadaný z panelu'].map(async (jm, i) => {
+      const c2 = await b.newContext({ viewport: { width: 382, height: 580 }, hasTouch: true, isMobile: true }),
+        q = await c2.newPage();
+      q.on('pageerror', (e) => ch.push(e.message));
+      await q.goto(`http://localhost:${srv.address().port}/#stav=0&dni=60&panel=1`);
+      await q.waitForFunction(() => window.__k, null, { polling: 200 });
+      await q.waitForTimeout(3000);
+      const s2 = await c2.newCDPSession(q),
+        D = (type, pts) =>
+          s2.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
+      let x = 300,
+        y = 480;
+      await D('touchStart', [[x, y]]);
+      if (!i)
+        for (let n = 0; n < 6; n++) {
+          await D('touchMove', [[(x -= 22), (y -= 60)]]);
+          await q.waitForTimeout(12);
+        }
+      await D('touchStart', [[x, y], [x, y + 150]]);
+      for (let n = 1; n <= 8; n++) {
+        await D('touchMove', [[x, y], [x, y + 150 + n * 6]]);
+        await q.waitForTimeout(16);
+      }
+      await D('touchEnd', []);
+      if (i) await q.evaluate(() => __posli(-108));
+      await q.waitForTimeout(3000);
+      const r = { jm, ...(await q.evaluate(() => __puvodni())) };
+      await c2.close();
+      return r;
+    }),
+  );
+  for (const r of zBehu)
+    over(`${r.jm}: hra na nic nečeká`, !r.ceka && r.zbyva < 0.1, `čeká ${r.ceka}, zbývá ${r.zbyva.toFixed(1)}`);
   over('bez chyb na stránce', !ch.length, ch.slice(0, 2).join(' | '));
 } finally {
   await b.close();
