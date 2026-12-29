@@ -16,6 +16,8 @@ const VYZ_TEXTY = {
     trendSipka: { nahoru: '↗', dolu: '↘', stal: '→' },
     historieSbira: 'Zatím se sbírají první vzorky průběhu.',
     historieDny: (a, b) => `Průběh ve dnech ${a}–${b}`,
+    historieDen: (d, a, b) => `Den ${d} · průběh ve dnech ${a}–${b}`,
+    denProhlizeni: (d) => `Prohlížíš ${d}. den · hodnoty z tohoto dne`,
     historieZive: (s) => `Živý záznam za posledních ${s} s`,
     znackyLabel: 'Potřeby nejbližších zvířat',
     ukazatele: {
@@ -175,6 +177,8 @@ const VYZ_TEXTY = {
     trendSipka: { nahoru: '↗', dolu: '↘', stal: '→' },
     historieSbira: 'Collecting first history samples.',
     historieDny: (a, b) => `Days ${a}–${b}`,
+    historieDen: (d, a, b) => `Day ${d} · history across days ${a}–${b}`,
+    denProhlizeni: (d) => `Viewing day ${d} · values from that day`,
     historieZive: (s) => `Live log over last ${s} s`,
     znackyLabel: 'Needs of nearby animals',
     ukazatele: {
@@ -336,9 +340,9 @@ const VYZ_HLAVNI = ['k', 'r', 'p', 'h'],
     { k: 'h', cti: (e) => e.h, barva: '#7be6d4', histIdx: 5, zle: false },
     { k: 'z', cti: (e) => e.z, barva: '#ffd266', histIdx: 1, zle: false },
     { k: 'a', cti: (e) => e.a, barva: '#e4a6f2', histIdx: 4, zle: false },
-    { k: 's', cti: (e) => e.s, barva: '#9ae6a8', histIdx: -1, zle: false },
+    { k: 's', cti: (e) => e.s, barva: '#9ae6a8', histIdx: 17, zle: false },
     { k: 'kal', cti: (e) => e.kal, barva: '#ff9a62', histIdx: 6, zle: true },
-    { k: 'hl', cti: (e) => e.hl, barva: '#e0a26c', histIdx: -1, zle: true },
+    { k: 'hl', cti: (e) => e.hl, barva: '#e0a26c', histIdx: 18, zle: true },
     { k: 'zp', cti: (e) => e.zp, barva: '#ff8570', histIdx: 7, zle: true },
   ],
   VYZ_UK_MAPA = Object.fromEntries(VYZ_UKAZATELE.map((u) => [u.k, u]));
@@ -397,11 +401,41 @@ function vyzkumZaznam(casSec, vynut = false) {
   vyzZaloha.poslT = casSec;
 }
 
-// Jediné místo v souboru, které čte historii ekosystému (#55).
+// Časová osa se načítá až po Výzkumu, takže při prvním sestavení DOM ještě nemusí být její konstanta inicializovaná.
+function vyzOsa() {
+  try {
+    if (typeof osaProhlizi == 'function' && osaProhlizi() && typeof OSA != 'undefined') return OSA;
+  } catch (e) {}
+  return null;
+}
+
+// Jediné místo v souboru, které čte historii ekosystému (#55) nebo deterministickou historii časové osy (#57).
 function vyzkumHistorie(klic, limit = 60) {
   const u = VYZ_UK_MAPA[klic];
   if (!u) return { body: [], udalosti: [], zdroj: 'zadny', jednotka: 's' };
   const tedVal = u.cti(EKO);
+  const osa = vyzOsa();
+  if (osa && isFinite(osa.den)) {
+    const den = Math.max(0, Math.min(800, +osa.den || 0));
+    try {
+      const vz =
+        typeof OSA_NAPOJENI == 'object' && typeof OSA_NAPOJENI.vzorky == 'function'
+          ? OSA_NAPOJENI.vzorky(0, den)
+          : null;
+      if (Array.isArray(vz) && vz.length) {
+        const body = [];
+        for (let i = 0; i < vz.length; i++) {
+          const r = vz[i];
+          if (!r || r[0] > den + 1e-6) continue;
+          if (u.histIdx >= 0 && r.length > u.histIdx) body.push([r[0], r[u.histIdx]]);
+        }
+        if (!body.length) body.push([den, tedVal]);
+        else if (body[body.length - 1][0] < den - 1e-6) body.push([den, tedVal]);
+        while (body.length > limit) body.shift();
+        return { body, udalosti: [], zdroj: 'den', den, jednotka: 'dny' };
+      }
+    } catch (e) {}
+  }
   if (typeof ekoHistorie == 'function' && u.histIdx >= 0) {
     try {
       const h = ekoHistorie();
@@ -607,6 +641,7 @@ const VYZKUM_CSS = `#p_rez_bar{flex:none;padding:0 20px 8px}#p_rez_bar:empty{dis
 .vyz-zn-stitek i{font-style:normal;color:rgba(218,244,248,.82);font-weight:500}
 /* horní souhrn a vysouvací graf */
 #vyz-vrch{position:absolute;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+#vyz-den{max-width:100%;padding:3px 10px;border-radius:999px;background:var(--sklo);-webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35);border:1px solid var(--ram);box-shadow:0 4px 16px rgba(0,12,24,.34);font-size:11.5px;line-height:15px;font-weight:600;color:var(--pena);text-shadow:0 1px 2px rgba(0,0,0,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 #vyz-souhrn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;max-width:440px;pointer-events:auto}
 #vyz-souhrn button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;min-width:0;min-height:46px;padding:6px 10px;border-radius:14px;background:var(--sklo);-webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35);border:1px solid var(--ram);box-shadow:0 4px 16px rgba(0,12,24,.34),inset 0 1px 0 rgba(240,252,255,.16);text-align:left;transition:background-color .18s,border-color .18s,transform .18s var(--klid)}
 #vyz-souhrn button:active{transform:scale(.96)}
@@ -968,9 +1003,21 @@ function vyzTridaTrendu(klic, trend) {
   return dobre ? 'vyz-tr-ok' : 'vyz-tr-var';
 }
 
+function vyzkumDenPopis() {
+  const osa = vyzOsa();
+  return osa ? vyzT().denProhlizeni(Math.round(osa.den)) : '';
+}
+
 function vyzkumAktualizujSouhrn() {
   if (!vyzDom) return;
-  const tx = vyzT();
+  const tx = vyzT(),
+    popisDne = vyzkumDenPopis(),
+    naOse = !!popisDne;
+  if (vyzDom.den) {
+    vyzDom.den.hidden = !naOse;
+    vyzDom.den.textContent = popisDne;
+  }
+  if (vyzDom.souhrn) vyzDom.souhrn.setAttribute('aria-label', tx.souhrnLabel + (naOse ? ': ' + popisDne : ''));
   for (let i = 0; i < VYZ_HLAVNI.length; i++) {
     const k = VYZ_HLAVNI[i],
       b = vyzDom.souhrnTlacitka[k];
@@ -1077,7 +1124,11 @@ function vyzkumKresliGraf(klic) {
     `<circle cx="${poslX.toFixed(1)}" cy="${poslY.toFixed(1)}" r="4.2" fill="${u.barva}" stroke="#041826" stroke-width="1.6"/>` +
     udSvg;
 
-  if (h.zdroj == 'historie' && body.length >= 2) {
+  if (h.zdroj == 'den') {
+    const a = body.length ? Math.floor(body[0][0]) : Math.round(h.den),
+      b = body.length ? Math.ceil(body[body.length - 1][0]) : Math.round(h.den);
+    vyzDom.gOsa.textContent = tx.historieDen(Math.round(h.den), a, b);
+  } else if (h.zdroj == 'historie' && body.length >= 2) {
     vyzDom.gOsa.textContent = tx.historieDny(Math.floor(body[0][0]), Math.ceil(body[body.length - 1][0]));
   } else if (body.length >= 2) {
     const sek = Math.max(1, Math.round(body[body.length - 1][0] - body[0][0]));
@@ -1093,6 +1144,12 @@ function vyzkumKresliGraf(klic) {
         `<li><b class="${zn == '+' ? 'vyz-tr-ok' : 'vyz-tr-var'}" aria-hidden="true">${zn == '+' ? '+' : '−'}</b><span>${t}</span></li>`,
     )
     .join('');
+}
+
+// Volá časová osa (#57) při každé změně dne: ukazatele, značka dne i otevřený graf se hned obnoví.
+function vyzkumObnov() {
+  if (!vyzDom || vyzRezim != 'vyzkum') return;
+  vyzkumAktualizujSouhrn();
 }
 
 function vyzkumOtevriGraf(klic, spoustec = null) {
@@ -1163,6 +1220,7 @@ function vyzPostavDom() {
   koren.innerHTML =
     `<div id="vyz-znacky" role="region" aria-label="${tx.znackyLabel}"></div>` +
     `<div id="vyz-vrch" data-vyz-vrch>` +
+    `<div id="vyz-den" role="status" hidden></div>` +
     `<div id="vyz-souhrn" role="region" aria-label="${tx.souhrnLabel}">` +
     VYZ_HLAVNI.map(
       (k) =>
@@ -1255,6 +1313,7 @@ function vyzPostavDom() {
   vyzDom = {
     koren,
     vrch: koren.querySelector('[data-vyz-vrch]'),
+    den: koren.querySelector('#vyz-den'),
     souhrn,
     souhrnTlacitka,
     graf,
@@ -1360,7 +1419,7 @@ addEventListener('orientationchange', () => {
 // Krok z hlavní smyčky (src/life.js): mimo režim Výzkum se vrací hned na prvním řádku
 function vyzkumKrok(dt) {
   if (vyzRezim != 'vyzkum') return;
-  vyzkumZaznam(T || 0, false);
+  if (!vyzOsa()) vyzkumZaznam(T || 0, false);
   vyzVyberT += dt;
   if (vyzVyberT >= 0.25) {
     vyzVyberT = 0;

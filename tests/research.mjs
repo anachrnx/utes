@@ -193,4 +193,61 @@ const over = (jm, ok, co) => {
   over('zákryt za korálem správně pozná volný výhled vs. korál před zvířetem', !o.bezKoralu && o.zaKoralem, `${o.bezKoralu} → ${o.zaKoralem}`);
 }
 
+// 7. Vybraný den časové osy: grafy i karty čtou jeho historii a UI řekne, který den se ukazuje
+{
+  const o = await spustUtes(
+    'panel=1&rezim=vyzkum&dni=60',
+    `{
+      const h60 = vyzkumHistorie('k', 60);
+      utesNaDen(30, { bezPrekresleni: true });
+      const h = vyzkumHistorie('k', 60);
+      const hS = vyzkumHistorie('s', 60);
+      const hHl = vyzkumHistorie('hl', 60);
+      const v = vyzkumVysvetleni('k');
+      const denPopis = vyzkumDenPopis();
+      const denPopisEn = VYZ_TEXTY.en.denProhlizeni(30);
+      const osaText = VYZ_TEXTY.cs.historieDen(30, 0, 30);
+      window.VEN = {
+        h60, h, hS, hHl, v, denPopis, denPopisEn, osaText,
+        ekoK: EKO.k, osaDen: OSA.den, prohlizi: OSA.prohlizi,
+        denCs: VYZ_TEXTY.cs.denProhlizeni(30),
+        denEn: VYZ_TEXTY.en.denProhlizeni(30),
+      };
+    }`,
+  );
+  const b = o.h.body;
+  over(
+    'vybraný den časové osy má vlastní historii od začátku do svého dne, ne živý záznam',
+    o.h.zdroj === 'den' &&
+      o.h.den === 30 &&
+      b.length >= 20 &&
+      b[0][0] === 0 &&
+      b[b.length - 1][0] === 30 &&
+      Math.abs(b[b.length - 1][1] - o.ekoK) < 1e-6,
+    `zdroj ${o.h.zdroj}, ${b.length} vzorků, poslední ${b.at(-1)[0]} / ${b.at(-1)[1].toFixed(4)}, EKO ${o.ekoK.toFixed(4)}`,
+  );
+  over(
+    'i sytost a hlína mají historii pro vybraný den časové osy',
+    o.hS.zdroj === 'den' && o.hS.body.length >= 20 && o.hHl.zdroj === 'den' && o.hHl.body.length >= 20,
+    `${o.hS.zdroj}/${o.hS.body.length}, ${o.hHl.zdroj}/${o.hHl.body.length}`,
+  );
+  over(
+    'karta hodnoty i trend ukazují vybraný den',
+    Math.abs(o.v.hodnota - o.ekoK) < 1e-6 && o.v.trend === 'stal' && o.v.cil < 1,
+    `hodnota ${o.v.hodnota.toFixed(4)}, trend ${o.v.trend}, cíl ${o.v.cil.toFixed(4)}`,
+  );
+  over(
+    'UI jasně říká, který den je zobrazený (česky i anglicky)',
+    o.denPopis.includes('30') &&
+      o.denPopisEn.includes('30') &&
+      o.denPopis.includes('den') &&
+      o.denPopisEn.toLowerCase().includes('day') &&
+      o.denCs.includes('30') &&
+      o.denEn.includes('30') &&
+      o.osaText.includes('30'),
+    `${o.denPopis} | ${o.denPopisEn}`,
+  );
+}
+
+
 process.exit(chyb ? 1 : 0);

@@ -187,12 +187,12 @@ function osaEkoProDen(den) {
   return e;
 }
 
+const OSA_VZORKY_CACHE = { od: null, doo: null, vzorky: null };
 function osaVzorkyDo(od = 0, doo = OSA.den) {
-  const h = OSA_NAPOJENI.historie(od, doo);
-  if (h && Array.isArray(h.vzorky) && h.vzorky.length >= 2) return h.vzorky;
-  const a = Math.max(0, Math.floor(od)),
-    b = Math.min(OSA_MAX_DEN, Math.ceil(doo)),
-    krok = Math.max(1, Math.ceil((b - a) / 80)),
+  const a = Math.max(0, Math.floor(+od || 0)),
+    b = Math.min(OSA_MAX_DEN, Math.ceil(+doo || 0));
+  if (OSA_VZORKY_CACHE.od === a && OSA_VZORKY_CACHE.doo === b && OSA_VZORKY_CACHE.vzorky) return OSA_VZORKY_CACHE.vzorky;
+  const krok = Math.max(1, Math.ceil((b - a) / 80)),
     out = [];
   for (let d = a; d <= b; d += krok) {
     const e = osaEkoProDen(d);
@@ -214,8 +214,13 @@ function osaVzorkyDo(od = 0, doo = OSA.den) {
       e.n.per,
       e.n.mur,
       e.n.kra,
+      e.s,
+      e.hl,
     ]);
   }
+  OSA_VZORKY_CACHE.od = a;
+  OSA_VZORKY_CACHE.doo = b;
+  OSA_VZORKY_CACHE.vzorky = out;
   return out;
 }
 
