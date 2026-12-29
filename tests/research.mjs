@@ -125,7 +125,8 @@ const over = (jm, ok, co) => {
      T = 4; EKO.k = 0.65; vyzkumZaznam(4, false);
      const bez55 = vyzkumHistorie('k', 20);
      // Připojení simulované historie z #55 (17 sloupců)
-     globalThis.ekoHistorie = () => ({
+     const puvodniHistorie = ekoHistorie;
+     ekoHistorie = () => ({
        vzorky: [
          [10, 0.4, 0.35, 0.88, 0.9, 0.95, 0, 0, 0.3, 1, 1, 1, 1, 1, 1, 1, 1],
          [11, 0.45, 0.42, 0.81, 0.88, 0.9, 0.1, 0.05, 0.42, 1, 1, 1, 1, 1, 1, 1, 1],
@@ -136,7 +137,7 @@ const over = (jm, ok, co) => {
      const s55 = vyzkumHistorie('k', 20);
      const s55Rasy = vyzkumHistorie('r', 20);
      const s55Sytost = vyzkumHistorie('s', 20); // s není v 17-sloupcovém záznamu #55 -> bezpečný fallback
-     delete globalThis.ekoHistorie;
+     ekoHistorie = puvodniHistorie;
      window.VEN = { bez55, s55, s55Rasy, s55Sytost };`,
   );
   over(

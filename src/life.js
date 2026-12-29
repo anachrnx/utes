@@ -368,7 +368,7 @@ void main(){
   'body',
 );
 const bodPridej = (p, r, c, a) => {
-  if (nb >= NB) return;
+  if (nb >= NB || (p[1] > 73.5 && OKO[1] > 60)) return;
   BD.set([p[0], p[1], p[2], r, c[0], c[1], c[2], a], nb * 8);
   nb++;
 };

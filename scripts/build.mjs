@@ -63,6 +63,7 @@ const SOURCES = [
   'lenses',
   'research',
   'timeline',
+  'above-water',
   'pipeline-diag',
   'performance-overlay',
   'loading-screen',
