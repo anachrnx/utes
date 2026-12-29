@@ -117,6 +117,7 @@ const NAS0 = {
     fps: '0',
     mer: '0',
     scena: '',
+    rezim: 'utes',
   },
   NAS = { ...NAS0 };
 let MERPEV = 0,

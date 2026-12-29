@@ -705,6 +705,7 @@ if (PANEL) {
       $('p_den').value = DNU0;
       vek();
     }
+    if (typeof vyzkumNastavRezim == 'function') vyzkumNastavRezim(NAS.rezim, false);
     uloz();
     svetlo();
   };

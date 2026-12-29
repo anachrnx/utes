@@ -51,6 +51,7 @@ const MENU_HTML =
 <section id="pt" role="dialog" tabindex="-1" aria-label="Menu útesu" data-s="more">
 <div id="ob"><svg id="ob_k" aria-hidden="true"></svg><input type="range" id="p_cas" min="0" max="23.75" step=".25" aria-label="Denní doba"></div>
 <header><div id="uch"></div><div class="na"><b id="na_h"></b><span id="na_p"></span></div><button type="button" id="p_ted" hidden>Teď</button><button type="button" id="p_zpet" data-s="more" hidden>‹ Zpět</button><button type="button" id="p_skr" aria-label="Zavřít menu">${ZNACKY.dolu}</button></header>
+<div id="p_rez_bar"></div>
 <div class="ob">
 <div id="s_more" role="tabpanel" aria-labelledby="z_more"><div class="ra"><span id="p_verze">Útes ${O_APLIKACI.verze}</span><div class="dv">${O_APLIKACI.stranky.map((s) => `<button type="button" data-s="${s.k}" aria-label="${s.nazev}">${s.tlacitko}</button>`).join('')}</div></div>${radek(
     'Počasí',

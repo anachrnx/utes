@@ -1,0 +1,1342 @@
+// ---------- režim Výzkum: přepínač režimů, horní souhrn s trendy, graf s vysvětlením, značky potřeb u zvířat
+// a vyhrazené sloty #vyzkum-osa (časová osa) a #vyzkum-panel (čočky, zásahy, karta tvora).
+// V režimu Útes se nespouští nic navíc a obraz zůstává přesně stejný jako dřív.
+
+// Všechny viditelné texty pohromadě (cs/en) pro budoucí přesun do src/texts.js
+const VYZ_TEXTY = {
+  cs: {
+    rezimLabel: 'Režim zobrazení',
+    rezimy: { utes: 'Útes', vyzkum: 'Výzkum', film: 'Film' },
+    souhrnLabel: 'Přehled stavu útesu',
+    grafLabel: 'Graf a vysvětlení ukazatele',
+    vyberUkazatel: 'Vybrat ukazatel',
+    zavrit: 'Zavřít graf',
+    cil: 'Cíl',
+    trend: { nahoru: 'Stoupá', dolu: 'Klesá', stal: 'Ustáleno' },
+    trendSipka: { nahoru: '↗', dolu: '↘', stal: '→' },
+    historieSbira: 'Zatím se sbírají první vzorky průběhu.',
+    historieDny: (a, b) => `Průběh ve dnech ${a}–${b}`,
+    historieZive: (s) => `Živý záznam za posledních ${s} s`,
+    znackyLabel: 'Potřeby nejbližších zvířat',
+    ukazatele: {
+      k: { n: 'Korály', kr: 'Korály', popis: 'Zdraví a pokrytí korálů' },
+      r: { n: 'Řasy', kr: 'Řasy', popis: 'Průměrný porost řas na skále' },
+      p: { n: 'Plankton', kr: 'Plankton', popis: 'Množství planktonu ve vodě' },
+      h: { n: 'Ryby na útesu', kr: 'Ryby', popis: 'Kolik ryb se na útesu drží' },
+      z: { n: 'Živiny', kr: 'Živiny', popis: 'Rozpuštěné živiny ve vodě' },
+      a: { n: 'Sasanka', kr: 'Sasanka', popis: 'Kondice sasanky u klaunů' },
+      s: { n: 'Sytost ryb', kr: 'Sytost', popis: 'Jak dobře jsou ryby nakrmené' },
+      kal: { n: 'Zákal', kr: 'Zákal', popis: 'Rozvířené částice z bouřek' },
+      hl: { n: 'Hlína', kr: 'Hlína', popis: 'Naplavená hlína na korálech' },
+      zp: { n: 'Zpustlost', kr: 'Zpustlost', popis: 'Dlouhodobý nedostatek péče' },
+    },
+    potreby: {
+      hlad: 'Hlad',
+      strach: 'Strach',
+      unava: 'Únava',
+      paraziti: 'Paraziti',
+      samota: 'Samota',
+    },
+    stavy: {
+      toulka: 'plave po útesu',
+      jidlo: 'hledá potravu',
+      cihani: 'číhá na kořist',
+      lov: 'loví',
+      utek: 'prchá',
+      kryt: 'schovává se',
+      hejno: 'drží se v hejnu',
+      navrat: 'vrací se k hejnu',
+      cisteni: 'čeká na vyčištění',
+      obsluha: 'čistí ostatní ryby',
+      drbani: 'otírá se o skálu',
+      hajeni: 'hájí si řasy',
+      zvedavost: 'zkoumá okolí',
+      odpocinek: 'odpočívá',
+      spanek: 'spí',
+      pryc: 'odplouvá',
+      uloven: 'ulovena',
+    },
+    druhy: {
+      zluty: 'Bodlok žlutý',
+      modry: 'Bodlok pestrý',
+      klipka: 'Zobec obecný',
+      pomec: 'Pomec císařský',
+      beloprsy: 'Bodlok běloprsý',
+      ploskozubec: 'Ploskozubec',
+      klaun: 'Klaun očkatý',
+      cistic: 'Pyskoun čistič',
+      drobna: 'Sapín zelený',
+      anthias: 'Anthias',
+      anthiasM: 'Anthias samec',
+      bleskova: 'Světloočka',
+      kanic: 'Kanic',
+      perutyn: 'Perutýn',
+      kranas: 'Kranas',
+      murena: 'Muréna',
+    },
+    vysv: {
+      k: {
+        nahoru: 'Korály teď sílí a blíží se k lepší kondici.',
+        dolu: 'Korály teď slábnou pod tlakem prostředí.',
+        stal: 'Korály jsou v rovnováze s okolními podmínkami.',
+        svetloDobre: 'Dostatek světla podporuje růst korálů.',
+        svetloMalo: 'Mraky ubírají světlo potřebné pro korály.',
+        rasy: 'Přerostlé řasy stíní a dusí korály.',
+        zakal: 'Zákal z bouřky tlumí světlo ve vodě.',
+        hlina: 'Usazená hlína zakrývá polypy korálů.',
+        zpustlost: 'Zpustlost bez péče oslabuje celý útes.',
+        plankton: 'Hustý plankton přistiňuje korály.',
+        jizvy: 'Čerstvě ulomené větve korál oslabují.',
+        ryby: 'Zdravé osazení ryb pomáhá držet útes čistý.',
+      },
+      r: {
+        nahoru: 'Řasy přirůstají rychleji, než je ryby stačí spásat.',
+        dolu: 'Býložravé ryby řasy spásají rychleji, než dorůstají.',
+        stal: 'Růst řas a jejich spásání jsou v rovnováze.',
+        rust: 'Světlo a živiny pohánějí růst řas.',
+        zpustlost: 'Zpustlost útesu urychluje bujení řas.',
+        spasani: 'Býložravci a ostatní ryby řasy průběžně omezují.',
+        zakal: 'Zákal mírně brzdí fotosyntézu řas.',
+      },
+      p: {
+        nahoru: 'Planktonu přibývá díky živinám a světlu.',
+        dolu: 'Planktonu ubývá, protože ho hejna rychle spotřebovávají.',
+        stal: 'Množství planktonu drží rovnováhu mezi růstem a spotřebou.',
+        ziviny: 'Rozpuštěné živiny a světlo podporují rozvoj planktonu.',
+        boure: 'Bouřka promíchává vodu a zvedá plankton.',
+        hejna: 'Hejna sapínů a anthiasů plankton průběžně vyžírají.',
+        zpustlost: 'Zpustlý útes drží ve vodě víc planktonu.',
+      },
+      h: {
+        nahoru: 'Na útesu se rybám daří a jejich počet roste.',
+        dolu: 'Ryb ubývá, protože mají méně potravy nebo úkrytů.',
+        stal: 'Počet ryb odpovídá tomu, kolik jich útes uživí.',
+        koraly: 'Zdravé korály poskytují rybám úkryt.',
+        koralySlabe: 'Slabší korály nabízejí méně úkrytů.',
+        sytost: 'Dostatek potravy drží ryby na útesu.',
+        hlad: 'Nižší sytost snižuje počet ryb na útesu.',
+        zpustlost: 'Zpustlost odpuzuje ryby od útesu.',
+      },
+      z: {
+        nahoru: 'Živiny ve vodě přibývají rychleji, než je řasy spotřebují.',
+        dolu: 'Řasy a výměna vody živiny postupně odčerpávají.',
+        stal: 'Přísun a spotřeba živin jsou vyrovnané.',
+        pritok: 'Zbytky potravy a přirozený koloběh doplňují živiny.',
+        boure: 'Bouřka uvolňuje do vody další živiny.',
+        spotreba: 'Řasy rozpuštěné živiny pohlcují.',
+      },
+      a: {
+        nahoru: 'Sasanka sílí díky dobrému stavu útesu.',
+        dolu: 'Sasanka slábne spolu s prostředím útesu.',
+        stal: 'Sasanka je v ustálené kondici.',
+        klauni: 'Klauni sasanku chrání a přinášejí jí živiny.',
+        bezKlaunu: 'Na mladém útesu ještě nežijí klauni, kteří sasance pomáhají.',
+        koraly: 'Zdravý útes a čistá voda prospívají i sasance.',
+      },
+      s: {
+        nahoru: 'Ryby mají hojnost potravy a jejich sytost stoupá.',
+        dolu: 'Ryby spotřebovávají energii rychleji, než nacházejí potravu.',
+        stal: 'Sytost ryb odpovídá nabídce řas a planktonu.',
+        prirodni: 'Řasy a plankton tvoří přirozenou potravu útesu.',
+        krmeni: 'Krmení zvedá sytost nad přirozenou úroveň.',
+      },
+      kal: {
+        nahoru: 'Bouřka víří vodu a zhoršuje průhlednost.',
+        dolu: 'Po uklidnění počasí zákal pomalu klesá.',
+        stal: 'Voda má ustálenou průhlednost.',
+        boure: 'Silný vítr a vlny rozviřují dno.',
+        klid: 'V klidné vodě se rozvířené částice usazují.',
+      },
+      hl: {
+        nahoru: 'Déšť splavuje na útes další hlínu.',
+        dolu: 'Proud postupně smývá usazenou hlínu z korálů.',
+        stal: 'Útes je bez nového přísunu hlíny.',
+        dest: 'Vydatný déšť přináší kalnou hlínu ze břehu.',
+        cisteni: 'Čistý proud a péče pomáhají hlínu odplavit.',
+      },
+      zp: {
+        nahoru: 'Útes je delší dobu bez péče a zpustlost narůstá.',
+        dolu: 'Nedávná péče vrací útes do dobrého stavu.',
+        stal: 'Pravidelná péče udržuje útes před zpustnutím.',
+        pece: 'Krmení a péče snižují zpustlost.',
+        bezPece: 'Když se o útes nikdo nestará, pomalu zarůstá a slábne.',
+      },
+    },
+  },
+  en: {
+    rezimLabel: 'Display mode',
+    rezimy: { utes: 'Reef', vyzkum: 'Research', film: 'Film' },
+    souhrnLabel: 'Reef state summary',
+    grafLabel: 'Indicator chart and explanation',
+    vyberUkazatel: 'Choose indicator',
+    zavrit: 'Close chart',
+    cil: 'Target',
+    trend: { nahoru: 'Rising', dolu: 'Falling', stal: 'Steady' },
+    trendSipka: { nahoru: '↗', dolu: '↘', stal: '→' },
+    historieSbira: 'Collecting first history samples.',
+    historieDny: (a, b) => `Days ${a}–${b}`,
+    historieZive: (s) => `Live log over last ${s} s`,
+    znackyLabel: 'Needs of nearby animals',
+    ukazatele: {
+      k: { n: 'Corals', kr: 'Corals', popis: 'Coral health and vitality' },
+      r: { n: 'Algae', kr: 'Algae', popis: 'Average algae cover on rock' },
+      p: { n: 'Plankton', kr: 'Plankton', popis: 'Plankton density in water' },
+      h: { n: 'Reef fish', kr: 'Fish', popis: 'How many fish stay on the reef' },
+      z: { n: 'Nutrients', kr: 'Nutrients', popis: 'Dissolved nutrients in water' },
+      a: { n: 'Anemone', kr: 'Anemone', popis: 'Condition of the host anemone' },
+      s: { n: 'Satiety', kr: 'Satiety', popis: 'How well fed the fish are' },
+      kal: { n: 'Turbidity', kr: 'Turbidity', popis: 'Cloudiness stirred up by storms' },
+      hl: { n: 'Silt', kr: 'Silt', popis: 'Mud settled on the corals' },
+      zp: { n: 'Neglect', kr: 'Neglect', popis: 'Long-term lack of care' },
+    },
+    potreby: {
+      hlad: 'Hunger',
+      strach: 'Fear',
+      unava: 'Tired',
+      paraziti: 'Parasites',
+      samota: 'Alone',
+    },
+    stavy: {
+      toulka: 'roaming',
+      jidlo: 'looking for food',
+      cihani: 'lying in wait',
+      lov: 'hunting',
+      utek: 'fleeing',
+      kryt: 'hiding',
+      hejno: 'in shoal',
+      navrat: 'rejoining shoal',
+      cisteni: 'waiting for cleaner',
+      obsluha: 'cleaning fish',
+      drbani: 'scratching on rock',
+      hajeni: 'defending algae',
+      zvedavost: 'exploring',
+      odpocinek: 'resting',
+      spanek: 'sleeping',
+      pryc: 'leaving',
+      uloven: 'caught',
+    },
+    druhy: {
+      zluty: 'Yellow tang',
+      modry: 'Regal tang',
+      klipka: 'Copperband butterflyfish',
+      pomec: 'Emperor angelfish',
+      beloprsy: 'Powder blue tang',
+      ploskozubec: 'Parrotfish',
+      klaun: 'Clownfish',
+      cistic: 'Cleaner wrasse',
+      drobna: 'Blue-green chromis',
+      anthias: 'Anthias',
+      anthiasM: 'Male anthias',
+      bleskova: 'Flashlight fish',
+      kanic: 'Coral grouper',
+      perutyn: 'Lionfish',
+      kranas: 'Bluefin trevally',
+      murena: 'Moray eel',
+    },
+    vysv: {
+      k: {
+        nahoru: 'Corals are recovering towards a healthier state.',
+        dolu: 'Corals are weakening under current conditions.',
+        stal: 'Corals are in balance with current conditions.',
+        svetloDobre: 'Plenty of light supports coral growth.',
+        svetloMalo: 'Clouds reduce the light reaching corals.',
+        rasy: 'Excess algae shade and crowd out corals.',
+        zakal: 'Storm turbidity blocks underwater light.',
+        hlina: 'Settled silt smothers coral polyps.',
+        zpustlost: 'Ongoing neglect weakens the reef.',
+        plankton: 'Dense plankton slightly shades corals.',
+        jizvy: 'Recent broken branches slow recovery.',
+        ryby: 'Healthy fish numbers help keep the reef clean.',
+      },
+      r: {
+        nahoru: 'Algae grow faster than fish graze them.',
+        dolu: 'Grazers eat algae faster than they regrow.',
+        stal: 'Algae growth and grazing are in balance.',
+        rust: 'Light and nutrients fuel algae growth.',
+        zpustlost: 'Neglect speeds up algae spread.',
+        spasani: 'Grazing fish keep algae under control.',
+        zakal: 'Turbidity slows algae photosynthesis.',
+      },
+      p: {
+        nahoru: 'Plankton is increasing with nutrients and light.',
+        dolu: 'Shoals consume plankton faster than it grows.',
+        stal: 'Plankton supply and grazing are balanced.',
+        ziviny: 'Nutrients and light drive plankton growth.',
+        boure: 'Storm mixing lifts more plankton.',
+        hejna: 'Chromis and anthias shoals feed on plankton.',
+        zpustlost: 'A neglected reef holds more plankton.',
+      },
+      h: {
+        nahoru: 'Conditions attract and support more reef fish.',
+        dolu: 'Fewer fish stay due to less shelter or food.',
+        stal: 'Fish numbers match what the reef can support.',
+        koraly: 'Healthy corals provide shelter.',
+        koralySlabe: 'Weak corals offer less shelter.',
+        sytost: 'Plentiful food keeps fish on the reef.',
+        hlad: 'Low satiety reduces fish presence.',
+        zpustlost: 'Neglect drives fish away.',
+      },
+      z: {
+        nahoru: 'Nutrients build up faster than algae absorb them.',
+        dolu: 'Algae and turnover draw down nutrients.',
+        stal: 'Nutrient inflow and uptake are balanced.',
+        pritok: 'Leftover food and natural cycling add nutrients.',
+        boure: 'Storm waves stir up extra nutrients.',
+        spotreba: 'Algae take up dissolved nutrients.',
+      },
+      a: {
+        nahoru: 'The anemone is strengthening with the reef.',
+        dolu: 'The anemone is weakening with reef conditions.',
+        stal: 'The anemone is in steady condition.',
+        klauni: 'Clownfish defend and nourish the anemone.',
+        bezKlaunu: 'No clownfish live on the young reef yet.',
+        koraly: 'Healthy corals and clear water help the anemone.',
+      },
+      s: {
+        nahoru: 'Fish find ample food and satiety is rising.',
+        dolu: 'Fish burn energy faster than they feed.',
+        stal: 'Fish satiety matches natural algae and plankton.',
+        prirodni: 'Algae and plankton provide natural food.',
+        krmeni: 'Feeding lifts satiety above baseline.',
+      },
+      kal: {
+        nahoru: 'Storm waves stir particles and cloud the water.',
+        dolu: 'Calm water lets turbidity settle out.',
+        stal: 'Water clarity is steady.',
+        boure: 'Strong wind and waves stir up sediment.',
+        klid: 'Calm water clears suspended particles.',
+      },
+      hl: {
+        nahoru: 'Rain washes fresh silt onto the reef.',
+        dolu: 'Currents gradually clear silt from corals.',
+        stal: 'No new silt is entering the reef.',
+        dest: 'Heavy rain washes mud in from shore.',
+        cisteni: 'Currents and care wash silt away.',
+      },
+      zp: {
+        nahoru: 'Lack of care lets neglect build up.',
+        dolu: 'Recent care is restoring the reef.',
+        stal: 'Regular care keeps neglect away.',
+        pece: 'Feeding and care reduce neglect.',
+        bezPece: 'Without care, the reef slowly runs down.',
+      },
+    },
+  },
+};
+
+const vyzJazyk = () => (typeof JAZYK == 'string' && VYZ_TEXTY[JAZYK] ? JAZYK : 'cs'),
+  vyzT = () => VYZ_TEXTY[vyzJazyk()];
+
+// Čtyři hlavní ukazatele v horním souhrnu a všech deset ukazatelů ekosystému (každý má graf i vysvětlení)
+const VYZ_HLAVNI = ['k', 'r', 'p', 'h'],
+  VYZ_UKAZATELE = [
+    { k: 'k', cti: (e) => e.k, barva: '#7be6d4', histIdx: 3, zle: false },
+    { k: 'r', cti: ekoRas, barva: '#b2e372', histIdx: 8, zle: true },
+    { k: 'p', cti: (e) => e.p, barva: '#7acfff', histIdx: 2, zle: false },
+    { k: 'h', cti: (e) => e.h, barva: '#7be6d4', histIdx: 5, zle: false },
+    { k: 'z', cti: (e) => e.z, barva: '#ffd266', histIdx: 1, zle: false },
+    { k: 'a', cti: (e) => e.a, barva: '#e4a6f2', histIdx: 4, zle: false },
+    { k: 's', cti: (e) => e.s, barva: '#9ae6a8', histIdx: -1, zle: false },
+    { k: 'kal', cti: (e) => e.kal, barva: '#ff9a62', histIdx: 6, zle: true },
+    { k: 'hl', cti: (e) => e.hl, barva: '#e0a26c', histIdx: -1, zle: true },
+    { k: 'zp', cti: (e) => e.zp, barva: '#ff8570', histIdx: 7, zle: true },
+  ],
+  VYZ_UK_MAPA = Object.fromEntries(VYZ_UKAZATELE.map((u) => [u.k, u]));
+
+// Ikony a barvy pro pět potřeb ze src/needs.js (nikdy ne jen barvou: vždy ikona + text)
+const VYZ_POTREBY = {
+  hlad: {
+    barva: '#ffbe55',
+    ikona:
+      '<circle cx="12" cy="12" r="2.2" fill="currentColor"/><circle cx="7.2" cy="9.5" r="1.4" fill="currentColor"/><circle cx="16.5" cy="9.2" r="1.5" fill="currentColor"/><circle cx="9.2" cy="16.2" r="1.4" fill="currentColor"/><circle cx="15.8" cy="15.8" r="1.2" fill="currentColor"/>',
+  },
+  strach: {
+    barva: '#ff7364',
+    ikona:
+      '<path d="M12 4.5 20 18.5H4z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 9.5v4.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.3" r="1.1" fill="currentColor"/>',
+  },
+  unava: {
+    barva: '#a5b8ff',
+    ikona:
+      '<path d="M16.8 14.8A6.5 6.5 0 0 1 9.2 7.2a6.6 6.6 0 1 0 7.6 7.6z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>',
+  },
+  paraziti: {
+    barva: '#6fe3c1',
+    ikona:
+      '<path d="M12 4.5v3.2M12 16.3v3.2M4.5 12h3.2M16.3 12h3.2M6.8 6.8l2.2 2.2M15 15l2.2 2.2M17.2 6.8 15 9M9 15l-2.2 2.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/>',
+  },
+  samota: {
+    barva: '#7cc8ff',
+    ikona:
+      '<path d="M4.5 10c2.2-2.4 5.5-2.6 8-.5-2.5 2.1-5.8 1.9-8-.5zm7.5 4.8c2-2.1 5-2.3 7.5-.4-2.5 1.9-5.5 1.7-7.5-.4z" fill="currentColor"/>',
+  },
+};
+
+const VYZ_OBVOD = 2 * Math.PI * 14; // obvod kruhu r=14 ve viewBox 36x36
+
+// ---------- jeden adaptér pro čtení historie: využije ekoHistorie (#55), a když ještě neexistuje, drží vlastní lehký záznam
+const VYZ_ZALOHA_MAX = 60;
+const vyzZaloha = {
+  t: new Float64Array(VYZ_ZALOHA_MAX),
+  v: Object.fromEntries(VYZ_UKAZATELE.map((u) => [u.k, new Float32Array(VYZ_ZALOHA_MAX)])),
+  hlava: 0,
+  pocet: 0,
+  poslT: -99,
+};
+
+function vyzkumZaznam(casSec, vynut = false) {
+  if (!vynut && vyzZaloha.pocet > 0 && casSec - vyzZaloha.poslT < 1.5) return;
+  const idx = (vyzZaloha.hlava + vyzZaloha.pocet) % VYZ_ZALOHA_MAX;
+  if (vyzZaloha.pocet < VYZ_ZALOHA_MAX) vyzZaloha.pocet++;
+  else vyzZaloha.hlava = (vyzZaloha.hlava + 1) % VYZ_ZALOHA_MAX;
+  vyzZaloha.t[idx] = casSec;
+  for (let i = 0; i < VYZ_UKAZATELE.length; i++) {
+    const u = VYZ_UKAZATELE[i];
+    vyzZaloha.v[u.k][idx] = u.cti(EKO);
+  }
+  vyzZaloha.poslT = casSec;
+}
+
+// Jediné místo v souboru, které čte historii ekosystému (#55).
+function vyzkumHistorie(klic, limit = 60) {
+  const u = VYZ_UK_MAPA[klic];
+  if (!u) return { body: [], udalosti: [], zdroj: 'zadny', jednotka: 's' };
+  const tedVal = u.cti(EKO);
+  if (typeof ekoHistorie == 'function' && u.histIdx >= 0) {
+    try {
+      const h = ekoHistorie();
+      if (h && Array.isArray(h.vzorky) && h.vzorky.length >= 2) {
+        const od = Math.max(0, h.vzorky.length - limit),
+          body = [];
+        for (let i = od; i < h.vzorky.length; i++) {
+          const r = h.vzorky[i];
+          if (r && r.length > u.histIdx) body.push([r[0], r[u.histIdx]]);
+        }
+        if (body.length >= 2) {
+          const tMin = body[0][0],
+            tMax = body[body.length - 1][0];
+          const udalosti = Array.isArray(h.udalosti)
+            ? h.udalosti.filter((x) => x && x[0] >= tMin && x[0] <= tMax)
+            : [];
+          return { body, udalosti, zdroj: 'historie', jednotka: 'dny' };
+        }
+      }
+    } catch (e) {}
+  }
+  const body = [];
+  const n = Math.min(vyzZaloha.pocet, limit),
+    start = vyzZaloha.pocet - n;
+  for (let i = start; i < vyzZaloha.pocet; i++) {
+    const idx = (vyzZaloha.hlava + i) % VYZ_ZALOHA_MAX;
+    body.push([vyzZaloha.t[idx], vyzZaloha.v[klic][idx]]);
+  }
+  if (!body.length) body.push([T || 0, tedVal]);
+  return { body, udalosti: [], zdroj: 'zive', jednotka: 's' };
+}
+
+// ---------- výpočet příčin a trendu přímo z rovnic ekosystému (s podporou ekoPriciny z #55, pokud existuje)
+function vyzkumVysvetleni(klic) {
+  const e = EKO,
+    v = ekoVstup(),
+    R = ekoRas(e),
+    RO = v.rok || 0,
+    zp = e.zp,
+    tx = vyzT().vysv[klic] || {},
+    pric = typeof ekoPriciny == 'function' ? ekoPriciny(e, v) : null;
+  let hodnota = VYZ_UK_MAPA[klic] ? VYZ_UK_MAPA[klic].cti(e) : 0,
+    cil = null,
+    zmena = 0;
+  const duvody = [];
+  const pridej = (zn, text) => {
+    if (text) duvody.push([zn, text]);
+  };
+
+  if (klic == 'k') {
+    const ocPodil = e.oc.reduce((a, b) => a + (b || 0), 0) / 50,
+      jzSoucet = e.jz.reduce((a, q) => a + q[9], 0),
+      kt =
+        pric && pric.koraly
+          ? pric.koraly.cil
+          : 0.25 * (1 - 0.5 * zp) +
+            0.75 *
+              (0.3 + 0.7 * v.sv) *
+              (1 - 0.85 * eS(0.45, 0.82, R)) *
+              (1 - 0.45 * e.kal) *
+              (0.62 + 0.38 * e.h) *
+              (1 - 0.6 * zp) *
+              (1 - 0.4 * e.hl * (1 - ocPodil)) *
+              (1 - 0.22 * eS(0.6, 0.95, e.p)) *
+              (1 - 0.018 * jzSoucet);
+    cil = e01(kt);
+    zmena = (cil - e.k) * (cil > e.k ? 0.24 : 0.13);
+    if (R > 0.46) pridej('-', tx.rasy);
+    if (e.zp > 0.15) pridej('-', tx.zpustlost);
+    if (e.kal > 0.15) pridej('-', tx.zakal);
+    if (e.hl > 0.12) pridej('-', tx.hlina);
+    if (v.sv < 0.55) pridej('-', tx.svetloMalo);
+    else pridej('+', tx.svetloDobre);
+    if (e.p > 0.65) pridej('-', tx.plankton);
+    if (jzSoucet > 0.4) pridej('-', tx.jizvy);
+    if (e.h > 0.75) pridej('+', tx.ryby);
+  } else if (klic == 'r') {
+    let rust = 0,
+      okus = 0;
+    if (pric && pric.rasy) {
+      rust = pric.rasy.rust;
+      okus = -pric.rasy.okusovani;
+    } else {
+      for (let i = 0; i < e.r.length; i++) {
+        const g =
+          0.5 *
+          (1 - 0.035 * i) *
+          (0.5 + 0.5 * v.sv) *
+          (0.35 + 1.1 * e.z) *
+          (1 - 0.4 * e.kal) *
+          (1 + 0.18 * RO) *
+          (1 + 1.2 * zp);
+        rust += g * e.r[i] * (1 - e.r[i]);
+        okus += e.r[i] * 0.215 * e.h * (0.55 + 0.45 * e.n.b);
+      }
+      rust /= e.r.length;
+      okus /= e.r.length;
+    }
+    zmena = rust - okus;
+    const gPrum =
+      0.5 * 0.8075 * (0.5 + 0.5 * v.sv) * (0.35 + 1.1 * e.z) * (1 - 0.4 * e.kal) * (1 + 0.18 * RO) * (1 + 1.2 * zp);
+    const sPrum = 0.215 * e.h * (0.55 + 0.45 * e.n.b);
+    cil = e01(gPrum > 1e-4 ? 1 - sPrum / gPrum : 0.06, 0.06, 0.97);
+    pridej('+', tx.rust);
+    if (zp > 0.15) pridej('+', tx.zpustlost);
+    pridej('-', tx.spasani);
+    if (e.kal > 0.2) pridej('-', tx.zakal);
+  } else if (klic == 'p') {
+    const pt =
+      pric && pric.plankton
+        ? pric.plankton.cil
+        : e01(
+            (0.08 + 0.95 * e.z * (0.4 + 0.6 * v.sv) + 0.22 * v.bour - 0.04 * e.h * (e.n.c + e.n.a)) * (1 + 0.15 * RO) +
+              0.35 * zp,
+          );
+    cil = e01(pt);
+    zmena = 0.6 * (cil - e.p);
+    pridej('+', tx.ziviny);
+    if (v.bour > 0.15) pridej('+', tx.boure);
+    if (zp > 0.15) pridej('+', tx.zpustlost);
+    pridej('-', tx.hejna);
+  } else if (klic == 'h') {
+    const ht = (0.3 + 0.7 * eS(0.3, 0.7, 0.35 * e.k + 0.65 * e.s)) * (1 - eS(0.3, 0.9, zp));
+    cil = e01(ht);
+    zmena = (cil - e.h) * (cil > e.h ? 0.55 : 0.2);
+    pridej(e.k >= 0.6 ? '+' : '-', e.k >= 0.6 ? tx.koraly : tx.koralySlabe);
+    pridej(e.s >= 0.45 ? '+' : '-', e.s >= 0.45 ? tx.sytost : tx.hlad);
+    if (zp > 0.2) pridej('-', tx.zpustlost);
+  } else if (klic == 'z') {
+    const pritok = pric && pric.ziviny ? pric.ziviny.doplnovani : 0.07 + 0.03 * e.s + 0.24 * v.bour,
+      odtokK = 0.12 + 0.25 * R;
+    cil = e01(pritok / odtokK);
+    zmena = pritok - e.z * odtokK;
+    pridej('+', tx.pritok);
+    if (v.bour > 0.15) pridej('+', tx.boure);
+    pridej('-', tx.spotreba);
+  } else if (klic == 'a') {
+    const at = 0.3 + 0.7 * (v.klaun ? 0.4 + 0.6 * e.h : 0.35) * (0.45 + 0.55 * e.k);
+    cil = e01(at);
+    zmena = 0.35 * (cil - e.a);
+    pridej(v.klaun ? '+' : '-', v.klaun ? tx.klauni : tx.bezKlaunu);
+    pridej(e.k >= 0.6 ? '+' : '-', tx.koraly);
+  } else if (klic == 's') {
+    const st = 0.1 + 0.18 * R + 0.08 * e.p;
+    cil = e01(st);
+    zmena = 0.22 * (cil - e.s);
+    pridej('+', tx.prirodni);
+    if (e.s > cil + 0.08) pridej('+', tx.krmeni);
+  } else if (klic == 'kal') {
+    cil = e01(v.bour);
+    zmena = (cil - e.kal) * (cil > e.kal ? 2.5 : 1.1);
+    pridej(v.bour > 0.1 ? '+' : '-', v.bour > 0.1 ? tx.boure : tx.klid);
+  } else if (klic == 'hl') {
+    const kh = e.kh || 0;
+    zmena = 0.9 * kh * (1 - e.hl) - 0.1 * e.hl;
+    cil = kh > 0.02 ? e01((0.9 * kh) / (0.9 * kh + 0.1)) : 0;
+    pridej(kh > 0.05 || (v.des || 0) > 0.1 ? '+' : '-', kh > 0.05 || (v.des || 0) > 0.1 ? tx.dest : tx.cisteni);
+  } else if (klic == 'zp') {
+    zmena = e.pe < 0.06 ? 1 / 30 : e.pe > 0.2 ? -1 / 6 : 0;
+    cil = e.pe < 0.06 ? 1 : e.pe > 0.2 ? 0 : e.zp;
+    pridej(e.pe > 0.15 ? '-' : '+', e.pe > 0.15 ? tx.pece : tx.bezPece);
+  }
+
+  // Směr trendu zohledňuje jak aktuální rovnici, tak reálnou nedávnou historii
+  let smer = zmena;
+  const h = vyzkumHistorie(klic, 12);
+  if (h.zdroj == 'historie' && h.body.length >= 2) {
+    const d = h.body[h.body.length - 1][1] - h.body[Math.max(0, h.body.length - 5)][1];
+    if (Math.abs(d) > 0.015) smer = d;
+  }
+  const trend = smer > 0.004 ? 'nahoru' : smer < -0.004 ? 'dolu' : 'stal';
+  return {
+    hodnota,
+    cil,
+    zmena,
+    trend,
+    shrnuti: tx[trend] || '',
+    duvody: duvody.slice(0, 4),
+  };
+}
+
+// ---------- styly pro přepínač režimu v menu i celý HUD režimu Výzkum
+const VYZKUM_CSS = `#p_rez_bar{flex:none;padding:0 20px 8px}#p_rez_bar:empty{display:none}#pt[data-s=more] #p_rez_bar{padding-top:4px}
+#p_rez{height:40px!important}#p_rez span{height:32px!important}
+@media(max-width:359px){#p_rez_bar{padding:0 12px 8px}}
+@media(max-height:480px){#p_rez_bar{padding-bottom:6px}#p_rez{height:36px!important}#p_rez span{height:28px!important}}
+#vyzkum{--pena:#f0fafc;--tlum:rgba(226,244,248,.82);--zluta:#ffd23f;--sklo:rgba(4,24,38,.80);--sklo2:rgba(5,28,44,.88);--ram:rgba(218,244,250,.24);--klid:cubic-bezier(.22,.9,.24,1);position:fixed;inset:0;z-index:8;pointer-events:none;color:var(--pena);font:14px/19px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.duo #vyzkum{position:absolute;inset:0 auto auto 0;width:var(--vw);height:var(--vh)}
+#vyzkum[hidden],#vyzkum [hidden]{display:none!important}
+#vyzkum *{box-sizing:border-box}
+#vyzkum button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;touch-action:manipulation}
+#vyzkum :focus-visible{outline:2px solid var(--zluta);outline-offset:2px}
+/* vrstva značek zvířat */
+#vyz-znacky{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.vyz-zn{position:absolute;left:0;top:0;width:36px;height:36px;will-change:transform,opacity;pointer-events:none;margin-left:-18px;margin-top:-18px}
+.vyz-zn-kruh{position:relative;display:block;width:36px;height:36px;filter:drop-shadow(0 2px 6px rgba(0,8,16,.55))}
+.vyz-zn-kruh>svg{display:block;width:36px;height:36px}
+.vyz-zn-kruh .vyz-zn-ik{position:absolute;left:9px;top:9px;width:18px;height:18px;display:block}
+.vyz-zn-stitek{position:absolute;top:50%;left:42px;transform:translateY(-50%);display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:rgba(4,24,38,.86);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2);border:1px solid rgba(218,244,250,.28);box-shadow:0 2px 10px rgba(0,10,18,.42);font-size:12px;line-height:15px;font-weight:600;white-space:nowrap;color:#f4fcff;text-shadow:0 1px 2px rgba(0,0,0,.65);font-variant-numeric:tabular-nums}
+.vyz-zn[data-vlevo="1"] .vyz-zn-stitek{left:auto;right:42px}
+.vyz-zn-stitek i{font-style:normal;color:rgba(218,244,248,.82);font-weight:500}
+/* horní souhrn a vysouvací graf */
+#vyz-vrch{position:absolute;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+#vyz-souhrn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;max-width:440px;pointer-events:auto}
+#vyz-souhrn button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;min-height:46px;padding:6px 10px;border-radius:14px;background:var(--sklo);-webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35);border:1px solid var(--ram);box-shadow:0 4px 16px rgba(0,12,24,.34),inset 0 1px 0 rgba(240,252,255,.16);text-align:left;transition:background-color .18s,border-color .18s,transform .18s var(--klid)}
+#vyz-souhrn button:active{transform:scale(.96)}
+#vyz-souhrn button[aria-expanded=true]{background:rgba(12,52,72,.92);border-color:var(--zluta)}
+#vyz-souhrn .vyz-jm{font-size:11px;line-height:14px;color:var(--tlum);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+#vyz-souhrn .vyz-ho{display:flex;align-items:baseline;gap:4px;font-size:15px;line-height:19px;font-weight:700;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+#vyz-souhrn .vyz-tr{font-size:13px;line-height:1;font-weight:700}
+.vyz-tr-ok{color:#7be6d4}.vyz-tr-var{color:#ff9a62}.vyz-tr-klid{color:rgba(218,244,248,.78)}
+/* graf a vysvětlení */
+#vyz-graf{width:100%;max-width:440px;max-height:calc(100vh - 150px);overflow:auto;scrollbar-width:none;padding:12px 14px 14px;border-radius:20px;background:var(--sklo2);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);border:1px solid var(--ram);box-shadow:0 14px 36px rgba(0,10,20,.48),inset 0 1px 0 rgba(240,252,255,.18);pointer-events:auto}
+.duo #vyz-graf{max-height:calc(var(--vh) - 140px)}
+#vyz-graf::-webkit-scrollbar{display:none}
+.vyz-g-hl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.vyz-g-hl-l{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0}
+#vyz-g-nadpis{font-size:17px;line-height:22px;font-weight:700}
+#vyz-g-cislo{font-size:17px;line-height:22px;font-weight:700;font-variant-numeric:tabular-nums}
+#vyz-g-trend{font-size:12px;line-height:16px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(218,244,250,.12)}
+#vyz-g-zav{flex:none;width:36px;height:36px;margin:-4px -6px -4px 0;border-radius:50%;display:grid;place-items:center;font-size:20px;line-height:1;color:var(--tlum)}
+#vyz-g-zav:active{background:rgba(218,244,250,.16)}
+#vyz-g-volby{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding:2px 16px 8px 0;margin:0 -2px;-webkit-mask:linear-gradient(90deg,#000 90%,transparent);mask:linear-gradient(90deg,#000 90%,transparent)}
+#vyz-g-volby::-webkit-scrollbar{display:none}
+#vyz-g-volby button{flex:none;height:30px;padding:0 10px;border-radius:999px;font-size:12px;line-height:1;font-weight:600;background:rgba(218,244,250,.11);color:var(--tlum);white-space:nowrap}
+#vyz-g-volby button[aria-pressed=true]{background:var(--pena);color:#062b3d}
+#vyz-g-svg{display:block;width:100%;height:112px;border-radius:12px;background:rgba(2,14,24,.45)}
+#vyz-g-osa{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:5px 2px 8px;font-size:11.5px;line-height:15px;color:var(--tlum)}
+#vyz-g-shrnuti{margin:0 0 6px;font-size:13.5px;line-height:19px;font-weight:600;color:#f4fcff}
+#vyz-g-duvody{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:12.5px;line-height:17px;color:var(--tlum)}
+#vyz-g-duvody li{display:flex;align-items:flex-start;gap:7px}
+#vyz-g-duvody b{flex:none;width:16px;text-align:center;font-weight:700}
+/* vyhrazené prázdné kontejnery pro čočky (#59), zásahy (#60), kartu tvora (#58) a časovou osu (#57) */
+#vyzkum-panel{position:absolute;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 62px);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px);display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none}
+#vyzkum-panel>*{pointer-events:auto}
+#vyzkum-osa{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:flex-end;pointer-events:none}
+#vyzkum-osa>*{pointer-events:auto}
+:is([data-zar=mac],[data-zar=ipad],[data-zar=android-velky],[data-zar=win],[data-zar=linux]) #vyzkum-osa{left:max(124px,calc(env(safe-area-inset-left) + 116px))}
+:is([data-zar=iphone],[data-zar=android]) #vyzkum-osa{right:max(72px,calc(env(safe-area-inset-right) + 64px))}
+[data-zar=duo] #vyzkum-osa{left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom))}
+@media(hover:hover){#vyz-souhrn button:hover{background:rgba(10,44,62,.88)}#vyz-g-zav:hover{background:rgba(218,244,250,.14)}#vyz-g-volby button:hover:not([aria-pressed=true]){background:rgba(218,244,250,.2)}}
+@media(max-width:359px){#vyz-souhrn{gap:4px}#vyz-souhrn button{padding:5px 6px}#vyz-souhrn .vyz-ho{font-size:13.5px}}
+@media(max-height:480px){#vyz-vrch{top:6px}#vyz-souhrn button{min-height:40px;padding:4px 8px}#vyz-graf{max-height:calc(100vh - 96px)}}
+@media(prefers-reduced-motion:reduce){#vyzkum *,#p_rez::before{transition-duration:.01s!important}}
+@media(prefers-reduced-transparency:reduce){#vyz-souhrn button,#vyz-graf,.vyz-zn-stitek{background:#062434;-webkit-backdrop-filter:none;backdrop-filter:none;border-color:rgba(226,248,252,.45)}}`;
+
+// ---------- stav režimu Výzkum a přepínač režimů
+const VYZ_KLIDNE = typeof matchMedia == 'function' ? matchMedia('(prefers-reduced-motion:reduce)') : { matches: false };
+let vyzFilmDostupny = !!(typeof window != 'undefined' && window.UTES_FILM),
+  vyzRezim = 'utes',
+  vyzOtevreny = '',
+  vyzPoslSpoustec = null,
+  vyzDom = null,
+  vyzStylPridan = false,
+  vyzMenuPrepinac = null,
+  vyzSouhrnT = 0,
+  vyzVyberT = 0;
+
+// Přepočet platného režimu: dokud film neexistuje, nikdy se na něj nepřepne
+function vyzOsetriRezim(r) {
+  if (r == 'vyzkum') return 'vyzkum';
+  if (r == 'film' && vyzFilmDostupny) return 'film';
+  return 'utes';
+}
+
+function vyzkumRezim() {
+  return vyzRezim;
+}
+
+// Bez alokací v každém snímku: 3 pevné sloty značek pro nejnaléhavější blízká zvířata
+const VYZ_MAX_ZNACEK = 3;
+const vyzSloty = Array.from({ length: VYZ_MAX_ZNACEK }, () => ({
+  F: null,
+  el: null,
+  obl: null,
+  ik: null,
+  stitek: null,
+  pot: '',
+  sila: 0,
+  stav: '',
+  x: 0,
+  y: 0,
+  kryti: 0,
+  vid: false,
+  textKl: '',
+  ikKl: '',
+  barvaKl: '',
+  oblKl: -1,
+}));
+
+// Opakovaně používaný seznam kandidátů při výběru značek (4× za vteřinu, bez zbytečných alokací)
+const vyzKand = [];
+let vyzKandN = 0;
+function vyzPridejKand(F, pot, sila, skore, sx, sy, hejno) {
+  let o = vyzKand[vyzKandN];
+  if (!o) o = vyzKand[vyzKandN] = { F: null, pot: '', sila: 0, skore: 0, sx: 0, sy: 0, hejno: null };
+  o.F = F;
+  o.pot = pot;
+  o.sila = sila;
+  o.skore = skore;
+  o.sx = sx;
+  o.sy = sy;
+  o.hejno = hejno;
+  vyzKandN++;
+}
+
+// Promítnutí 3D bodu na CSS souřadnice plátna bez alokace; vrací true, pokud je bod před kamerou
+const vyzProj = [0, 0, 0];
+function vyzNaObrazovku(px, py, pz) {
+  if (!VP) return false;
+  const w = VP[3] * px + VP[7] * py + VP[11] * pz + VP[15];
+  if (w <= 8) return false;
+  const nx = (VP[0] * px + VP[4] * py + VP[8] * pz + VP[12]) / w,
+    ny = (VP[1] * px + VP[5] * py + VP[9] * pz + VP[13]) / w;
+  vyzProj[0] = (nx * 0.5 + 0.5) * PL.w;
+  vyzProj[1] = (0.5 - ny * 0.5) * PL.h;
+  vyzProj[2] = w;
+  return true;
+}
+
+// Zákryt za korálem nebo skálou směrem ke kameře — čistě skalární výpočet bez alokací
+function vyzZakryto(px, py, pz) {
+  if (!OKO) return false;
+  const vx = OKO[0] - px,
+    vy = OKO[1] - py,
+    vz = OKO[2] - pz,
+    L = Math.hypot(vx, vy, vz);
+  if (L < 4) return false;
+  const invL = 1 / L,
+    ux = vx * invL,
+    uy = vy * invL,
+    uz = vz * invL;
+  // Průsečík paprsku s koulemi korálů (KUL z life.js)
+  for (let i = 0; i < KUL.length; i++) {
+    const k = KUL[i],
+      mx = k[0] - px,
+      my = k[1] - py,
+      mz = k[2] - pz,
+      proj = mx * ux + my * uy + mz * uz;
+    if (proj <= 1.2 || proj >= L - 4) continue;
+    const d2 = mx * mx + my * my + mz * mz - proj * proj,
+      r = k[3] * 0.88;
+    if (d2 < r * r) return true;
+  }
+  // Hrubá kontrola stěny skály (MZ) po krocích směrem k oku
+  const maxT = Math.min(44, L - 4);
+  for (let t = 3; t < maxT; t += 4.5) {
+    if (MZ(px + ux * t, py + uy * t, pz + uz * t) < -0.15) return true;
+  }
+  return false;
+}
+
+// Nejsilnější potřeba zvířete (přímo z F.po bez alokace)
+const vyzNejPot = { k: '', v: 0 };
+function vyzZistiPotrebu(F) {
+  const P = F.po;
+  if (!P) {
+    vyzNejPot.k = '';
+    vyzNejPot.v = 0;
+    return vyzNejPot;
+  }
+  if (P.chce && P[P.chce] > 0.05) {
+    vyzNejPot.k = P.chce;
+    vyzNejPot.v = P[P.chce];
+    return vyzNejPot;
+  }
+  let bk = 'hlad',
+    bv = P.hlad;
+  if (P.strach > bv) {
+    bk = 'strach';
+    bv = P.strach;
+  }
+  if (P.unava > bv) {
+    bk = 'unava';
+    bv = P.unava;
+  }
+  if (P.paraziti > bv) {
+    bk = 'paraziti';
+    bv = P.paraziti;
+  }
+  if (F.maly && P.samota > bv) {
+    bk = 'samota';
+    bv = P.samota;
+  }
+  vyzNejPot.k = bk;
+  vyzNejPot.v = bv;
+  return vyzNejPot;
+}
+
+function vyzPoziceZvirete(F, cil) {
+  const p = F.had && F.hl ? F.hl : F.p;
+  cil[0] = p[0];
+  cil[1] = p[1] + (F.had ? 2.6 : Math.min(3.4, (F.dl || 5) * 0.28));
+  cil[2] = p[2];
+}
+
+// Výběr nejvýše tří zvířat podle blízkosti a naléhavosti potřeby
+const vyzTmpP = [0, 0, 0];
+function vyzkumVyberZvirata() {
+  if (!VP || !OKO) return;
+  vyzKandN = 0;
+  const maxX = PL.vw - 32,
+    maxY = PL.vh - 54,
+    minY = 66;
+  const zkus = (F) => {
+    if (!F || !F.po || F.mimo || F.chycen || F.odch || F.pryc || (F.had && F.skryta)) return;
+    vyzPoziceZvirete(F, vyzTmpP);
+    if (!vyzNaObrazovku(vyzTmpP[0], vyzTmpP[1], vyzTmpP[2])) return;
+    const sx = vyzProj[0],
+      sy = vyzProj[1];
+    if (sx < 28 || sx > maxX || sy < minY || sy > maxY) return;
+    const np = vyzZistiPotrebu(F);
+    if (np.v < 0.2) return;
+    const dist = Math.hypot(vyzTmpP[0] - OKO[0], vyzTmpP[1] - OKO[1], vyzTmpP[2] - OKO[2]),
+      blizkost = Math.max(0, 1 - dist / 150),
+      aktivni = F.po.chce == np.k ? 0.24 : 0,
+      strachBonus = np.k == 'strach' ? 0.22 : 0,
+      zakr = vyzZakryto(vyzTmpP[0], vyzTmpP[1], vyzTmpP[2]) ? -0.22 : 0.08;
+    let drzi = 0;
+    for (let i = 0; i < VYZ_MAX_ZNACEK; i++) if (vyzSloty[i].F === F) drzi = 0.16;
+    const skore = np.v * 1.15 + blizkost * 0.65 + aktivni + strachBonus + zakr + drzi;
+    vyzPridejKand(F, np.k, np.v, skore, sx, sy, F.hejno || null);
+  };
+  for (let i = 0; i < RYBY.length; i++) zkus(RYBY[i]);
+  for (let j = 0; j < HEJNA.length; j++) {
+    const S = HEJNA[j].F;
+    for (let i = 0; i < S.length; i++) zkus(S[i]);
+  }
+  if (MUR) zkus(MUR);
+
+  // Vybereme nejvýše 3 kandidáty s minimálním rozestupem na obrazovce a nejvýš 1 z jednoho hejna
+  const vybrano = [];
+  for (let k = 0; k < VYZ_MAX_ZNACEK; k++) {
+    let nej = null;
+    for (let i = 0; i < vyzKandN; i++) {
+      const c = vyzKand[i];
+      if (!c.F) continue;
+      let kolize = false;
+      for (let m = 0; m < vybrano.length; m++) {
+        const v = vybrano[m];
+        if (v.F === c.F || (c.hejno && v.hejno === c.hejno) || Math.hypot(v.sx - c.sx, v.sy - c.sy) < 74) {
+          kolize = true;
+          break;
+        }
+      }
+      if (!kolize && (!nej || c.skore > nej.skore)) nej = c;
+    }
+    if (!nej) break;
+    vybrano.push(nej);
+  }
+
+  // Zachovej stávající sloty pro zvířata, která zůstávají, aby jejich DOM uzly neblikaly
+  const pouzito = [false, false, false];
+  for (let i = 0; i < VYZ_MAX_ZNACEK; i++) {
+    const sl = vyzSloty[i];
+    let nalez = -1;
+    for (let j = 0; j < vybrano.length; j++) if (!pouzito[j] && vybrano[j].F === sl.F) nalez = j;
+    if (nalez >= 0) {
+      pouzito[nalez] = true;
+      sl.pot = vybrano[nalez].pot;
+      sl.sila = vybrano[nalez].sila;
+    } else {
+      sl.F = null;
+    }
+  }
+  for (let j = 0; j < vybrano.length; j++) {
+    if (pouzito[j]) continue;
+    for (let i = 0; i < VYZ_MAX_ZNACEK; i++) {
+      if (!vyzSloty[i].F) {
+        vyzSloty[i].F = vybrano[j].F;
+        vyzSloty[i].pot = vybrano[j].pot;
+        vyzSloty[i].sila = vybrano[j].sila;
+        vyzSloty[i].kryti = 0;
+        break;
+      }
+    }
+  }
+}
+
+function vyzkumAktualizujZnacky(dt) {
+  if (!vyzDom) return;
+  const tx = vyzT(),
+    klid = VYZ_KLIDNE.matches,
+    krokAlfy = klid ? 1 : 1 - Math.exp(-dt * 9);
+  for (let i = 0; i < VYZ_MAX_ZNACEK; i++) {
+    const sl = vyzSloty[i],
+      F = sl.F;
+    if (!F || !F.po || F.mimo || F.chycen || F.odch || F.pryc || (F.had && F.skryta)) {
+      if (sl.vid) {
+        sl.vid = false;
+        sl.el.hidden = true;
+      }
+      continue;
+    }
+    vyzPoziceZvirete(F, vyzTmpP);
+    const vKam = vyzNaObrazovku(vyzTmpP[0], vyzTmpP[1], vyzTmpP[2]),
+      sx = vyzProj[0],
+      sy = vyzProj[1],
+      vOkne = vKam && sx >= 24 && sx <= PL.vw - 24 && sy >= 56 && sy <= PL.vh - 30;
+    if (!vOkne) {
+      if (sl.vid) {
+        sl.vid = false;
+        sl.el.hidden = true;
+      }
+      continue;
+    }
+    const np = vyzZistiPotrebu(F);
+    sl.pot = np.k || sl.pot || 'hlad';
+    sl.sila = np.v;
+    const zakr = vyzZakryto(vyzTmpP[0], vyzTmpP[1], vyzTmpP[2]),
+      cilKryti = zakr ? 0.2 : 1;
+    sl.kryti = sl.vid ? sl.kryti + (cilKryti - sl.kryti) * krokAlfy : cilKryti;
+    if (!sl.vid) {
+      sl.vid = true;
+      sl.el.hidden = false;
+    }
+    // Pokud by štítek přetekl přes pravý okraj (nebo do pruhu Safari na Duu), otoč ho vlevo od kruhu
+    sl.el.dataset.vlevo = sx > PL.vw - 145 ? '1' : '0';
+    sl.el.style.transform = `translate3d(${sx.toFixed(1)}px,${sy.toFixed(1)}px,0)`;
+    sl.el.style.opacity = sl.kryti.toFixed(3);
+    sl.el.dataset.zakryto = zakr ? '1' : '0';
+    sl.el.dataset.potreba = sl.pot;
+    sl.el.dataset.druh = F.had ? 'murena' : F.n;
+
+    const meta = VYZ_POTREBY[sl.pot] || VYZ_POTREBY.hlad,
+      proc = Math.round(sl.sila * 100),
+      obl = Math.round(VYZ_OBVOD * (1 - e01(sl.sila)) * 10) / 10;
+    if (sl.barvaKl != meta.barva) {
+      sl.barvaKl = meta.barva;
+      sl.obl.setAttribute('stroke', meta.barva);
+      sl.ik.style.color = meta.barva;
+    }
+    if (sl.ikKl != sl.pot) {
+      sl.ikKl = sl.pot;
+      sl.ik.innerHTML = meta.ikona;
+    }
+    if (sl.oblKl != obl) {
+      sl.oblKl = obl;
+      sl.obl.setAttribute('stroke-dashoffset', obl);
+    }
+    const nazevPot = tx.potreby[sl.pot] || sl.pot,
+      textKl = sl.pot + ':' + proc;
+    if (sl.textKl != textKl) {
+      sl.textKl = textKl;
+      sl.stitek.innerHTML = `${nazevPot} <i>${proc}&nbsp;%</i>`;
+      const druhJm = tx.druhy[F.had ? 'murena' : F.n] || F.n || '',
+        stavJm = tx.stavy[F.po.stav] || '';
+      sl.el.setAttribute('aria-label', `${druhJm}: ${nazevPot} ${proc} %${stavJm ? ', ' + stavJm : ''}`);
+    }
+  }
+}
+
+// ---------- vykreslení horního souhrnu a grafu s vysvětlením
+function vyzTridaTrendu(klic, trend) {
+  if (trend == 'stal') return 'vyz-tr-klid';
+  const zle = VYZ_UK_MAPA[klic] && VYZ_UK_MAPA[klic].zle;
+  const dobre = zle ? trend == 'dolu' : trend == 'nahoru';
+  return dobre ? 'vyz-tr-ok' : 'vyz-tr-var';
+}
+
+function vyzkumAktualizujSouhrn() {
+  if (!vyzDom) return;
+  const tx = vyzT();
+  for (let i = 0; i < VYZ_HLAVNI.length; i++) {
+    const k = VYZ_HLAVNI[i],
+      b = vyzDom.souhrnTlacitka[k];
+    if (!b) continue;
+    const v = vyzkumVysvetleni(k),
+      proc = Math.round(v.hodnota * 100),
+      sipka = tx.trendSipka[v.trend],
+      trText = tx.trend[v.trend],
+      ukText = tx.ukazatele[k];
+    b.querySelector('.vyz-jm').textContent = ukText.kr;
+    b.querySelector('.vyz-val').textContent = proc + ' %';
+    const tr = b.querySelector('.vyz-tr');
+    tr.textContent = sipka;
+    tr.className = 'vyz-tr ' + vyzTridaTrendu(k, v.trend);
+    b.setAttribute('aria-label', `${ukText.n} ${proc} %, ${trText}`);
+    b.setAttribute('aria-expanded', vyzOtevreny == k ? 'true' : 'false');
+  }
+  if (vyzOtevreny) vyzkumKresliGraf(vyzOtevreny);
+}
+
+function vyzkumKresliGraf(klic) {
+  if (!vyzDom || !VYZ_UK_MAPA[klic]) return;
+  const tx = vyzT(),
+    u = VYZ_UK_MAPA[klic],
+    ukText = tx.ukazatele[klic],
+    v = vyzkumVysvetleni(klic),
+    h = vyzkumHistorie(klic, 60),
+    proc = Math.round(v.hodnota * 100),
+    sipka = tx.trendSipka[v.trend],
+    trText = tx.trend[v.trend];
+
+  vyzDom.gNadpis.textContent = ukText.n;
+  vyzDom.gCislo.textContent = proc + ' %';
+  vyzDom.gTrend.textContent = `${sipka} ${trText}`;
+  vyzDom.gTrend.className = vyzTridaTrendu(klic, v.trend);
+
+  if (vyzDom.gVolby && vyzDom.gVolby.children)
+    for (const b of vyzDom.gVolby.children) b.setAttribute('aria-pressed', b.dataset.k == klic ? 'true' : 'false');
+
+  // SVG graf (320 × 112)
+  const W = 320,
+    H_ = 112,
+    pl = 30,
+    pr = 10,
+    pt = 12,
+    pb = 16,
+    gw = W - pl - pr,
+    gh = H_ - pt - pb,
+    Y = (val) => pt + (1 - e01(val)) * gh;
+
+  const body = h.body;
+  let cesta = '',
+    plocha = '',
+    poslX = pl + gw,
+    poslY = Y(v.hodnota);
+  if (body.length >= 2) {
+    const t0 = body[0][0],
+      t1 = body[body.length - 1][0],
+      span = Math.max(1e-5, t1 - t0);
+    for (let i = 0; i < body.length; i++) {
+      const x = pl + ((body[i][0] - t0) / span) * gw,
+        y = Y(body[i][1]);
+      cesta += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+      poslX = x;
+      poslY = y;
+    }
+    plocha = `${cesta}L${poslX.toFixed(1)} ${(pt + gh).toFixed(1)}L${pl} ${(pt + gh).toFixed(1)}Z`;
+  } else {
+    poslX = pl + gw * 0.5;
+    poslY = Y(v.hodnota);
+    cesta = `M${pl} ${poslY.toFixed(1)}L${pl + gw} ${poslY.toFixed(1)}`;
+  }
+
+  let cilSvg = '';
+  if (v.cil !== null && isFinite(v.cil)) {
+    const cy = Y(v.cil);
+    cilSvg =
+      `<line x1="${pl}" y1="${cy.toFixed(1)}" x2="${pl + gw}" y2="${cy.toFixed(1)}" stroke="rgba(255,210,63,.55)" stroke-width="1.2" stroke-dasharray="4 4"/>` +
+      `<text x="${pl + gw - 2}" y="${Math.max(10, cy - 3).toFixed(1)}" text-anchor="end" fill="#ffd23f" font-size="9.5" font-weight="600">${tx.cil} ${Math.round(v.cil * 100)} %</text>`;
+  }
+
+  let udSvg = '';
+  if (h.udalosti.length && body.length >= 2) {
+    const t0 = body[0][0],
+      span = Math.max(1e-5, body[body.length - 1][0] - t0);
+    for (let i = 0; i < Math.min(20, h.udalosti.length); i++) {
+      const ux = pl + ((h.udalosti[i][0] - t0) / span) * gw;
+      udSvg += `<circle cx="${ux.toFixed(1)}" cy="${(pt + gh + 6).toFixed(1)}" r="2" fill="rgba(255,210,63,.75)"/>`;
+    }
+  }
+
+  const gradId = 'vyz_gr';
+  vyzDom.gSvg.innerHTML =
+    `<defs><linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${u.barva}" stop-opacity=".34"/><stop offset="1" stop-color="${u.barva}" stop-opacity=".02"/></linearGradient></defs>` +
+    [0, 0.5, 1]
+      .map((f) => {
+        const y = Y(f).toFixed(1);
+        return `<line x1="${pl}" y1="${y}" x2="${pl + gw}" y2="${y}" stroke="rgba(218,244,250,.12)" stroke-width="1"/><text x="${pl - 5}" y="${(+y + 3).toFixed(1)}" text-anchor="end" fill="rgba(218,244,248,.65)" font-size="9.5">${Math.round(f * 100)}</text>`;
+      })
+      .join('') +
+    cilSvg +
+    (plocha ? `<path d="${plocha}" fill="url(#${gradId})"/>` : '') +
+    `<path d="${cesta}" fill="none" stroke="${u.barva}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<circle cx="${poslX.toFixed(1)}" cy="${poslY.toFixed(1)}" r="4.2" fill="${u.barva}" stroke="#041826" stroke-width="1.6"/>` +
+    udSvg;
+
+  if (h.zdroj == 'historie' && body.length >= 2) {
+    vyzDom.gOsa.textContent = tx.historieDny(Math.floor(body[0][0]), Math.ceil(body[body.length - 1][0]));
+  } else if (body.length >= 2) {
+    const sek = Math.max(1, Math.round(body[body.length - 1][0] - body[0][0]));
+    vyzDom.gOsa.textContent = tx.historieZive(sek);
+  } else {
+    vyzDom.gOsa.textContent = tx.historieSbira;
+  }
+
+  vyzDom.gShrnuti.textContent = v.shrnuti;
+  vyzDom.gDuvody.innerHTML = v.duvody
+    .map(
+      ([zn, t]) =>
+        `<li><b class="${zn == '+' ? 'vyz-tr-ok' : 'vyz-tr-var'}" aria-hidden="true">${zn == '+' ? '+' : '−'}</b><span>${t}</span></li>`,
+    )
+    .join('');
+}
+
+function vyzkumOtevriGraf(klic, spoustec = null) {
+  if (!vyzDom || !VYZ_UK_MAPA[klic]) return;
+  if (vyzOtevreny == klic && !vyzDom.graf.hidden) {
+    vyzkumZavriGraf();
+    return;
+  }
+  vyzOtevreny = klic;
+  if (spoustec) vyzPoslSpoustec = spoustec;
+  vyzDom.graf.hidden = false;
+  vyzkumAktualizujSouhrn();
+}
+
+function vyzkumZavriGraf(vratFokus = false) {
+  if (!vyzDom) return;
+  vyzOtevreny = '';
+  vyzDom.graf.hidden = true;
+  for (const k of VYZ_HLAVNI)
+    if (vyzDom.souhrnTlacitka[k]) vyzDom.souhrnTlacitka[k].setAttribute('aria-expanded', 'false');
+  if (vratFokus && vyzPoslSpoustec && typeof vyzPoslSpoustec.focus == 'function') vyzPoslSpoustec.focus();
+}
+
+// ---------- vytvoření DOM vrstev (jen když existuje menu nebo je zapnutý režim Výzkum)
+function vyzPridejStyl() {
+  if (vyzStylPridan) return;
+  vyzStylPridan = true;
+  const st = document.createElement('style');
+  st.textContent = VYZKUM_CSS;
+  document.head.append(st);
+}
+
+function vyzPostavDom() {
+  if (vyzDom) return;
+  vyzPridejStyl();
+  const tx = vyzT(),
+    koren = document.createElement('div');
+  koren.id = 'vyzkum';
+  koren.hidden = vyzRezim != 'vyzkum';
+  koren.innerHTML =
+    `<div id="vyz-znacky" role="region" aria-label="${tx.znackyLabel}"></div>` +
+    `<div id="vyz-vrch">` +
+    `<div id="vyz-souhrn" role="region" aria-label="${tx.souhrnLabel}">` +
+    VYZ_HLAVNI.map(
+      (k) =>
+        `<button type="button" data-k="${k}" aria-expanded="false" aria-controls="vyz-graf"><span class="vyz-jm">${tx.ukazatele[k].kr}</span><span class="vyz-ho"><span class="vyz-val">—</span><span class="vyz-tr" aria-hidden="true">→</span></span></button>`,
+    ).join('') +
+    `</div>` +
+    `<section id="vyz-graf" role="region" aria-label="${tx.grafLabel}" hidden>` +
+    `<div class="vyz-g-hl"><div class="vyz-g-hl-l"><span id="vyz-g-nadpis"></span><span id="vyz-g-cislo"></span><span id="vyz-g-trend"></span></div><button type="button" id="vyz-g-zav" aria-label="${tx.zavrit}">×</button></div>` +
+    `<div id="vyz-g-volby" role="group" aria-label="${tx.vyberUkazatel}">${VYZ_UKAZATELE.map(
+      (u) => `<button type="button" data-k="${u.k}" aria-pressed="false">${tx.ukazatele[u.k].kr}</button>`,
+    ).join('')}</div>` +
+    `<svg id="vyz-g-svg" viewBox="0 0 320 112" aria-hidden="true"></svg>` +
+    `<div id="vyz-g-osa"></div>` +
+    `<p id="vyz-g-shrnuti"></p>` +
+    `<ul id="vyz-g-duvody"></ul>` +
+    `</section>` +
+    `</div>` +
+    `<div id="vyzkum-panel"></div>` +
+    `<div id="vyzkum-osa"></div>`;
+  document.body.append(koren);
+
+  const znacky = koren.querySelector('#vyz-znacky');
+  for (let i = 0; i < VYZ_MAX_ZNACEK; i++) {
+    const el = document.createElement('div');
+    el.className = 'vyz-zn';
+    el.hidden = true;
+    el.innerHTML =
+      `<span class="vyz-zn-kruh" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="rgba(4,24,38,.82)"/><circle cx="18" cy="18" r="14" fill="none" stroke="rgba(218,244,250,.22)" stroke-width="2.8"/><circle class="vyz-obl" cx="18" cy="18" r="14" fill="none" stroke="#ffbe55" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="${VYZ_OBVOD.toFixed(1)}" stroke-dashoffset="${VYZ_OBVOD.toFixed(1)}" transform="rotate(-90 18 18)"/></svg><svg class="vyz-zn-ik" viewBox="0 0 24 24"></svg></span>` +
+      `<span class="vyz-zn-stitek"></span>`;
+    znacky.append(el);
+    vyzSloty[i].el = el;
+    vyzSloty[i].obl = el.querySelector('.vyz-obl');
+    vyzSloty[i].ik = el.querySelector('.vyz-zn-ik');
+    vyzSloty[i].stitek = el.querySelector('.vyz-zn-stitek');
+  }
+
+  const souhrn = koren.querySelector('#vyz-souhrn'),
+    graf = koren.querySelector('#vyz-graf'),
+    panelSlot = koren.querySelector('#vyzkum-panel'),
+    osaSlot = koren.querySelector('#vyzkum-osa'),
+    souhrnTlacitka = {};
+  for (const b of souhrn.querySelectorAll('button[data-k]')) {
+    const k = b.dataset.k;
+    souhrnTlacitka[k] = b;
+    b.onclick = () => vyzkumOtevriGraf(k, b);
+  }
+  const gVolby = graf.querySelector('#vyz-g-volby');
+  for (const b of gVolby.querySelectorAll('button[data-k]')) {
+    b.onclick = () => {
+      vyzOtevreny = b.dataset.k;
+      vyzkumAktualizujSouhrn();
+    };
+  }
+  graf.querySelector('#vyz-g-zav').onclick = () => vyzkumZavriGraf(true);
+
+  // Dotyky a kolečko nad souhrnem, grafem nebo vloženými nástroji nekrmí ryby ani neposouvají stěnu
+  const zastav = (el, jenPotomci) => {
+    for (const ev of ['pointerdown', 'wheel', 'keydown'])
+      el.addEventListener(ev, (e) => {
+        if (jenPotomci && e.target === el) return;
+        e.stopPropagation();
+      });
+    for (const ev of ['pointermove', 'pointerup', 'pointercancel'])
+      el.addEventListener(ev, (e) => {
+        if (jenPotomci && e.target === el) return;
+        if (!dr) e.stopPropagation();
+      });
+  };
+  zastav(souhrn, false);
+  zastav(graf, false);
+  zastav(panelSlot, true);
+  zastav(osaSlot, true);
+
+  addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key == 'Escape' && !e.repeat && vyzRezim == 'vyzkum' && vyzOtevreny && !graf.hidden) {
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        vyzkumZavriGraf(true);
+      }
+    },
+    true,
+  );
+
+  vyzDom = {
+    koren,
+    souhrn,
+    souhrnTlacitka,
+    graf,
+    gNadpis: graf.querySelector('#vyz-g-nadpis'),
+    gCislo: graf.querySelector('#vyz-g-cislo'),
+    gTrend: graf.querySelector('#vyz-g-trend'),
+    gVolby,
+    gSvg: graf.querySelector('#vyz-g-svg'),
+    gOsa: graf.querySelector('#vyz-g-osa'),
+    gShrnuti: graf.querySelector('#vyz-g-shrnuti'),
+    gDuvody: graf.querySelector('#vyz-g-duvody'),
+    panelSlot,
+    osaSlot,
+  };
+}
+
+// Přepínač tří režimů nahoře v menu (Film je skrytá pozice, dokud film neexistuje)
+function vyzSynchronizujPrepinac() {
+  if (!vyzMenuPrepinac) return;
+  const vstupy = [...vyzMenuPrepinac.querySelectorAll('input[name=p_rez]')],
+    filmLab = vyzMenuPrepinac.querySelector('label[data-rezim=film]');
+  if (filmLab) {
+    filmLab.hidden = !vyzFilmDostupny;
+    const inp = filmLab.querySelector('input');
+    if (inp) inp.disabled = !vyzFilmDostupny;
+  }
+  const viditelne = vstupy.filter((x) => !x.disabled);
+  vyzMenuPrepinac.style.setProperty('--n', String(viditelne.length));
+  let idx = viditelne.findIndex((x) => x.value == vyzRezim);
+  if (idx < 0) idx = 0;
+  for (let i = 0; i < vstupy.length; i++) vstupy[i].checked = vstupy[i].value == vyzRezim;
+  vyzMenuPrepinac.style.setProperty('--i', String(idx));
+}
+
+function vyzPostavPrepinac() {
+  const bar = document.getElementById('p_rez_bar');
+  if (!bar) return;
+  vyzPridejStyl();
+  const tx = vyzT();
+  bar.innerHTML =
+    `<div class="vy" id="p_rez" role="radiogroup" aria-label="${tx.rezimLabel}" style="--n:${vyzFilmDostupny ? 3 : 2}">` +
+    `<label data-rezim="utes"><input type="radio" name="p_rez" value="utes"><span>${tx.rezimy.utes}</span></label>` +
+    `<label data-rezim="vyzkum"><input type="radio" name="p_rez" value="vyzkum"><span>${tx.rezimy.vyzkum}</span></label>` +
+    `<label data-rezim="film"${vyzFilmDostupny ? '' : ' hidden'}><input type="radio" name="p_rez" value="film"${vyzFilmDostupny ? '' : ' disabled'}><span>${tx.rezimy.film}</span></label>` +
+    `</div>`;
+  vyzMenuPrepinac = document.getElementById('p_rez');
+  vyzMenuPrepinac.onchange = () => {
+    const vybr = vyzMenuPrepinac.querySelector('input:checked');
+    if (vybr) vyzkumNastavRezim(vybr.value, true);
+  };
+  vyzSynchronizujPrepinac();
+}
+
+function vyzkumFilmZapni() {
+  vyzFilmDostupny = true;
+  vyzSynchronizujPrepinac();
+}
+
+function vyzkumNastavRezim(novy, ulozit = true) {
+  const r = vyzOsetriRezim(novy);
+  vyzRezim = r;
+  NAS.rezim = r;
+  document.documentElement.dataset.rezim = r;
+  if (r == 'vyzkum') {
+    vyzPostavDom();
+    vyzDom.koren.hidden = false;
+    vyzkumZaznam(T || 0, true);
+    vyzkumVyberZvirata();
+    vyzkumAktualizujSouhrn();
+    vyzkumAktualizujZnacky(1);
+    vyzSouhrnT = 0;
+    vyzVyberT = 0;
+  } else if (vyzDom) {
+    vyzkumZavriGraf(false);
+    vyzDom.koren.hidden = true;
+    for (let i = 0; i < VYZ_MAX_ZNACEK; i++) {
+      vyzSloty[i].F = null;
+      vyzSloty[i].vid = false;
+      if (vyzSloty[i].el) vyzSloty[i].el.hidden = true;
+    }
+  }
+  vyzSynchronizujPrepinac();
+  if (ulozit && PANEL) {
+    try {
+      localStorage.setItem('utes-panel', JSON.stringify(NAS));
+    } catch (e) {}
+  }
+  if (typeof CustomEvent == 'function' && typeof dispatchEvent == 'function')
+    dispatchEvent(new CustomEvent('utes-rezim', { detail: { rezim: r } }));
+}
+
+// Krok z hlavní smyčky (src/life.js): mimo režim Výzkum se vrací hned na prvním řádku
+function vyzkumKrok(dt) {
+  if (vyzRezim != 'vyzkum') return;
+  vyzkumZaznam(T || 0, false);
+  vyzVyberT += dt;
+  if (vyzVyberT >= 0.25) {
+    vyzVyberT = 0;
+    vyzkumVyberZvirata();
+  }
+  vyzkumAktualizujZnacky(dt);
+  vyzSouhrnT += dt;
+  if (vyzSouhrnT >= 0.5) {
+    vyzSouhrnT = 0;
+    vyzkumAktualizujSouhrn();
+  }
+}
+
+// Inicializace po načtení panelu: #vyzkum má přednost, jinak platí zapamatovaný režim z utes-panel
+{
+  const zAdresy = H.get('rezim') || (H.has('vyzkum') ? 'vyzkum' : '');
+  const pocatecni = zAdresy ? vyzOsetriRezim(zAdresy) : PANEL ? vyzOsetriRezim(NAS.rezim) : 'utes';
+  if (PANEL) {
+    vyzPostavPrepinac();
+    vyzPostavDom();
+  }
+  if (pocatecni != 'utes') vyzkumNastavRezim(pocatecni, false);
+  else {
+    vyzRezim = 'utes';
+    NAS.rezim = 'utes';
+    document.documentElement.dataset.rezim = 'utes';
+    vyzSynchronizujPrepinac();
+  }
+}
