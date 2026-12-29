@@ -25,7 +25,8 @@ const odchod = (F, h) =>
               ? T > F.host
               : RYBY.indexOf(F) == 0
                 ? EKO.zp > 0.85 && EKO.pe < 0.1
-                : EKO.h <
+                : EKO.n.b < 0.35 + (F.odch ? 0.1 : 0) || // vylovení býložravci chybí i v obraze, první bodlok zůstane
+                  EKO.h <
                   0.36 +
                     (0.52 * RYBY.indexOf(F)) / Math.max(1, RYBY.filter((G) => !G.drav && !G.host).length - 1) -
                     (F.odch ? 0 : 0.05);

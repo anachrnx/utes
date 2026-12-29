@@ -39,6 +39,7 @@ const POT_STAVY = [
     'noc',
     'den',
     'slabyUtes',
+    'malo',
     'navsteva',
   ];
 // od jaké hodnoty se potřeba ozve a pod jakou zase utichne; mezera brání přeskakování mezi stavy
@@ -204,7 +205,10 @@ function potStav(F, P) {
     A = AKCE && AKCE.F === F ? AKCE.typ : '';
   if (F.chycen) return potDej(P, 'uloven', 'dravec');
   if (LOV && LOV.D === F) return potDej(P, 'lov', 'hlad');
-  if (F.odch || F.pryc) return potDej(P, 'pryc', F.host ? 'navsteva' : 'slabyUtes');
+  if (F.odch || F.pryc) {
+    const n = F.drav ? DRUHY_D[F.n]?.e : F.doma || F.cist || F.hejno || F.mlade ? null : 'b';
+    return potDej(P, 'pryc', F.host ? 'navsteva' : n && EKO.n[n] < 0.45 && EKO.zp < 0.5 ? 'malo' : 'slabyUtes');
+  }
   if (F.mimo) return potDej(P, 'pryc', F.n == 'kranas' ? 'zvedavost' : 'slabyUtes');
   if (F.utek) return potDej(P, 'utek', 'dravec');
   if (c == 'strach')

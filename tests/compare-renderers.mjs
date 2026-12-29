@@ -45,6 +45,11 @@ export const SCENY = {
   prvni: { jm: 'První den, nový útes', h: 't=20&stav=0&dni=0&uvod=1' },
   zelva: { jm: 'Kareta', h: 'stav=0&dni=190&zelva=.01&host=16.5', n: 40 },
   manta: { jm: 'Manta', h: 'cas=2026-12-26T11:30:00&mraky=0&dni=60&manta=.01', n: 40, co: { 10: { manta: 0.55 } } },
+  beleni: {
+    jm: 'Devátý den silného oteplení, vybělené korály',
+    h: 'cas=2026-12-26T11:30:00&mraky=0&dni=60&zasah=otepleni&sila=1&zasdny=9',
+    n: 60, // zásah se spustí až po načtení a obraz i světlo se půl vteřiny prolínají
+  },
   hvezda: { jm: 'Trnová koruna', h: 'cas=2026-12-26T11:30:00&mraky=0&dni=60&nep=hvezda&kam=0,-30', n: 20 },
   sit: { jm: 'Rybářská síť', h: 'cas=2026-12-26T11:30:00&mraky=0&dni=60&nep=sit', n: 20 },
   lahev: { jm: 'Lahev', h: 'cas=2026-12-26T11:30:00&mraky=0&dni=60&nep=lahev', n: 20 },
