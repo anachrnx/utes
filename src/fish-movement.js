@@ -491,12 +491,6 @@ function zijRyba(F, dt) {
     pohon(F, dt);
     return;
   }
-  if (VOLA && F.vol !== undefined) {
-    prstenec(F, VOLA, F.vol, VOLA.n || 1, F.vr, dt, F.rych);
-    F.cil = null;
-    pohon(F, dt);
-    return;
-  }
   F.vol = VOLA ? F.vol : undefined;
   if (zijChovani(F, dt)) return;
   if (!F.cil) novyCil(F);
@@ -572,21 +566,6 @@ function hosteOdchod() {
       RYBY[i].zr = null;
       RYBY.splice(i, 1);
     }
-}
-function volej() {
-  for (const F of RYBY) F.vol = undefined;
-  if (!VOLA) return;
-  const k = RYBY.filter(
-    (F) => !F.cist && !F.drav && !F.mimo && Math.hypot(...VOLA.map((v, i) => v - F.p[i])) < (F.doma ? 30 : 95),
-  )
-    .sort((a, b) => Math.hypot(...VOLA.map((v, i) => v - a.p[i])) - Math.hypot(...VOLA.map((v, i) => v - b.p[i])))
-    .slice(0, cv.width < cv.height ? 4 : 6);
-  const r = mez(8, 22, k.reduce((a, F) => a + F.dl * 2.7, 0) / 6.28);
-  k.forEach((F, i) => {
-    F.vol = i;
-    F.vr = r;
-  });
-  VOLA.n = k.length;
 }
 // tang plave k novému korálu; když je mimo záběr, čeká na kraji obrazu a dívá se tím směrem
 function ukazuj(F, dt) {

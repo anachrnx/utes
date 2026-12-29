@@ -5,7 +5,7 @@ const TEXTY = {
   cs: {
     'page.title': 'Útes',
     'page.description':
-      'Živý korálový útes ve WebGL: tažením se posouvá stěna, klepnutím se krmí ryby, podržením se svolají.',
+      'Živý korálový útes ve WebGL: tažením se posouvá stěna, klepnutím se krmí ryby, podržením se otevře karta tvora.',
     'page.imageAlt': 'Útes — živý korálový útes v prohlížeči',
     'loading.label': 'Útes se načítá',
     'loading.failed': 'Útes se nepodařilo stáhnout.',
@@ -404,7 +404,7 @@ const TEXTY = {
   en: {
     'page.title': 'Útes',
     'page.description':
-      'A living coral reef in WebGL: drag to move along the rock, tap to feed the fish, press and hold to call them over.',
+      'A living coral reef in WebGL: drag to move along the rock, tap to feed the fish, press and hold a creature to open its card.',
     'page.imageAlt': 'Útes, a living coral reef in your browser',
     'loading.label': 'The reef is loading',
     'loading.failed': 'The reef could not be downloaded.',
