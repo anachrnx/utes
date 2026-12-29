@@ -1,11 +1,13 @@
 // Ověří model početnosti druhů a potřeby zvířat: node tests/ecosystem.mjs
 // Nejdřív spouští skutečný src/ecosystem.js bez prohlížeče. Hlídá, že nic nevymře ani se nepřemnoží, že se útes po výkyvu
 // vrátí a že se načte i postup uložený starší verzí. Potom nechá žít celý útes (tests/live-reef.mjs) a hlídá, že potřeby
-// opravdu rozhodují a že počet lovů a čištění zůstal, jaký býval. Druhá část potřebuje sestavený utes-web.html (npm run build).
+// opravdu rozhodují a že počet lovů a čištění zůstal, jaký býval.
+// Když něco z druhé části neprojde, vypíše adresy útesů, na kterých se to stalo.
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { spustVedle } from './live-reef.mjs';
+import { repro } from './repro.mjs';
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const src = fs.readFileSync(path.join(dir, '../src/ecosystem.js'), 'utf8');
 const srcZas = fs.readFileSync(path.join(dir, '../src/disturbances.js'), 'utf8');
@@ -307,8 +309,17 @@ const bez = (e, dny, v = V, pece = true, f = () => {}) => {
 // části běží souběžně, vypíšou se ale vždy ve stejném pořadí
 const casti = [],
   cast = (f) => {
-    const zapis = [];
-    casti.push(f((...x) => zapis.push(x)).then(() => zapis));
+    const zapis = [],
+      utesy = new Set();
+    casti.push(
+      f(
+        (...x) => zapis.push(x),
+        (kod, semeno = 1, adresa = DEN60) => {
+          utesy.add(repro({ adresa, semeno }));
+          return zij(kod, semeno, adresa);
+        },
+      ).then(() => ({ zapis, utesy })),
+    );
   };
 const DEN60 = 'stav=0&dni=60',
   SPOLECNE = `UVOD=false;
@@ -325,7 +336,7 @@ const DEN60 = 'stav=0&dni=60',
   // úkryt a spánek: ze tří semen je jen 9 a 6 ryb a výsledek skákal kolem prahu (4 z 6), ze 24 semen vychází 42 ze 48
   SEMENA_KRYT = Array.from({ length: 12 }, (_, i) => i + 1),
   prumer = (a) => a.reduce((x, y) => x + y, 0) / a.length;
-cast(async (over) => {
+cast(async (over, zij) => {
   const o = await zij(`krok(5);const spatne=[],druhy=new Set();
     krok(120,(i)=>{if(i%30)return;for(const F of vsichni()){const q=potreby(F);druhy.add(F.had?'murena':F.n);
       if(!POT_STAVY.includes(q.stav)||!POT_DUVODY.includes(q.duvod)||!['hlad','strach','unava','paraziti'].every((k)=>k in q.potreby)||
@@ -340,7 +351,7 @@ cast(async (over) => {
   );
   over('korály a sasanka vydají podmínky', o.kor && o.koraly > 0, `${o.koraly} korálů`);
 });
-cast(async (over) => {
+cast(async (over, zij) => {
   // tatáž ryba ve stejném útesu, jednou hladová a jednou sytá: za jak dlouho sní první sousto
   const doba = async (hlad, semeno) =>
     zij(
@@ -362,7 +373,7 @@ cast(async (over) => {
     `${prumer(h).toFixed(0)} s proti ${prumer(s).toFixed(0)} s (${h.length} ryb)`,
   );
 });
-cast(async (over) => {
+cast(async (over, zij) => {
   let n = 0,
     kryt = 0,
     hned = 0,
@@ -388,7 +399,7 @@ cast(async (over) => {
   over('vystrašená ryba se schová', kryt >= n * 0.7, `${kryt} z ${n}`);
   over('strach zase opadne', !po, `bojí se ${po}`);
 });
-cast(async (over) => {
+cast(async (over, zij) => {
   let n = 0,
     spi = 0,
     svezi = 0;
@@ -409,7 +420,7 @@ cast(async (over) => {
   }
   over('unavená ryba usne i ve dne, odpočatá ne', spi >= n * 0.7 && !svezi, `${spi} z ${n}`);
 });
-cast(async (over) => {
+cast(async (over, zij) => {
   const o = await zij(
     `krok(90);const s=(n)=>vsichni().filter((F)=>(F.had?'murena':F.n)==n).map((F)=>F.po.stav);
     window.VEN={den:[...s('zluty'),...s('modry')],noc:s('bleskova')}`,
@@ -422,7 +433,7 @@ cast(async (over) => {
     `${o.den} / ${[...new Set(o.noc)]}`,
   );
 });
-cast(async (over) => {
+cast(async (over, zij) => {
   const o = await zij(`const ch=(h)=>{const D=RYBY.find((F)=>F.n=='kanic');dej(D,{hlad:h});return chutLovu(D)};
     krok(3);const v=[ch(0.1),ch(0.5),ch(1)],n0=vsichni().length;let nejm=1;
     krok(300,(i)=>{for(const F of vsichni()){F.po.hlad=F.po.paraziti=1;nejm=Math.min(nejm,slabost(F))}});
@@ -438,7 +449,7 @@ cast(async (over) => {
     `zvířat ${o.n0} → ${o.n}`,
   );
 });
-cast(async (over) => {
+cast(async (over, zij) => {
   // dvacet minut života: před zavedením potřeb to bylo v průměru 14 lovů a 16 návštěv čističe
   const V = await Promise.all(
     SEMENA.map((k) =>
@@ -468,5 +479,10 @@ cast(async (over) => {
     `${Math.min(...V.map((o) => o.min)).toFixed(2)} až ${Math.max(...V.map((o) => o.max)).toFixed(2)}`,
   );
 });
-for (const c of casti) for (const x of await c) over(...x);
+for (const c of casti) {
+  const { zapis, utesy } = await c,
+    pred = chyb;
+  for (const x of zapis) over(...x);
+  if (chyb > pred) for (const a of utesy) console.log(`  Repro: ${a}`);
+}
 process.exit(chyb ? 1 : 0);

@@ -107,7 +107,7 @@ function zvukZaloz(a = zvukKontext()) {
         p = (sr * 0.5) | 0;
       const x = new Float32Array(n + p);
       for (let i = 0; i < n + p; i++) {
-        const w = Math.random() * 2 - 1;
+        const w = zvN() * 2 - 1;
         l = hn ? (l + 0.02 * w) / 1.02 : w;
         x[i] = hn ? l * 3.4 : w * 0.35;
       }
@@ -175,16 +175,16 @@ function zvukKrok(dt) {
   AU.dal -= dt;
   // v uspaném zvuku by se praskání hromadilo a po probuzení zaznělo naráz
   if (AU.dal < 0 && hlasC && a.state == 'running' && (!OKO || OKO[1] < 74.5)) {
-    AU.dal = 0.03 + Math.random() * (0.16 + 0.5 * h);
+    AU.dal = 0.03 + zvN() * (0.16 + 0.5 * h);
     const b = a.createBufferSource(),
       B = a.createBuffer(1, (a.sampleRate * 0.012) | 0, a.sampleRate),
       d = B.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp((-i / d.length) * 9);
+    for (let i = 0; i < d.length; i++) d[i] = (zvN() * 2 - 1) * Math.exp((-i / d.length) * 9);
     b.buffer = B;
     const x = a.createGain(),
       p = a.createStereoPanner();
-    x.gain.value = (0.02 + Math.random() ** 5 * 0.22) * (1 - 0.55 * h);
-    p.pan.value = Math.random() * 1.6 - 0.8;
+    x.gain.value = (0.02 + zvN() ** 5 * 0.22) * (1 - 0.55 * h);
+    p.pan.value = zvN() * 1.6 - 0.8;
     b.connect(x).connect(p).connect(g);
     b.start();
   }

@@ -76,6 +76,15 @@ for (const v of overNaraci(
 ))
   console.warn('upozornění, namluvení filmu: ' + v);
 if (/"misto"\s*:/.test(html)) throw Error('ve webu je osobní poloha');
+// kolik si hráč stáhne, než útes uvidí (bez nahrávek filmu): proti útesu před celým masivem smí narůst nejvýš o 10 %
+const STAHOVANI0 = 15938601,
+  stahovani =
+    fs.statSync(path.join(dir, 'index.html')).size +
+    fs
+      .readdirSync(path.join(dir, 'assets'), { withFileTypes: true })
+      .filter((f) => f.isFile())
+      .reduce((a, f) => a + fs.statSync(path.join(dir, 'assets', f.name)).size, 0);
+if (stahovani > STAHOVANI0 * 1.1) throw Error(`velikost stahování narostla o ${((stahovani / STAHOVANI0 - 1) * 100).toFixed(1)} % (nejvýš 10 %)`);
 const { version } = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 if (!html.includes(`<meta name="version" content="${version}">`)) throw Error('ve webu chybí verze ' + version);
-console.log('v pořádku, verze ' + version);
+console.log(`v pořádku, verze ${version}, stahování ${(stahovani / 1e6).toFixed(2)} MB`);

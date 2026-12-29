@@ -1,7 +1,8 @@
 // ---------- hudba a zvuky událostí: i tady se všechno počítá, žádné nahrávky, a tedy ani cizí licence
-// Náhoda je Math.random, ne rn(), aby zapnutý zvuk neměnil, co se na útesu děje.
+// Náhoda je rng('zvuk'), ne rn(), aby zapnutý zvuk neměnil, co se na útesu děje.
 let HU = null;
-const hN = (a, b) => a + Math.random() * (b - a);
+const zvN = rng('zvuk');
+const hN = (a, b) => a + zvN() * (b - a);
 function hudbaZaloz() {
   const { a, om } = AU,
     gn = (v) => {
@@ -24,7 +25,7 @@ function hudbaZaloz() {
     let l = 0;
     for (let i = 0; i < n; i++) {
       const t = i / n;
-      l += (Math.random() * 2 - 1 - l) * (0.55 * (1 - t) ** 2 + 0.04);
+      l += (zvN() * 2 - 1 - l) * (0.55 * (1 - t) ** 2 + 0.04);
       d[i] = l * Math.exp(-t * 6.5) * Math.min(1, i / 900);
     }
   }
@@ -46,7 +47,7 @@ function hudbaZaloz() {
   const sn = a.sampleRate * 3,
     S = a.createBuffer(1, sn, a.sampleRate),
     d = S.getChannelData(0);
-  for (let i = 0; i < sn; i++) d[i] = Math.random() * 2 - 1;
+  for (let i = 0; i < sn; i++) d[i] = zvN() * 2 - 1;
   HU = {
     hu,
     ef,
@@ -105,7 +106,7 @@ function hSum(t, f, f2, q, v, nb, dl, pan = 0) {
   g.gain.setTargetAtTime(0, t + nb, (dl - nb) / 4);
   s.connect(b).connect(g);
   hPan(g, pan).connect(HU.ef);
-  s.start(t, Math.random() * 2);
+  s.start(t, zvN() * 2);
   s.stop(t + dl + 0.1);
 }
 const hSklo = (t, f, v, pan) => {
@@ -176,7 +177,7 @@ function hudbaDoba(t) {
     const od = HU.takt % 2,
       q = HU.motiv[od ? 7 - k : k],
       sance = (od ? 0.6 : 0.95) * (1 - 0.45 * hl) * (0.25 + 0.75 * kl) * (0.45 + 0.55 * zd);
-    if (q !== null && Math.random() < sance)
+    if (q !== null && zvN() < sance)
       hSklo(
         t + hN(0, 0.05),
         hFr(HU.m, HU.tony + q) * (hl > 0.6 ? 1 : 2),
@@ -195,7 +196,7 @@ function zvukJev(j, p) {
   if (HMEZ[j] && t < (HU.kdy[j] || 0)) return;
   HU.kdy[j] = t + (HMEZ[j] || 0);
   if (hudC && HU.tony !== null && HU.hraje && j == 'krm')
-    hSklo(t, hFr(HU.m, HU.tony + [7, 9, 11, 14][(Math.random() * 4) | 0]) * 2, 0.05, 0); // krmení cinkne do hrajícího akordu
+    hSklo(t, hFr(HU.m, HU.tony + [7, 9, 11, 14][(zvN() * 4) | 0]) * 2, 0.05, 0); // krmení cinkne do hrajícího akordu
   if (!hlasC) return;
   let pan = 0,
     v = 1;

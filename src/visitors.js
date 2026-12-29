@@ -81,6 +81,25 @@ function hostZacni(kdo, moznosti = null) {
   if (HOST.draha && kdo == 'manta') HOST.novy = true; // při střihu ryby z její cesty zmizí rovnou
   if (HOST.draha && kdo == 'manta') mantaPlave(HOST, 0); // směr a matice hned: červi a ryby poblíž se na ně ptají ještě před prvním krokem hosta
 }
+function zelMatice(m) {
+  const f = m.f,
+    sd = norm(cross(f, [0, 1, 0])),
+    r = m.r - 0.5 * f[0],
+    u0 = cross(sd, f),
+    up = [0, 1, 2].map((i) => u0[i] * Math.cos(r) - sd[i] * Math.sin(r)),
+    q = cross(f, up),
+    K = 40;
+  m.MF.set([
+    ...q.map((v) => -v * K),
+    0,
+    ...up.map((v) => v * K),
+    0,
+    ...f.map((v) => v * K),
+    0,
+    ...m.p.map((v, i) => v - up[i] * K * 0.28),
+    1,
+  ]);
+}
 function hostKrok(dt) {
   if (!HOST && T > hostKdy && !pohyb) {
     hostKdy = 1e9;
@@ -138,23 +157,7 @@ function hostKrok(dt) {
     m.kk = m.f[2] * c2[0] - m.f[0] * c2[2];
     m.r += (k - m.r) * (1 - Math.exp(-dt * 1.2));
     m.p = m.p[0] ? m.p.map((v, i) => v + (p[i] - v) * (1 - Math.exp(-dt * 3))) : p;
-    const f = m.f,
-      sd = norm(cross(f, [0, 1, 0])),
-      r = m.r - 0.5 * f[0],
-      u0 = cross(sd, f),
-      up = [0, 1, 2].map((i) => u0[i] * Math.cos(r) - sd[i] * Math.sin(r)),
-      q = cross(f, up),
-      K = 40;
-    m.MF.set([
-      ...q.map((v) => -v * K),
-      0,
-      ...up.map((v) => v * K),
-      0,
-      ...f.map((v) => v * K),
-      0,
-      ...m.p.map((v, i) => v - up[i] * K * 0.28),
-      1,
-    ]);
+    zelMatice(m);
     return;
   }
   if (mantaPlave(m, dt)) {

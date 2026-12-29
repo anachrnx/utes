@@ -5,6 +5,15 @@
   "license": "MIT",
   "scripts": {
     "build": "node scripts/build.mjs --single utes-web.html --web web && node scripts/check.mjs web",
+    "dev": "node scripts/dev.mjs",
+    "test": "node scripts/test.mjs changed",
+    "test:unit": "node scripts/test.mjs unit",
+    "test:changed": "node scripts/test.mjs changed",
+    "test:full": "node scripts/test.mjs full",
+    "lab:sheet": "node scripts/lab-sheet.mjs",
+    "lab:find": "node scripts/find-repro.mjs",
+    "sim:check": "node scripts/sim-check.mjs",
+    "film:storyboard": "node scripts/film-storyboard.mjs",
     "test:renderers": "node tests/compare-renderers.mjs",
     "test:fallback": "node tests/webgl-fallback.mjs",
     "test:ecosystem": "node tests/ecosystem.mjs",
@@ -22,6 +31,8 @@
     "test:webgpu-methods": "node tests/webgpu-methods.mjs",
     "test:under-surface": "node tests/under-surface.mjs",
     "test:frame-parts": "node tests/frame-parts.mjs",
-    "test:free-camera": "node tests/free-camera.mjs"
+    "test:free-camera": "node tests/free-camera.mjs",
+    "test:pipelines": "node tests/webgpu-pipelines.mjs",
+    "test:lab": "node tests/lab.mjs"
   }
 }

@@ -2,19 +2,11 @@
 // Část názvu scénáře jako parametr spustí jen ten: node tests/sound.mjs hudba
 // iPhone se jen napodobuje: zvuk smí pustit klepnutí, ne tah, a bez režimu „playback“ ho umlčí tichý režim.
 import { PREP } from './compare-renderers.mjs';
-import { createRequire } from 'module';
-import { execSync } from 'child_process';
+import { chromium } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-const req = createRequire(import.meta.url);
-let chromium;
-try {
-  ({ chromium } = req('playwright'));
-} catch (e) {
-  ({ chromium } = req(execSync('npm root -g').toString().trim() + '/playwright'));
-}
 const W = path.dirname(fileURLToPath(import.meta.url)) + '/../web';
 const srv = http.createServer((q, r) => {
   const u = q.url.split('?')[0],

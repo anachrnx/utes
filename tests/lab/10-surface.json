@@ -1,0 +1,8 @@
+{
+  "nazev": "Ryba mířící vzhůru zůstane pod hladinou",
+  "adresa": "lab=ryba:modry&start=0,3,1&cil=0,9,1&semeno=1",
+  "sekund": 15,
+  "meze": {
+    "yMax": 60
+  }
+}

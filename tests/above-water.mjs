@@ -116,6 +116,8 @@ function vytvorSvet(hashStr) {
     EKO: { kal: 0, zp: 0, p: 0.2, kh: 0 },
     rocni: () => 0,
     UTES_NAST: {},
+    LAB_ADRESA: false,
+    window: { Date },
     zadej: () => {},
     NAS: { scena: '' },
     T: 20,
@@ -142,6 +144,8 @@ function vytvorSvet(hashStr) {
     cti('src/postprocess.js') +
     '\n' +
     cti('src/light.js') +
+    '\n' +
+    cti('src/random.js') +
     '\n' +
     cti('src/sky.js') +
     '\n' +

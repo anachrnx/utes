@@ -1,0 +1,9 @@
+{
+  "nazev": "Kranas po výpadu neodletí daleko od útesu",
+  "adresa": "lab=ryba:kranas+ryba:klipka&stav=lov&start=-1,0,1&semeno=1",
+  "sekund": 25,
+  "meze": {
+    "dal": 120
+  },
+  "znamaChyba": 107
+}

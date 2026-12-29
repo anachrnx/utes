@@ -31,9 +31,10 @@ const odchod = (F, h) =>
                     (0.52 * RYBY.indexOf(F)) / Math.max(1, RYBY.filter((G) => !G.drav && !G.host).length - 1) -
                     (F.odch ? 0 : 0.05);
 const priprav = (F) => {
-  if (F.yaw !== undefined) return;
-  F.yaw = Math.atan2(F.f[2], F.f[0]);
-  F.pit = 0;
+  if (F.pr !== undefined) return;
+  // film mohl rybu natočit dřív, než poprvé plavala: co už má, zůstane, a doplní se zbytek
+  if (F.yaw === undefined) F.yaw = Math.atan2(F.f[2], F.f[0]);
+  F.pit = F.pit || 0;
   F.om = 0;
   F.pr = 0;
   F.vy = F.yaw;

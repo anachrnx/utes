@@ -1,0 +1,10 @@
+{
+  "nazev": "Kanic při honičce proletí mezi větevníky",
+  "adresa": "lab=ryba:kanic&koral=vetev@0,0.8,0+vetev@0,-0.8,0&stav=lov&start=-3,0,0&cil=3,0,0&semeno=42",
+  "sekund": 12,
+  "meze": {
+    "zasek": 1.5,
+    "hloubka": 1.5,
+    "dosla": 1
+  }
+}

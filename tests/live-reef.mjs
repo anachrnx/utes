@@ -1,11 +1,22 @@
-// Spustí celý útes (sestavený utes-web.html) v Node bez prohlížeče a bez kreslení: WebGL i stránku nahrazují atrapy,
-// takže běží jen život útesu a dvacet minut se odehraje za pár desítek vteřin. Používá ho tests/ecosystem.mjs.
+// Spustí celý útes v Node bez prohlížeče a bez kreslení: WebGL i stránku nahrazují atrapy,
+// takže běží jen život útesu a dvacet minut se odehraje za pár desítek vteřin. Používá ho třeba tests/ecosystem.mjs.
+// Kód bere rovnou ze src/ a sítě z data/, sestavovat není potřeba. LIVE_REEF_HTML=utes-web.html (nebo volba html) pustí hotové sestavení.
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import { fileURLToPath } from 'url';
 import { Worker, isMainThread, parentPort, workerData } from 'worker_threads';
-const HTML = path.join(path.dirname(fileURLToPath(import.meta.url)), '../utes-web.html');
+const KORE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'),
+  HTML = process.env.LIVE_REEF_HTML ? path.resolve(process.env.LIVE_REEF_HTML) : null;
+// zdroje složené jako stránka, ale bez zabalených dat a obrázků; v jednom vlákně se skládají jen jednou
+let zeZdroju = null;
+const nactiZdroje = async () => {
+  if (isMainThread) process.chdir(KORE);
+  const { page, sit } = await import('../scripts/build.mjs'),
+    { MESHES } = await import('../scripts/assets.mjs');
+  const surove = Object.fromEntries(Object.keys(MESHES).map((n) => [n, sit(n)]));
+  return { html: page({ files: {}, web: null, layouts: {}, surova: true }), surove };
+};
 
 // atrapa, na které jde cokoli zavolat, přečíst i nastavit
 const atrapa = (vlastni = {}) => {
@@ -33,8 +44,9 @@ const jadro = () => {
     getExtension: () => ({}),
     createShader: () => ({ zdroj: '' }),
     shaderSource: (s, t) => (s.zdroj = t),
-    createProgram: () => ({ U: [] }),
+    createProgram: () => ({ U: [], S: [] }),
     attachShader: (p, s) => {
+      p.S.push(s.zdroj);
       for (const m of s.zdroj.matchAll(/\buniform\s+(?:(?:high|medium|low)p\s+)?\w+\s+([^;]+);/g))
         for (const j of m[1].split(',')) p.U.push(j.trim().replace(/\[.*/, ''));
     },
@@ -54,12 +66,20 @@ const jadro = () => {
   });
 };
 
+// sin, exp a podobné se zaokrouhlí jako v prohlížeči se #semeno= (src/random.js), jinak by tam stejné semeno dalo jiný příběh
+const MATH = Object.create(null, Object.getOwnPropertyDescriptors(Math));
+for (const f of ['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'exp', 'expm1', 'log', 'log2', 'log10', 'pow', 'hypot', 'cbrt', 'sinh', 'cosh', 'tanh']) {
+  const puvodni = Math[f];
+  MATH[f] = (a, b, ...c) => Math.fround(b === undefined ? puvodni(a) : puvodni(a, b, ...c));
+}
 // adresa je část za #, kod se vloží na konec útesu a vidí všechno uvnitř; co přiřadí do window.VEN, to se vrátí
 export async function spustUtes(adresa, kod, { semeno = 1, html = HTML, okno: navic = {} } = {}) {
-  const s = fs.readFileSync(html, 'utf8'),
+  const zdroj = html ? null : await (zeZdroju ||= nactiZdroje()),
+    s = html ? fs.readFileSync(html, 'utf8') : zdroj.html,
     skripty = [...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]),
     konec = 'requestAnimationFrame(smycka)})';
-  if (!skripty.at(-1).endsWith(konec)) throw Error('sestavení se změnilo');
+  if (skripty.length != 3 || !skripty.at(-1).endsWith(konec)) throw Error('sestavení se změnilo');
+  if (zdroj) skripty[1] = 'const SOUBORY={},STAZENO={...window.SUROVE};'; // místo stahování
   skripty[skripty.length - 1] =
     skripty.at(-1).slice(0, -konec.length) + kod + '\n;window.HOTOVO()}).catch(e=>window.HOTOVO(e))';
   const D0 = 1798000000000 + semeno * 7919;
@@ -72,7 +92,8 @@ export async function spustUtes(adresa, kod, { semeno = 1, html = HTML, okno: na
       return D0;
     }
   };
-  Math.random = () => (nahoda = (nahoda * 16807) % 2147483647) / 2147483647;
+  const math = Object.create(null, Object.getOwnPropertyDescriptors(MATH));
+  math.random = () => (nahoda = (nahoda * 16807) % 2147483647) / 2147483647;
   const g = jadro(),
     platno = () =>
       atrapa({
@@ -92,6 +113,7 @@ export async function spustUtes(adresa, kod, { semeno = 1, html = HTML, okno: na
   const okno = {
     performance: { now: () => 1000 },
     Date: cas,
+    Math: math,
     innerWidth: 960,
     innerHeight: 600,
     devicePixelRatio: 1,
@@ -114,6 +136,8 @@ export async function spustUtes(adresa, kod, { semeno = 1, html = HTML, okno: na
     clearInterval() {},
     AudioContext: atrapa(),
     HOTOVO: hotovo,
+    // útes si data smí přepsat (#lab=), proto kopie
+    SUROVE: zdroj && Object.fromEntries(Object.entries(zdroj.surove).map(([n, u]) => [n, new Uint8Array(u)])),
     ...navic,
     document: atrapa({
       images: [],
@@ -131,8 +155,9 @@ export async function spustUtes(adresa, kod, { semeno = 1, html = HTML, okno: na
   return okno.VEN;
 }
 
-// totéž ve vlastním vlákně: útesy na sobě nezávisejí, takže jich běží několik najednou, nejvýš ale čtyři
-const NARAZ = Math.max(1, Math.min(4, os.availableParallelism() - 1)),
+// totéž ve vlastním vlákně: útesy na sobě nezávisejí, takže jich běží několik najednou.
+// Kolik, řekne scripts/test.mjs v LIVE_REEF_WORKERS, aby se vlákna nenásobila s počtem souběžných testů; samostatný test jich smí mít čtyři
+const NARAZ = Math.max(1, +process.env.LIVE_REEF_WORKERS || Math.min(4, os.availableParallelism() - 1)),
   fronta = [];
 let bezicich = 0;
 const dalsi = () => {
@@ -151,6 +176,7 @@ const dalsi = () => {
 };
 export const spustVedle = (...uloha) =>
   new Promise((ok, ne) => {
+    if (isMainThread) process.chdir(KORE); // sestavení čte soubory podle složky a vlákno si ji změnit nesmí
     fronta.push({ uloha, ok, ne });
     dalsi();
   });

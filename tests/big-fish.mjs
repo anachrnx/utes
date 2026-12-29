@@ -1,19 +1,11 @@
 // Velké zvíře přes celý obraz: node tests/big-fish.mjs (po npm run build)
 // 1) Na jemném displeji je obraz širší než plátno ryb (1700 bodů). Kanic i manta musí být celí, tedy stejní jako na hrubém displeji.
 // 2) Ježovka na skále za kanicem se nesmí nakreslit přes něj.
-import { createRequire } from 'module';
-import { execSync } from 'child_process';
+import { chromium } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
 import { PREP, ZAC, stranka } from './compare-renderers.mjs';
 
-const req = createRequire(import.meta.url);
-let chromium;
-try {
-  ({ chromium } = req('playwright'));
-} catch (e) {
-  ({ chromium } = req(execSync('npm root -g').toString().trim() + '/playwright'));
-}
 const FILM = JSON.parse(fs.readFileSync(new URL('../data/film-scripts.json', import.meta.url), 'utf8')).scenare.find(
   (s) => s.id == 'jeden-den',
 );

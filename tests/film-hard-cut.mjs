@@ -3,20 +3,12 @@
 // pak film zmrazí (čas stojí, kamera zůstane), nechá doběhnout vše, co se dokresluje, a vyfotí tutéž pózu znovu.
 // První snímek se musí shodovat s ustáleným. Stojí na zmrazených hodinách jako compare-renderers.mjs.
 // Potřebuje Playwright s Chromem a sestavený utes-web.html (npm run build). Výstup: tests/output/
-import { createRequire } from 'module';
-import { execSync } from 'child_process';
+import { chromium } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { PREP, REZIM, ZAC, stranka } from './compare-renderers.mjs';
-const req = createRequire(import.meta.url);
-let chromium;
-try {
-  ({ chromium } = req('playwright'));
-} catch (e) {
-  ({ chromium } = req(execSync('npm root -g').toString().trim() + '/playwright'));
-}
 const TADY = path.dirname(fileURLToPath(import.meta.url)),
   VEN = process.env.VEN || TADY + '/output';
 fs.mkdirSync(VEN, { recursive: true });

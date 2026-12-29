@@ -1,18 +1,10 @@
 // Manta ve filmu nesmí proplout rybami: node tests/manta-fish.mjs (po npm run build)
 // Scéna s mantou běží s několika semeny a displeji. Křídlo se tu počítá znovu podle shaderu, ne přes mantaUhni().
-import { createRequire } from 'module';
-import { execSync } from 'child_process';
+import { chromium } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
 import { PREP, ZAC, stranka } from './compare-renderers.mjs';
 
-const req = createRequire(import.meta.url);
-let chromium;
-try {
-  ({ chromium } = req('playwright'));
-} catch (e) {
-  ({ chromium } = req(execSync('npm root -g').toString().trim() + '/playwright'));
-}
 const FILM = JSON.parse(fs.readFileSync(new URL('../data/film-scripts.json', import.meta.url), 'utf8')).scenare.find(
     (s) => s.id == 'jeden-den',
   ),

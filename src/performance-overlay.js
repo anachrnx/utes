@@ -39,14 +39,15 @@ if (new URLSearchParams(location.search).has('vykon')) {
 
   const box = document.createElement('div');
   box.id = 'vykon-m';
-  box.innerHTML = `<pre id="vykon-t">${tx('perf.ready')}</pre><div class="b"><button id="vykon-b">${tx('perf.measure')}</button><button id="vykon-k" class="v">${tx('diag.copy')}</button></div>`;
+  box.innerHTML = `<pre id="vykon-t">${tx('perf.ready')}</pre><div class="b"><button id="vykon-b">${tx('perf.measure')}</button><button id="vykon-k" class="v">${tx('diag.copy')}</button><button id="vykon-z" class="v">${tx('rec.copy')}</button></div>`;
   document.body.append(box);
   for (const e of ['pointerdown', 'pointermove', 'pointerup', 'wheel'])
     box.addEventListener(e, (x) => x.stopPropagation());
 
   const pre = document.getElementById('vykon-t'),
     btnM = document.getElementById('vykon-b'),
-    btnK = document.getElementById('vykon-k');
+    btnK = document.getElementById('vykon-k'),
+    btnZ = document.getElementById('vykon-z');
 
   const prumer = (a) => a.reduce((s, x) => s + x, 0) / a.length;
   const percentil = (a, q) => {
@@ -139,7 +140,7 @@ if (new URLSearchParams(location.search).has('vykon')) {
     return radky.join('\n');
   };
 
-  const kopiruj = async (text) => {
+  const kopiruj = async (text, btn = btnK, jm = 'diag.copy') => {
     let ok = false;
     try {
       await navigator.clipboard.writeText(text);
@@ -155,10 +156,11 @@ if (new URLSearchParams(location.search).has('vykon')) {
       ok = document.execCommand('copy');
       t.remove();
     }
-    btnK.textContent = tx(ok ? 'diag.copied' : 'diag.copyFailed');
-    setTimeout(() => (btnK.textContent = tx('diag.copy')), 2500);
+    btn.textContent = tx(ok ? 'diag.copied' : 'diag.copyFailed');
+    setTimeout(() => (btn.textContent = tx(jm)), 2500);
   };
   btnK.onclick = () => kopiruj(zprava());
+  btnZ.onclick = () => kopiruj(ZAZNAMNIK.text(CH), btnZ, 'rec.copy');
 
   const vykresli = CASTI.mer('panel', () => {
     if (M && M.bezi)

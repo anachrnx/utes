@@ -1,18 +1,10 @@
 // Rámec filmu v prohlížeči: spuštění z přepínače režimů a z #film, pauza při odchodu z aplikace, displej, který nezhasne,
 // a návrat do režimu i uloženého postupu, ze kterých hráč odešel. node tests/film-frame.mjs (po npm run build)
-import { createRequire } from 'module';
-import { execSync } from 'child_process';
+import { chromium } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
 import { PREP } from './compare-renderers.mjs';
 
-const req = createRequire(import.meta.url);
-let chromium;
-try {
-  ({ chromium } = req('playwright'));
-} catch (e) {
-  ({ chromium } = req(execSync('npm root -g').toString().trim() + '/playwright'));
-}
 const HTML = fs.readFileSync(new URL('../utes-web.html', import.meta.url), 'utf8'),
   srv = http.createServer((q, r) => {
     r.statusCode = /^\/(\?|$)/.test(q.url) ? 200 : 404;
