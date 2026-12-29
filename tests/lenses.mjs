@@ -239,22 +239,32 @@ const z = (t, ok, msg) => {
     const rasyPred = cockyRasyMista(-10.5, eSpas, [0, -10.5, 0]);
     const rasyVedle = cockyRasyMista(-10.5, eSpas, [20, -10.5, 0]);
 
-    // překryvná pole: skutečné hodnoty všech korálů z EKO
+    // překryvná pole: skutečné hodnoty korálů v záběru a převod světa do mřížky jejich tvaru
+    kamera();
     cockyNaplnPole('zdravi');
     let vsechnyV010 = true, pocetKoralu = 0;
-    for (let i = 0; i < KOR.length; i++) {
-      const k = KOR[i];
-      if (!k.v) continue;
-      pocetKoralu++;
-      const h = cockyKorHodnotyPole[i * 4];
-      if (!(h >= 0 && h <= 1) || !(cockyKorPole[i * 4 + 3] > 0)) vsechnyV010 = false;
-      const ocek = cockyZdraviKoralu(k, EKO);
-      if (Math.abs(h - ocek) > 1e-5) vsechnyV010 = false;
+    for (const { c, P, M, s, r } of KOLI) {
+      if (!cockyVZaberu(s, r)) continue;
+      const o = pocetKoralu++ * 24, q = cockyKorPole;
+      if (Math.abs(q[o + 16] - cockyZdraviKoralu(c, EKO)) > 1e-5) vsechnyV010 = false;
+      const u = P.a.map((v, i) => v + [3, 5, 7][i] * P.h), // uzel mřížky 3, 5, 7 ve světě a zase zpátky
+        w = [0, 1, 2].map((j) => M[j] * u[0] + M[4 + j] * u[1] + M[8 + j] * u[2] + M[12 + j]);
+      for (let j = 0; j < 3; j++)
+        if (Math.abs(q[o + j * 4] * w[0] + q[o + j * 4 + 1] * w[1] + q[o + j * 4 + 2] * w[2] + q[o + j * 4 + 3] - [3, 5, 7][j]) > 0.05) vsechnyV010 = false;
     }
+    if (pocetKoralu != cockyKolik || pocetKoralu >= KOLI.length) vsechnyV010 = false;
+    // hustota řas z trsů: někde husto, někde holý kámen
+    const hus = [...cockyHustota()], husto = hus.filter((v) => v > 0.7).length, ridko = hus.filter((v) => v > 0.05 && v < 0.3).length;
+    // kroužek dostane jen ryba, která na skále opravdu okusuje řasy
+    const pas = RYBY.find((F) => !BEZ_RAS.has(F.n) && cockyViditelne(F));
+    pas.pase = false;
+    const nepase = cockyOkusuje(pas);
+    pas.pase = true; pas.jite = 0.5;
+    const okusuje = cockyOkusuje(pas);
     cockyNaplnPole('rasy');
     const rasyPoleSedi = EKO.r.every((x, i) => Math.abs(cockyRasyPole[i] - x) < 1e-5);
 
-    window.VEN = { zdrave, bleached, overgrownZdravi, overgrownRasy, poBouri, poCisteni, rasyVyska, rasyPred, rasyVedle, vsechnyV010, pocetKoralu, rasyPoleSedi };
+    window.VEN = { zdrave, bleached, overgrownZdravi, overgrownRasy, poBouri, poCisteni, rasyVyska, rasyPred, rasyVedle, vsechnyV010, pocetKoralu, rasyPoleSedi, husto, ridko, nepase, okusuje };
     }`,
   );
   z('zdravý korál má zdraví blízko 1', r.zdrave > 0.8 && r.zdrave <= 1, String(r.zdrave));
@@ -263,7 +273,9 @@ const z = (t, ok, msg) => {
   z('po bouřce zdraví klesne a po vyčištění hlíny se vrátí', r.poBouri < r.zdrave * 0.45 && r.poCisteni > r.poBouri, `${r.poBouri} -> ${r.poCisteni}`);
   z('řasy podle výšky odpovídají pásmům EKO.r', Math.abs(r.rasyVyska[0] - 0.1) < 1e-3 && Math.abs(r.rasyVyska[1] - 0.25) < 1e-3 && Math.abs(r.rasyVyska[2] - 0.65) < 1e-3, JSON.stringify(r.rasyVyska));
   z('spasené místo sníží řasy jen v místě', r.rasyPred < r.rasyVedle * 0.2 && Math.abs(r.rasyVedle - 0.32) < 1e-3, `${r.rasyPred} / ${r.rasyVedle}`);
-  z('překryvná pole nesou skutečné hodnoty všech korálů', r.vsechnyV010 && r.pocetKoralu > 10 && r.rasyPoleSedi, `${r.pocetKoralu} korálů`);
+  z('překryvná pole nesou skutečné hodnoty korálů v záběru', r.vsechnyV010 && r.pocetKoralu > 2 && r.rasyPoleSedi, `${r.pocetKoralu} korálů`);
+  z('řasy mají na skále hustá i holá místa', r.husto > 50 && r.ridko > 50, `${r.husto} / ${r.ridko}`);
+  z('kroužek dostane jen ryba, která okusuje řasy', r.okusuje && !r.nepase);
 }
 
 console.log('všechny testy čoček prošly');

@@ -19,6 +19,7 @@ const COCKY_TEXTY = {
     zdrave: 'Zdravé',
     maloRas: 'Málo řas',
     hodneRas: 'Přerostlé',
+    pase: 'Okusuje řasy',
     lov: 'Loví',
     cisteni: 'Čistí',
     ukryt: 'Schovává se',
@@ -42,6 +43,7 @@ const COCKY_TEXTY = {
     zdrave: 'Healthy',
     maloRas: 'Little algae',
     hodneRas: 'Overgrown',
+    pase: 'Grazing',
     lov: 'Hunts',
     cisteni: 'Cleans',
     ukryt: 'Hides from',
@@ -55,16 +57,18 @@ const cockyJazyk = () => (typeof JAZYK == 'string' && COCKY_TEXTY[JAZYK] ? JAZYK
 // =====================================================================
 // BARVY A SÍLA ČOČEK — jediné místo pro ladění vzhledu barevných čoček.
 // barvy: stupně rampy od 0 (nejslabší / nejméně řas) do 1 (zdravé / přerostlé).
-// Zdraví používá barevně bezpečnou rampu viridis, řasy cividis (zástupné hodnoty).
+// Zdraví jde od oranžové přes pískovou k modré, řasy od fialové přes tyrkysovou k žluté. Obě dvojice se liší v ose
+// modrá–žlutá, kterou rozeznají i lidé s poruchou vnímání červené a zelené.
+// sila: kolik z barvy překryje obraz. Stínování korálů se do barvy přenáší, struktura tedy zůstane vidět.
 // =====================================================================
 const COCKY_VZHLED = {
   zdravi: {
-    sila: 0.78,
-    barvy: ['#440154', '#414487', '#2a788e', '#22a884', '#7ad151', '#fde725'],
+    sila: 0.62,
+    barvy: ['#e2571e', '#f0954a', '#ecd6a2', '#86bfd6', '#3f8fd0'],
   },
   rasy: {
-    sila: 0.78,
-    barvy: ['#00204d', '#31446b', '#666970', '#9a8f6d', '#cdb96c', '#ffea46'],
+    sila: 0.62,
+    barvy: ['#7a5cc4', '#4a86cc', '#3fb3a0', '#a6cc48', '#f2e23a'],
   },
 };
 const COCKY_MAX_KOR = 66; // KOR.length včetně hlavního skenu (data/coral-sites.json + 1)
@@ -125,15 +129,68 @@ function cockyRasyMista(y, e = EKO, p = null) {
   return e01(r);
 }
 
+// ---------- hustota řas: trsy, které útes opravdu kreslí (ANK), sečtené do mřížky v rovině stěny x–y.
+// Úroveň řas podle hloubky se jí násobí: na holém kameni a pod převisy skoro nic, kde jsou trsy hustě, nejvíc.
+const COCKY_HUS = { x: -44, y: -124, w: 54, h: 87, k: 2 };
+function cockyHustota(trsy = ANK) {
+  const { x, y, w, h, k } = COCKY_HUS,
+    m = new Float32Array(w * h);
+  for (const t of trsy) {
+    const a = (t.p[0] - x) / k - 0.5,
+      b = (t.p[1] - y) / k - 0.5;
+    for (let j = Math.floor(b) - 1; j <= Math.floor(b) + 2; j++)
+      for (let i = Math.floor(a) - 1; i <= Math.floor(a) + 2; i++)
+        if (i >= 0 && j >= 0 && i < w && j < h) m[j * w + i] += Math.exp(-((i - a) ** 2 + (j - b) ** 2) / 1.1);
+  }
+  const plne = [...m].filter((v) => v > 0.05).sort((a, b) => a - b),
+    strop = plne[Math.floor(plne.length * 0.92)] || 1;
+  return m.map((v) => Math.min(1, v / strop));
+}
+// ---------- tvary korálů: pole vzdáleností ze srážek (collisions.js) za sebou v jedné textuře, čtyři uzly v bodě.
+// Podle nich čočka pozná korál od skály, na které roste.
+const COCKY_TVR_S = 512,
+  cockyTvary = { od: {}, n: 0 };
+for (const jm of ['koral', ...Object.keys(DATA.tv)]) {
+  if (jm == 'sasanka') continue; // sasanka není korál a kreslí se až přes čočku
+  cockyTvary.od[jm] = cockyTvary.n;
+  cockyTvary.n += Math.ceil(poleKoralu(jm).D.length / 4);
+}
+const COCKY_TVR_V = Math.ceil(cockyTvary.n / COCKY_TVR_S),
+  cockyTTvr = tex(COCKY_TVR_S, COCKY_TVR_V, gl.RGBA32F, gl.RGBA, gl.FLOAT, { near: 1 });
+function cockyNahrajTvary() {
+  const d = new Float32Array(COCKY_TVR_S * COCKY_TVR_V * 4);
+  for (const jm in cockyTvary.od) {
+    const D = poleKoralu(jm).D,
+      o = cockyTvary.od[jm] * 4;
+    for (let i = 0; i < D.length; i++) d[o + i] = D[i] / POLE_D;
+  }
+  gl.bindTexture(gl.TEXTURE_2D, cockyTTvr);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, COCKY_TVR_S, COCKY_TVR_V, gl.RGBA, gl.FLOAT, d);
+}
+const cockyTHus = tex(COCKY_HUS.w, COCKY_HUS.h, gl.RGBA32F, gl.RGBA, gl.FLOAT, { near: 1 });
+// obojí se nahraje až při prvním zapnutí barevné čočky
+let cockyNahrano = false;
+function cockyNahraj() {
+  if (cockyNahrano) return;
+  cockyNahrano = true;
+  cockyNahrajTvary();
+  const m = cockyHustota(),
+    d = new Float32Array(m.length * 4);
+  m.forEach((v, i) => (d[i * 4] = v));
+  gl.bindTexture(gl.TEXTURE_2D, cockyTHus);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, COCKY_HUS.w, COCKY_HUS.h, gl.RGBA, gl.FLOAT, d);
+}
+
 // ---------- překryvná vrstva barevné čočky: jen barví hotový obraz podle hloubky a světové polohy, útes znovu nekreslí.
-const cockyOverlayFs = `#version 300 es
-precision highp float;
-in vec2 q;
+// Světlo a stín bere z uložených obrazů útesu (uZ0, uW0), aby pod barvou zůstala vidět struktura.
+const cockyOverlayFs =
+  HL +
+  `in vec2 q;
 out vec4 o;
-uniform sampler2D uHl;
-uniform mat4 uIVP;
-uniform vec4 uKor[${COCKY_MAX_KOR}],uKorH[${COCKY_MAX_KOR}],uRs[3],uPas[8];
-uniform float uCocka,uSila;
+uniform sampler2D uHl,uHa,uHb,uZ0,uW0,uHus,uKor,uTvr;
+uniform mat4 uIVP,uVPa,uVPb;
+uniform vec4 uRs[3],uPas[8];
+uniform float uCocka,uSila,uPr,uOs,uKolik;
 ${cockyRampaGlsl('cockyBarvaZdravi', COCKY_VZHLED.zdravi.barvy)}
 ${cockyRampaGlsl('cockyBarvaRasy', COCKY_VZHLED.rasy.barvy)}
 float cockyRasy(vec3 p){
@@ -146,57 +203,117 @@ float cockyRasy(vec3 p){
   }
   return clamp(r*(1.-.92*b),0.,1.);
 }
+float cockyBunka(ivec2 i){
+  return texelFetch(uHus,clamp(i,ivec2(0),ivec2(${COCKY_HUS.w - 1},${COCKY_HUS.h - 1})),0).r;
+}
+float cockyHus(vec2 p){
+  vec2 g=(p-vec2(${COCKY_HUS.x}.,${COCKY_HUS.y}.))/${COCKY_HUS.k}.-.5,i=floor(g),f=g-i;
+  ivec2 a=ivec2(i);
+  return mix(mix(cockyBunka(a),cockyBunka(a+ivec2(1,0)),f.x),mix(cockyBunka(a+ivec2(0,1)),cockyBunka(a+ivec2(1,1)),f.x),f.y);
+}
+// vzdálenost bodu x (v krocích mřížky) od povrchu korálu; n = rozměry pole, od = kde v textuře začíná
+float cockyUzel(ivec3 i,ivec3 n,int od){
+  int k=(i.z*n.y+i.y)*n.x+i.x;
+  return texelFetch(uTvr,ivec2((od+k/4)%${COCKY_TVR_S},(od+k/4)/${COCKY_TVR_S}),0)[k%4];
+}
+float cockyOd(vec3 x,ivec3 n,int od){
+  ivec3 i=ivec3(floor(x));
+  if(i.x<0||i.y<0||i.z<0||i.x>=n.x-1||i.y>=n.y-1||i.z>=n.z-1)return 9.;
+  vec3 f=x-vec3(i);
+  float s=0.;
+  for(int k=0;k<8;k++){
+    ivec3 e=ivec3(k&1,(k>>1)&1,k>>2);
+    vec3 w=mix(1.-f,f,vec3(e));
+    s+=w.x*w.y*w.z*cockyUzel(i+e,n,od);
+  }
+  return s;
+}
+// je bod v uloženém obrazu útesu opravdu vidět? Kde ne, kreslí se místo něj voda a barva tam nepatří
+float cockyVidet(sampler2D h,vec4 k,vec2 a){
+  vec2 g=smoothstep(vec2(0.),vec2(.03),min(a,1.-a));
+  float z=35200./(2208.-(textureLod(h,a,0.).r*2.-1.)*2192.);
+  return k.w<1.?0.:g.x*g.y*(1.-smoothstep(.05,.12,abs(k.w-z)/k.w));
+}
+float cockyJas(vec2 a,vec2 b,float k){
+  vec3 c=mix(textureLod(uZ0,a,0.).rgb,textureLod(uW0,b,0.).rgb,k);
+  return sqrt(max(dot(c,vec3(.3,.55,.15)),0.));
+}
 void main(){
   float z=textureLod(uHl,q,0.).r;
   if(z>=.99999){o=vec4(0.);return;}
   vec4 h=uIVP*vec4(q*2.-1.,z*2.-1.,1.);
   vec3 p=h.xyz/h.w;
-  vec3 c=vec3(0.);
-  float a=0.;
-  if(uCocka<1.5){
-    float nej=1e9,zd=0.;
-    for(int i=0;i<${COCKY_MAX_KOR};i++){
-      vec4 k=uKor[i];
-      if(k.w<=0.)continue;
-      float d=distance(p,k.xyz)/k.w;
-      if(d<nej){nej=d;zd=uKorH[i].x;}
-    }
-    a=1.-smoothstep(.90,1.15,nej);
-    c=cockyBarvaZdravi(zd);
-  }else{
-    a=1.;
-    c=cockyBarvaRasy(cockyRasy(p));
+  float zd=0.,naK=0.;
+  int kolik=int(uKolik+.5);
+  for(int i=0;i<${COCKY_MAX_KOR};i++){
+    if(i>=kolik)break;
+    vec4 k=texelFetch(uKor,ivec2(3,i),0);
+    if(distance(p,k.xyz)>k.w)continue;
+    vec4 w=vec4(p,1.),e=texelFetch(uKor,ivec2(4,i),0);
+    float l=cockyOd(vec3(dot(texelFetch(uKor,ivec2(0,i),0),w),dot(texelFetch(uKor,ivec2(1,i),0),w),dot(texelFetch(uKor,ivec2(2,i),0),w)),
+      ivec3(int(e.y),int(e.z),int(e.w)),int(texelFetch(uKor,ivec2(5,i),0).x));
+    float m=1.-smoothstep(.35,.95,l);
+    if(m>naK){naK=m;zd=e.x;}
   }
-  o=vec4(c,a*uSila);
+  float a=naK;
+  vec3 c=cockyBarvaZdravi(zd);
+  if(uCocka>1.5){
+    float r=cockyRasy(p),
+      sk=clamp(r*(.12+1.35*cockyHus(p.xy)),0.,1.),
+      ko=smoothstep(.40,.90,r)*.8+r*.12; // živý korál řasy nepustí, zarůstá až při velkém přebytku
+    a=1.;
+    c=cockyBarvaRasy(mix(sk,ko,naK));
+  }
+  // vzdálené pozadí mizí ve vodě i s barvou
+  a*=(1.-smoothstep(1.35,2.1,distance(p,uOko)/uOs))*smoothstep(-52.,-28.,p.z);
+  vec4 A=uVPa*vec4(p,1.),B=uVPb*vec4(p,1.);
+  vec2 ua=A.xy/A.w*.5+.5,ub=B.xy/B.w*.5+.5;
+  a*=1.-min(1.,celyMaska(p)/.45);
+  a*=max(cockyVidet(uHa,A,ua),cockyVidet(uHb,B,ub));
+  float k=smoothstep(0.,1.,uPr),j=cockyJas(ua,ub,k),s=0.;
+  for(int i=0;i<8;i++){
+    float f=float(i)*.7854;
+    vec2 v=vec2(cos(f),sin(f)*1.2)*(i%2==0?.018:.04);
+    s+=cockyJas(ua+v,ub+v,k)*.125;
+  }
+  float st=clamp(mix(1.,j/max(s,.02),.85),.35,1.5)*mix(.45,1.,smoothstep(.04,.45,s));
+  o=vec4(min(c*st,vec3(1.)),a*uSila);
 }`;
 const pCocka = prog(VQ, cockyOverlayFs, 'čočka');
 PREDEM.push(pCocka);
 
-const cockyKorPole = new Float32Array(COCKY_MAX_KOR * 4),
-  cockyKorHodnotyPole = new Float32Array(COCKY_MAX_KOR * 4),
+// Jeden korál = 24 čísel: tři řádky převodu světa do mřížky jeho tvaru, střed s poloměrem, zdraví s rozměry mřížky
+// a začátek tvaru v textuře. Posílají se jen korály v záběru.
+const cockyKorPole = new Float32Array(COCKY_MAX_KOR * 24),
+  cockyTKor = tex(6, COCKY_MAX_KOR, gl.RGBA32F, gl.RGBA, gl.FLOAT, { near: 1 }),
   cockyRasyPole = new Float32Array(12),
   cockyPasyPole = new Float32Array(32);
+let cockyKolik = 0;
+const cockyVZaberu = (s, r) => {
+  const w = VP[3] * s[0] + VP[7] * s[1] + VP[11] * s[2] + VP[15];
+  if (w < -r) return false;
+  for (const i of [0, 1]) {
+    const v = VP[i] * s[0] + VP[4 + i] * s[1] + VP[8 + i] * s[2] + VP[12 + i];
+    if (Math.abs(v) > w + r * (1 + Math.hypot(VP[i], VP[4 + i], VP[8 + i]))) return false;
+  }
+  return true;
+};
 function cockyNaplnPole(id, e = EKO) {
-  const kor = id == 'zdravi';
-  if (kor) {
-    cockyKorPole.fill(0);
-    cockyKorHodnotyPole.fill(0);
-    const n = Math.min(KOR.length, COCKY_MAX_KOR);
-    for (let i = 0; i < n; i++) {
-      const c = KOR[i],
-        o = i * 4,
-        v = c.v || 0,
-        r = v > 0 ? Math.max(2.2, (c.r || 5) * v * 1.55) : 0,
-        posunY = v > 0 ? (c.r || 5) * v * 0.35 : 0;
-      if (r > 0) {
-        cockyKorPole[o] = c.p[0] + (c.u ? c.u[0] * posunY : 0);
-        cockyKorPole[o + 1] = c.p[1] + (c.u ? c.u[1] * posunY : posunY);
-        cockyKorPole[o + 2] = c.p[2] + (c.u ? c.u[2] * posunY : 0);
-        cockyKorPole[o + 3] = r;
-        cockyKorHodnotyPole[o] = cockyZdraviKoralu(c, e);
-      }
+  koliObnov();
+  cockyKolik = 0;
+  for (const { c, P, M, k, s, r } of KOLI) {
+    if (cockyKolik >= COCKY_MAX_KOR) break;
+    if (!cockyVZaberu(s, r)) continue;
+    const o = cockyKolik++ * 24,
+      f = 1 / (k * k * P.h);
+    for (let j = 0; j < 3; j++) {
+      const m = M.slice(j * 4, j * 4 + 3);
+      for (let i = 0; i < 3; i++) cockyKorPole[o + j * 4 + i] = m[i] * f;
+      cockyKorPole[o + j * 4 + 3] = -(m[0] * M[12] + m[1] * M[13] + m[2] * M[14]) * f - P.a[j] / P.h;
     }
-  } else {
+    cockyKorPole.set([...s, r, cockyZdraviKoralu(c, e), P.nx, P.ny, P.nz, cockyTvary.od[c.jm]], o + 12);
+  }
+  if (id == 'rasy') {
     for (let i = 0; i < 12; i++) cockyRasyPole[i] = e.r ? e.r[i] || 0 : 0;
     cockyPasyPole.fill(0);
     const sp = e.sp || [];
@@ -210,54 +327,55 @@ function cockyNaplnPole(id, e = EKO) {
     }
   }
 }
-// překryv se kreslí jen dokud je barevná čočka zapnutá; bez čočky se nic neděje
-function cockyKresli() {
-  const id = cockyAktivni;
-  if (id != 'zdravi' && id != 'rasy') return false;
-  if (!W || !Hh || !R || !R.pd) return false;
+function cockyVrstva(id) {
   cockyNaplnPole(id);
+  gl.bindTexture(gl.TEXTURE_2D, cockyTKor);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 6, COCKY_MAX_KOR, gl.RGBA, gl.FLOAT, cockyKorPole);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.viewport(0, 0, W, Hh);
   gl.disable(gl.DEPTH_TEST);
   gl.disable(gl.CULL_FACE);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  const V = vrstvy(),
+    v = V[V.length - 1];
   post(null, W, Hh, pCocka, {
     uHl: R.pd,
     uIVP: IVP,
-    uKor: cockyKorPole,
-    uKorH: cockyKorHodnotyPole,
+    uOko: OKO,
+    uOddal: oddalFaktor(),
+    uHa: v ? v.a.d : R.pd,
+    uHb: v ? v.b.d : R.pd,
+    uZ0: v ? v.a.v0 : T_NIC,
+    uW0: v ? v.b.v0 : T_NIC,
+    uVPa: v ? v.a.VP : VP,
+    uVPb: v ? v.b.VP : VP,
+    uPr: v ? v.q : 0,
+    uOs: OSTRE != 77 ? Math.max(OSTRE, 40) : ostrostCely().uOs,
+    uHus: cockyTHus,
+    uKor: cockyTKor,
+    uTvr: cockyTTvr,
+    uKolik: cockyKolik,
     uRs: cockyRasyPole,
     uPas: cockyPasyPole,
     uCocka: id == 'zdravi' ? 1 : 2,
     uSila: COCKY_VZHLED[id].sila,
   });
   gl.disable(gl.BLEND);
+}
+// překryv se kreslí jen dokud je barevná čočka zapnutá; bez čočky se nic neděje
+function cockyKresli() {
+  const id = cockyAktivni;
+  if (id != 'zdravi' && id != 'rasy') return false;
+  if (!W || !Hh || !R || !R.pd) return false;
+  cockyNahraj();
+  cockyVrstva(id);
   return true;
 }
 // předehřátí programu jako pNad: na WebGPU se roura zaznamená při načítání a nevzniká až za běhu
 {
   const ukol = () => {};
-  ukol.zaznam = () => {
-    cockyNaplnPole('zdravi');
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, W, Hh);
-    gl.disable(gl.DEPTH_TEST);
-    gl.disable(gl.CULL_FACE);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    post(null, W, Hh, pCocka, {
-      uHl: R.pd,
-      uIVP: IVP,
-      uKor: cockyKorPole,
-      uKorH: cockyKorHodnotyPole,
-      uRs: cockyRasyPole,
-      uPas: cockyPasyPole,
-      uCocka: 1,
-      uSila: COCKY_VZHLED.zdravi.sila,
-    });
-    gl.disable(gl.BLEND);
-  };
+  ukol.zaznam = () => cockyVrstva('zdravi');
   KUZE_POZDEJI.push(ukol);
 }
 
@@ -464,10 +582,12 @@ function cockyVztahySber(cil = cockyKand, max = COCKY_MAX_KAND) {
 const COCKY_CSS = `
 #cocky-vrstva{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:7;overflow:hidden}
 .duo #cocky-vrstva{position:absolute;inset:0 auto auto 0;width:var(--w);height:var(--h)}
-#cocky-ui{position:fixed;inset:0;pointer-events:none;z-index:8;color:#eef8fa;font:13px/18px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+#cocky-ui{position:fixed;inset:0;pointer-events:none;z-index:9;color:#eef8fa;font:13px/18px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
 .duo #cocky-ui{position:absolute;inset:0 auto auto 0;width:var(--vw);height:var(--vh)}
-#cocky-ui[hidden],#cocky-vrstva[hidden],#cocky-ui [hidden]{display:none!important}
+#cocky-ui[hidden],#cocky-vrstva[hidden],#cocky-ui [hidden],#cocky-legenda[hidden],#cocky-legenda [hidden]{display:none!important}
 .cocky-box{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:grid;gap:8px;max-width:min(240px,calc(100% - 24px));pointer-events:none}
+.cocky-box.cocky-dole{top:auto;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 146px);max-width:min(230px,calc(100% - 24px))}
+@media(max-height:480px){.cocky-box.cocky-dole{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 130px)}}
 .cocky-prep{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:18px;pointer-events:auto;background:rgba(7,34,48,.76);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);box-shadow:inset 0 0 0 1px rgba(214,242,248,.18),0 6px 20px rgba(0,12,24,.28)}
 .cocky-prep button{font:inherit;font-size:12.5px;line-height:1;font-weight:500;min-height:44px;min-width:44px;padding:0 12px;border:0;border-radius:16px;background:none;color:rgba(226,243,247,.84);cursor:pointer;touch-action:manipulation;transition:background-color .16s,color .16s}
 .cocky-prep button[aria-checked=true]{background:#eef8fa;color:#07344a;font-weight:600}
@@ -484,6 +604,10 @@ const COCKY_CSS = `
 #cocky-prazdno{font-size:11.5px;line-height:15px;color:rgba(226,243,247,.72);margin-top:2px}
 .cocky-stit{font:600 11px/1 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-anchor:middle;dominant-baseline:central}
 #vyzkum-panel .cocky-prep{display:flex;width:100%;box-sizing:border-box;justify-content:flex-start}
+#vyzkum-panel #cocky-legenda{order:2;width:100%;box-sizing:border-box;flex:none;padding:0 2px;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;border:0}
+#vyzkum-panel #cocky-legenda ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
+#cocky-legenda .c-pase{display:flex;align-items:center;gap:8px;font-size:12.5px;line-height:16px}
+#cocky-legenda .c-pase svg{width:16px;height:16px}
 #vyzkum-panel .cocky-prep button{flex:1 1 auto;text-align:center}
 @media(max-width:420px){#cocky-legenda{padding:8px 10px;gap:3px}#cocky-legenda li{font-size:12px}}
 @media(prefers-reduced-motion:reduce){#cocky-ui *,#cocky-vrstva *{transition-duration:.01s!important;animation:none!important}}
@@ -501,6 +625,8 @@ let cockyCss = null,
   cockyBarevnaPruh = null,
   cockyBarevnaL = null,
   cockyBarevnaR = null,
+  cockyLegPase = null,
+  cockyPaseSloty = [],
   cockyPrazdno = null,
   cockyPrep = null,
   cockyHost = null,
@@ -572,6 +698,21 @@ function cockyZajistiUi() {
         op: -1,
         stitVid: false,
       });
+    }
+    for (let i = 0; i < 3; i++) {
+      const g = cockyElSvg('g', { display: 'none' }),
+        txt = cockyT('pase'),
+        w = Math.round(txt.length * 7 + 16),
+        stitT = cockyElSvg('text', { class: 'cocky-stit', fill: '#eef8fa', y: '31' });
+      stitT.textContent = txt;
+      g.append(
+        cockyElSvg('circle', { r: '17', fill: 'none', stroke: 'rgba(3,18,28,.7)', 'stroke-width': '5' }),
+        cockyElSvg('circle', { r: '17', fill: 'none', stroke: '#fff', 'stroke-width': '2.4' }),
+        cockyElSvg('rect', { rx: '8', ry: '8', x: String(-w / 2), y: '21.5', width: String(w), height: '19', fill: 'rgba(3,18,28,.82)' }),
+        stitT,
+      );
+      cockySvg.append(g);
+      cockyPaseSloty.push(g);
     }
     document.body.append(cockySvg);
   }
@@ -671,7 +812,17 @@ function cockyZajistiUi() {
     cockyBarevnaL = document.createElement('span');
     cockyBarevnaR = document.createElement('span');
     konce.append(cockyBarevnaL, cockyBarevnaR);
-    cockyBarevna.append(cockyBarevnaPruh, konce);
+    cockyLegPase = document.createElement('div');
+    cockyLegPase.className = 'c-pase';
+    const krouzek = cockyElSvg('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' });
+    krouzek.append(
+      cockyElSvg('circle', { cx: '8', cy: '8', r: '6', fill: 'none', stroke: 'rgba(3,18,28,.8)', 'stroke-width': '4' }),
+      cockyElSvg('circle', { cx: '8', cy: '8', r: '6', fill: 'none', stroke: '#fff', 'stroke-width': '2' }),
+    );
+    const paseT = document.createElement('span');
+    paseT.textContent = cockyT('pase');
+    cockyLegPase.append(krouzek, paseT);
+    cockyBarevna.append(cockyBarevnaPruh, konce, cockyLegPase);
     cockyPrazdno = document.createElement('div');
     cockyPrazdno.id = 'cocky-prazdno';
     cockyPrazdno.setAttribute('aria-live', 'polite');
@@ -768,11 +919,26 @@ function cockyPripoj(el) {
     }
   }
   if (cockyUi) cockyUi.hidden = !(cockyAktivni || (cockyPrep && cockyPrep.parentNode === cockyBox));
+  cockyUmistiLegendu();
   return ok;
+}
+
+// Legenda patří k tlačítkům čoček v panelu. Když je panel zavřený, zůstává vidět dole nad tlačítkem Nástroje,
+// vlevo nahoře by překrývala hodnoty.
+function cockyUmistiLegendu() {
+  if (!cockyLegenda || !cockyBox) return;
+  const p = cockyHost && cockyHost.isConnected ? cockyHost : null,
+    vPanelu = !!p && !p.hidden && !document.documentElement.classList.contains('bok-skryto'),
+    cil = vPanelu ? p : cockyBox;
+  cockyBox.classList.toggle('cocky-dole', !!p);
+  if (cockyLegenda.parentNode === cil) return;
+  if (vPanelu && cockyPrep && cockyPrep.parentNode === p) cockyPrep.after(cockyLegenda);
+  else cil.append(cockyLegenda);
 }
 
 function cockyUkaLegendy(id) {
   if (!cockyLegenda) return;
+  cockyUmistiLegendu();
   const barevna = id == 'zdravi' || id == 'rasy';
   cockyLegenda.hidden = false;
   if (cockyLegNad) cockyLegNad.textContent = cockyT(id == 'zdravi' ? 'legendaZdravi' : id == 'rasy' ? 'legendaRasy' : 'legenda');
@@ -781,28 +947,51 @@ function cockyUkaLegendy(id) {
   if (cockyPrazdno) cockyPrazdno.hidden = barevna;
   if (barevna) {
     const v = COCKY_VZHLED[id];
+    if (cockyLegPase) cockyLegPase.hidden = id != 'rasy';
     if (cockyBarevnaPruh) cockyBarevnaPruh.style.background = `linear-gradient(90deg, ${v.barvy.join(', ')})`;
     if (cockyBarevnaL) cockyBarevnaL.textContent = cockyT(id == 'zdravi' ? 'slabe' : 'maloRas');
     if (cockyBarevnaR) cockyBarevnaR.textContent = cockyT(id == 'zdravi' ? 'zdrave' : 'hodneRas');
   }
 }
 
+// ryba, která právě okusuje řasy na skále (stejné chování v ecosystem.js ubírá EKO.r a zakládá spasené místo)
+const cockyOkusuje = (F) =>
+  !BEZ_RAS.has(F.n) &&
+  cockyViditelne(F) &&
+  ((!!F.pase && F.jite > 0) || (!!AKCE && AKCE.F === F && AKCE.typ == 'okus' && !!AKCE.a && !AKCE.a.c));
+function cockyRasyKrok() {
+  if (!cockySvg) return;
+  if (PL.w != cockyVPosl || PL.h != cockyHPosl) {
+    cockyVPosl = PL.w;
+    cockyHPosl = PL.h;
+    cockySvg.setAttribute('viewBox', `0 0 ${PL.w} ${PL.h}`);
+  }
+  let m = 0;
+  for (let i = 0; i < RYBY.length && m < cockyPaseSloty.length; i++) {
+    const F = RYBY[i];
+    if (!cockyOkusuje(F)) continue;
+    // kroužek patří na tlamu, tedy na místo, kde řasy mizí
+    if (!cockyPromitni([0, 1, 2].map((j) => F.p[j] + F.f[j] * F.dl), cockyPa)) continue;
+    if (cockyPa[0] < 0 || cockyPa[0] > PL.w || cockyPa[1] < 0 || cockyPa[1] > PL.h) continue;
+    const g = cockyPaseSloty[m++];
+    g.setAttribute('transform', `translate(${cockyPa[0].toFixed(1)} ${cockyPa[1].toFixed(1)})`);
+    g.setAttribute('display', '');
+  }
+  for (; m < cockyPaseSloty.length; m++) cockyPaseSloty[m].setAttribute('display', 'none');
+}
 function cockyBarevnaZapni() {
   cockyZajistiUi();
-  if (cockySvg) cockySvg.setAttribute('hidden', '');
-  for (let i = 0; i < cockySloty.length; i++) {
-    const s = cockySloty[i];
-    if (s.vid) {
-      s.g.setAttribute('display', 'none');
-      s.vid = false;
-    }
-  }
+  if (cockyAktivni == 'rasy') {
+    cockySvg.removeAttribute('hidden');
+    cockyRasyKrok();
+  } else cockySvg.setAttribute('hidden', '');
   if (cockyUi) cockyUi.hidden = false;
   cockyUkaLegendy(cockyAktivni);
-  cockyNaplnPole(cockyAktivni);
 }
 
 function cockyBarevnaVypni() {
+  if (cockySvg) cockySvg.setAttribute('hidden', '');
+  for (const g of cockyPaseSloty) g.setAttribute('display', 'none');
   if (cockyLegenda) cockyLegenda.hidden = true;
   if (cockyPrazdno) cockyPrazdno.hidden = true;
   if (cockyUi) cockyUi.hidden = !(cockyPrep && cockyPrep.parentNode === cockyBox);
@@ -1052,6 +1241,7 @@ const COCKY_REGISTR = [
     dostupna: true,
     zapni: cockyBarevnaZapni,
     vypni: cockyBarevnaVypni,
+    krok: cockyRasyKrok,
   },
 ];
 
@@ -1091,6 +1281,7 @@ function cockyKrok(dt) {
   if (c && c.krok) c.krok(dt);
 }
 
+window.utesCockyLegenda = cockyUmistiLegendu;
 // ---------- zapnutí na #vztahy / #zdravi / #rasy nebo připojení do #vyzkum-panel
 const COCKY_HASH_ID = ['vztahy', 'zdravi', 'rasy'].find((k) => H.has(k)) || '',
   COCKY_HASH = !!COCKY_HASH_ID;
