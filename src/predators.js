@@ -668,6 +668,8 @@ function lovMurena(m, K, dt) {
       K.chycen = true;
       K.utek = null;
       K.bok = norm(cross(m.f, [0, 1, 0]));
+      if (dot(K.bok, K.f) < 0) K.bok = K.bok.map((v) => -v);
+      K.drz = { t: 0, p: [...K.p], f: [...K.f] };
       kousni(m.hl, posun([0, 0, 0], m.f, 4), 1);
       faze('stisk');
     } else if (LOV.t > 0.42) {
@@ -675,12 +677,12 @@ function lovMurena(m, K, dt) {
       faze('mimo');
     }
   } else if (LOV.faze == 'stisk') {
-    m.mu += (0.3 - m.mu) * (1 - Math.exp(-dt * 24));
+    m.mu += (murSkus(K) - m.mu) * (1 - Math.exp(-dt * 24));
     const s = Math.sin(LOV.t * 26) * 0.16 * (1 - LOV.t);
     m.f = norm(posun(m.f, K.bok, s * dt * 26));
     if (LOV.t > 0.55) faze('zpet');
   } else if (LOV.faze == 'zpet') {
-    m.zas += dt * mez(4, 26, LOV.t * 40);
+    m.zas += dt * mez(2, 18, LOV.t * 18);
     if (m.skryta && m.zas > m.venku + 7) {
       if (!K.snedena) snezK();
       m.sou = 0.3;
@@ -693,12 +695,30 @@ function lovMurena(m, K, dt) {
     if (LOV.t > 1.2) lovKonec(30 + rn() * 35);
   }
 }
-// kořist v čelistech murény, napříč tlamou
-function murDrzi(m) {
+// jak daleko se čelisti sevřou: zuby se opřou o hřbet a břicho kořisti
+const murSkus = (K) => mez(0.22, 0.6, 1.15 * K.d.vel * K.k);
+// Kořist v čelistech murény: hlavou šikmo do hrdla, ocas čouhá ven; při stahování do díry se srovná podél těla.
+// Střed ryby leží v ose rozevřené tlamy, takže horní čelist je nad ní a spodní pod ní.
+function murDrzi(m, dt) {
   const K = LOV && LOV.D === m && LOV.K;
   if (!K || !K.chycen || K.snedena) return;
-  const h = murHlava(m);
-  drzRybu(K, posun(h.p, h.f, -0.9), norm(posun(K.bok, h.f, 0.35)), 1);
+  const h = murHlava(m),
+    z = K.drz;
+  z.t += dt;
+  const q = LOV.faze == 'zpet' ? ss(0.05, 0.75, LOV.t) : 0,
+    s = 2.1 + 0.7 * q,
+    y = -0.22 - (MUK[0] - s) * Math.tan(0.36 * m.mu),
+    cil = posun(posun(h.p, h.f, -s), [...m.N.slice(0, 3)], y),
+    b = norm(posun(K.bok, h.f, -dot(K.bok, h.f))),
+    a = 1.12 + 0.4 * q,
+    f = norm([0, 1, 2].map((i) => b[i] * Math.cos(a) - h.f[i] * Math.sin(a))),
+    n = ss(0, 0.13, z.t);
+  K.ot = K.nak = 0;
+  drzRybu(K, lerp(z.p, cil, n), norm(lerp(z.f, f, n)), 1);
+  // chvíli se zmítá, pak ochabne
+  K.ocas += dt * 20 - 0.5;
+  K.am = 0.12 + 0.75 * Math.exp(-z.t * 1.3);
+  matice(K);
 }
 // z panelu: vybraný dravec vyrazí hned
 function lovHned(kdo) {

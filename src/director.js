@@ -769,6 +769,28 @@ const REZISER = (() => {
     }
   }
 
+  // Záběr s volno: true chce před kamerou jen své herce: ostatní velké ryby odplavou stranou, dokud takové záběry trvají.
+  // Která by byla v novém obraze hned od střihu, začne už za jeho okrajem.
+  function uvolniVyhled(volno) {
+    const herci = new Set(role.values()),
+      c = aktivniPoza.cil;
+    let i = 0;
+    for (const F of RYBY) {
+      if (!volno) {
+        if (F.filmPryc) F.filmPryc = F.filmCil = null;
+        continue;
+      }
+      if (herci.has(F) || F.doma || F.mimo || F.filmPryc || F.filmCil) continue;
+      const strana = F.p[0] < c[0] + 4 ? -1 : 1,
+        cil = najdiVolno([c[0] + strana * (38 + (i % 4) * 5), c[1] + ((i % 3) - 1) * 12, 26 - (i % 2) * 8], F.dl);
+      i++;
+      F.filmPryc = true;
+      F.filmCil = cil;
+      F.filmRych = Math.max(F.rych || 5, 7);
+      if (vidiSe(F)) F.p = [...cil];
+    }
+  }
+
   // Najde volný bod ve vodě co nejblíže p
   function najdiVolno(p, minOdstup = 3.5) {
     if (odstup(...p) >= minOdstup) return [...p];
@@ -797,7 +819,7 @@ const REZISER = (() => {
   }
 
   // Nastaví kameru na pózu (používá se před umístěním obsazení i v každém snímku)
-  function aplikujPozuNaKameru(poza) {
+  function aplikujPozuNaKameru(poza, strih = false) {
     const a = cv.width / Math.max(1, cv.height),
       f = a > 1.25 ? 0.5 : 2 * Math.atan((Math.tan(0.25) * 1.25) / a);
     TGY = Math.tan(f / 2);
@@ -815,8 +837,32 @@ const REZISER = (() => {
     // Udržet standardní rozvrh dlaždic na nejbližším uzlu mřížky (stačí jeden hotový obraz)
     const kx = mez(-1, 1, (OKO[0] + 4) / 17),
       ky = mez(DOLE, NAHORE, poza.cil[1] - 3);
-    kam.x = kam.cx = SLOUPY.reduce((a, b) => (Math.abs(b - kx) < Math.abs(a - kx) ? b : a));
-    kam.y = kam.cy = RADY.reduce((a, b) => (Math.abs(b - ky) < Math.abs(a - ky) ? b : a));
+    kam.cx = SLOUPY.reduce((a, b) => (Math.abs(b - kx) < Math.abs(a - kx) ? b : a));
+    kam.cy = RADY.reduce((a, b) => (Math.abs(b - ky) < Math.abs(a - ky) ? b : a));
+    if (strih) {
+      kam.x = kam.cx;
+      kam.y = kam.cy;
+    }
+  }
+
+  // Během jízdy se na obrazy útesu z dalšího místa mřížky přejde prolnutím, a to až jsou hotové.
+  // Dokud nejsou, drží se poslední hotové místo: jinak by pozadí na chvíli zmizelo do tmy.
+  function krokMrizky(dt) {
+    if (typeof smiNa != 'function') {
+      kam.x = kam.cx;
+      kam.y = kam.cy;
+      return;
+    }
+    const osa = (O, v, c, rych, smi) => {
+      if (v == c) return v;
+      const s = c > v ? 1 : -1,
+        dalsi = s > 0 ? O.find((q) => q > v + 1e-6) : O.findLast((q) => q < v - 1e-6),
+        n = s > 0 ? Math.min(c, dalsi, v + rych * dt) : Math.max(c, dalsi, v - rych * dt);
+      return smi((v + dalsi) / 2) ? n : v;
+    };
+    const x = osa(SLOUPY, kam.x, kam.cx, 0.6, (q) => smiNa(q, kam.y));
+    if (x != kam.x) kam.x = x;
+    else if (SLOUPY.includes(kam.x)) kam.y = osa(RADY, kam.y, kam.cy, 14, (q) => smiNa(kam.x, q));
   }
 
   function pripravObrazProZaber() {
@@ -985,7 +1031,7 @@ const REZISER = (() => {
         h.filmCil = [...a.cil];
         h.w = [...a.cil];
         h.t = 20;
-        if (!h.V || vzdal(h.V.p, a.cil) > 35) {
+        if (!h.V || vzdal(h.V.p, a.cil) > (a.hned && priCut ? 1 : 35)) {
           let videt = false;
           if (!priCut && FILM_BEZI) for (const F of h.F) if (videtRoli(F)) { videt = true; break; }
           if (!videt) {
@@ -1021,7 +1067,15 @@ const REZISER = (() => {
       const F = najdiRoli(a.role);
       if (!F || F.had) return;
       const c = najdiVolno(a.cil, F.dl * 0.4);
-      if (vzdal(F.p, c) > 12 && (priCut || !videtRoli(F))) F.p = [...c];
+      if (vzdal(F.p, c) > (priCut ? 1 : 12) && (priCut || !videtRoli(F))) {
+        F.p = [...c];
+        F.v = 0;
+        F.dr = [0, 0, 0];
+        if (F.cv) F.cv = [0, 0, 0];
+        F.ujizd = null;
+        F.yaw = F.vy = 0.35;
+        F.pit = F.vp = F.om = 0;
+      }
       F.filmCil = c;
       F.filmUkryt = true;
       F.filmChveni = a.chveni || 0;
@@ -1182,7 +1236,7 @@ const REZISER = (() => {
     const prvni = sc.zabery[0];
     if (prvni && prvni.kamera && prvni.kamera.od) {
       aktivniPoza = prvni.kamera.od;
-      aplikujPozuNaKameru(aktivniPoza);
+      aplikujPozuNaKameru(aktivniPoza, true);
     }
     umistiObsazeni(sc.obsazeni);
     spustZaber(0);
@@ -1225,9 +1279,10 @@ const REZISER = (() => {
     }
     aktivniClona = kamVysl.clona;
     aktivniClonaBarva = kamVysl.clonaBarva;
-    aplikujPozuNaKameru(aktivniPoza);
+    aplikujPozuNaKameru(aktivniPoza, true);
     obrazPripraven = pripravObrazProZaber();
     if (zaberAktivni.obsazeni) umistiObsazeni(zaberAktivni.obsazeni);
+    uvolniVyhled(!!(zaberPuvodni && zaberPuvodni.volno));
     predstihniDalsiZaber();
     // Akce v čase 0 spustíme hned
     spustAkceDo(0, true);
@@ -1302,6 +1357,7 @@ const REZISER = (() => {
     aktivniClona = kamVysl.clona;
     aktivniClonaBarva = kamVysl.clonaBarva;
     aplikujPozuNaKameru(aktivniPoza);
+    krokMrizky(realDt);
     sledujTelemetrii();
 
     // Čekání na akci s časovým limitem -> přepnutí na záložní záběr

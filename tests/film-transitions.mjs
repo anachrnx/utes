@@ -76,6 +76,9 @@ const detailKod = `
 
   REZISER.spust('pilot');
   const frames = [];
+  const uchop = [];
+  const clonaTed = () => Number((qmap.get('#film-clona') || { style: {} }).style.opacity || 0);
+  let clonaPred = 1;
   const zvirata = [];
   let prevZv = new Map();
   let prevShot = null;
@@ -105,7 +108,28 @@ const detailKod = `
     const opStr = titEl.style.opacity;
     const titOp = opStr !== undefined && opStr !== '' ? Number(opStr) : titEl.textContent ? 1 : 0;
     const focus = st.ostreni !== undefined ? st.ostreni : lastOst;
+    // kořist v čelistech: poloha středu ryby v soustavě hlavy murény (s = za čenichem, x = do strany, y proti ose rozevření)
+    if (LOV && LOV.D === MUR && LOV.K.chycen && !LOV.K.snedena && LOV.K.drz.t > 0.15) {
+      const h = murHlava(MUR),
+        u = [...MUR.N.slice(0, 3)],
+        r = LOV.K.p.map((v, i) => v - h.p[i]),
+        s = -dot(r, h.f),
+        dr = MUK[0] - s;
+      uchop.push({
+        s,
+        x: Math.abs(dot(r, cross(h.f, u))),
+        y: dot(r, u),
+        nad: MUK[1] + dr * Math.tan(0.28 * MUR.mu),
+        pod: MUK[1] - dr * Math.tan(MUR.mu),
+        smer: -dot(LOV.K.f, h.f),
+      });
+    }
+    const clona = clonaTed(),
+      tma = clona > 0.98 && clonaPred > 0.98;
+    clonaPred = clona;
     frames.push({
+      tma,
+      mrizka: typeof smiNa == 'function' ? smiNa(kam.x, kam.y) : true,
       t: st.celkemT,
       sc: st.scenaId,
       zb: st.zaberId,
@@ -140,7 +164,7 @@ const detailKod = `
         const a = prevZv.get(id);
         if (!a) continue;
         const d = Math.hypot(b.p[0] - a.p[0], b.p[1] - a.p[1], b.p[2] - a.p[2]);
-        if (b.vis && !b.prey) {
+        if (b.vis && !b.prey && !tma) {
           zvirata.push({
             t: st.celkemT,
             zb: st.zaberId,
@@ -157,7 +181,7 @@ const detailKod = `
     prevZv = ted;
     prevShot = st.zaberId;
   }
-  window.VEN = { frames, zvirata, zapisy, dokonceno: REZISER.stav().dokonceno };
+  window.VEN = { frames, zvirata, uchop, zapisy, dokonceno: REZISER.stav().dokonceno };
 `;
 
 const detail = await spustUtes('stav=0&dni=60', `{${detailKod}}`, { semeno: 1 });
@@ -231,10 +255,11 @@ for (let i = 1; i < F.length; i++) {
   const dOko = dist3(a.oko, b.oko);
   if (cut) maxCutDistance = Math.max(maxCutDistance, dOko);
   // světlo a titulky a hudba: měří se přes hranu střihu
-  const dLexp = Math.abs(b.Lexp - a.Lexp);
-  const dLsl = dist3(a.Lsl, b.Lsl);
-  const dLhor = dist3(a.Lhor, b.Lhor);
-  const dLsig = dist3(a.Lsig, b.Lsig);
+  // (za úplně zavřenou clonou se světlo smí přepnout naráz, není to vidět)
+  const dLexp = b.tma ? 0 : Math.abs(b.Lexp - a.Lexp);
+  const dLsl = b.tma ? 0 : dist3(a.Lsl, b.Lsl);
+  const dLhor = b.tma ? 0 : dist3(a.Lhor, b.Lhor);
+  const dLsig = b.tma ? 0 : dist3(a.Lsig, b.Lsig);
   maxLexpJump = Math.max(maxLexpJump, dLexp);
   maxLslJump = Math.max(maxLslJump, dLsl);
   maxLhorJump = Math.max(maxLhorJump, dLhor);
@@ -453,6 +478,19 @@ over(
   'po střihu nezůstane nedokreslený obraz',
   cutFrames.every((f) => f.obraz === true),
   `na střihu připraveno ${cutFrames.filter((f) => f.obraz === true).length}/${cutFrames.length}`,
+);
+const bezPozadi = F.filter((f) => !f.mrizka);
+over(
+  'pozadí útesu je hotové v každém snímku, i když kamera jede',
+  bezPozadi.length === 0,
+  bezPozadi.length ? `${bezPozadi.length} snímků bez pozadí, první ${bezPozadi[0].zb}+${n(bezPozadi[0].zt, 2)}` : '',
+);
+const U = detail.uchop,
+  mimoTlamu = U.filter((u) => u.s < 0.8 || u.s > 4.5 || u.x > 0.4 || u.y > u.nad || u.y < u.pod || u.smer < 0.6);
+over(
+  'muréna drží kořist mezi čelistmi, hlavou do hrdla',
+  U.length > 20 && mimoTlamu.length === 0,
+  `${U.length - mimoTlamu.length}/${U.length} snímků`,
 );
 
 process.exit(chyb ? 1 : 0);

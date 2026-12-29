@@ -144,8 +144,14 @@ function overKameru(k, cesta) {
   if (k.easing !== undefined && !EASING.has(k.easing)) chyba(`${cesta}.easing`, `neznámé změkčení "${k.easing}"`);
   if (k.velikost !== undefined && !VELIKOSTI.has(k.velikost))
     chyba(`${cesta}.velikost`, `neznámá velikost záběru "${k.velikost}"`);
-  if (k.prechod !== undefined && !PRECHODY.has(k.prechod))
-    chyba(`${cesta}.prechod`, `neznámý přechod "${k.prechod}"`);
+  if (k.prechod !== undefined) {
+    // buď jméno, nebo { typ, vstup, vystup } s délkou náběhu a doběhu v sekundách
+    const p = k.prechod && typeof k.prechod == 'object' ? k.prechod : { typ: k.prechod };
+    if (!PRECHODY.has(p.typ)) chyba(`${cesta}.prechod`, `neznámý přechod "${p.typ}"`);
+    for (const q of ['vstup', 'vystup'])
+      if (p[q] !== undefined && (!cislo(p[q]) || p[q] < 0 || p[q] > 5))
+        chyba(`${cesta}.prechod.${q}`, 'musí být číslo 0..5');
+  }
   if (k.subjekt !== undefined && (typeof k.subjekt != 'string' || !k.subjekt.trim()))
     chyba(`${cesta}.subjekt`, 'subjekt musí být neprázdný řetězec');
   if (k.ostriNa !== undefined && typeof k.ostriNa != 'string' && !bod3(k.ostriNa))
@@ -230,6 +236,7 @@ function overZaber(z, cesta, idZaberu, roleHrdinu, jeZaloha = false) {
     if (idZaberu.has(z.id)) chyba(`${cesta}.id`, `zdvojené id záběru "${z.id}"`);
     idZaberu.add(z.id);
   }
+  if (z.volno !== undefined && typeof z.volno != 'boolean') chyba(`${cesta}.volno`, 'musí být true nebo false');
   if (!cislo(z.sekund) || z.sekund <= 0 || z.sekund > 120)
     chyba(`${cesta}.sekund`, 'délka záběru musí být > 0 a <= 120 s');
   if (z.svetlo !== undefined) overSvetlo(z.svetlo, `${cesta}.svetlo`, false);
