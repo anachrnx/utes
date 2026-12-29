@@ -102,7 +102,7 @@ https://:version.:project.pages.dev/*
 // Bez téhle stránky by Pages na chybějící soubor odpověděly hlavní stránkou a kódem 200. Načítání (src/loader.js) ale po nové verzi čeká 404.
 const EN_404 = { text: TEXTY.en['notFound.text'], back: TEXTY.en['notFound.back'] };
 const NOT_FOUND =
-  `<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${TEXTY.cs['page.title']}</title>` +
+  `<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1"><title>${TEXTY.cs['page.title']}</title>` +
   '<style>body{margin:0;height:100vh;display:grid;place-content:center;background:#03121c;color:#cfe8ef;font:18px system-ui;text-align:center}a{color:inherit}</style>' +
   `<p id="t">${TEXTY.cs['notFound.text']}<p><a id="z" href="/">${TEXTY.cs['notFound.back']}</a>` +
   `<script>if((${zvolJazyk})()=='en'){const E=${JSON.stringify(EN_404)};document.documentElement.lang='en';t.textContent=E.text;z.textContent=E.back}</script></html>\n`;
@@ -167,7 +167,7 @@ function page({ files, imageAttrs = () => '', web, head = '', layouts }) {
   const viewport = ['texts', 'viewport'].map((f) => fs.readFileSync(`src/${f}.js`, 'utf8')).join('\n');
   const loader = fs.readFileSync('src/loader.js', 'utf8');
 
-  return `<!doctype html><html lang="cs"><!-- Útes ${ABOUT.verze} · Copyright (c) 2026 Michael Tesar · licence MIT · podrobnosti v Menu --><!-- Kareta: "Sea Turtle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, upraveno --><meta charset="utf-8"><meta name="version" content="${ABOUT.verze}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Útes</title>${head}<style>${STYLE}</style><script>${viewport}</script><canvas id="c"></canvas>${LOADING_HTML}${images}
+  return `<!doctype html><html lang="cs"><!-- Útes ${ABOUT.verze} · Copyright (c) 2026 Michael Tesar · licence MIT · podrobnosti v Menu --><!-- Kareta: "Sea Turtle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, upraveno --><meta charset="utf-8"><meta name="version" content="${ABOUT.verze}"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1"><title>Útes</title>${head}<style>${STYLE}</style><script>${viewport}</script><canvas id="c"></canvas>${LOADING_HTML}${images}
 <script>const SOUBORY=${JSON.stringify(files)};
 ${loader}</script>
 <script>const WEB=${JSON.stringify(web)};

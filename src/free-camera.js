@@ -353,6 +353,8 @@
     (Math.abs(dx) > Math.abs(dy) && kam.cx * -dx > 0 && Math.abs(kam.cx) >= 1 && Math.abs(kam.x) > 0.96);
   let kolT = 0, // tah kolečkem končí krátkou pauzou
     kolVen = false;
+  let podrzOd = 0, // kdy začal dotyk a co pod ním bylo
+    podrzCil = null;
   let podrz = 0
   const gesto = (typ, e) => {
     if (nadOverlay(e) || jeFilm() || jeTah()) return;
@@ -360,15 +362,16 @@
       const p = [e.clientX, e.clientY, e.clientX, e.clientY, false, AKTIVNI ? uHladiny() : kam.y > NAHORE - 1, ''];
       prsty.set(e.pointerId, p);
       clearTimeout(podrz);
+      podrzOd = e.timeStamp;
+      podrzCil = null;
       if (prsty.size == 1) {
         if (!AKTIVNI) return;
-        const x = najdiPodPrstem(p[0], p[1]);
+        const x = (podrzCil = najdiPodPrstem(p[0], p[1]));
         podrz = setTimeout(() => {
           if (!x || prsty.size != 1 || prsty.get(e.pointerId)?.[4] !== false) return;
           prsty.get(e.pointerId)[4] = 'karta';
-          creatureCardInit();
-          creatureOpen(x);
-        }, 480);
+          podrzeno(x);
+        }, PODRZENI);
       } else prevezmi();
       e.stopImmediatePropagation();
       return;
@@ -379,8 +382,11 @@
       prsty.delete(e.pointerId);
       clearTimeout(podrz);
       if (!AKTIVNI) return;
-      if (typ == 'pointerup' && !p[4] && !prsty.size)
-        tukni(p[2], p[3]) || krm(p[2], p[3]);
+      if (typ == 'pointerup' && !p[4] && !prsty.size) {
+        // podržení na volné vodě nic nedělá; na tvorovi sem dojde, jen když puštění předběhlo časovač
+        if (e.timeStamp - podrzOd >= PODRZENI) podrzeno(podrzCil);
+        else tukni(p[2], p[3]) || krm(p[2], p[3]);
+      }
       e.stopImmediatePropagation();
       return;
     }

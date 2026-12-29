@@ -175,6 +175,18 @@ window.__cardTest = {
       stare = all.filter((n) => /^.* \d+$/.test(n));
     return { count: all.length, empty: all.filter((n) => !n).length, dup, stare, names: all };
   },
+  // co by karta napsala nad tvory, které nejde v obraze spolehlivě potkat
+  smallNames() {
+    const w = (druh, objekt) => objekt && creatureWords({ druh, objekt });
+    return Object.fromEntries(
+      Object.entries({
+        plz: w('drobek', PLZI[0]),
+        cerv: w('drobek', CERVI[0] && CERVI[0].w[0]),
+        jezek: w('drobek', JEZCI[0]),
+        meduza: w('zvire', SMECKY[0] && SMECKY[0].M[0]),
+      }).map(([k, v]) => [k, v ? { key: v.key, name: v.name, species: tx('species.' + k) } : null]),
+    );
+  },
   placeFishCenter() {
     const F = RYBY.find((f) => f.n && !f.mimo) || RYBY[0];
     if (!F) return null;
@@ -195,6 +207,19 @@ window.__cardTest = {
   },
   clearFood() {
     ZRNA.length = 0;
+  },
+  // zastaví svět i kameru: mezi výběrem místa a dotykem pak nic nepřipluje pod prst
+  stop(ano) {
+    this.krok = this.krok || krok;
+    krok = ano ? () => {} : this.krok;
+  },
+  // příští stisk se zasekne: snímek trvá od 300. do 1000. ms, takže puštění prstu předběhne časovač podržení
+  jank() {
+    const zasek = () => {
+      const a = performance.now();
+      while (performance.now() - a < 700);
+    };
+    addEventListener('pointerdown', () => setTimeout(zasek, 300), { capture: true, once: true });
   },
   focusCanvas() {
     cv.focus();
@@ -294,6 +319,15 @@ try {
       jmena.count > 0 && !jmena.empty && !jmena.dup.length && !jmena.stare.length,
       `${jmena.count} ryb, opakování ${jmena.dup.slice(0, 3).join(',') || 0}, stará jména ${jmena.stare.slice(0, 3).join(',') || 0}`,
     );
+    const drobni = await p.evaluate(() => __cardTest.smallNames());
+    over(
+      'drobní tvorové a medúzy mají na kartě jméno druhu',
+      Object.entries(drobni).every(([k, v]) => v && v.key === k && v.name === v.species),
+      Object.entries(drobni).map(([k, v]) => `${k}: ${v ? v.name : 'chybí'}`).join(', '),
+    );
+    // na iPhonu Duo je dokument větší než okno; bez toho ho gesto v Safari zmenší a kolem útesu zůstanou pruhy
+    const vp = await p.evaluate(() => document.querySelector('meta[name=viewport]').content);
+    over('stránku nejde zmenšit pod její velikost', /minimum-scale=1(,|$)/.test(vp), vp);
     let trefy = 0,
       nad = 0,
       limitu = 0,
@@ -307,15 +341,19 @@ try {
       if (!t || pouzite.size >= 6) {
         await p.evaluate((d) => dispatchEvent(new WheelEvent('wheel', { deltaY: d })), i % 2 ? 90 : -90);
         await p.waitForTimeout(260);
-        t = await vyber(p, pouzite, true);
       }
+      // svět stojí jen od výběru po otevření karty, sledování tvora pak běží naživo
+      await p.evaluate(() => __cardTest.stop(true));
+      t = await vyber(p, pouzite, true);
       if (!t) {
+        await p.evaluate(() => __cardTest.stop(false));
         selhani.push(`${i}: žádný viditelný tvor`);
         continue;
       }
       pouzite.add(`${t.kind}:${t.id}:${t.n}`);
       await dlouhy(p, t);
       const s = await p.evaluate(() => __cardTest.state());
+      await p.evaluate(() => __cardTest.stop(false));
       if (s.visible && s.id === t.id) trefy++;
       else selhani.push(`${i}: cíl ${t.kind} ${t.id} na ${t.x},${t.y} -> ${s.visible ? 'karta ' + s.id : 'zavřeno'}`);
       if (s.visible) {
@@ -404,26 +442,48 @@ try {
       `karta ${poDragu.hidden ? 'zavřená' : 'otevřená'}, kam ${predD.kam.map((x) => x.toFixed(2)).join(',')} → ${poDragu.kam.map((x) => x.toFixed(2)).join(',')}`,
     );
 
-    // dlouhý stisk otevře správnou kartu a tlačítko Zavřít ji zavře
-    t = await vyber(p, new Set(), true);
-    await dlouhy(p, t);
-    const poDl = await p.evaluate(() => __cardTest.state());
-    over('dlouhý stisk otevře správnou kartu', poDl.visible && poDl.id === t.id, `${t.kind} ${t.id} → ${poDl.visible ? poDl.id : 'zavřeno'}`);
-    if (poDl.visible) {
-      await p.locator('#creature-card .cc-close').click();
-      const poZav = await p.evaluate(() => __cardTest.state());
-      over('tlačítko Zavřít kartu zavře', poZav.hidden);
-    }
+    // dlouhý stisk na tvora otevře jeho kartu, na volné vodě nic neudělá; ani když se obraz při držení zasekne
+    const stisky = async (kde) => {
+      await p.evaluate(() => __cardTest.stop(true));
+      for (const zasek of [false, true]) {
+        const jak = `${kde}${zasek ? ', zaseknutý obraz' : ''}`;
+        const cil = await vyber(p, new Set(), true);
+        if (zasek) await p.evaluate(() => __cardTest.jank());
+        await dlouhy(p, cil);
+        const poDl = await p.evaluate(() => __cardTest.state());
+        over(`dlouhý stisk otevře správnou kartu (${jak})`, poDl.visible && poDl.id === cil.id, `${cil.kind} ${cil.id} → ${poDl.visible ? poDl.id : 'zavřeno'}`);
+        if (poDl.visible) {
+          await p.locator('#creature-card .cc-close').click();
+          const poZav = await p.evaluate(() => __cardTest.state());
+          over(`tlačítko Zavřít kartu zavře (${jak})`, poZav.hidden);
+        }
 
-    // dlouhý stisk do volné vody neotevře kartu a nenakrmí
-    const w = await p.evaluate(() => __cardTest.freeWater());
-    await p.evaluate(() => __cardTest.clearFood());
-    const predW = await p.evaluate(() => __cardTest.state());
-    if (w) {
-      await dlouhy(p, w);
-      const poW = await p.evaluate(() => __cardTest.state());
-      over('dlouhý stisk volné vody nic neudělá', poW.hidden && poW.krmeni === predW.krmeni && poW.zrna === 0, `karta ${poW.hidden ? 'zavřená' : 'otevřená'}, krmení ${predW.krmeni}→${poW.krmeni}`);
-    } else over('dlouhý stisk volné vody nic neudělá', false, 'nenašla se volná voda');
+        const w = await p.evaluate(() => __cardTest.freeWater());
+        await p.evaluate(() => __cardTest.clearFood());
+        const predW = await p.evaluate(() => __cardTest.state());
+        if (w) {
+          if (zasek) await p.evaluate(() => __cardTest.jank());
+          await dlouhy(p, w);
+          const poW = await p.evaluate(() => __cardTest.state());
+          over(
+            `dlouhý stisk volné vody nic neudělá (${jak})`,
+            poW.hidden && poW.krmeni === predW.krmeni && poW.zrna === 0,
+            `karta ${poW.hidden ? 'zavřená' : 'otevřená'}, krmení ${predW.krmeni}→${poW.krmeni}, zrna ${poW.zrna}`,
+          );
+          if (!poW.hidden) await zavri(p);
+        } else over(`dlouhý stisk volné vody nic neudělá (${jak})`, false, 'nenašla se volná voda');
+      }
+      await p.evaluate(() => __cardTest.stop(false));
+    };
+    await stisky('původní kamera');
+
+    // volná kamera má vlastní gesta; zapne ji sevření prstů na touchpadu (kolečko s ctrl)
+    await p.evaluate(() => dispatchEvent(new WheelEvent('wheel', { deltaY: -12, ctrlKey: true, cancelable: true })));
+    await p.waitForTimeout(1200);
+    over('volná kamera je zapnutá', await p.locator('#volna-kamera button').isVisible());
+    await stisky('volná kamera');
+    await p.locator('#volna-kamera button').click();
+    await p.locator('#volna-kamera').waitFor({ state: 'hidden' });
 
     // klávesnice: Enter uprostřed obrazu otevře kartu a Esc vrátí fokus na plátno
     // před rybu uprostřed může vplout jiná, proto až tři pokusy
