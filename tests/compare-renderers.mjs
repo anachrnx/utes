@@ -27,8 +27,8 @@ export const SCENY = {
   den: { jm: 'Poledne', h: 't=20&' + D },
   cely: { jm: 'Celý útes, široký displej (#cely)', h: 't=20&' + D + '&oddal=1', okno: [960, 600] },
   celyVysoky: { jm: 'Celý útes, vysoký displej (#cely)', h: 't=20&' + D + '&oddal=1', okno: [430, 620] },
-  kameraVlevo: { jm: 'Volná kamera, −45°', h: 't=20&' + D, n: 40, co: { 2: { tazeni: [0.7, 0.5, 0.2, 0.5] } } },
-  kameraVpravo: { jm: 'Volná kamera, +45°', h: 't=20&' + D, n: 40, co: { 2: { tazeni: [0.2, 0.5, 0.7, 0.5] } } },
+  kameraVlevo: { jm: 'Volná kamera, −45°', h: 't=20&' + D, n: 90, co: { 2: { klavesa: ['ArrowLeft', 23] } } },
+  kameraVpravo: { jm: 'Volná kamera, +45°', h: 't=20&' + D, n: 90, co: { 2: { klavesa: ['ArrowRight', 23] } } },
   kameraBlizko: { jm: 'Volná kamera, detail', h: 't=20&' + D, n: 90, co: { 2: { kolecko: -70, ctrl: true } } },
   zatazeno: { jm: 'Zataženo', h: 't=20&stav=1&dni=60' },
   zapad: { jm: 'Západ slunce', h: 't=20&stav=2&dni=60' },
@@ -86,19 +86,19 @@ Object.assign(SCENY, {
     jm: 'Volná kamera, −45° u dna',
     h: 't=20&' + D + '&kam=0,-108',
     n: 90,
-    co: { 2: { tazeni: [0.7, 0.5, 0.2, 0.5] } },
+    co: { 2: { klavesa: ['ArrowLeft', 23] } },
   },
   kameraVlevoCely: {
     jm: 'Volná kamera, −45°, celý útes',
     h: 't=20&' + D,
     n: 240,
-    co: { 2: { tazeni: [0.7, 0.5, 0.2, 0.5] }, 4: { kolecko: 300, ctrl: true } },
+    co: { 2: { klavesa: ['ArrowLeft', 23] }, 4: { kolecko: 300, ctrl: true } },
   },
   kameraVpravoCely: {
     jm: 'Volná kamera, +45°, celý útes',
     h: 't=20&' + D,
     n: 240,
-    co: { 2: { tazeni: [0.2, 0.5, 0.7, 0.5] }, 4: { kolecko: 300, ctrl: true } },
+    co: { 2: { klavesa: ['ArrowRight', 23] }, 4: { kolecko: 300, ctrl: true } },
   },
 });
 // USPORA=1 (0, auto) před příkazem pustí zkoušku v daném režimu; jinak platí režim podle zařízení, na počítači plná kvalita
@@ -209,15 +209,9 @@ async function jedno(jmeno, jadro, port) {
           if (c?.kolo) dispatchEvent(new WheelEvent('wheel', { deltaY: c.kolo }));
           if (c?.kolecko) 
             dispatchEvent(new WheelEvent('wheel', { deltaY: c.kolecko, ctrlKey: !!c.ctrl, cancelable: true }));
-          if (c?.tazeni) {
-            const [a, b, d, e] = c.tazeni,
-              x = a * innerWidth,
-              y = b * innerHeight,
-              q = { bubbles: true, cancelable: true, isPrimary: true, pointerId: 1, pointerType: 'mouse' };
-            dispatchEvent(new PointerEvent('pointerdown', { ...q, clientX: x, clientY: y }));
-            dispatchEvent(new PointerEvent('pointermove', { ...q, clientX: d * innerWidth, clientY: e * innerHeight }));
-            dispatchEvent(new PointerEvent('pointerup', { ...q, clientX: d * innerWidth, clientY: e * innerHeight }));
-          }
+          // jeden tah prstem patří původní kameře a otočí ji jen o pár stupňů, na ±45° vedou šipky
+          for (let i = 0; i < (c?.klavesa?.[1] || 0); i++)
+            dispatchEvent(new KeyboardEvent('keydown', { key: c.klavesa[0], cancelable: true }));
           if (c?.tuk) {
             const o = {
               clientX: c.tuk[0] * innerWidth,
