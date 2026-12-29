@@ -926,6 +926,15 @@ function osaObnovUi(vse) {
     pct = `${((OSA.den / OSA_MAX_DEN) * 100).toFixed(2)}%`;
   ui.vypln.style.setProperty('--f', pct);
   if (!OSA.tahne && ui.pos.value != d) ui.pos.value = d;
+  const zpet = !!OSA.prohlizi,
+    zpetTxt = zpet ? osaText('zpet') : osaText('zivy'),
+    zpetAria = zpet ? osaText('zpetPopis') : osaText('zivy');
+  if (ui.ted.dataset.zpet != String(zpet ? 1 : 0) || ui.ted.textContent != zpetTxt) {
+    ui.ted.dataset.zpet = zpet ? '1' : '0';
+    ui.ted.textContent = zpetTxt;
+    ui.ted.setAttribute('aria-label', zpetAria);
+  }
+  ui.ted.disabled = !zpet;
   if (vse || d !== OSA.posledniDenUi) {
     OSA.posledniDenUi = d;
     ui.den.textContent = osaText('den')(d);
@@ -943,10 +952,6 @@ function osaObnovUi(vse) {
   ui.hraj.setAttribute('aria-pressed', String(OSA.prehrava));
   ui.rych.textContent = OSA.rychlost + '×';
   ui.rych.setAttribute('aria-label', `${osaText('rychlost')}: ${OSA.rychlost}×`);
-  ui.ted.dataset.zpet = OSA.prohlizi ? '1' : '0';
-  ui.ted.textContent = OSA.prohlizi ? osaText('zpet') : osaText('zivy');
-  ui.ted.setAttribute('aria-label', OSA.prohlizi ? osaText('zpetPopis') : osaText('zivy'));
-  ui.ted.disabled = !OSA.prohlizi;
 }
 
 function osaPripoj(cil) {

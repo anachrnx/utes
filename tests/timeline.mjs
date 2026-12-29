@@ -352,6 +352,48 @@ const testy = [
       ],
     ];
   })(),
+  // 5. Tlačítko návratu do přítomnosti je po změně dne povolené (tažení, klávesnice, přehrávání)
+  (async () => {
+    const o = await spustVedle(
+      'stav=0&dni=60',
+      `{
+        const el = () => ({ dataset: {}, style: { setProperty() {} }, textContent: '', innerHTML: '', value: '0', disabled: false, setAttribute(k, v) { this[k] = v; } });
+        OSA.ui = {
+          pruh: { addEventListener() {} },
+          hraj: el(), rych: el(), den: el(), jev: el(), ted: el(),
+          vypln: { style: { setProperty() {} } }, pos: el(), znacky: el(), udalosti: [],
+        };
+        osaObnovUi(true);
+        const pred = { disabled: OSA.ui.ted.disabled, zpet: OSA.ui.ted.dataset.zpet, txt: OSA.ui.ted.textContent };
+        // tažení posuvníkem i klávesnice mění den stejnou funkcí utesNaDen()
+        utesNaDen(30, { bezPrekresleni: true });
+        const poTazeni = { disabled: OSA.ui.ted.disabled, zpet: OSA.ui.ted.dataset.zpet, txt: OSA.ui.ted.textContent, aria: OSA.ui.ted['aria-label'] };
+        // změna dne klávesnicí (PageDown/Home/End) jde přes stejnou cestu
+        utesNaDen(45, { bezPrekresleni: true });
+        const poKlavesnici = { disabled: OSA.ui.ted.disabled, zpet: OSA.ui.ted.dataset.zpet };
+        osaNavrat();
+        const poNavratu = { disabled: OSA.ui.ted.disabled, zpet: OSA.ui.ted.dataset.zpet, txt: OSA.ui.ted.textContent };
+        window.VEN = { pred, poTazeni, poKlavesnici, poNavratu, ocekavaneZpet: osaText('zpet'), ocekavaneZivy: osaText('zivy') };
+      }`,
+      { semeno: 5 },
+    );
+    return [
+      [
+        'po tažení nebo změně dne klávesnicí je tlačítko Teď povolené a po návratu zase vypnuté',
+        o.pred.disabled === true &&
+          o.poTazeni.disabled === false &&
+          o.poTazeni.zpet === '1' &&
+          o.poTazeni.txt === o.ocekavaneZpet &&
+          o.poKlavesnici.disabled === false &&
+          o.poNavratu.disabled === true &&
+          o.poNavratu.zpet === '0' &&
+          o.poNavratu.txt === o.ocekavaneZivy,
+        JSON.stringify(o),
+      ],
+    ];
+  })(),
+
+
 ];
 
 for (const cast of await Promise.all(testy)) for (const r of cast) over(...r);
