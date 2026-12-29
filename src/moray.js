@@ -255,6 +255,25 @@ void main(){
   ${st ? '' : 'P=w;N=normalize(T*n.x+U*n.y+Z*n.z);Q=aP;E=aE;'}
   gl_Position=uVP*vec4(w,1.);
 }`;
+// obrys díry: jak daleko od osy je v daném úhlu okraj
+const OBRYS = `
+float obrys(float r,float a){
+  float f=uDn.w*2.7,ven=smoothstep(2.6,5.5,r);
+  return 1.+(.07+.05*ven)*sin(a*2.+f)+(.035+.05*ven)*sin(a*3.+f*1.9)+.03*sin(a*7.+f*3.1);
+}
+`;
+// je bod uvnitř díry vidět skrz ústí? v = směr k oku
+const USTIM = `
+bool ustim(vec3 p,vec3 v){
+  float c=dot(v,uDn.xyz);
+  if(c<.05)return false;
+  vec3 u=p-uDi.xyz;
+  u+=v*max(0.,1.-dot(u,uDn.xyz))/c;
+  u-=uDn.xyz*dot(u,uDn.xyz);
+  vec3 e=normalize(cross(abs(uDn.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),uDn.xyz));
+  return length(u)<3.55*obrys(3.55,atan(dot(u,cross(uDn.xyz,e)),dot(u,e)))*uDi.w/2.9;
+}
+`;
 const pMur = prog(
   MUVR(0),
   HL +
@@ -264,10 +283,12 @@ out vec4 o;
 uniform sampler2D uHl,uPa;
 uniform vec2 uPosun,uRoz;
 uniform vec4 uDi,uDn;
-uniform mat4 uVPc;` +
+uniform mat4 uVPc,uIVPc;` +
     VODA +
     STIN +
     FILM +
+    OBRYS +
+    USTIM +
     `
 vec2 mb(vec2 p){
   vec2 i=floor(p);
@@ -290,7 +311,15 @@ float mh(vec2 p){
 void main(){
   vec4 z=uVPc*vec4(P,1.);
   z.xyz=z.xyz/z.w*.5+.5;
-  if(z.z>textureLod(uHl,z.xy,0.).r+8e-6)discard;
+  // v ústí díry hrbolky skály tělo nezakrývají, tam rozhoduje tvar díry; co z ní vyčnívá výš, zakrývá dál
+  float hh=textureLod(uHl,z.xy,0.).r;
+  if(z.z>hh+8e-6){
+    vec3 kd=P-uDi.xyz;
+    float vd=dot(kd,uDn.xyz);
+    if(uDi.w<=0.||vd>4.5||length(kd-uDn.xyz*vd)>uDi.w*1.35||dot(N,uOko-P)<0.||vd<1.&&!ustim(P,normalize(uOko-P)))discard;
+    vec4 w=uIVPc*vec4(vec3(z.xy,hh)*2.-1.,1.);
+    if(dot(w.xyz/w.w-uDi.xyz,uDn.xyz)>2.6)discard;
+  }
   if(celyMaska(P)>.15)discard;
   vec3 n=normalize(N),v=normalize(uOko-P);
   if(dot(n,v)<0.)n=-n;
@@ -368,53 +397,142 @@ const pMuSt = prog(
 void main(){}`,
   'stín murény',
 );
-// díra ve skále: tma promítnutá na skutečný povrch podle hloubky obrazu
+// Díra ve skále: skalní okraj, který se svažuje do okolního povrchu, a uvnitř chodba do tmy. Je to skutečný tvar,
+// takže okraj zakryje tělo murény a otvor má hloubku z každého úhlu. Vrchol: x = poloměr, y = výška nad skálou, z = úhel;
+// normála nese směr profilu, aE.x je místo na profilu (0 vnější úpatí, 1 konec chodby).
+const DIRA_PROFIL = [
+  [8.4, -6.5],
+  [7.4, -3.4],
+  [6.3, -1.3],
+  [5.3, 0.1],
+  [4.5, 0.95],
+  [3.85, 1.25],
+  [3.3, 1.0],
+  [2.98, 0.35],
+  [2.9, -0.8],
+  [3.0, -2.6],
+  [2.85, -5],
+  [2.3, -8],
+  [0.02, -9.5],
+];
 const pDir = prog(
   HL +
     `layout(location=0)in vec3 aP;
+layout(location=1)in vec3 aN;
+layout(location=2)in vec4 aE;
 uniform mat4 uVP;
 uniform vec4 uDi,uDn;
-out vec3 P;
+out vec3 P,N,Q;
+out float J;` +
+    OBRYS +
+    `vec3 bod(vec2 p,float a){
+  float f=uDn.w*2.7,r=p.x*obrys(p.x,a);
+  float h=p.y+smoothstep(-2.,.6,p.y)*(.42*sin(a*2.+f*1.3)+.26*sin(a*5.+f*.7)+.12*sin(a*11.+f));
+  return vec3(cos(a)*r,sin(a)*r,h)*vec3(uDi.w/2.9,uDi.w/2.9,1.);
+}
 void main(){
   vec3 q=normalize(cross(abs(uDn.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),uDn.xyz)),r=cross(uDn.xyz,q);
-  P=uDi.xyz+(q*aP.x+r*aP.y)*uDi.w*2.1+uDn.xyz*1.2;
+  vec3 b=bod(aP.xy,aP.z),t=bod(aP.xy,aP.z+.03)-b,u=bod(aP.xy+aN.xy*.05,aP.z)-b,n=normalize(cross(u,t));
+  Q=b;
+  J=aE.x;
+  P=uDi.xyz+q*b.x+r*b.y+uDn.xyz*b.z;
+  N=q*n.x+r*n.y+uDn.xyz*n.z;
   gl_Position=uVP*vec4(P,1.);
 }`,
   HL +
-    `in vec3 P;
+    `in vec3 P,N,Q;
+in float J;
 out vec4 o;
-uniform sampler2D uHl;
+uniform sampler2D uHl,uPa;
 uniform vec2 uPosun,uRoz;
 uniform mat4 uVPc,uIVPc;
 uniform vec4 uDi,uDn;` +
     VODA +
+    STIN +
     FILM +
+    OBRYS +
+    USTIM +
     `
+float dh(vec3 p){
+  return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);
+}
+float ds(vec3 p){
+  vec3 i=floor(p),f=p-i;
+  f=f*f*(3.-2.*f);
+  vec2 e=vec2(1.,0.);
+  return mix(mix(mix(dh(i),dh(i+e.xyy),f.x),mix(dh(i+e.yxy),dh(i+e.xxy),f.x),f.y),
+    mix(mix(dh(i+e.yyx),dh(i+e.xyx),f.x),mix(dh(i+e.yxx),dh(i+e.xxx),f.x),f.y),f.z);
+}
+float hrb(vec3 p){
+  return ds(p*.9)*.55+ds(p*2.1)*.28+ds(p*5.3)*.12+ds(p*12.)*.05;
+}
 void main(){
   vec4 z=uVPc*vec4(P,1.);
   z.xyz=z.xyz/z.w*.5+.5;
   float hh=textureLod(uHl,z.xy,0.).r;
   vec4 w=uIVPc*vec4(vec3(z.xy,hh)*2.-1.,1.);
-  vec3 q=w.xyz/w.w-uDi.xyz;
-  float h=dot(q,uDn.xyz);
-  vec3 b=q-uDn.xyz*h;
-  float u=atan(b.y,b.x+b.z*.5),d=length(b*vec3(1.,1.18,1.))/uDi.w;
-  d+=.16*sin(u*2.+uDn.w)+.10*sin(u*5.+uDn.w*2.3)+.06*sin(u*11.+uDn.w)+.10*sin(q.x*2.7+1.)*sin(q.y*3.1);
-  float a=smoothstep(1.2,.25,d)*smoothstep(5.5,3.,abs(h));
-  a=max(a*a*.90,.55*pow(smoothstep(2.05,.6,d),1.6)*smoothstep(5.5,2.5,abs(h)));
+  vec3 v=normalize(uOko-P);
+  float skala=length(w.xyz/w.w-uOko),l=length(P-uOko),a;
+  if(J>.5){
+    // chodba: je vidět skrz skálu, jen pokud před ústím nic nestojí
+    if(!ustim(P,v))discard;
+    float k=max(0.,1.-Q.z)/dot(v,uDn.xyz);
+    a=smoothstep(-3.,-2.2,skala-(l-min(k,l-1.)));
+  } else a=smoothstep(-.1,.8,skala-l); // úpatí se vpíjí do skály
   if(a<.01)discard;
-  vec2 s=(gl_FragCoord.xy+uPosun)/uRoz;
-  o=vec4(film(mlha(vec3(.0016,.002,.0026),P),s)*a,a);
+  vec3 n=normalize(N);
+  if(dot(n,v)<0.)n=-n;
+  vec3 X=P+uDn.w*3.;
+  float e=.12,b0=hrb(X);
+  vec3 g=vec3(hrb(X+vec3(e,0.,0.)),hrb(X+vec3(0.,e,0.)),hrb(X+vec3(0.,0.,e)))-b0;
+  n=normalize(n-(g-n*dot(g,n))/e*.75);
+  // skála porostlá růžovou řasou, v prohlubních tmavší, místy zelený povlak
+  float m=ds(X*.55+4.);
+  vec3 c=mix(vec3(.20,.17,.15),vec3(.36,.25,.27),smoothstep(.35,.65,m));
+  c=mix(c,vec3(.17,.21,.12),smoothstep(.55,.75,ds(X*.8+11.))*.6);
+  c*=.55+.95*b0;
+  c=mix(c,vec3(.44,.36,.36),smoothstep(.55,.8,ds(X*3.1+7.))*.25);
+  float hl=smoothstep(.9,-3.6,Q.z)*step(.45,J),ao=mix(1.,.0,pow(hl,.55));
+  ao*=mix(1.,.55,smoothstep(.62,.25,b0));
+  float nl=dot(n,uS);
+  vec3 sl=uSl*stinM(P+n*.15)*kaust(P,1.2);
+  vec3 s=c*(sl*max((nl+.12)/1.25,0.)*ao*ao+okoli(n)*ao);
+  s*=ut(P.y);
+  vec2 q=(gl_FragCoord.xy+uPosun)/uRoz;
+  o=vec4(film(mlha(s,P)*mix(1.,.35+.65*ao,hl),q)*a,a);
 }`,
   'díra',
 );
-const DSIT = sitD(
-  [
-    -1, -1, 0, 0, 0, 1, 0, 0, 0, 0, 1, -1, 0, 0, 0, 1, 0, 0, 0, 0, -1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 0,
-    0, 0, 0,
-  ],
-  [0, 1, 2, 2, 1, 3],
-);
+const DSIT = (() => {
+  const V = [],
+    I = [],
+    n = 56,
+    H = [];
+  // zjemnění profilu, ať je okraj oblý
+  for (let i = 0; i < DIRA_PROFIL.length - 1; i++)
+    for (let k = 0; k < 3; k++) {
+      const g = (j, c) => DIRA_PROFIL[mez(0, DIRA_PROFIL.length - 1, j)][c],
+        t = k / 3,
+        kr = (c) => {
+          const [a, b, d, e] = [g(i - 1, c), g(i, c), g(i + 1, c), g(i + 2, c)];
+          return 0.5 * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t * t + (3 * b - a - 3 * d + e) * t ** 3);
+        };
+      H.push([kr(0), kr(1), (i + t) / (DIRA_PROFIL.length - 1)]);
+    }
+  H.push([0.02, -9.5, 1]);
+  H.forEach(([r, h, s], i) => {
+    const a = H[Math.max(0, i - 1)],
+      b = H[Math.min(H.length - 1, i + 1)],
+      t = norm([b[0] - a[0], b[1] - a[1], 0]);
+    for (let j = 0; j <= n; j++) V.push(r, h, (j / n) * 6.28319, ...t, s, 0, 0, 0);
+    if (i) for (let j = 0; j < n; j++) {
+      const p = (i - 1) * (n + 1) + j,
+        q = i * (n + 1) + j;
+      I.push(p, q, p + 1, p + 1, q, q + 1);
+    }
+  });
+  return sitD(V, I);
+})();
 PREDEM.push(pMur, pDir);
 let MUR = null,
   LOV = null; // právě probíhající lov
@@ -530,14 +648,14 @@ const hadSeznam = () => {
   if (!MUR || EKO.n.mur < 0.3) return o;
   DIRY.forEach((D, i) => {
     if (Math.abs(D.p[1] - OKO[1]) < pasVidet(32) && !(MUR.i == i && !MUR.skryta && MUR.stav == 'dira'))
-      o.push({ dira: D, p: posun(D.p, D.n, 0.5), rr: 6.5, dl: 3, d: { vel: 1 }, k: 1 });
+      o.push({ dira: D, p: posun(D.p, D.n, -1), rr: 9.5, dl: 3, d: { vel: 1 }, k: 1 });
   });
   if (!MUR.skryta && MUR.st && Math.abs(MUR.st[1] - OKO[1]) < pasVidet(32) + MUR.rr)
     o.push({
       had: MUR,
       dira: MUR.stav == 'dira' ? DIRY[MUR.i] : null,
       p: MUR.st,
-      rr: MUR.rr + (MUR.stav == 'dira' ? 3 : 0),
+      rr: MUR.rr + (MUR.stav == 'dira' ? 6 : 0),
       dl: 9,
       d: { vel: 1 },
       k: 1,
@@ -548,17 +666,15 @@ function hadKresli(s, F, pl) {
   const D = F.dira;
   if (D) {
     gl.enable(gl.BLEND);
-    gl.depthMask(false);
     sada(pDir, s, pl);
     un({ uDi: [...D.p, D.r], uDn: [...D.n, D.f] });
     kresli(DSIT);
-    gl.depthMask(true);
     gl.disable(gl.BLEND);
   }
   if (!F.had) return;
   gl.disable(gl.BLEND);
   sada(pMur, s, pl);
-  un({ ...murUni(F.had), uDi: D ? [...D.p, D.r] : [0, 0, 0, 0], uDn: D ? [...D.n, 0] : [0, 0, 1, 0] });
+  un({ ...murUni(F.had), uDi: D ? [...D.p, D.r] : [0, 0, 0, 0], uDn: D ? [...D.n, D.f] : [0, 0, 1, 0] });
   kresli(MUSIT);
 }
 // ---- život murény: hledí z díry a dýchá otevřenou tlamou, občas propluje podél skály do jiné díry. Lov řídí predators.js
