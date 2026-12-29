@@ -801,3 +801,7 @@ if (typeof MutationObserver == 'function' && document.body) {
     else if (!el && cockyHost) cockyPripoj(null);
   }).observe(document.body, { childList: true, subtree: true });
 }
+if (typeof addEventListener == 'function')
+  addEventListener('utes-rezim', (e) => {
+    if (e && e.detail && e.detail.rezim != 'vyzkum' && cockyAktivni) cockyNastav('zadna');
+  });

@@ -9,6 +9,7 @@ const VZAC_TEXTY = {
     ted: 'Právě teď',
     nevid: 'Zatím neviděno',
     poprve: 'Poprvé',
+    den: (d) => `${Math.round(d)}. den`,
     privolat: 'Přivolat',
     udalosti: {
       treni: {
@@ -47,6 +48,7 @@ const VZAC_TEXTY = {
     ted: 'Happening now',
     nevid: 'Not seen yet',
     poprve: 'First seen',
+    den: (d) => `day ${Math.round(d)}`,
     privolat: 'Summon',
     udalosti: {
       treni: {
@@ -79,7 +81,7 @@ const VZAC_TEXTY = {
     },
   },
 };
-const vzacT = () => VZAC_TEXTY[typeof JAZYK == 'string' ? JAZYK : 'cs'];
+const vzacT = () => VZAC_TEXTY[typeof JAZYK == 'string' && VZAC_TEXTY[JAZYK] ? JAZYK : 'cs'];
 const VZAC_KLICE = ['treni', 'svit', 'velryba'];
 // Délka a náběh jednotlivých událostí v reálném čase (vteřiny)
 const VZAC_DELKA = { treni: 110, svit: 100, velryba: 75 };
@@ -1091,7 +1093,7 @@ function vzacAtlasUkaz() {
     const e = document.getElementById('av_' + k);
     if (!e) continue;
     const z = VZAC_VIDENO[k];
-    e.textContent = z ? `${z.datum} (${z.den}. den)` : T_.nevid;
+    e.textContent = z ? `${z.datum} (${T_.den(z.den)})` : T_.nevid;
   }
 }
 

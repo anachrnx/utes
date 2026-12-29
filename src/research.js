@@ -1,5 +1,5 @@
 // ---------- režim Výzkum: přepínač režimů, horní souhrn s trendy, graf s vysvětlením, značky potřeb u zvířat
-// a vyhrazené sloty #vyzkum-osa (časová osa) a #vyzkum-panel (čočky, zásahy, karta tvora).
+// a vyhrazený slot #vyzkum-osa (časová osa). Panel #vyzkum-panel vlastní src/layout.js (vedle útesu nebo jako spodní tabule).
 // V režimu Útes se nespouští nic navíc a obraz zůstává přesně stejný jako dřív.
 
 // Všechny viditelné texty pohromadě (cs/en) pro budoucí přesun do src/texts.js
@@ -589,6 +589,7 @@ const VYZKUM_CSS = `#p_rez_bar{flex:none;padding:0 20px 8px}#p_rez_bar:empty{dis
 @media(max-width:359px){#p_rez_bar{padding:0 12px 8px}}
 @media(max-height:480px){#p_rez_bar{padding-bottom:6px}#p_rez{height:36px!important}#p_rez span{height:28px!important}}
 #vyzkum{--pena:#f0fafc;--tlum:rgba(226,244,248,.82);--zluta:#ffd23f;--sklo:rgba(4,24,38,.80);--sklo2:rgba(5,28,44,.88);--ram:rgba(218,244,250,.24);--klid:cubic-bezier(.22,.9,.24,1);position:fixed;inset:0;z-index:8;pointer-events:none;color:var(--pena);font:14px/19px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+[data-roz=bok].bok-panel #vyzkum{right:var(--panel-w,384px)}
 .duo #vyzkum{position:absolute;inset:0 auto auto 0;width:var(--vw);height:var(--vh)}
 #vyzkum[hidden],#vyzkum [hidden]{display:none!important}
 #vyzkum *{box-sizing:border-box}
@@ -606,12 +607,13 @@ const VYZKUM_CSS = `#p_rez_bar{flex:none;padding:0 20px 8px}#p_rez_bar:empty{dis
 /* horní souhrn a vysouvací graf */
 #vyz-vrch{position:absolute;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
 #vyz-souhrn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;max-width:440px;pointer-events:auto}
-#vyz-souhrn button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;min-height:46px;padding:6px 10px;border-radius:14px;background:var(--sklo);-webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35);border:1px solid var(--ram);box-shadow:0 4px 16px rgba(0,12,24,.34),inset 0 1px 0 rgba(240,252,255,.16);text-align:left;transition:background-color .18s,border-color .18s,transform .18s var(--klid)}
+#vyz-souhrn button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;min-width:0;min-height:46px;padding:6px 10px;border-radius:14px;background:var(--sklo);-webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35);border:1px solid var(--ram);box-shadow:0 4px 16px rgba(0,12,24,.34),inset 0 1px 0 rgba(240,252,255,.16);text-align:left;transition:background-color .18s,border-color .18s,transform .18s var(--klid)}
 #vyz-souhrn button:active{transform:scale(.96)}
 #vyz-souhrn button[aria-expanded=true]{background:rgba(12,52,72,.92);border-color:var(--zluta)}
 #vyz-souhrn .vyz-jm{font-size:11px;line-height:14px;color:var(--tlum);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-shadow:0 1px 2px rgba(0,0,0,.45)}
-#vyz-souhrn .vyz-ho{display:flex;align-items:baseline;gap:4px;font-size:15px;line-height:19px;font-weight:700;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.5)}
-#vyz-souhrn .vyz-tr{font-size:13px;line-height:1;font-weight:700}
+#vyz-souhrn .vyz-ho{display:flex;align-items:baseline;gap:4px;min-width:0;font-size:15px;line-height:19px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+#vyz-souhrn .vyz-val{white-space:nowrap}
+#vyz-souhrn .vyz-tr{flex:none;font-size:13px;line-height:1;font-weight:700}
 .vyz-tr-ok{color:#7be6d4}.vyz-tr-var{color:#ff9a62}.vyz-tr-klid{color:rgba(218,244,248,.78)}
 /* graf a vysvětlení */
 #vyz-graf{width:100%;max-width:440px;max-height:calc(100vh - 150px);overflow:auto;scrollbar-width:none;padding:12px 14px 14px;border-radius:20px;background:var(--sklo2);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);border:1px solid var(--ram);box-shadow:0 14px 36px rgba(0,10,20,.48),inset 0 1px 0 rgba(240,252,255,.18);pointer-events:auto}
@@ -634,13 +636,14 @@ const VYZKUM_CSS = `#p_rez_bar{flex:none;padding:0 20px 8px}#p_rez_bar:empty{dis
 #vyz-g-duvody{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:12.5px;line-height:17px;color:var(--tlum)}
 #vyz-g-duvody li{display:flex;align-items:flex-start;gap:7px}
 #vyz-g-duvody b{flex:none;width:16px;text-align:center;font-weight:700}
-/* vyhrazené prázdné kontejnery pro čočky (#59), zásahy (#60), kartu tvora (#58) a časovou osu (#57) */
-#vyzkum-panel{position:absolute;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 62px);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px);display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none}
-#vyzkum-panel>*{pointer-events:auto}
+/* vyhrazený slot pro časovou osu (#57); graf se v širokém rozložení přesouvá do #vyzkum-panel (src/layout.js) */
+#vyzkum-panel #vyz-graf{width:100%;max-width:none;max-height:none;overflow:visible}
+#vyzkum-panel #vyz-graf #vyz-g-zav{display:none}
+#vyzkum-panel #vyz-g-svg{height:auto;aspect-ratio:320/112}
 #vyzkum-osa{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:flex-end;pointer-events:none}
 #vyzkum-osa>*{pointer-events:auto}
-:is([data-zar=mac],[data-zar=ipad],[data-zar=android-velky],[data-zar=win],[data-zar=linux]) #vyzkum-osa{left:max(124px,calc(env(safe-area-inset-left) + 116px))}
-:is([data-zar=iphone],[data-zar=android]) #vyzkum-osa{right:max(72px,calc(env(safe-area-inset-right) + 64px))}
+:is([data-zar=mac],[data-zar=ipad],[data-zar=android-velky],[data-zar=win],[data-zar=linux]) #vyzkum-osa{left:max(136px,calc(env(safe-area-inset-left) + 128px))}
+:is([data-zar=iphone],[data-zar=android]) #vyzkum-osa{right:max(84px,calc(env(safe-area-inset-right) + 76px))}
 [data-zar=duo] #vyzkum-osa{left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom))}
 @media(hover:hover){#vyz-souhrn button:hover{background:rgba(10,44,62,.88)}#vyz-g-zav:hover{background:rgba(218,244,250,.14)}#vyz-g-volby button:hover:not([aria-pressed=true]){background:rgba(218,244,250,.2)}}
 @media(max-width:359px){#vyz-souhrn{gap:4px}#vyz-souhrn button{padding:5px 6px}#vyz-souhrn .vyz-ho{font-size:13.5px}}
@@ -658,7 +661,8 @@ let vyzFilmDostupny = !!(typeof window != 'undefined' && window.UTES_FILM),
   vyzStylPridan = false,
   vyzMenuPrepinac = null,
   vyzSouhrnT = 0,
-  vyzVyberT = 0;
+  vyzVyberT = 0,
+  vyzSiroky = false;
 
 // Přepočet platného režimu: dokud film neexistuje, nikdy se na něj nepřepne
 function vyzOsetriRezim(r) {
@@ -803,7 +807,7 @@ const vyzTmpP = [0, 0, 0];
 function vyzkumVyberZvirata() {
   if (!VP || !OKO) return;
   vyzKandN = 0;
-  const maxX = PL.vw - 32,
+  const maxX = Math.min(PL.vw, PL.w) - 32,
     maxY = PL.vh - 54,
     minY = 66;
   const zkus = (F) => {
@@ -900,7 +904,8 @@ function vyzkumAktualizujZnacky(dt) {
     const vKam = vyzNaObrazovku(vyzTmpP[0], vyzTmpP[1], vyzTmpP[2]),
       sx = vyzProj[0],
       sy = vyzProj[1],
-      vOkne = vKam && sx >= 24 && sx <= PL.vw - 24 && sy >= 56 && sy <= PL.vh - 30;
+      mezX = Math.min(PL.vw, PL.w),
+      vOkne = vKam && sx >= 24 && sx <= mezX - 24 && sy >= 56 && sy <= PL.vh - 30;
     if (!vOkne) {
       if (sl.vid) {
         sl.vid = false;
@@ -918,8 +923,8 @@ function vyzkumAktualizujZnacky(dt) {
       sl.vid = true;
       sl.el.hidden = false;
     }
-    // Pokud by štítek přetekl přes pravý okraj (nebo do pruhu Safari na Duu), otoč ho vlevo od kruhu
-    sl.el.dataset.vlevo = sx > PL.vw - 145 ? '1' : '0';
+    // Pokud by štítek přetekl přes pravý okraj (nebo do pruhu Safari na Duu či pod panel), otoč ho vlevo od kruhu
+    sl.el.dataset.vlevo = sx > mezX - 145 ? '1' : '0';
     sl.el.style.transform = `translate3d(${sx.toFixed(1)}px,${sy.toFixed(1)}px,0)`;
     sl.el.style.opacity = sl.kryti.toFixed(3);
     sl.el.dataset.zakryto = zakr ? '1' : '0';
@@ -1091,6 +1096,13 @@ function vyzkumKresliGraf(klic) {
 
 function vyzkumOtevriGraf(klic, spoustec = null) {
   if (!vyzDom || !VYZ_UK_MAPA[klic]) return;
+  if (PL.roz === 'bok') {
+    vyzOtevreny = klic;
+    if (spoustec) vyzPoslSpoustec = spoustec;
+    vyzDom.graf.hidden = false;
+    vyzkumAktualizujSouhrn();
+    return;
+  }
   if (vyzOtevreny == klic && !vyzDom.graf.hidden) {
     vyzkumZavriGraf();
     return;
@@ -1108,6 +1120,27 @@ function vyzkumZavriGraf(vratFokus = false) {
   for (const k of VYZ_HLAVNI)
     if (vyzDom.souhrnTlacitka[k]) vyzDom.souhrnTlacitka[k].setAttribute('aria-expanded', 'false');
   if (vratFokus && vyzPoslSpoustec && typeof vyzPoslSpoustec.focus == 'function') vyzPoslSpoustec.focus();
+}
+
+// Při širokém rozložení žije graf v panelu vedle útesu, v úzkém je zase vysouvacím grafem pod souhrnem.
+function vyzPanelEl() {
+  return typeof document != 'undefined' ? document.getElementById('vyzkum-panel') : null;
+}
+function vyzPrispusobRozlozeni(prvni = false) {
+  if (!vyzDom) return;
+  const panel = vyzPanelEl(),
+    siroky = PL.roz === 'bok';
+  if (siroky && panel && vyzDom.graf && typeof panel.append == 'function') {
+    if (vyzDom.graf.parentNode !== panel) panel.append(vyzDom.graf);
+    if (!vyzOtevreny) vyzOtevreny = 'k';
+    vyzDom.graf.hidden = false;
+    if (typeof bokSerad == 'function') bokSerad();
+    if (!prvni) vyzkumAktualizujSouhrn();
+  } else if (vyzDom.graf && vyzDom.vrch && typeof vyzDom.vrch.append == 'function') {
+    if (vyzDom.graf.parentNode !== vyzDom.vrch) vyzDom.vrch.append(vyzDom.graf);
+    if ((prvni || vyzSiroky) && vyzOtevreny) vyzkumZavriGraf(false);
+  }
+  vyzSiroky = siroky;
 }
 
 // ---------- vytvoření DOM vrstev (jen když existuje menu nebo je zapnutý režim Výzkum)
@@ -1128,7 +1161,7 @@ function vyzPostavDom() {
   koren.hidden = vyzRezim != 'vyzkum';
   koren.innerHTML =
     `<div id="vyz-znacky" role="region" aria-label="${tx.znackyLabel}"></div>` +
-    `<div id="vyz-vrch">` +
+    `<div id="vyz-vrch" data-vyz-vrch>` +
     `<div id="vyz-souhrn" role="region" aria-label="${tx.souhrnLabel}">` +
     VYZ_HLAVNI.map(
       (k) =>
@@ -1146,7 +1179,6 @@ function vyzPostavDom() {
     `<ul id="vyz-g-duvody"></ul>` +
     `</section>` +
     `</div>` +
-    `<div id="vyzkum-panel"></div>` +
     `<div id="vyzkum-osa"></div>`;
   document.body.append(koren);
 
@@ -1167,7 +1199,6 @@ function vyzPostavDom() {
 
   const souhrn = koren.querySelector('#vyz-souhrn'),
     graf = koren.querySelector('#vyz-graf'),
-    panelSlot = koren.querySelector('#vyzkum-panel'),
     osaSlot = koren.querySelector('#vyzkum-osa'),
     souhrnTlacitka = {};
   for (const b of souhrn.querySelectorAll('button[data-k]')) {
@@ -1199,13 +1230,19 @@ function vyzPostavDom() {
   };
   zastav(souhrn, false);
   zastav(graf, false);
-  zastav(panelSlot, true);
   zastav(osaSlot, true);
 
   addEventListener(
     'keydown',
     (e) => {
-      if (e.key == 'Escape' && !e.repeat && vyzRezim == 'vyzkum' && vyzOtevreny && !graf.hidden) {
+      if (
+        e.key == 'Escape' &&
+        !e.repeat &&
+        vyzRezim == 'vyzkum' &&
+        vyzOtevreny &&
+        !graf.hidden &&
+        graf.parentNode === vyzDom.vrch
+      ) {
         e.stopPropagation();
         e.stopImmediatePropagation();
         vyzkumZavriGraf(true);
@@ -1216,6 +1253,7 @@ function vyzPostavDom() {
 
   vyzDom = {
     koren,
+    vrch: koren.querySelector('[data-vyz-vrch]'),
     souhrn,
     souhrnTlacitka,
     graf,
@@ -1227,7 +1265,6 @@ function vyzPostavDom() {
     gOsa: graf.querySelector('#vyz-g-osa'),
     gShrnuti: graf.querySelector('#vyz-g-shrnuti'),
     gDuvody: graf.querySelector('#vyz-g-duvody'),
-    panelSlot,
     osaSlot,
   };
 }
@@ -1282,6 +1319,8 @@ function vyzkumNastavRezim(novy, ulozit = true) {
   if (r == 'vyzkum') {
     vyzPostavDom();
     vyzDom.koren.hidden = false;
+    vyzPrispusobRozlozeni(true);
+    if (typeof bokVyzkumZap == 'function') bokVyzkumZap();
     vyzkumZaznam(T || 0, true);
     vyzkumVyberZvirata();
     vyzkumAktualizujSouhrn();
@@ -1290,7 +1329,10 @@ function vyzkumNastavRezim(novy, ulozit = true) {
     vyzVyberT = 0;
   } else if (vyzDom) {
     vyzkumZavriGraf(false);
+    if (vyzDom.graf && vyzDom.vrch && vyzDom.graf.parentNode !== vyzDom.vrch && typeof vyzDom.vrch.append == 'function')
+      vyzDom.vrch.append(vyzDom.graf);
     vyzDom.koren.hidden = true;
+    if (typeof bokVyzkumVyp == 'function') bokVyzkumVyp();
     for (let i = 0; i < VYZ_MAX_ZNACEK; i++) {
       vyzSloty[i].F = null;
       vyzSloty[i].vid = false;
@@ -1306,6 +1348,13 @@ function vyzkumNastavRezim(novy, ulozit = true) {
   if (typeof CustomEvent == 'function' && typeof dispatchEvent == 'function')
     dispatchEvent(new CustomEvent('utes-rezim', { detail: { rezim: r } }));
 }
+
+addEventListener('resize', () => {
+  if (vyzRezim == 'vyzkum' && vyzDom) vyzPrispusobRozlozeni(false);
+});
+addEventListener('orientationchange', () => {
+  if (vyzRezim == 'vyzkum' && vyzDom) vyzPrispusobRozlozeni(false);
+});
 
 // Krok z hlavní smyčky (src/life.js): mimo režim Výzkum se vrací hned na prvním řádku
 function vyzkumKrok(dt) {
