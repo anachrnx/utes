@@ -293,6 +293,10 @@ const bez = (e, dny, v = V, pece = true, f = () => {}) => {
   e.z = 0.2;
   const b = u.ekoPriciny(e, V);
   over('příčina planktonu se přepočítá podle živin', b.plankton.ziviny != puvodne, `${puvodne.toFixed(3)} → ${b.plankton.ziviny.toFixed(3)}`);
+  // vysvětlení musí mířit tam, kam korály ve skutečnosti jdou
+  const z = u.eko(), k0 = z.k, cil = u.ekoPriciny(z, V).koraly.cil;
+  u.ekoKrok(z, V, 0.05);
+  over('cíl korálů ve vysvětlení odpovídá skutečnému vývoji', cil > 0.3 && Math.sign(z.k - k0) == Math.sign(cil - k0), `cíl ${cil.toFixed(2)}, ${k0.toFixed(3)} → ${z.k.toFixed(3)}`);
   const ST = { dny: 40, eko: EKO0(), ekoHistorie: { t: 'bad', v: [{ nope: true }], u: 'bad' } };
   const poskozeny = otevri(ST);
   poskozeny.ekoNacti();

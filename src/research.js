@@ -588,7 +588,8 @@ const VYZKUM_CSS = `#p_rez_bar{flex:none;padding:0 20px 8px}#p_rez_bar:empty{dis
 #p_rez{height:40px!important}#p_rez span{height:32px!important}
 @media(max-width:359px){#p_rez_bar{padding:0 12px 8px}}
 @media(max-height:480px){#p_rez_bar{padding-bottom:6px}#p_rez{height:36px!important}#p_rez span{height:28px!important}}
-#vyzkum{--pena:#f0fafc;--tlum:rgba(226,244,248,.82);--zluta:#ffd23f;--sklo:rgba(4,24,38,.80);--sklo2:rgba(5,28,44,.88);--ram:rgba(218,244,250,.24);--klid:cubic-bezier(.22,.9,.24,1);position:fixed;inset:0;z-index:8;pointer-events:none;color:var(--pena);font:14px/19px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#vyzkum,#vyz-graf{--pena:#f0fafc;--tlum:rgba(226,244,248,.82);--zluta:#ffd23f;--sklo:rgba(4,24,38,.80);--sklo2:rgba(5,28,44,.88);--ram:rgba(218,244,250,.24);--klid:cubic-bezier(.22,.9,.24,1);}
+#vyzkum{position:fixed;inset:0;z-index:8;pointer-events:none;color:var(--pena);font:14px/19px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 [data-roz=bok].bok-panel #vyzkum{right:var(--panel-w,384px)}
 .duo #vyzkum{position:absolute;inset:0 auto auto 0;width:var(--vw);height:var(--vh)}
 #vyzkum[hidden],#vyzkum [hidden]{display:none!important}
