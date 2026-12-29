@@ -91,13 +91,16 @@ The repository and its Actions logs are public.
 
 ## Target device
 
-The iPhone Duo is the main target device. Check every change to the picture, controls or menu on it, in Safari in the iOS simulator, on both the outer and the inner display. Playwright is for the automated tests; it cannot show how Safari clips the page under its own controls.
+The iPhone Duo is the main target device. Check every change to the picture, controls or menu on it, in Safari in the iOS simulator on the outer display, and on the owner's real phone on the inner display (the simulator cannot unfold, see below). Playwright is for the automated tests; it cannot show how Safari clips the page under its own controls.
 
 - The simulator needs the iOS 27.1 runtime or newer.
 - If `xcrun simctl` hangs, call the binary directly: `/Library/Developer/PrivateFrameworks/CoreSimulator.framework/Versions/A/Resources/bin/simctl`. Useful commands: `list devices`, `boot`, `openurl booted <address>`, `io booted screenshot <file>`, `io booted recordVideo <file>`.
 - Serve the build with `npx serve web` and open the `localhost` address in the simulator.
 - WebGPU does not run in the simulator, the reef falls back to WebGL2. Check WebGPU in a desktop browser.
 - Do not judge speed there: other running simulators slow it down.
+- The simulator cannot be unfolded. Checked 2026-12-29 on iOS 27.1 and Xcode 27: `simctl` has no fold or hinge command, `simctl io <device> screenConfig --display=3 power on` does nothing visible (the inner display stays black and the device once shut down), the device profile has no fold feature, and the runtime has no hinge code (only `hinge-samples.csv`, test data from a real phone). Do not spend time on it again; the inner display is checked on the real phone.
+- Outer display, Safari: screen 466×678 pt, page window 382×580 pt (Safari keeps the right and bottom strips for its controls, the reef shows through under them); `io screenshot --display=1` is 1398×2034 px.
+- `?vykon` opens a panel that lists screen, page window, `innerWidth`/`innerHeight`, `visualViewport`, orientation, device class and layout. **Copy** puts them into the clipboard. This is how the inner display is measured on the real phone.
 
 ### Test pages for the owner
 
@@ -112,10 +115,18 @@ Agreed with the owner on 2026-12-29, after a day in which most of the cost was r
 
 ### Threads
 
-- One topic, one thread: a feature or a checkpoint starts in a new thread and ends when it is merged.
-- Aim to finish a thread below about 100k tokens of context. At a natural break, start a new thread with a short handoff; compact only when stopping in the middle would lose work.
-- A handoff fits on one page: goal, branch and commit, what is done, what is left, decisions already made, how to check it.
-- When a new topic has to wait for another thread, do not keep a long thread open for it. Write the handoff to a file and start a small waiting thread on the cheapest Claude model (Haiku). It watches the other thread's PR and ends its turn, so the merge wakes it and nothing polls. Then it starts the new thread on the full model with the handoff and closes itself. It never edits code, and if the PR is closed without a merge, it tells the owner instead of starting the next thread.
+GitHub issues are the only record of what is done and what is left. A thread can be thrown away at any time.
+
+- One checkpoint, one thread, one PR. A checkpoint is a part of an issue that can be merged on its own and fits below about 100k tokens. Split a larger issue into checkpoints in the issue first.
+- At most two threads change the code at once, and never the same part of the game.
+- **Before changing code**, check for a conflict yourself, the owner does not have to track it: list the project's threads (`t3_thread_list`), their PRs and the open PRs. A thread is busy until its PR is merged, even when its run has ended. If two threads already change the code, or one of them touches the same part of the game, do not start. Tell the owner which thread is in the way and why, and offer: wait, take another checkpoint that does not collide, or start anyway.
+- **Waiting**: do not read code meanwhile, so the thread stays small. Watch the other thread's PR (`watch_pull_request`, `until: "merged"`) and end the turn; the merge wakes this thread, which fetches `main`, checks again and starts. If there is no PR yet, ask the other thread (`t3_thread_send`) to send its PR link here once it opens one. If the PR is closed without a merge, ask the owner. Never poll.
+- Name the thread after the issue and the checkpoint, e.g. `#64 (2/3) Moray strike`.
+- **New idea**: write or extend an issue with acceptance criteria and checkpoints, and show it to the owner. Do not write code for it in the same thread.
+- **Start** ("continue on #64"): fetch `main`, read the issue with its last `Handoff` comment and any open PR. Do not read old threads. Say in one or two sentences what this checkpoint will do, then start.
+- **"What next?"**: read the open issues, PRs and running threads. Answer in at most ten lines: what is running, what waits for the owner, whether another thread can start now, and the one checkpoint you recommend with the sentence that starts it.
+- **End**: after the merge tick the met criteria in the issue, close it if all are met, and remove the thread's own worktree and branch. If something is left, add a `Handoff` comment. Finish with the exact sentence the owner can paste into the next thread.
+- **Handoff** comment, at most 15 lines: done, left, decisions, branch and commit, how to check it. If the thread nears 100k tokens before the merge, push the branch, write the handoff and stop.
 - Keep tool output short: print results and failures, not whole logs or files. Do not poll; wait for the notification.
 
 ### Delegating
@@ -138,6 +149,7 @@ Agreed with the owner on 2026-12-29, after a day in which most of the cost was r
 ### Feedback
 
 - With each staging build the owner gets a short list of what to try and sends all comments in one round. Only a serious bug interrupts work in progress.
+- **Always give the owner the complete link**, one per line, e.g. `https://pr-97.utes.pages.dev/#vyzkum`. Never only the hash, `#vyzkum`, or "the preview" or "staging". This holds for every page to try: a preview, staging, production, a test page with `?vykon`, a PR or an issue.
 - After each merge write what is done, what is left and what is needed from the owner.
 
 ### When a request conflicts with these rules
