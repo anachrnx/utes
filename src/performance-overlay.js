@@ -26,9 +26,10 @@ if (new URLSearchParams(location.search).has('vykon')) {
   addEventListener('error', (e) => zapisCh('ERR', [e.message + ' :' + (e.lineno || 0)]));
   addEventListener('unhandledrejection', (e) => zapisCh('REJ', [e.reason]));
 
+  // bez rozmazaného pozadí: počítalo by se každý snímek a zkreslilo by měření
   const st = document.createElement('style');
   st.textContent =
-    '#vykon-m{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));z-index:99;max-width:440px;box-sizing:border-box;padding:12px 14px;border-radius:12px;background:rgba(3,18,28,.88);color:#d7eef4;font:13px/1.4 ui-monospace,Menlo,monospace;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}' +
+    '#vykon-m{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));z-index:99;max-width:440px;box-sizing:border-box;padding:12px 14px;border-radius:12px;background:rgba(3,18,28,.92);color:#d7eef4;font:13px/1.4 ui-monospace,Menlo,monospace}' +
     '#vykon-m pre{margin:0 0 10px;white-space:pre-wrap;word-break:break-word;max-height:52vh;overflow:auto;font:inherit;-webkit-user-select:text;user-select:text}' +
     '#vykon-m .b{display:flex;gap:8px;flex-wrap:wrap}' +
     '#vykon-m button{font:600 15px/1 system-ui;min-height:44px;padding:10px 16px;border:0;border-radius:9px;background:#78d2e2;color:#03121c;cursor:pointer;touch-action:manipulation}' +
@@ -99,7 +100,7 @@ if (new URLSearchParams(location.search).has('vykon')) {
     ];
     for (let i = 0; i < 4; i++)
       radky.push(
-        `Čtvrtina ${i + 1} (${i * 15}–${(i + 1) * 15} s, ${M.ctvrtiny[i].length} snímků): ${radekSouhrnu(souhrn(M.ctvrtiny[i]))}`,
+        `Čtvrtina ${i + 1} (${i ? i * 15 : POSUN_MS / 1000}–${(i + 1) * 15} s, ${M.ctvrtiny[i].length} snímků): ${radekSouhrnu(souhrn(M.ctvrtiny[i]))}`,
       );
     radky.push(
       `Posouvání (${POSUN_MS / 1000} s, ${M.posun.length} snímků): ${radekSouhrnu(souhrn(M.posun))}`,
@@ -187,8 +188,9 @@ if (new URLSearchParams(location.search).has('vykon')) {
     }
     if (d > 0) {
       M.vse.push(d);
-      M.ctvrtiny[Math.min(3, Math.floor(el / 15000))].push(d);
+      // posouvání se do čtvrtin nepočítá, jinak by první nešla srovnat s ostatními
       if (posouva) M.posun.push(d);
+      else M.ctvrtiny[Math.min(3, Math.floor(el / 15000))].push(d);
     }
     M.ted = el;
     if (el >= DUR) {
