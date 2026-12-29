@@ -20,3 +20,4 @@ Verze spuštěná v počítači s nastavenou polohou se ptá služby open-meteo.
 
 * Korál: Acropora secale, USNM 268, Smithsonian National Museum of Natural History, CC0
 * Kareta: „Sea Turtle“ od vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), upraveno
+* Hlas vypravěče ve filmu: nahrávky vznikly mimo hru modelem MOSS-TTS Local 1.7B (OpenMOSS, Apache License 2.0, https://huggingface.co/OpenMOSS-Team/MOSS-TTS-Local-Transformer) podle referenčního hlasu vymyšleného modelem Qwen3-TTS-12Hz-1.7B-VoiceDesign (tým Qwen, Alibaba Cloud, Apache License 2.0, https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign). Je to syntetický hlas, nepatří žádné skutečné osobě. Hra žádný model nespouští, jen přehrává hotové soubory.

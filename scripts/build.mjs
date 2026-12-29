@@ -11,10 +11,15 @@ import { ABOUT } from './about.mjs';
 import { LOADING_HTML, LOADING_CSS } from './loading-screen.mjs';
 import { TEXTY, zvolJazyk, checkTexts, checkLocalTexts } from './texts.mjs';
 import { overScenare } from './validate-script.mjs';
+import { overNaraci, SLOZKA_NARACE, JAZYKY, ID_NA_SOUBOR } from './validate-narace.mjs';
 
 const FILM_SCRIPTS_FILE = 'data/film-scripts.json';
 const FILM_SCRIPTS = JSON.parse(fs.readFileSync(FILM_SCRIPTS_FILE, 'utf8'));
 overScenare(FILM_SCRIPTS);
+
+// Namluvení filmu: chyba v souborech sestavení zastaví, titulek bez nahrávky jen upozorní (issue #110)
+const NARACE = JSON.parse(fs.readFileSync(path.join(SLOZKA_NARACE, 'narace.json'), 'utf8'));
+for (const v of overNaraci(NARACE, FILM_SCRIPTS)) console.warn('upozornění, namluvení filmu: ' + v);
 
 // Soubory se lepí za sebe do jedné funkce a sdílejí jména, takže na pořadí záleží.
 const SOURCES = [
@@ -219,6 +224,7 @@ function buildSingle(out, packed, layouts) {
 
 const ASSETS = 'assets';
 const HASHED = /\.[0-9a-f]{10}\.(bin|jpg)$/;
+const NARACE_SLOZKA = 'narace'; // assets/narace/: nahrávky a jejich seznam, každé s otiskem obsahu v názvu
 
 function buildWeb(out, packed, layouts) {
   const dir = path.join(out, ASSETS);
@@ -236,6 +242,30 @@ function buildWeb(out, packed, layouts) {
   for (const [n, p] of Object.entries(packed)) files[n] = save(MESHES[n], 'bin', p.c);
   for (const [id, f] of Object.entries(IMAGES))
     files[id] = save(path.parse(f).name, 'jpg', fs.readFileSync('data/' + f));
+
+  // Nahrávky filmu: do webu, ne do jednoho souboru. Seznam odkazuje na hotové adresy; přehrávání ho zatím nečte.
+  const naraceDir = path.join(dir, NARACE_SLOZKA);
+  fs.rmSync(naraceDir, { recursive: true, force: true });
+  fs.mkdirSync(naraceDir, { recursive: true });
+  const naraceSeznam = {
+    radky: NARACE.radky.map((r) => ({
+      id: r.id,
+      cs: r.cs,
+      en: r.en,
+      soubor: Object.fromEntries(
+        JAZYKY.map((j) => {
+          const obsah = fs.readFileSync(path.join(SLOZKA_NARACE, ID_NA_SOUBOR(j, r.id)));
+          const hash = createHash('sha256').update(obsah).digest('hex').slice(0, 10);
+          const nazev = `${j}-${String(r.id).padStart(2, '0')}.${hash}.m4a`;
+          fs.writeFileSync(path.join(naraceDir, nazev), obsah);
+          return [j, [`${ASSETS}/${NARACE_SLOZKA}/${nazev}`, obsah.length]];
+        }),
+      ),
+    })),
+  };
+  const naraceJson = JSON.stringify(naraceSeznam);
+  const naraceHash = createHash('sha256').update(naraceJson).digest('hex').slice(0, 10);
+  fs.writeFileSync(path.join(naraceDir, `narace.${naraceHash}.json`), naraceJson);
 
   for (const f of WEB_ICONS) fs.copyFileSync(path.join('icons', f), path.join(out, f));
   const english = { ...MANIFEST, description: TEXTY.en['page.description'], lang: 'en' };

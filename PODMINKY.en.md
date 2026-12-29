@@ -22,3 +22,4 @@ The version running on a computer with location set asks the open-meteo.com serv
 
 * Coral: Acropora secale, USNM 268, Smithsonian National Museum of Natural History, CC0
 * Turtle: “Sea Turtle” by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), modified
+* Narrator voice in the film: the recordings were made outside the game with the model MOSS-TTS Local 1.7B (OpenMOSS, Apache License 2.0, https://huggingface.co/OpenMOSS-Team/MOSS-TTS-Local-Transformer) from a reference voice invented by the model Qwen3-TTS-12Hz-1.7B-VoiceDesign (Qwen team, Alibaba Cloud, Apache License 2.0, https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign). It is a synthetic voice and belongs to no real person. The game runs no model, it only plays finished files.
