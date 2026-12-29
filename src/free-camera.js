@@ -44,6 +44,11 @@
     return volnaOmezVysku(p);
   };
   const vzhled = (p) => volnaVzhled(p, zakladD);
+  // svislý posun: nad hladinou se zastaví s obzorem v záběru, sklon pohledu nemění
+  const svisle = (dy) => {
+    const strop = VOLNA_VYSKA_STROP - cil.d * Math.sin(cil.e);
+    cil.c[1] = dy > 0 ? Math.max(cil.c[1], Math.min(strop, cil.c[1] + dy)) : cil.c[1] + dy;
+  };
 
   // vzdálenost od povrchu nejbližšího živočicha (bez alokace)
   const zvireOd = (x, y, z, p, r) => {
@@ -279,6 +284,9 @@
   const aktivuj = () => {
     if (AKTIVNI) return;
     AKTIVNI = true;
+    // původní kamera mohla mezitím odjet jinam (kolečko, karta živočicha), volná začíná přesně tam, kde je
+    POZ = volnaVychozi(kam.x, kam.y);
+    cil = kopie(POZ);
     OSTRE = 77;
     VOLNA_VZ = 0;
     pred = null;
@@ -301,6 +309,7 @@
 
   const overlay = document.createElement('div');
   overlay.id = 'volna-kamera';
+  overlay.hidden = true;
   overlay.innerHTML = `<button type="button" aria-label="${tx('volna.defaultAria')}">${tx('volna.default')}</button>`;
   const styl = document.createElement('style');
   styl.textContent =
@@ -349,6 +358,7 @@
       dy = e.clientY - p[1];
     prsty.set(e.pointerId, [e.clientX, e.clientY, p[2], p[3]]);
     if (prsty.size == 2) {
+      if (stare !== nove) aktivuj();
       const d0 = cil.d;
       cil.d = Math.max(VOLNA_MIN_VZDAL, cil.d * Math.max(0.7, Math.min(1.4, stare / nove)));
       if (cil.d !== d0) {
@@ -358,7 +368,7 @@
     } else if (prsty.size == 1 && (dx || dy)) {
       aktivuj();
       cil.a = mez(-Math.PI / 4, Math.PI / 4, cil.a - (dx / Math.max(1, PL.w)) * 1.8);
-      cil.c[1] = cil.c[1] + (dy / Math.max(1, PL.h)) * 2 * TGY * cil.d;
+      svisle((dy / Math.max(1, PL.h)) * 2 * TGY * cil.d);
       cil = omezPoza(cil);
     }
     e.stopImmediatePropagation();
@@ -370,8 +380,12 @@
     'wheel',
     (e) => {
       if (nadOverlay(e) || jeFilm() || jeTah()) return;
+      // kolečko posouvá nahoru a dolů, u stropu původní kamery plynule pokračuje až nad hladinu;
+      // přibližuje sevření prstů na touchpadu (prohlížeč ho hlásí jako ctrl)
+      if (!e.ctrlKey && !AKTIVNI && !(e.deltaY < 0 && kam.cy >= NAHORE && kam.y > NAHORE - 0.5)) return;
       aktivuj();
-      cil.d *= Math.exp(e.deltaY * 0.002);
+      if (e.ctrlKey) cil.d *= Math.exp(e.deltaY * 0.01);
+      else svisle(-e.deltaY * 0.045 * (e.deltaMode ? 18 : 1) * Math.max(1, cil.d / 79));
       cil = omezPoza(cil);
       e.stopImmediatePropagation();
       e.preventDefault();
@@ -390,16 +404,17 @@
       )
         return;
       const krokK = e.shiftKey ? 0.1 : 0.035;
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '+', '=', '-'].includes(e.key)) aktivuj();
       let pouzito = true;
       if (e.key == 'ArrowLeft') cil.a = mez(-Math.PI / 4, Math.PI / 4, cil.a - krokK);
       else if (e.key == 'ArrowRight') cil.a = mez(-Math.PI / 4, Math.PI / 4, cil.a + krokK);
       else if (e.key == 'ArrowUp') cil.e = mez(-0.35, 0.45, cil.e + krokK);
       else if (e.key == 'ArrowDown') cil.e = mez(-0.35, 0.45, cil.e - krokK);
+      else if (AKTIVNI && (e.key == 'PageUp' || e.key == 'PageDown')) svisle(e.key == 'PageUp' ? 40 : -40);
       else if (e.key == '+' || e.key == '=') cil.d *= 0.9;
       else if (e.key == '-') cil.d *= 1.1;
       else pouzito = false;
       if (!pouzito) return;
-      aktivuj();
       cil = omezPoza(cil);
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -425,7 +440,9 @@
   vrstvy = () => (AKTIVNI && !jeFilm() ? vrstvyV() : vrstvy0());
   krok = (dt) => {
     const film = jeFilm();
-    if (overlay.hidden !== film) overlay.hidden = film;
+    // tlačítko má smysl, jen když je kam se vracet
+    const skryt = film || !AKTIVNI || (!ruzne(cil, vychozi()) && !ruzne(POZ, vychozi()));
+    if (overlay.hidden !== skryt) overlay.hidden = skryt;
     if (film || !AKTIVNI) {
       OSTRE = 77;
       VOLNA_VZ = 0;

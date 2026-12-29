@@ -24,6 +24,8 @@ const postSrc = read('src/postprocess.js');
 const wgslSrc = read('src/glsl-to-wgsl.js');
 const rareSrc = read('src/rare-events.js');
 
+const FILM_SRC = postSrc.match(/const FILM = `[\s\S]*?`;/)[0];
+
 const otevriPlanovac = () => {
   const ST = { dny: 60 };
   const lerp = (a, b, t) => (Array.isArray(a) ? a.map((x, i) => lerp(x, b[i], t)) : a + (b - a) * t);
@@ -62,7 +64,7 @@ const otevriPlanovac = () => {
     ${ecoSrc}
     ${rareSrc}
     return { EKO0, ekoKrok, mesic, slunce, ss, dnyPoUplnku, vzacRok, vzacKandidati, vzacVyber, vzacProDemo,
-      VZAC_KLICE, VZAC_ODSTUP, VZAC_PAUZA, VZAC_TEXTY, VELRYBA_VS, VELRYBA_FS };`,
+      VZAC_KLICE, VZAC_ODSTUP, VZAC_PAUZA, VZAC_TEXTY  };`,
   );
   return fn(ST, lerp, norm, cross, mez, H, STAVY, FILM);
 };
@@ -207,19 +209,25 @@ over(
   JSON.stringify(sHosty.pocty),
 );
 
-// Překlad shaderu velryby do WGSL (WebGPU) bez prohlížeče
+// Překlad shaderu tření korálů do WGSL (WebGPU) bez prohlížeče
 {
   const glslNaWgsl = new Function(`${wgslSrc}; return glslNaWgsl;`)();
+  // shadery vytáhneme ze zdroje: jen volání prog(...) s pravými společnými kusy
+  const shaderTreni = () => {
+    const src = read('src/coral-spawning.js'),
+      volani = src.slice(src.indexOf('const pTreni = prog('), src.indexOf("let treniMa"));
+    return new Function(`${glslCommonSrc};${FILM_SRC};let v;const prog=(a,b)=>(v=[a,b]);${volani};return v;`)();
+  };
   let okWgsl = true,
     err = '';
   try {
-    const r = glslNaWgsl(M.VELRYBA_VS, M.VELRYBA_FS);
+    const r = glslNaWgsl(...shaderTreni());
     if (!r.vs || !r.fs) throw Error('prázdný WGSL');
   } catch (e) {
     okWgsl = false;
     err = e.message;
   }
-  over('shader velryby se čistě přeloží do WGSL pro WebGPU', okWgsl, err);
+  over('shader tření korálů se čistě přeloží do WGSL pro WebGPU', okWgsl, err);
 }
 
 // Texty cs/en pohromadě
@@ -262,7 +270,7 @@ const [demoDen, demoNoc, demoUvod, urlTreni, urlSvit, urlVelryba] = await Promis
     'cas=2026-06-01T23:30:00&mraky=0&dni=60&panel=1&vzac=treni',
     `{vzacNaplanuj();for(let i=0;i<180;i++){T+=1/60;krokZivota(1/60)}
      nb=0;vzacBody();
-     window.VEN={k:VZAC&&VZAC.k,treni:TRENI,bodu:nb,log:VZAC_DENIK.length,videno:!!VZAC_VIDENO.treni,
+     window.VEN={k:VZAC&&VZAC.k,treni:TRENI,bodu:(treniZaloz(),treniMa),log:VZAC_DENIK.length,videno:!!VZAC_VIDENO.treni,
        atlas:ATLAS_VSE.some(a=>a.k=='v_treni')}}`,
     { semeno: 4 },
   ),
@@ -279,8 +287,7 @@ const [demoDen, demoNoc, demoUvod, urlTreni, urlSvit, urlVelryba] = await Promis
   spustVedle(
     'cas=2026-12-26T11:30:00&mraky=0&dni=60&panel=1&vzac=velryba',
     `{vzacNaplanuj();for(let i=0;i<180;i++){T+=1/60;krokZivota(1/60)}
-     window.VEN={k:VZAC&&VZAC.k,sila:vzacSila('velryba'),al:VZAC&&VZAC.vel&&VZAC.vel.al,
-       sit:!!VELRYBA_SIT,log:VZAC_DENIK.length,videno:!!VZAC_VIDENO.velryba,
+     window.VEN={k:VZAC&&VZAC.k,sila:vzacSila('velryba'),log:VZAC_DENIK.length,videno:!!VZAC_VIDENO.velryba,
        atlas:ATLAS_VSE.some(a=>a.k=='v_velryba')}}`,
     { semeno: 6 },
   ),
@@ -323,9 +330,9 @@ over(
   `síla=${urlSvit.sila.toFixed(2)}, bodů=${urlSvit.bodu}`,
 );
 over(
-  'adresa #velryba spustí velrybu, má síť i polohu, zapíše do logu i Atlasu',
-  urlVelryba.k == 'velryba' && urlVelryba.sila > 0.5 && urlVelryba.al > 0.5 && urlVelryba.sit && urlVelryba.log >= 1 && urlVelryba.videno && urlVelryba.atlas,
-  `al=${(urlVelryba.al || 0).toFixed(2)}`,
+  'adresa #velryba spustí zpěv velryby, zapíše do logu i Atlasu',
+  urlVelryba.k == 'velryba' && urlVelryba.sila > 0.5 && urlVelryba.log >= 1 && urlVelryba.videno && urlVelryba.atlas,
+  `síla=${urlVelryba.sila.toFixed(2)}`,
 );
 over(
   'starý uložený postup bez ST.vzac se načte beze ztráty',

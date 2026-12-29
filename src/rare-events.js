@@ -1,4 +1,4 @@
-// ---------- vzácné události: tření korálů, svítící noc a zpěv velryby se stínem v hlubině.
+// ---------- vzácné události: tření korálů, svítící noc a zpěv velryby.
 // Jeden společný plánovač rozhoduje podle stavu útesu, roční doby, měsíce a počasí; nikdy dvě velké věci najednou a nikdy při úvodu.
 // Visible UI texts stay together here with cs and en until src/texts.js (#68) is wired in.
 const VZAC_TEXTY = {
@@ -28,16 +28,16 @@ const VZAC_TEXTY = {
         aria: 'Svítící noc, spustit',
         kdy: 'Tmavá noc kolem novu v klidné vodě bohaté na plankton',
         popis:
-          'Za tmavých nocí bez měsíce se ve vodě nahromadí světélkující obrněnky. Každý pohyb ryby, záchvěv proudu i dotek ruky rozsvítí modrozelenou stopu, která pomalu dohasíná.',
+          'Za tmavých nocí bez měsíce se ve vodě nahromadí světélkující obrněnky. Rychlejší pohyb ryby za sebou nechá slabou modrou stopu, která hned pohasíná.',
       },
       velryba: {
         nazev: 'Zpěv velryby',
         kratky: 'Zpěv velryby',
-        podtitul: 'stín keporkaka v hlubině',
+        podtitul: 'keporkak daleko na moři',
         aria: 'Zpěv velryby, spustit',
         kdy: 'Čistá, klidná voda v období tahu (podzim až jaro)',
         popis:
-          'Daleko za hranou útesu táhne otevřeným mořem keporkak. Přes kilometry vody doléhá jeho hluboký táhlý zpěv a v modré prázdnotě se na chvíli mihne obrovský pomalý stín.',
+          'Daleko za hranou útesu táhne otevřeným mořem keporkak. Uvidět ho není možné, ale přes kilometry vody doléhá jeho hluboký táhlý zpěv.',
       },
     },
   },
@@ -67,16 +67,16 @@ const VZAC_TEXTY = {
         aria: 'Glowing night, start',
         kdy: 'A dark night around the new moon in calm, plankton-rich water',
         popis:
-          'On moonless nights when plankton thrives, glowing dinoflagellates fill the reef. Every darting fish, ripple of current, or touch leaves a vivid electric-blue trail.',
+          'On moonless nights when plankton thrives, glowing dinoflagellates fill the reef. A fast fish leaves a faint blue trail that soon fades.',
       },
       velryba: {
         nazev: 'Whale song',
         kratky: 'Whale song',
-        podtitul: 'distant humpback shadow in the blue',
+        podtitul: 'a humpback far out at sea',
         aria: 'Whale song, start',
         kdy: 'Clear, calm water during migration season (autumn through spring)',
         popis:
-          'Far beyond the reef drop-off, a humpback whale glides through the open ocean. Its haunting low song carries across miles of water as a vast silhouette drifts through the blue.',
+          'Far beyond the reef drop-off, a humpback whale passes through the open ocean. It is too far away to see, but its low song carries across miles of water.',
       },
     },
   },
@@ -292,7 +292,6 @@ function vzacSpust(k, rucni = false, zAdresy = false) {
     fraze: 0,
     vel: null,
   };
-  if (k == 'velryba') vzacZalozVelrybu(VZAC, t0 / dur);
   if (k == 'svit' && zAdresy) svitPredsej();
   const bod = [OKO ? OKO[0] : 0, OKO ? OKO[1] : 0, k == 'velryba' ? -190 : 0];
   vzacZapisDoLogu(k, bod);
@@ -332,7 +331,7 @@ function vzacNaplanuj() {
 }
 
 // ---- bioluminiscence: pevně přidělený kruhový zásobník bez alokací za snímek
-const SVIT_MAX = 720;
+const SVIT_MAX = 260;
 const SVIT_B = Array.from({ length: SVIT_MAX }, () => ({
   x: 0,
   y: 0,
@@ -350,8 +349,6 @@ const SVIT_B = Array.from({ length: SVIT_MAX }, () => ({
 }));
 let svitI = 0,
   svitPocet = 0,
-  svitStopaP = null,
-  svitStopaZ = 0,
   svitRuch = 0;
 
 function svitVycisti() {
@@ -379,51 +376,14 @@ function svitPridej(x, y, z, vx, vy, vz, k, r, d, cr = 0.08, cg = 0.78, cb = 1.4
   svitPocet = Math.min(SVIT_MAX, svitPocet + 1);
 }
 
-// Dotek prstu za svítící noci zanechá bohatší tyrkysovou stopu
-if (typeof addEventListener == 'function') {
-  addEventListener('pointermove', (e) => {
-    const s = vzacSila('svit');
-    if (s < 0.05 || H.has('sporic') || e.isPrimary === false || !OKO) return;
-    const p = naPlose(e.clientX, e.clientY, 24);
-    if (svitStopaP) {
-      const l = Math.hypot(p[0] - svitStopaP[0], p[1] - svitStopaP[1]);
-      if (l > 0.3 && l < 30) {
-        svitStopaZ = Math.min(18, svitStopaZ + l * 2.2);
-        svitRuch = Math.min(1, svitRuch + l * 0.05);
-        for (; svitStopaZ >= 1; svitStopaZ--) {
-          const u = rn();
-          svitPridej(
-            svitStopaP[0] + (p[0] - svitStopaP[0]) * u + (rn() - 0.5) * 2.2,
-            svitStopaP[1] + (p[1] - svitStopaP[1]) * u + (rn() - 0.5) * 2.2,
-            24 + (rn() - 0.5) * 2.5,
-            (rn() - 0.5) * 1.4,
-            (rn() - 0.5) * 1.4,
-            (rn() - 0.5) * 0.8,
-            (0.65 + rn() * 0.55) * s,
-            0.12 + rn() * 0.1,
-            1.4 + rn() * 1.8,
-            0.05,
-            0.88,
-            1.5,
-          );
-        }
-      } else if (l <= 0.3) return;
-    }
-    svitStopaP = p;
-  });
-  addEventListener('pointerup', () => {
-    svitStopaP = null;
-  });
-}
-
 function svitPredsej() {
   if (!OKO) return;
   // Při otevření přímé adresy #svit předpřipraví první záblesky kolem ryb a rojů
   for (let i = 0; i < RYBY.length; i++) {
     const F = RYBY[i];
     if (F.mimo || Math.abs(F.p[1] - OKO[1]) > 34) continue;
-    for (let k = 0; k < 10; k++) {
-      const u = -(0.4 + k * 0.22) * (F.dl || 12) * 0.45;
+    for (let k = 0; k < 3; k++) {
+      const u = -(0.4 + k * 0.5) * (F.dl || 12) * 0.45;
       svitPridej(
         F.p[0] + F.f[0] * u + (rn() - 0.5) * 2.5,
         F.p[1] + F.f[1] * u + (rn() - 0.5) * 2,
@@ -431,7 +391,7 @@ function svitPredsej() {
         (rn() - 0.5) * 0.8,
         (rn() - 0.5) * 0.6,
         (rn() - 0.5) * 0.4,
-        0.95 - k * 0.06,
+        0.5 - k * 0.1,
         0.16 + rn() * 0.14,
         2.2 + rn() * 1.4,
         0.08,
@@ -440,12 +400,12 @@ function svitPredsej() {
       );
     }
   }
-  for (let i = 0; i < 65; i++) {
+  for (let i = 0; i < 10; i++) {
     const px = OKO[0] - 38 + rn() * 68,
       py = OKO[1] - 20 + rn() * 40,
       pz = -12 + rn() * 38;
     if (odstup(px, py, pz) > 1)
-      svitPridej(px, py, pz, (rn() - 0.5) * 0.6, 0.2 + (rn() - 0.5) * 0.4, 0, 0.65 + rn() * 0.45, 0.12 + rn() * 0.14, 2.4 + rn() * 1.6, 0.06, 0.95, 1.85);
+      svitPridej(px, py, pz, (rn() - 0.5) * 0.6, 0.2 + (rn() - 0.5) * 0.4, 0, 0.25 + rn() * 0.2, 0.08 + rn() * 0.14, 2.4 + rn() * 1.6, 0.06, 0.95, 1.85);
   }
 }
 
@@ -456,8 +416,9 @@ function svitKrok(dt, s) {
     for (let i = 0; i < RYBY.length; i++) {
       const F = RYBY[i];
       if (F.mimo || Math.abs(F.p[1] - OKO[1]) > 36) continue;
-      const v = F.usnul ? 0.9 : Math.max(1.4, F.v || 3),
-        m = (0.55 + v * 0.65) * (F.dl || 16) * 0.11 * s * dt * 6;
+      const v = F.v || 3;
+      if (F.usnul || v < 2.5) continue;
+      const m = Math.min(9, v) * (F.dl || 16) * 0.016 * s * dt * 6;
       if (v > 6) svitRuch = Math.min(1, svitRuch + dt * 0.4);
       for (let n = m + rn(); n >= 1; n--) {
         const dl = F.dl || 16,
@@ -471,7 +432,7 @@ function svitKrok(dt, s) {
           -F.f[0] * v * 0.14 + (rn() - 0.5) * 1.1,
           -F.f[1] * v * 0.14 + (rn() - 0.5) * 0.9,
           (rn() - 0.5) * 0.7,
-          (0.85 + 0.65 * Math.min(1, v / 6)) * s,
+          (0.3 + 0.35 * Math.min(1, v / 9)) * s,
           0.14 + rn() * 0.14,
           1.7 + rn() * 2.3,
           modra ? 0.06 : 0.14,
@@ -485,8 +446,8 @@ function svitKrok(dt, s) {
       if (Math.abs(h.c[1] - OKO[1]) > 40) continue;
       for (let i = 0; i < h.F.length; i++) {
         const F = h.F[i];
-        if (F.mimo || F.spi || (F.v || 0) < 0.8) continue;
-        if (rn() < dt * 8.5 * s) {
+        if (F.mimo || F.spi || (F.v || 0) < 3) continue;
+        if (rn() < dt * 1.2 * s) {
           svitPridej(
             F.p[0] - F.f[0] * F.dl * 0.8 + (rn() - 0.5),
             F.p[1] + (rn() - 0.5),
@@ -494,7 +455,7 @@ function svitKrok(dt, s) {
             -F.f[0] * 0.6 + (rn() - 0.5) * 0.8,
             (rn() - 0.5) * 0.8,
             (rn() - 0.5) * 0.5,
-            (0.78 + rn() * 0.45) * s,
+            (0.3 + rn() * 0.25) * s,
             0.12 + rn() * 0.11,
             1.5 + rn() * 1.8,
             0.08,
@@ -508,7 +469,7 @@ function svitKrok(dt, s) {
     for (let i = 0; i < ROJE.length; i++) {
       const r = ROJE[i];
       if (!r.c || Math.abs(r.y - OKO[1]) > 38 || !rojJe(r, i)) continue;
-      if (rn() < dt * 18 * s) {
+      if (rn() < dt * 1.5 * s) {
         const k = r.K[(rn() * r.K.length) | 0],
           p = rojP(r, k);
         svitPridej(
@@ -518,7 +479,7 @@ function svitKrok(dt, s) {
           (rn() - 0.5) * 0.7,
           0.25 + (rn() - 0.5) * 0.6,
           (rn() - 0.5) * 0.4,
-          (0.68 + 0.4 * Math.sin(T * 1.3 + i)) * s,
+          (0.3 + 0.15 * Math.sin(T * 1.3 + i)) * s,
           0.12 + rn() * 0.12,
           1.6 + rn() * 1.8,
           0.06,
@@ -528,7 +489,7 @@ function svitKrok(dt, s) {
       }
     }
     // Jemné volné záblesky unášené proudem před kamerou
-    if (rn() < dt * 28 * s) {
+    if (rn() < dt * 2 * s) {
       const px = OKO[0] - 38 + rn() * 68,
         py = OKO[1] - 20 + rn() * 40,
         pz = -12 + rn() * 38;
@@ -540,7 +501,7 @@ function svitKrok(dt, s) {
           (rn() - 0.5) * 0.9,
           (rn() - 0.5) * 0.6,
           (rn() - 0.5) * 0.4,
-          (0.55 + rn() * 0.45) * s,
+          (0.22 + rn() * 0.2) * s,
           0.1 + rn() * 0.1,
           1.5 + rn() * 1.8,
           0.06,
@@ -565,284 +526,6 @@ function svitKrok(dt, s) {
     }
   }
   svitPocet = zive;
-}
-
-// ---- velryba (keporkak): procedurální síť a shader bez vnějšího modelu, jen stín v modré dálce
-let VELRYBA_SIT = null,
-  pVelryba = null;
-const VELRYBA_VS =
-  HL +
-  `layout(location=0)in vec3 aP;
-layout(location=1)in vec3 aN;
-layout(location=2)in vec4 aE;
-uniform mat4 uVP,uMF;
-uniform float uF;
-out vec3 P,N,Q;
-out vec4 E;
-void main(){
-  vec3 p=aP,n=aN;
-  E=aE;
-  Q=aP;
-  // pomalý svislý záběr ocasu keporkaka; hlava zůstává klidná
-  float s=clamp((.26-p.x)/.80,0.,1.);
-  float vl=sin(uF-s*2.35);
-  float dy=vl*.115*s*s;
-  float ddx=cos(uF-s*2.35)*2.35*.115*s*s/.80;
-  if(aE.w>.5&&aE.w<1.5){
-    // dlouhé prsní ploutve jen lehce dýchají s tělem
-    dy+=sin(uF-.9)*.028*aE.z*aE.z;
-  }
-  p.y+=dy;
-  n=normalize(vec3(n.x+ddx*n.y,n.y,n.z));
-  vec4 w=uMF*vec4(p,1.);
-  P=w.xyz;
-  N=mat3(uMF)*n;
-  gl_Position=uVP*w;
-}`;
-const VELRYBA_FS =
-  HL +
-  VODA +
-  FILM +
-  `in vec3 P,N,Q;
-in vec4 E;
-out vec4 o;
-uniform vec2 uPosun,uRoz;
-uniform sampler2D uHl,uPa;
-uniform mat4 uVPc;
-uniform float uVAl;
-void main(){
-  vec4 c4=uVPc*vec4(P,1.);
-  c4.xyz=c4.xyz/c4.w*.5+.5;
-  if(c4.z>textureLod(uHl,c4.xy,0.).r+3e-6)discard;
-  vec3 n=normalize(N),v=normalize(uOko-P);
-  if(dot(n,v)<0.)n=-n;
-  float br=smoothstep(.25,-.45,E.y);
-  // tmavý oceánský stín s jemným světlejším břichem a bílými skvrnami na spodku dlouhých ploutví
-  vec3 tm=vec3(.009,.020,.038),sv=vec3(.036,.056,.078);
-  vec3 al=mix(tm,sv,br*.55);
-  if(E.w>.5&&E.w<1.5)al=mix(al,vec3(.08,.11,.13),br*smoothstep(.2,.85,E.z)*.55);
-  float nl=max(dot(n,uS)*.55+.35,0.);
-  float hr=pow(1.-max(dot(n,v),0.),2.6);
-  vec3 c=al*(uSl*nl*.22+okoli(n)*.52)+uNah*hr*.045*max(n.y+.25,0.);
-  vec3 blz=uOko+(P-uOko)*.78;
-  c=mlha(c*ut(P.y),blz);
-  vec2 q=(gl_FragCoord.xy+uPosun)/uRoz;
-  vec3 f=film(c+texture(uPa,q).rgb*.32,q);
-  float a=clamp(uVAl*.82*smoothstep(.0,.36,max(dot(n,v),0.)+.12),0.,1.);
-  o=vec4(f*a,a);
-}`;
-
-if (typeof gl != 'undefined' && gl && typeof sitD == 'function') {
-  VELRYBA_SIT = (() => {
-    const V = [],
-      I = [];
-    // 1. Tělo: oblý čenich, hlubší hrdlo, hřbetní hrbol, štíhlý ocasní násadec
-    const nx = 34,
-      na = 20;
-    const profil = (u) => {
-      const nos = Math.pow(Math.sin(Math.min(1, u / 0.28) * Math.PI * 0.5), 0.72);
-      const zad = Math.pow(Math.max(0.01, 1 - Math.max(0, u - 0.26) / 0.74), 1.32);
-      const k = Math.min(1, u / 0.05);
-      const rx = (0.014 * k + 0.088 * nos * zad) * (1 - 0.08 * Math.sin(u * Math.PI));
-      const hrb = 0.028 * Math.exp(-Math.pow((u - 0.63) / 0.045, 2));
-      const yH = 0.018 * k + 0.072 * Math.pow(Math.sin(Math.min(1, u / 0.34) * Math.PI * 0.5), 0.8) * zad + hrb;
-      const hrdlo = Math.exp(-Math.pow((u - 0.29) / 0.19, 2)) * 0.032 * k;
-      const yD = 0.016 * k + 0.068 * nos * zad + hrdlo;
-      return [rx, yH, yD];
-    };
-    const bodT = (i, j) => {
-      const u = i / nx,
-        x = 0.5 - u * 0.94,
-        a = (j / na) * 6.28319,
-        [rx, yH, yD] = profil(u),
-        sa = Math.sin(a),
-        ca = Math.cos(a),
-        ploch = u < 0.24 && sa > 0 ? 1 - 0.18 * (1 - u / 0.24) * sa : 1;
-      const y = (sa >= 0 ? sa * yH * ploch : sa * yD) + 0.012 * Math.sin(u * Math.PI);
-      const z = ca * rx;
-      return [x, y, z, u, sa];
-    };
-    for (let i = 0; i <= nx; i++)
-      for (let j = 0; j <= na; j++) {
-        const p = bodT(i, j),
-          px = bodT(Math.min(nx, i + 1), j),
-          mx = bodT(Math.max(0, i - 1), j),
-          pa = bodT(i, (j + 1) % na),
-          ma = bodT(i, (j + na - 1) % na);
-        const ex = [px[0] - mx[0], px[1] - mx[1], px[2] - mx[2]],
-          ea = [pa[0] - ma[0], pa[1] - ma[1], pa[2] - ma[2]];
-        let N = cross(ea, ex);
-        if (Math.hypot(...N) < 1e-8) N = [i ? -1 : 1, 0, 0];
-        N = norm(N);
-        V.push(p[0], p[1], p[2], N[0], N[1], N[2], p[3], p[4], 0, 0);
-      }
-    for (let i = 0; i < nx; i++)
-      for (let j = 0; j < na; j++) {
-        const a = i * (na + 1) + j,
-          b = a + na + 1;
-        I.push(a, b, a + 1, a + 1, b, b + 1);
-      }
-
-    // Pomocník na křídlovou plochu (prsní ploutve a ocasní ploutev)
-    const kridlo = (ns, nc, f, typ) => {
-      const b0 = V.length / 10;
-      for (let i = 0; i <= ns; i++)
-        for (let j = 0; j <= nc; j++) {
-          const s = i / ns,
-            c = j / nc,
-            p = f(s, c),
-            ps = f(Math.min(1, s + 0.04), c),
-            ms = f(Math.max(0, s - 0.04), c),
-            pc = f(s, (c + 0.08) % 1),
-            mc = f(s, (c + 0.92) % 1);
-          const es = [ps[0] - ms[0], ps[1] - ms[1], ps[2] - ms[2]],
-            ec = [pc[0] - mc[0], pc[1] - mc[1], pc[2] - mc[2]];
-          let N = cross(es, ec);
-          if (Math.hypot(...N) < 1e-8) N = [0, p[4] >= 0 ? 1 : -1, 0];
-          N = norm(N);
-          V.push(p[0], p[1], p[2], N[0], N[1], N[2], p[3], p[4], s, typ);
-        }
-      for (let i = 0; i < ns; i++)
-        for (let j = 0; j < nc; j++) {
-          const a = b0 + i * (nc + 1) + j,
-            b = a + nc + 1;
-          I.push(a, b, a + 1, a + 1, b, b + 1);
-        }
-    };
-
-    // 2. Dlouhé křídlovité prsní ploutve keporkaka
-    for (const str of [-1, 1])
-      kridlo(
-        14,
-        10,
-        (s, c) => {
-          const a = c * 6.28319,
-            ca = Math.cos(a),
-            sa = Math.sin(a),
-            hl = 0.092 * Math.sin(Math.pow(s, 0.75) * 2.55 + 0.25) * (1 - 0.55 * s),
-            tl = 0.011 * (1 - 0.72 * s) * Math.sqrt(Math.max(0.05, 1 - ca * ca * 0.4)),
-            hrb = ca > 0.3 ? 0.004 * Math.sin(s * 22) * (1 - s) : 0;
-          const x = 0.19 - s * 0.25 - 0.03 * Math.sin(s * Math.PI) + ca * hl * 0.5 + hrb,
-            y = -0.042 - s * 0.075 - 0.015 * s * s + sa * tl,
-            z = str * (0.076 + s * 0.295);
-          return [x, y, z, (0.5 - x) / 0.94, sa];
-        },
-        1,
-      );
-
-    // 3. Široká ocasní ploutev se zářezem uprostřed
-    for (const str of [-1, 1])
-      kridlo(
-        12,
-        10,
-        (s, c) => {
-          const a = c * 6.28319,
-            ca = Math.cos(a),
-            sa = Math.sin(a),
-            hl = (0.095 - 0.052 * s) * Math.sin(Math.min(1, s * 2.2 + 0.2) * Math.PI * 0.5) * (1 - 0.35 * s * s),
-            tl = 0.0095 * (1 - 0.75 * s);
-          const x = -0.42 - s * 0.115 - 0.015 * s * s + ca * hl * 0.55,
-            y = 0.002 + sa * tl,
-            z = str * (0.008 + s * 0.235);
-          return [x, y, z, (0.5 - x) / 0.94, sa];
-        },
-        2,
-      );
-
-    return sitD(V, I);
-  })();
-  pVelryba = prog(VELRYBA_VS, VELRYBA_FS, 'velryba');
-  PREDEM.push(pVelryba);
-}
-
-// Dráha velryby napříč otevřenou modrou vodou vysoko za hranou útesu
-const ZDRV = [
-  [-210, 4, -225],
-  [-145, 11, -198],
-  [-88, 17, -182],
-  [-38, 19, -178],
-  [12, 17, -190],
-  [70, 12, -218],
-];
-function velrybaBod(u, y0) {
-  const n = ZDRV.length - 1,
-    x = mez(0, 0.9999, u) * n,
-    i = x | 0,
-    f = x - i,
-    g = (k) => ZDRV[mez(0, n, k)];
-  const p = [0, 1, 2].map((k) => {
-    const a = g(i - 1)[k],
-      b = g(i)[k],
-      c = g(i + 1)[k],
-      d = g(i + 2)[k];
-    return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
-  });
-  p[1] += mez(-94, 20, y0);
-  // Na úzkém displeji telefonu posune dráhu blíž k modrému levému pruhu
-  const asp = cv.width / Math.max(1, cv.height);
-  p[0] += 30 * (1 - mez(0, 1, (asp - 0.45) / 0.9));
-  return p;
-}
-
-function vzacZalozVelrybu(V, u0 = 0) {
-  const y0 = OKO ? OKO[1] + 8 : 8;
-  V.vel = {
-    manta: true,
-    kdo: 'velryba',
-    y0,
-    u: u0,
-    fl: u0 * 24,
-    al: 0,
-    rr: 95,
-    p: velrybaBod(u0, y0),
-    f: [1, 0, 0],
-    MF: new Float32Array(16),
-  };
-  velrybaPlave(V.vel, 0);
-}
-
-function velrybaPlave(w, dt) {
-  w.fl += dt * 1.05; // pomalé, důstojné tempo ocasu (asi 6 vteřin na záběr)
-  const p = velrybaBod(w.u, w.y0),
-    a = velrybaBod(Math.min(1, w.u + 0.025), w.y0),
-    b = velrybaBod(Math.max(0, w.u - 0.025), w.y0),
-    f = norm([a[0] - b[0], a[1] - b[1], a[2] - b[2]]);
-  w.p = p;
-  w.f = f;
-  // Jemný náklon do oblouku a zvednutí ocasu
-  const sd = norm(cross(f, [0, 1, 0])),
-    r = -0.14 + 0.1 * Math.sin(w.u * Math.PI),
-    u0 = cross(sd, f),
-    up = [0, 1, 2].map((i) => u0[i] * Math.cos(r) + sd[i] * Math.sin(r)),
-    q = cross(f, up),
-    K = 148;
-  w.MF.set([
-    f[0] * K,
-    f[1] * K,
-    f[2] * K,
-    0,
-    up[0] * K,
-    up[1] * K,
-    up[2] * K,
-    0,
-    q[0] * K,
-    q[1] * K,
-    q[2] * K,
-    0,
-    p[0],
-    p[1],
-    p[2],
-    1,
-  ]);
-  w.al = ss(0, 0.16, w.u) * ss(1, 0.82, w.u);
-}
-
-function velrybaKresli(s, F) {
-  if (!VELRYBA_SIT || !pVelryba) return;
-  jed(pVelryba);
-  un({ ...s, uMF: F.MF, uF: F.fl || 0, uVAl: F.al ?? 0 });
-  gl.disable(gl.BLEND);
-  kresli(VELRYBA_SIT);
 }
 
 // ---- hlavní krok a kreslení všech tří událostí
@@ -870,10 +553,7 @@ function vzacKrok(dt) {
         V.zapsano = true;
         vzacZapisVideni(V.k);
       }
-      if (V.k == 'velryba' && V.vel) {
-        V.vel.u = u;
-        velrybaPlave(V.vel, dt);
-      } else if (V.k == 'treni') {
+      if (V.k == 'treni') {
         // Při tření si drobné planktonové ryby pochutnají na vajíčkách
         for (let j = 0; j < HEJNA.length; j++) {
           const S = HEJNA[j].F;
@@ -887,51 +567,15 @@ function vzacKrok(dt) {
   svitKrok(dt, vzacSila('svit'));
 }
 
-function vzacKresli(s) {
-  if (VZAC && VZAC.k == 'velryba' && VZAC.vel && VZAC.vel.al > 0.005) rybaVrstva(s, [VZAC.vel]);
-}
-
 function vzacBody() {
-  // 1. Tření korálů: růžové a broskvové shluky vajíček ze všech živých korálů + jemné zářivé tečky
-  if (TRENI > 0.015) {
-    const zdr = eS(0.3, 0.72, EKO.k);
-    for (let ci = 0; ci < KOR.length; ci++) {
-      const c = KOR[ci];
-      if (!c.v || c.jm == 'sasanka' || c.jm == 'houba' || Math.abs(c.p[1] - OKO[1]) > 64) continue;
-      const jeHlavni = c.jm == 'koral' || c.jm == 'vetev',
-        m = c.hl ? 240 : jeHlavni ? 75 : 42;
-      for (let i = 0; i < m; i++) {
-        const h1 = Math.sin(i * 12.99 + c.f * 7) * 43758.5,
-          a = h1 - Math.floor(h1),
-          h2 = Math.sin(i * 78.23 + c.f * 3) * 24634.6,
-          b = h2 - Math.floor(h2),
-          t = (T * (0.042 + 0.014 * a) + b) % 1,
-          q = Math.sqrt(a) * c.r * 0.85,
-          f = i * 2.4;
-        const px = c.p[0] + Math.cos(f) * q + Math.sin(T * 0.42 + i) * t * 4.5 - t * t * 8.5,
-          py = c.p[1] + 4.5 * c.k + t * 62,
-          pz = c.p[2] + Math.sin(f) * q + Math.cos(T * 0.35 + i) * t * 3.2;
-        const al = 0.88 * TRENI * (0.45 + 0.55 * zdr) * Math.min(1, t * 14) * Math.min(1, (1 - t) * 4);
-        const brosk = (i & 3) == 0;
-        bodPridej(
-          [px, py, pz],
-          0.08 + 0.045 * a,
-          brosk ? [1.5, 0.88, 0.7] : [1.38, 0.68, 0.66],
-          al,
-        );
-        // Každá desátá má měkký růžový závoj kolem sebe
-        if (i % 10 == 0) bodPridej([px, py, pz], -(0.32 + 0.14 * a), [1.15, 0.56, 0.55], al * 0.28);
-      }
-    }
-  }
-  // 2. Svítící noc: bioluminiscenční stopy za rybami a vlny v planktonu
+  // Svítící noc: bioluminiscenční stopy za rybami a vlny v planktonu
   if (svitPocet) {
     for (let i = 0; i < SVIT_MAX; i++) {
       const b = SVIT_B[i];
       if (b.t >= b.d) continue;
       const u = b.t / b.d,
         a = b.k * Math.min(1, b.t * 14) * (1 - u) * (1 - u);
-      if (a > 0.004) bodPridej([b.x, b.y, b.z], -b.r * 7.2, [b.cr, b.cg, b.cb], a);
+      if (a > 0.004) bodPridej([b.x, b.y, b.z], -b.r * 4, [b.cr, b.cg, b.cb], a);
     }
   }
 }
@@ -1029,7 +673,7 @@ function vzacZvukKrok(dt) {
   const t = AU.a.currentTime + 0.02;
 
   if (V.k == 'velryba') {
-    const pan = V.vel ? mez(-0.85, 0.85, (V.vel.p[0] + 60) / 140) : hN(-0.6, 0.6);
+    const pan = hN(-0.6, 0.6);
     vzacZpivejVelrybu(pan, s);
     V.zvukT = hN(7.5, 13.5);
   } else if (V.k == 'treni') {

@@ -136,42 +136,8 @@ function planktonKrok(dt) {
   }
 }
 const rojP = (r, k) => [r.c[0] + k.o[0] * r.R, r.c[1] + k.o[1] * r.R * 0.75, r.c[2] + k.o[2] * r.R];
-// prst zanechá ve tmě jen slabou světelnou stopu; hustota se počítá na dráhu, ne na událost, takže nezáleží na frekvenci myši
-let stopaB = null,
-  stopaZ = 0;
-function svitStopa(x, y) {
-  const n = tmaVody();
-  if (n < 0.05 || !OKO) return;
-  const p = naPlose(x, y, 24);
-  if (stopaB) {
-    const l = Math.hypot(p[0] - stopaB[0], p[1] - stopaB[1]);
-    if (l > 0.35 && l < 30) {
-      stopaZ = Math.min(12, stopaZ + l * 1.3);
-      for (; stopaZ >= 1; stopaZ--) {
-        const u = rn();
-        jiskra(
-          [
-            stopaB[0] + (p[0] - stopaB[0]) * u + (rn() - 0.5) * 1.5,
-            stopaB[1] + (p[1] - stopaB[1]) * u + (rn() - 0.5) * 1.5,
-            24 + (rn() - 0.5) * 2,
-          ],
-          (0.3 + rn() * 0.35) * n,
-          0.07 + rn() * 0.07,
-        );
-      }
-    } else if (l <= 0.35) return;
-  }
-  stopaB = p;
-}
-addEventListener('pointermove', (e) => {
-  if (H.has('sporic') || e.isPrimary === false) return;
-  svitStopa(e.clientX, e.clientY);
-});
-addEventListener('pointerup', () => {
-  stopaB = null;
-});
+// klepnutí ve tmě probudí pár světélek; za myší ani prstem se voda nerozsvěcuje
 addEventListener('pointerdown', (e) => {
-  stopaB = null;
   const n = tmaVody();
   if (n > 0.05 && OKO && e.target === cv) {
     const p = naPlose(e.clientX, e.clientY, 24);

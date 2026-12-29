@@ -577,7 +577,7 @@ function krokZivota(dt) {
 let NACV = null,
   nacvT = 0;
 function nacvik(s) {
-  if (!NACV) NACV = [4, 5, 6, 7, 1, 2, 3, 'manta', 'zelva', 'velryba'];
+  if (!NACV) NACV = [4, 5, 6, 7, 1, 2, 3, 'manta', 'zelva'];
   if (!NACV.length || ++nacvT < 8 || nacvT % 3) return;
   const t = NACV.shift(),
     p = [OKO[0], OKO[1], 10],
@@ -603,7 +603,6 @@ function nacvik(s) {
 function zivotKresli(s) {
   if (X('ryba0')) return;
   nacvik(s);
-  vzacKresli(s);
   if (HOST && HOST.kdo == 'manta') rybaVrstva(s, [HOST]);
   const ZEL = HOST && HOST.kdo == 'zelva' ? HOST : null,
     hlo_ = (F) => Math.hypot(...F.p.map((v, i) => v - OKO[i]));
@@ -704,6 +703,7 @@ function zivotKresli(s) {
     gl.bindVertexArray(null);
     gl.disable(gl.BLEND);
   }
+  treniKresli(s);
 }
 let SVIT = 0;
 const mesNoc = () => {

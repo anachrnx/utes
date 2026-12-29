@@ -63,6 +63,7 @@ const SOURCES = [
   'creature-card',
   'manta',
   'rare-events',
+  'coral-spawning',
   'atlas',
   'collisions',
   'layout',

@@ -58,8 +58,7 @@ const splajn = (t) => {
   });
 };
 function hostKresli(s, F) {
-  if (F.kdo == 'velryba') velrybaKresli(s, F);
-  else if (F.kdo == 'zelva') zelKresli(s, F);
+  if (F.kdo == 'zelva') zelKresli(s, F);
   else mantaKresli(s, F);
 }
 function hostZacni(kdo, moznosti = null) {
