@@ -349,6 +349,7 @@ const REZISER = (() => {
     DR.anthiasH = zak;
     if (typeof POVAHA == 'object') POVAHA.anthiasH = POVAHA.anthias;
   }
+  pripravHrdinuDruh(); // hned, ať se jeho kůže na WebGPU přeloží při načítání jako u ostatních druhů
 
   // ---- odložení a návrat hráčova útesu (nikdy nesahá do localStorage)
   let odlozeno = null,
