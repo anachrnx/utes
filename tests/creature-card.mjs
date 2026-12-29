@@ -175,6 +175,18 @@ window.__cardTest = {
       stare = all.filter((n) => /^.* \d+$/.test(n));
     return { count: all.length, empty: all.filter((n) => !n).length, dup, stare, names: all };
   },
+  // co by karta napsala nad tvory, které nejde v obraze spolehlivě potkat
+  smallNames() {
+    const w = (druh, objekt) => objekt && creatureWords({ druh, objekt });
+    return Object.fromEntries(
+      Object.entries({
+        plz: w('drobek', PLZI[0]),
+        cerv: w('drobek', CERVI[0] && CERVI[0].w[0]),
+        jezek: w('drobek', JEZCI[0]),
+        meduza: w('zvire', SMECKY[0] && SMECKY[0].M[0]),
+      }).map(([k, v]) => [k, v ? { key: v.key, name: v.name, species: tx('species.' + k) } : null]),
+    );
+  },
   placeFishCenter() {
     const F = RYBY.find((f) => f.n && !f.mimo) || RYBY[0];
     if (!F) return null;
@@ -307,6 +319,15 @@ try {
       jmena.count > 0 && !jmena.empty && !jmena.dup.length && !jmena.stare.length,
       `${jmena.count} ryb, opakování ${jmena.dup.slice(0, 3).join(',') || 0}, stará jména ${jmena.stare.slice(0, 3).join(',') || 0}`,
     );
+    const drobni = await p.evaluate(() => __cardTest.smallNames());
+    over(
+      'drobní tvorové a medúzy mají na kartě jméno druhu',
+      Object.entries(drobni).every(([k, v]) => v && v.key === k && v.name === v.species),
+      Object.entries(drobni).map(([k, v]) => `${k}: ${v ? v.name : 'chybí'}`).join(', '),
+    );
+    // na iPhonu Duo je dokument větší než okno; bez toho ho gesto v Safari zmenší a kolem útesu zůstanou pruhy
+    const vp = await p.evaluate(() => document.querySelector('meta[name=viewport]').content);
+    over('stránku nejde zmenšit pod její velikost', /minimum-scale=1(,|$)/.test(vp), vp);
     let trefy = 0,
       nad = 0,
       limitu = 0,
