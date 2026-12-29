@@ -527,10 +527,10 @@ const hadSeznam = () => {
   const o = [];
   if (!MUR || EKO.n.mur < 0.3) return o;
   DIRY.forEach((D, i) => {
-    if (Math.abs(D.p[1] - OKO[1]) < 32 && !(MUR.i == i && !MUR.skryta && MUR.stav == 'dira'))
+    if (Math.abs(D.p[1] - OKO[1]) < pasVidet(32) && !(MUR.i == i && !MUR.skryta && MUR.stav == 'dira'))
       o.push({ dira: D, p: posun(D.p, D.n, 0.5), rr: 6.5, dl: 3, d: { vel: 1 }, k: 1 });
   });
-  if (!MUR.skryta && MUR.st && Math.abs(MUR.st[1] - OKO[1]) < 32 + MUR.rr)
+  if (!MUR.skryta && MUR.st && Math.abs(MUR.st[1] - OKO[1]) < pasVidet(32) + MUR.rr)
     o.push({
       had: MUR,
       dira: MUR.stav == 'dira' ? DIRY[MUR.i] : null,

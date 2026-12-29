@@ -397,7 +397,7 @@ const LILIE = [
 function neporSeznam() {
   const o = [];
   for (const l of LILIE)
-    if (DNU >= l.den && Math.abs(l.a.p[1] - OKO[1]) < 28)
+    if (DNU >= l.den && Math.abs(l.a.p[1] - OKO[1]) < pasVidet(28))
       o.push(
         OBD(
           7,
@@ -407,7 +407,7 @@ function neporSeznam() {
         ),
       );
   const N = NEPO;
-  if (N && N.M && Math.abs(N.p[1] - OKO[1]) < 44)
+  if (N && N.M && Math.abs(N.p[1] - OKO[1]) < pasVidet(44))
     o.push(OBD({ hvezda: 4, lahev: 5, sit: 6 }[N.typ], [...N.p], N.rr, { M: N.M, N }));
   if (N && N.typ == 'lahev' && N.st == 'lezi' && N.obr > 0.55)
     o.push(OBD(3, N.kr, 1.9, { M: matD(N.kr, [0, 1, 0], 0.5 + Math.sin(T * 0.2) * 0.3, 0.42), f: 3 }));

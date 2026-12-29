@@ -22,6 +22,7 @@ const SOURCES = [
   'postprocess',
   'light',
   'render-targets',
+  'whole-reef',
   'camera',
   'corals',
   'shadows',

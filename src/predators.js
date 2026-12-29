@@ -227,7 +227,7 @@ function vyberDravce(kdo) {
       kranas: sero ? 1.2 : 0.7,
       murena: 0.7 + 0.5 * noc,
     }[j];
-    if (j != 'kranas') s *= Math.abs((F.had ? F.hl : F.p)[1] - OKO[1]) < 24 ? 1 : kdo ? 0.02 : 0;
+    if (j != 'kranas') s *= Math.abs((F.had ? F.hl : F.p)[1] - OKO[1]) < pasVidet(24) ? 1 : kdo ? 0.02 : 0;
     s *= T - (F.jedl ?? -1e3) < 90 && !kdo ? 0.25 : 1; // sytý loví méně
     if (s > 0) V.push([F, s]);
   }

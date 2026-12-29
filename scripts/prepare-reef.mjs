@@ -40,9 +40,22 @@ if (!isMainThread) {
     for (let k = i; k < nz; k += n)
       for (let j = 0; j < ny; j++)
         for (let a = 0; a < nx; a++) {
-          const z = z0 + k * h;
+          const x = x0 + a * h,
+            y = y0 + j * h,
+            z = z0 + k * h;
+          let zq = z;
+          // střední stěna za pravým okrajem blízkého útesu (x > 56) plynule uhýbá dozadu do oparu
+          if (lv == 3 && x > 56) {
+            const dx = x - 56,
+              t = dx / 60,
+              s = Math.min(1, dx / 18),
+              sm = s * s * (3 - 2 * s),
+              wave =
+                (sum(y * 0.012 + 7, x * 0.011 + 3, 2.3) * 20 + sum(y * 0.028 + 11, x * 0.025, 4.7) * 8) * sm;
+            zq = z + dx * 3.4 + t * t * 80 - wave;
+          }
           F[(k * ny + j) * nx + a] =
-            utes(x0 + a * h, y0 + j * h, z, lv) +
+            utes(x, y, zq, lv) +
             (lv == 3
               ? 2.2 * Math.min(1, Math.max(0, (z + 84) / 16))
               : lv == 2
@@ -341,7 +354,7 @@ if (!isMainThread) {
   const A = await sit(-72, 66, -176, 56, -70, 38, 0.7, 9);
   A.N = normaly(A.P, A.I);
   cas('blízký útes ' + A.I.length / 3 + ' trojúhelníků, ' + A.P.length / 3 + ' bodů');
-  const D = await sit(-150, 170, -260, 190, -330, -42, 3.6, 3, (x, y, z) => z < -50);
+  const D = await sit(-150, 180, -260, 190, -330, 80, 3.6, 3, (x, y, z) => z < -50 || z > 28 || x > 54);
   D.N = normaly(D.P, D.I);
   cas('střední stěna ' + D.I.length / 3);
   const E = await sit(-420, 420, -640, 480, -1700, -255, 15, 2, (x, y, z) => z < -280);
