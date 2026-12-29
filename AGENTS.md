@@ -57,7 +57,8 @@ END_COMMIT_OVERRIDE
 ### Releasing
 
 1. After every merge into `main`, release-please opens or updates the PR "chore(main): release x.y.z".
-2. Merging it writes the version to `package.json` and `CHANGELOG.md`, creates the tag `vx.y.z` and a GitHub release, and deploys production.
+2. Before merging it, run `npm run test:full` once on `main` (the only time the full suite is required) and fix or revert what fails. Do not release with a failing test.
+3. Merging it writes the version to `package.json` and `CHANGELOG.md`, creates the tag `vx.y.z` and a GitHub release, and deploys production.
 
 Never edit the version in `package.json` or `.release-please-manifest.json`, never add `CHANGELOG.md` sections and never tag by hand.
 
@@ -148,13 +149,13 @@ Four tiers, all run by `scripts/test.mjs`:
 |---|---|---|---|
 | 0 | `npm run test:unit` | pure Node: texts, shader translation, logic and the lab scenes in `tests/lab/*.json`; under 3 s, needs no build and no Playwright | after every change; GitHub runs only this one |
 | 1 | `npm test` | tier 0 and the tests of the sections the git diff touches: `life`, `render`, `camera`, `film`, `ui`, `perf`, except those longer than 40 s, which it lists | while working |
-| 2 | `npm run test:full` | everything | once per checkpoint, on the finished branch just before the merge |
+| 2 | `npm run test:full` | everything | only before a release, on `main`, before the release PR is merged; never before an ordinary merge |
 | 3 | `npm run dev`, `npm run sim:check`, the real phone | the reef seen by eye | anything that changes the look or controls |
 
 - Useful options: `--section=life,film`, `--long` (adds the long tests to tier 1), `--only=picking,sound`, `--list` (only prints what would run), `--power=auto|quiet|balanced|turbo` (`auto` is quiet on battery). Do not start test files in parallel by hand: the script shares one budget and one browser, two suites at once cause false failures.
 - The build runs by itself when a browser test needs it and the sources are newer.
 - A bug fix comes with a test that fails without it. For fish movement that is usually a scene in `tests/lab/`; `"znamaChyba": 107` marks a scene that is expected to fail until that issue is fixed.
-- After a later fix, repeat only the affected tests, unless the fix touches shared code such as rendering or the main loop.
+- Before an ordinary merge run only the tests the change touches (tier 0 and tier 1). The full suite is for releases. After a later fix, repeat only the affected tests, unless the fix touches shared code such as rendering or the main loop.
 - Delegated agents run the tests of their own change, not the full suite.
 - Never add Playwright, long simulations or a build to `.github/workflows/tests.yml`; it must finish in seconds.
 
