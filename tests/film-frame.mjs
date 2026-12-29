@@ -223,6 +223,19 @@ try {
     over('#film: bez chyb', !p.chyby.length, p.chyby);
     await p.context().close();
   }
+  // Odchod ještě dobíhá, film mezitím skončil sám a hráč pustil další: ten se nesmí ukončit s ním
+  {
+    const p = await otevri('stav=0&dni=60&panel=1&film=jeden-den', { width: 951, height: 537 });
+    await p.evaluate(() => {
+      document.getElementById('film-konec').click();
+      REZISER.ukonci();
+      REZISER.spust('pilot');
+    });
+    await p.waitForTimeout(2000);
+    const s = await p.stav();
+    over('odchod z jednoho filmu neukončí další', s.bezi && s.id == 'pilot' && (await p.locator('#film-zpet').count()) == 0, s);
+    await p.context().close();
+  }
   // iPhone Duo: útes je vidět i pod ovládáním Safari, takže stmívačka musí krýt celé plátno, ne jen okno stránky
   {
     const c = await b.newContext({

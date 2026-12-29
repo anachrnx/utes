@@ -1977,7 +1977,7 @@ window.rybaVrstva = (s, sk) => {
       const w = Math.min(R.rw, x1 - x),
         h = Math.min(R.rh, y1 - y),
         dil = vid.filter(({ b }) => b[0] < x + w && b[2] > x && b[1] < y + h && b[3] > y).map((v) => v.F);
-      if (w > 1 && h > 1 && dil.length) rybaDil(s, dil, x, y, w, h);
+      if (dil.length) rybaDil(s, dil, x, y, w, h);
     }
 };
 function rybaDil(s, vid, x0, y0, w, h) {

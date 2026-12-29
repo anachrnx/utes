@@ -1464,7 +1464,8 @@ const REZISER = (() => {
       vymenUtes();
       const hra = pozaHry();
       sc = klon(sc);
-      for (const z of sc.zabery) for (const q of ['od', 'do']) if (z.kamera[q] == 'hra') z.kamera[q] = hra;
+      for (const { kamera: k } of sc.zabery.flatMap((z) => (z.cekej && z.cekej.zaloha ? [z, z.cekej.zaloha] : [z])))
+        for (const q of ['od', 'do']) if (k && k[q] == 'hra') k[q] = hra;
       scenar.sceny[scenaI] = sc;
     }
     FILM_JAS = sc.jasNoci ?? 1;
@@ -1889,6 +1890,7 @@ html[data-rezim=film] :is(#volna-kamera,#bok-skr,#vyzkum-panel,#vyzkum-osa,#crea
     odlozUtes();
     FILM_BEZI = true;
     scenar = { ...s, sceny: [...s.sceny] };
+    sezeni++;
     scenaI = -1;
     zaberI = -1;
     zaberAktivni = null;
@@ -1981,16 +1983,18 @@ html[data-rezim=film] :is(#volna-kamera,#bok-skr,#vyzkum-panel,#vyzkum-osa,#crea
   }
 
   // Hráč film opouští: vrátí se stejnou cestou jako na konci filmu, třpytem hladiny, jen za okamžik
-  let odchazi = 0;
+  let odchazi = 0,
+    sezeni = 0; // kolikáté promítání běží: odchod z jednoho nesmí ukončit další
   function odejdi() {
     if (!FILM_BEZI || odchazi) return;
     const el = document.createElement('div');
     el.id = 'film-zpet';
     document.body.append(el);
-    const S = jeKlidne() ? 0 : 280;
+    const S = jeKlidne() ? 0 : 280,
+      toto = sezeni;
     odchazi = setTimeout(() => {
       odchazi = 0;
-      ukonci();
+      if (toto == sezeni) ukonci();
       // nejdřív se nakreslí hráčův útes, teprve pak se třpyt rozplyne
       requestAnimationFrame(() =>
         requestAnimationFrame(() => {

@@ -53,6 +53,9 @@ async function obraz(jadro, dpr, { film, cas }) {
   await p.addInitScript(ZAC);
   await p.goto(`http://localhost:${srv.address().port}/?uspora=0${jadro == 'webgl' ? '&webgl' : ''}#dni=60&mer=1`);
   await p.waitForFunction(() => window.__cekaj && __cekaj() && window.__stav, null, { polling: 100 });
+  // bez WebGPU stránka tiše přejde na WebGL2 a test by zkoušel dvakrát totéž
+  const kdo = await p.evaluate(() => __jadro);
+  if ((kdo == 'WebGPU') != (jadro == 'webgpu')) throw Error(`chci ${jadro}, stránka kreslí přes ${kdo}`);
   const v = await p.evaluate(
     async ([film, cas]) => {
       REZISER.spust(film);

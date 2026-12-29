@@ -73,12 +73,13 @@ const behy = Object.entries(OKNA).flatMap(([jm, o]) =>
       `{${HRAC}
       REZISER.spust('jeden-den');
       const vid = {}, tit = [];
-      let kroku = 0, okoKonec = null, cistic = 1e9, skok = 0, okoMin = null, posledni = '';
+      let kroku = 0, okoKonec = null, cistic = 1e9, posledni = '', zije = true;
       while (FILM_BEZI && kroku++ < 60 * 600) {
         krok();
         const s = REZISER.stav();
         if (!FILM_BEZI) break;
         okoKonec = [...OKO];
+        if (s.scenaId != 'tvuj-utes') zije = zije && s.hrdinaZije;
         for (const r of Object.keys(s.vZaberuBylo)) (vid[s.scenaId] ??= {})[r] = 1;
         if (s.titulek && s.titulek != posledni) tit.push((posledni = s.titulek));
         // čistič opravdu v tlamě: hlavou za čenichem klienta
@@ -90,7 +91,7 @@ const behy = Object.entries(OKNA).flatMap(([jm, o]) =>
       const st = REZISER.stav();
       window.VEN = {
         dokonceno: st.dokonceno, sekund: kroku / 60, vid, tit: tit.length, konec: tit[tit.length - 1] || '', cistic,
-        lov: st.lovVypadVZaberu, zije: st.hrdinaZije, navazuje: vzdal(okoKonec, okoPred), vraceno: vraceno(),
+        lov: st.lovVypadVZaberu, zije, navazuje: vzdal(okoKonec, okoPred), vraceno: vraceno(),
         vymena: st.udalosti.filter((u) => u.typ == 'utes_vymenen').length,
         poradi: st.udalosti.filter((u) => u.typ == 'scena').map((u) => u.id),
       };}`,
