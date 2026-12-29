@@ -432,15 +432,16 @@ const zastav = (F, n) => {
   }
 };
 // hlavní krok: posune ryby po nárazech, najde dotyky, rozestrčí je a rozhodne, kdo si čeho všimne
-function rozestup(dt) {
+function rozestup(dtK) {
   koliObnov();
   const V = [];
-  for (const F of RYBY) if (!F.mimo && !F.chycen && F.stat === undefined) V.push(F);
+  for (const F of RYBY) if (!F.mimo && !F.chycen && !F.ceka && F.stat === undefined) V.push(F);
   for (const h of HEJNA)
-    if (Math.abs(h.c[1] - OKO[1]) < 75 || VOLA) for (const F of h.F) if (!F.mimo && !F.chycen) V.push(F);
-  const ut = Math.exp(-dt * 2.3),
-    ur = Math.exp(-dt * 3.2);
+    if (Math.abs(h.c[1] - OKO[1]) < 75 || VOLA) for (const F of h.F) if (!F.mimo && !F.chycen && !F.ceka) V.push(F);
   for (const F of V) {
+    const dt = F.cas || dtK,
+      ut = Math.exp(-dt * 2.3),
+      ur = Math.exp(-dt * 3.2);
     F.od = F.od || [0, 0, 0];
     F.nar = F.nar || [0, 0, 0];
     F.toc = F.toc || [0, 0, 0];
@@ -475,7 +476,7 @@ function rozestup(dt) {
       if (d < m + 6) {
         const s = (m + 6 - d) * 1.6;
         for (let i = 0; i < 3; i++) A.cl[i] += (q[i] / d) * s;
-        if (d < m) for (let i = 0; i < 3; i++) A.p[i] += (q[i] / d) * Math.min((m - d) * 0.2, 14 * dt);
+        if (d < m) for (let i = 0; i < 3; i++) A.p[i] += (q[i] / d) * Math.min((m - d) * 0.2, 14 * dtK);
       }
     }
     for (let b = a + 1; b < V.length; b++) {
@@ -516,7 +517,7 @@ function rozestup(dt) {
           u = norm(n.map((v, i) => v * 0.6 + c[i]));
         for (let i = 0; i < 3; i++) n[i] = u[i];
       }
-      const h = Math.min(nej, (oba ? 14 : 24 + 14 * nej) * dt),
+      const h = Math.min(nej, (oba ? 14 : 24 + 14 * nej) * dtK),
         vn = rychV(A, n) - rychV(B, n);
       for (let i = 0; i < 3; i++) {
         A.p[i] += n[i] * h * ka;
@@ -525,8 +526,8 @@ function rozestup(dt) {
       // o druhou rybu se opře, takže se do ní nedotočí
       for (const F of [A, B])
         if (!F.maly) {
-          F.om *= 1 - Math.min(0.6, 9 * dt);
-          F.toc[0] *= 1 - Math.min(0.6, 6 * dt);
+          F.om *= 1 - Math.min(0.6, 9 * dtK);
+          F.toc[0] *= 1 - Math.min(0.6, 6 * dtK);
         }
       if (vn < 0) {
         const m = [-n[0], -n[1], -n[2]],
@@ -544,7 +545,8 @@ function rozestup(dt) {
     }
   }
   for (const F of V) {
-    const m = Math.hypot(...F.cl),
+    const dt = F.cas || dtK,
+      m = Math.hypot(...F.cl),
       k = m > 8 ? 8 / m : 1,
       t = 1 - Math.exp(-dt * 7);
     for (let i = 0; i < 3; i++) F.od[i] += (F.cl[i] * k - F.od[i]) * t;
@@ -554,9 +556,13 @@ function rozestup(dt) {
       else F.v *= 1 - b;
     }
     F.hloub = 0;
+    // pomalá ryba, která se minule ničeho nedotkla, může jeden krok počkat
+    const pocka = REZ.obkrok > 1 && !F.dal && !F.dotkla && F.v < 12 && (F.obk = !F.obk);
+    F.dotkla = false;
     // kdo se právě drbe, dotýká se skály schválně
-    if (!(AKCE && AKCE.F === F && AKCE.tam && AKCE.typ == 'drbani'))
+    if (!pocka && !(AKCE && AKCE.F === F && AKCE.tam && AKCE.typ == 'drbani'))
       for (let o = 0, zb = 40 * dt; o < 4 && zb > 0 && dotykU(F, F.maly ? 0.05 : 0.12); o++) {
+        F.dotkla = true;
         const n = [...DOU.n],
           p = [...DOU.p],
           c = DOU.c,

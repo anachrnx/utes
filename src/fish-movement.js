@@ -118,13 +118,14 @@ function volbaSmeru(F, g, opt) {
           X = G.p[0] + G.f[0] * G.v * t,
           Y = G.p[1] + G.f[1] * G.v * t,
           Z = G.p[2] + G.f[2] * G.v * t,
-          d = Math.hypot(x - X, (yy - Y) * 1.25, z - Z);
+          d = Math.abs(x - X) < m3 && Math.abs(z - Z) < m3 ? Math.hypot(x - X, (yy - Y) * 1.25, z - Z) : m3;
         if (d < m3) s -= (1 - d / m3) * Math.max(0.3, 1.9 - t * 0.4);
         const a = OKO[2] - z,
           b = OKO[2] - Z;
         if (a > 8 && b > 8 && !opt.zvana) {
-          const q = Math.hypot((x - OKO[0]) / a - (X - OKO[0]) / b, ((yy - OKO[1]) / a - (Y - OKO[1]) / b) * 1.45),
-            r = (F.dl / a + G.dl / b) * 1.2;
+          const r = (F.dl / a + G.dl / b) * 1.2,
+            u = (x - OKO[0]) / a - (X - OKO[0]) / b,
+            q = Math.abs(u) < r ? Math.hypot(u, ((yy - OKO[1]) / a - (Y - OKO[1]) / b) * 1.45) : r;
           if (q < r) s -= (1 - q / r) * (2.3 - t * 0.35) * (G.doma && !F.doma ? 1.3 : 1);
         }
       }
@@ -181,7 +182,7 @@ function pluj(F, c, dt, rych, opt = {}) {
     l = Math.hypot(...d) || 1e-3;
   F.roz -= dt;
   if (F.roz < 0) {
-    F.roz = 0.13 + rn() * 0.05;
+    F.roz = (0.13 + rn() * 0.05) * (F.dal ? 3 : REZ.rozhled);
     volbaSmeru(
       F,
       d.map((v) => v / l),
@@ -240,9 +241,10 @@ function dokonciPohyb(F, dt) {
   }
   for (const G of RYBY)
     if (G !== F && !G.mimo && !slepa && !F.hon && !spolu(F, G)) {
+      const m = (F.dl + G.dl) * 0.78;
+      if (daleko(F.p, G.p, m)) continue;
       const q = F.p.map((v, i) => v - G.p[i]),
-        d = Math.hypot(...q) || 1,
-        m = (F.dl + G.dl) * 0.78;
+        d = Math.hypot(...q) || 1;
       if (d < m) for (let i = 0; i < 3; i++) w[i] += (q[i] / d) * Math.min(4, (m - d) * 1.3);
     }
   const vm = Math.hypot(...w),
@@ -498,12 +500,6 @@ function zijRyba(F, dt) {
     pohon(F, dt);
     return;
   }
-  if (VOLA && F.vol !== undefined) {
-    prstenec(F, VOLA, F.vol, VOLA.n || 1, F.vr, dt, F.rych);
-    F.cil = null;
-    pohon(F, dt);
-    return;
-  }
   F.vol = VOLA ? F.vol : undefined;
   if (zijChovani(F, dt)) return;
   if (!F.cil) novyCil(F);
@@ -579,21 +575,6 @@ function hosteOdchod() {
       RYBY[i].zr = null;
       RYBY.splice(i, 1);
     }
-}
-function volej() {
-  for (const F of RYBY) F.vol = undefined;
-  if (!VOLA) return;
-  const k = RYBY.filter(
-    (F) => !F.cist && !F.drav && !F.mimo && Math.hypot(...VOLA.map((v, i) => v - F.p[i])) < (F.doma ? 30 : 95),
-  )
-    .sort((a, b) => Math.hypot(...VOLA.map((v, i) => v - a.p[i])) - Math.hypot(...VOLA.map((v, i) => v - b.p[i])))
-    .slice(0, cv.width < cv.height ? 4 : 6);
-  const r = mez(8, 22, k.reduce((a, F) => a + F.dl * 2.7, 0) / 6.28);
-  k.forEach((F, i) => {
-    F.vol = i;
-    F.vr = r;
-  });
-  VOLA.n = k.length;
 }
 // tang plave k novému korálu; když je mimo záběr, čeká na kraji obrazu a dívá se tím směrem
 function ukazuj(F, dt) {
@@ -673,7 +654,8 @@ function pohledOka(F, dt) {
   for (let i = 0; i < 2; i++) F.poh[i] += (F.pc[i] - F.poh[i]) * r;
 }
 // hejno: vedoucí bod pluje jako velká klidná ryba, ostatní drží svá místa kolem něj a zatáčejí se zpožděním
-function zijHejno(h, dt) {
+function zijHejno(h, dtH) {
+  const dt = dtH;
   CIZI = true;
   const noc = L.noc || 0;
   const V = h.V || (h.V = { p: [...h.c], f: [1, 0, 0], v: 3, d: { vel: 1 }, dl: h.R[1] + 1, ot: 0, maly: true });
@@ -717,8 +699,9 @@ function zijHejno(h, dt) {
   }
   pluj(V, c, dt, Math.hypot(...c.map((v, i) => v - V.p[i])) < 8 ? 1.4 : ry);
   h.c = V.p;
-  for (const F of h.F) {
-    if (F.chycen) continue;
+  for (const [i, F] of h.F.entries()) {
+    const dt = casZvirete(F, i, dtH);
+    if (F.chycen || F.ceka) continue;
     priprav(F);
     const pr = odchod(F, h),
       neob = LOV && LOV.K === F && LOV.uspech,
@@ -805,9 +788,10 @@ function zijHejno(h, dt) {
       for (let i = 0; i < 3; i++) w[i] += g[i] * (3.2 - o) * 2;
     }
     for (const G of RYBY) {
+      const m = G.dl + (G.drav ? (LOV && LOV.D === G ? 9 : 6.5) : 4.5);
+      if (daleko(F.p, G.p, m)) continue;
       const e = F.p.map((v, i) => v - G.p[i]),
-        d = Math.hypot(...e) || 1,
-        m = G.dl + (G.drav ? (LOV && LOV.D === G ? 9 : 6.5) : 4.5);
+        d = Math.hypot(...e) || 1;
       if (LOV && LOV.K === F && LOV.D === G) continue;
       if (d < m) for (let i = 0; i < 3; i++) w[i] += (e[i] / d) * (m - d) * 1.5;
     }

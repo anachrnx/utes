@@ -87,6 +87,7 @@ function planktonKrok(dt) {
     }
     // ryba, která propluje rojem, ho rozežene
     for (const F of ryb) {
+      if (daleko(r.c, F.p, r.R + 8)) continue;
       const d = Math.hypot(...r.c.map((v, j) => v - F.p[j]));
       if (d < r.R + 8)
         for (const k of r.K) {

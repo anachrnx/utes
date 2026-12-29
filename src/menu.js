@@ -98,7 +98,16 @@ const MENU_HTML =
     ),
   )}
 <h3>${tx('forward.title')}</h3><div class="ra"><span>${tx('forward.care')}</span><div class="dv"><button type="button" id="p_pec" aria-label="${tx('forward.weekCare')}">${tx('forward.week')}</button><button type="button" id="p_mes1" aria-label="${tx('forward.monthCare')}">${tx('forward.month')}</button></div></div><div class="ra"><span>${tx('forward.noCare')}</span><div class="dv"><button type="button" id="p_bez" aria-label="${tx('forward.weekNoCare')}">${tx('forward.week')}</button><button type="button" id="p_mes0" aria-label="${tx('forward.monthNoCare')}">${tx('forward.month')}</button></div></div></div>
-${O_APLIKACI.stranky.map((s) => `<div id="s_${s.k}" class="cte" role="region" aria-label="${tx(`page.${s.k}.title`)}" hidden>${(JAZYK == 'en' && s.en) || s.html}</div>`).join('')}<div id="s_obraz" role="tabpanel" aria-labelledby="z_obraz" hidden><div id="pr"></div>${radek(
+${O_APLIKACI.stranky.map((s) => `<div id="s_${s.k}" class="cte" role="region" aria-label="${tx(`page.${s.k}.title`)}" hidden>${(JAZYK == 'en' && s.en) || s.html}</div>`).join('')}<div id="s_obraz" role="tabpanel" aria-labelledby="z_obraz" hidden><h3>${tx('quality.label')}</h3>${vyber(
+    'p_us',
+    tx('quality.label'),
+    [
+      ['', tx('quality.auto')],
+      ['1', tx('quality.saving')],
+      ['0', tx('quality.full')],
+    ],
+    '',
+  )}<div id="pr"></div>${radek(
     tx('picture.blood'),
     vyber(
       'p_kr',
