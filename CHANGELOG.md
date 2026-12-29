@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.2](https://github.com/michtesar/utes/compare/v0.10.1...v0.10.2) (2026-12-29)
+
+
+### Fixes
+
+* zooming in lands on the coral you pinch or point at ([#131](https://github.com/michtesar/utes/issues/131)) ([a5ccf7f](https://github.com/michtesar/utes/commit/a5ccf7f557903ee734dd20352d73ad588e79e459))
+
 ## [0.10.1](https://github.com/michtesar/utes/compare/v0.10.0...v0.10.1) (2026-12-29)
 
 
