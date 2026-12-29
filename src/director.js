@@ -1657,6 +1657,8 @@ html[data-rezim=film] :is(#volna-kamera,#bok-skr,#vyzkum-panel,#vyzkum-osa,#crea
 .duo #film-ui{position:absolute;inset:0 auto auto 0;width:var(--vw);height:var(--vh)}
 #film-clona{position:absolute;inset:0;background:#020d15;opacity:0;pointer-events:none;transition:opacity .12s linear}
 #film-clona[data-barva="bila"]{background:#eef7fb}
+/* na Duu je útes vidět i pod ovládáním Safari, mimo okno stránky: stmívat se musí celé plátno, jinak tam zůstane svítit pruh */
+.duo :is(#film-clona,#film-zpet){position:absolute;inset:0 auto auto 0;width:var(--w);height:var(--h)}
 #film-tit{position:absolute;left:max(20px,env(safe-area-inset-left));right:max(20px,env(safe-area-inset-right));bottom:max(82px,calc(env(safe-area-inset-bottom) + 74px));text-align:center;font-size:clamp(16px,2.4vw,22px);line-height:1.38;font-weight:500;text-shadow:0 2px 12px rgba(0,8,16,.92),0 1px 3px rgba(0,0,0,.95);white-space:pre-line;pointer-events:none}
 #film-tit:empty{display:none}
 #film-zpet{position:fixed;inset:0;z-index:10;background:#cfe6ee;pointer-events:none;animation:film-zpet .26s ease-in both}

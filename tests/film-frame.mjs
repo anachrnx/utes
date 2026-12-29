@@ -223,6 +223,30 @@ try {
     over('#film: bez chyb', !p.chyby.length, p.chyby);
     await p.context().close();
   }
+  // iPhone Duo: útes je vidět i pod ovládáním Safari, takže stmívačka musí krýt celé plátno, ne jen okno stránky
+  {
+    const c = await b.newContext({
+      viewport: { width: 382, height: 580 },
+      screen: { width: 466, height: 678 },
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_1 like Mac OS X) AppleWebKit/605.1.15 Version/27.1 Mobile/15E148 Safari/604.1',
+      hasTouch: true,
+      locale: 'cs-CZ',
+    });
+    const p = await c.newPage();
+    await p.goto(`http://localhost:${srv.address().port}/#panel=1&film=pilot`);
+    await p.waitForFunction(() => window.REZISER && REZISER.stav().bezi, null, { polling: 200, timeout: 90000 });
+    const duo = await p.evaluate(async () => {
+      const r = (q) => {
+        const o = document.querySelector(q).getBoundingClientRect();
+        return [o.left, o.top, o.width, o.height].map(Math.round).join();
+      };
+      const clona = r('#film-clona');
+      document.getElementById('film-konec').click();
+      return { duo: document.documentElement.classList.contains('duo'), platno: r('canvas'), clona, zpet: r('#film-zpet') };
+    });
+    over('Duo: stmívačka i třpyt kryjí celé plátno', duo.duo && duo.platno == duo.clona && duo.platno == duo.zpet, duo);
+    await c.close();
+  }
   // Závěr: útes se vymění pod bílou, film sám skončí ve hře bez třpytu a bez skoku obrazu
   {
     const p = await otevri('stav=0&dni=60&panel=1&film=jeden-den', { width: 951, height: 537 });
