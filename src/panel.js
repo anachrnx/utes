@@ -363,6 +363,7 @@ if (PANEL) {
       vybNa('p_kr', +NAS.krev ? 1 : 0);
       vybNa('pf', NAS.fps);
       vybNa('pm', NAS.mer);
+      vybNa('p_us', NAS.uspora);
       const t = TED();
       $('p_cas').value = t.getHours() + t.getMinutes() / 60;
       $('p_cas').setAttribute('aria-valuetext', hodT(t));
@@ -457,7 +458,10 @@ if (PANEL) {
   const pouzij = () => {
     FPS = +NAS.fps;
     MERPEV = +NAS.mer;
-    MERIT = MERPEV || MERY[(merI = 0)];
+    const r = REZIM;
+    REZIM = rezimZ(NAS.uspora);
+    merZacni(r != REZIM);
+    if (MERPEV) MERIT = MERPEV;
   };
   NAS.scena = '';
   // čas, měsíc, počasí a stáří se mění jen tady na obrazovce, uložený útes zůstává, jak je
@@ -684,7 +688,13 @@ if (PANEL) {
     pouzij();
     uloz();
   });
+  vybPri('p_us', (v) => {
+    NAS.uspora = v;
+    pouzij();
+    uloz();
+  });
   $('pz').onclick = () => {
+    merZapomen();
     Object.assign(NAS, NAS0);
     NAS.scena = '';
     zvukHlas(0);

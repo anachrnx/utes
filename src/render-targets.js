@@ -116,11 +116,12 @@ const NAS0 = {
     hudba: 0,
     fps: '0',
     mer: '0',
+    uspora: '',
     scena: '',
   },
   NAS = { ...NAS0 };
 let MERPEV = 0,
-  MERIT = cis('mer', 0.8);
+  MERIT = cis('mer', stupen(0));
 let OBRAZY = [];
 const PRESAH = [0.9, 0.8]; // obraz útesu je o kus větší než okno, hlavně nahoře a dole
 function platna() {

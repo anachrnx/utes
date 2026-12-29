@@ -42,6 +42,9 @@ const odstup = (x, y, z) => {
     if (e < d) d = e;
   }
   for (const k of KUL) {
+    // bez odmocniny pozná koule, které blíž než d být nemohou
+    const m = d + k[3];
+    if (Math.abs(x - k[0]) > m || Math.abs(y - k[1]) > m || Math.abs(z - k[2]) > m) continue;
     const e = Math.hypot(x - k[0], (y - k[1]) * 1.15, z - k[2]) - k[3];
     if (e < d) d = e;
   }
@@ -459,12 +462,82 @@ function dohled(dt) {
     novyCil(b);
   }
 }
+// ---- zvířata mimo záběr: na telefonu žijí jen jednou za REZ.dalKrok kroků, zato s nasčítaným časem, takže všechno stihnou stejně.
+// Rozhoduje jen poloha zvířete a kamery. Kdo něco dělá s jinou rybou, s jídlem nebo s prstem, žije vždy naplno
+const daleko = (a, b, m) =>
+    Math.abs(a[0] - b[0]) >= m || Math.abs(a[1] - b[1]) >= m || Math.abs(a[2] - b[2]) >= m, // jistě dál než m: levnější než počítat vzdálenost
+  mimoObraz = (p, r) => {
+    const m = VP,
+      w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15],
+      o = r + 4;
+    return (
+      w > NEAR &&
+      (Math.abs(m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) > w + o / TGX ||
+        Math.abs(m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) > w + o / TGY)
+    );
+  },
+  // stín ryby padá od světla dolů a dozadu na stěnu; projde se po krocích, ať do záběru neskočí
+  mimoZaber = (p, r) => {
+    if (!mimoObraz(p, r)) return false;
+    if (REZ.dalStin && L.S)
+      for (let t = 10; t <= 100; t += 10)
+        if (!mimoObraz([p[0] - L.S[0] * t, p[1] - L.S[1] * t, p[2] - L.S[2] * t], r + 6)) return false;
+    return true;
+  },
+  zamestnana = (F) =>
+    VOLA ||
+    F.utek ||
+    seBoji(F) ||
+    F.zas ||
+    F.hon ||
+    F.klient ||
+    F.usk ||
+    F.zr ||
+    F.kor ||
+    F.host ||
+    F.n == 'kranas' ||
+    F.stat !== undefined ||
+    T < F.pozvan ||
+    tedLovi(F) ||
+    (F.cist && KLI) ||
+    (F.hejno && F.hejno.strach) ||
+    (F === RYBY[0] && (UVOD || UKAZ));
+let krokN = 0;
+// kolik času má zvíře v tomhle kroku prožít; 0 = počká a čas se mu přičte příště
+function casZvirete(F, i, dt) {
+  F.dal = REZ.dalKrok > 1 && !zamestnana(F) && mimoZaber(F.p, F.dl);
+  const t = (F.dluh || 0) + dt;
+  F.ceka = F.dal && (krokN + i) % REZ.dalKrok != 0;
+  F.dluh = F.ceka ? t : 0;
+  return (F.cas = F.ceka ? 0 : t);
+}
+// muréna v díře mimo záběr jen dýchá
+let murDluh = 0;
+function casMureny(dt) {
+  murDluh += dt;
+  if (
+    REZ.dalKrok > 1 &&
+    MUR &&
+    MUR.stav == 'dira' &&
+    !LOV &&
+    krokN % REZ.dalKrok &&
+    mimoZaber(MUR.hl, 25)
+  )
+    return 0;
+  const t = murDluh;
+  murDluh = 0;
+  return t;
+}
 function krokZivota(dt) {
+  krokN++;
   potrebyKrok(dt);
   chovani(dt);
   lovKrok(dt);
-  murKrok(dt);
-  for (const F of RYBY) zijRyba(F, dt);
+  murKrok(casMureny(dt));
+  RYBY.forEach((F, i) => {
+    const t = casZvirete(F, i, dt);
+    if (t) zijRyba(F, t);
+  });
   hosteOdchod();
   for (const h of HEJNA) if (Math.abs(h.c[1] - OKO[1]) < 75 || VOLA) zijHejno(h, dt);
   rozestup(dt);
@@ -560,8 +633,8 @@ function zivotKresli(s) {
           c = G[j].b,
           u = [Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[2], c[2]), Math.max(a[3], c[3])];
         if (
-          u[2] - u[0] < R.rw - 4 &&
-          u[3] - u[1] < R.rh - 4 &&
+          u[2] - u[0] < R.rw - REZ.okraj &&
+          u[3] - u[1] < R.rh - REZ.okraj &&
           (pl(u) < 1.02 * (pl(a) + pl(c)) ||
             (a[0] < c[2] && c[0] < a[2] && a[1] < c[3] && c[1] < a[3] && G[i].z < G[j].y + 5 && G[j].z < G[i].y + 5))
         ) {
@@ -787,20 +860,62 @@ const nactiNast = () => {
   document.head.append(s);
 };
 // ---- plynulost: když stroj nestíhá, ubere se z rozlišení vody a pozadí, nikdy z plynulosti
-const MERY = [0.8, 0.68, 0.56, 0.45];
 let merI = 0,
+  merD = '',
+  spatne = 0, // kolik špatných oken přišlo po sobě
+  ustal = 0, // kolik oken po sobě se stupeň neměnil
   okno = [],
   klid = 0,
   hz = 16.7,
   hzR = [],
   dobre = 0,
-  cekani = 24,
+  cekani = REZIM.cekani,
   zkous = false; // po půl minutě klidu zkusí o stupeň ostřejší obraz
 // Obnovovací frekvence se bere z průměru, ne z nejkratších snímků: Safari hlásí na 60 Hz střídavě 14 a 25 ms a vyšlo by 71 Hz.
 // Vynechaný snímek průměr jen prodlouží, takže platí nejrychlejší úsek a nejméně 60 Hz
 const USEK = 24,
   POMALY = 1.6, // kolikrát delší než obnovení displeje je vynechaný snímek; 25 ms na 60 Hz je ještě kolísání
   prumer = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+// Pro každý režim a displej (Duo má dva, různě velké) se pamatuje stupeň, na kterém se to naposledy ustálilo
+const merDispl = () => REZIM.jm + (PL.vw >= 600 ? '-velky' : '-maly'),
+  merPamet = () => {
+    try {
+      return JSON.parse(localStorage.getItem('utes-ostrost')) || {};
+    } catch (e) {
+      return {};
+    }
+  },
+  merUloz = () => {
+    const p = merPamet();
+    if (!REZIM.pamatuj || (p[merD] | 0) === merI) return;
+    try {
+      localStorage.setItem('utes-ostrost', JSON.stringify({ ...p, [merD]: merI }));
+    } catch (e) {}
+  },
+  merZapomen = () => {
+    try {
+      localStorage.removeItem('utes-ostrost');
+    } catch (e) {}
+  },
+  merNa = (i) => {
+    merI = i;
+    REZ = REZIM.S[i];
+    MERIT = stupen(i);
+  },
+  merZacni = (novy = true) => {
+    merD = merDispl();
+    merNa(REZIM.pamatuj ? mez(0, REZIM.S.length - 1, merPamet()[merD] | 0) : 0);
+    if (!novy) return;
+    okno = [];
+    klid = dobre = spatne = ustal = 0;
+    cekani = REZIM.cekani;
+    zkous = false;
+  };
+if (!H.has('mer')) merZacni();
+// nikdo se obrazu nedotýká a nic se nechystá: úsporný režim zpomalí snímky, aby telefon nehřál. Měření (?vykon) by to zkreslilo
+const MERENI = new URLSearchParams(location.search).has('vykon'),
+  necinny = (n) => REZ.klidFps && !MERENI && !dr && !pohyb && !prace && !chci && n - posVst > REZ.klidPo * 1000;
+let necin = false;
 const hlidej = (d) => {
   pocitej(d);
   if (document.hidden) return;
@@ -812,42 +927,47 @@ const hlidej = (d) => {
     hzR = [];
   }
   if (H.has('mer') || MERPEV) return;
+  if (REZIM.pamatuj && merD != merDispl()) return merZacni();
   // chystání obrazů snímky zdrží, ale není to důvod ubírat rozlišení
-  if (pohyb || dr || prace) {
+  if (pohyb || dr || prace || (REZIM.pamatuj && KUZE_POZDEJI.length)) {
     okno = [];
     return;
   }
   okno.push(d);
-  if (okno.length < 150) return;
+  if (okno.length < REZ.okno) return;
   const s = okno,
     useky = [];
   okno = [];
   for (let i = 0; i + USEK <= s.length; i += USEK) useky.push(prumer(s.slice(i, i + USEK)));
   hz = Math.min(hz < 8 ? hz : 16.7, Math.max(4, Math.min(...useky)));
-  const cilf = FPS ? 1000 / FPS : Math.max(hz, 1000 / 144),
+  const cilf = necin ? 1000 / REZ.klidFps : FPS ? 1000 / FPS : Math.max(hz, REZ.cil, 1000 / 144),
     pom = s.filter((x) => x > cilf * POMALY).length;
   if (klid > 0) {
     klid--;
     return;
   }
-  if (pom > 22 && merI < MERY.length - 1) {
+  spatne = pom > REZ.pomalych ? spatne + 1 : 0;
+  if (spatne) ustal = 0;
+  if (spatne >= REZ.vRade && merI < REZIM.S.length - 1) {
+    const o = !zkous && pom > s.length / 2 ? REZ.skok : 1; // když se jen nepovedl pokus o ostřejší obraz, stačí se vrátit
     if (zkous) cekani = Math.min(1200, cekani * 3);
     zkous = false;
-    merI++;
-    MERIT = MERY[merI];
-    klid = 2;
-    dobre = 0;
+    // nové rozlišení znamená nachystat útes znovu, proto se při velkém zpoždění jde o dva stupně naráz
+    merNa(Math.min(REZIM.S.length - 1, merI + o));
+    klid = REZ.vRade > 1 ? 1 : 2;
+    dobre = spatne = ustal = 0;
   } else {
+    if (necin) return; // zpomalené snímky neříkají, jestli by stroj stíhal ostřejší obraz
     dobre = pom < 4 ? dobre + 1 : 0;
+    if (!spatne && ++ustal == 6) merUloz();
     if (zkous && dobre > 12) {
       zkous = false;
-      cekani = 24;
+      cekani = REZIM.cekani;
     }
     if (merI && dobre >= cekani && !pohyb && !dr) {
-      merI--;
-      MERIT = MERY[merI];
+      merNa(merI - 1);
       klid = 2;
-      dobre = 0;
+      dobre = ustal = 0;
       zkous = true;
     }
   }
@@ -859,7 +979,13 @@ let svT = 0,
   posK = 0;
 function smycka(n) {
   requestAnimationFrame(smycka);
-  if (FPS && n - posK < 1000 / FPS - 2.2) return;
+  const ne = !!necinny(n),
+    strop = ne ? Math.min(FPS || 1e3, REZ.klidFps) : FPS;
+  if (strop && n - posK < 1000 / strop - 2.2) return;
+  if (ne != necin) {
+    necin = ne;
+    okno = [];
+  }
   hlidej(n - posK);
   posK = n;
   const dt = Math.min(0.05, (n - posl) / 1000 || 0);

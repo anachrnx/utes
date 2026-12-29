@@ -94,7 +94,16 @@ const MENU_HTML =
     ),
   )}
 <h3>Posunout útes dopředu</h3><div class="ra"><span>S péčí</span><div class="dv"><button type="button" id="p_pec" aria-label="+ týden s péčí">+ týden</button><button type="button" id="p_mes1" aria-label="+ měsíc s péčí">+ měsíc</button></div></div><div class="ra"><span>Bez péče</span><div class="dv"><button type="button" id="p_bez" aria-label="+ týden bez péče">+ týden</button><button type="button" id="p_mes0" aria-label="+ měsíc bez péče">+ měsíc</button></div></div></div>
-${O_APLIKACI.stranky.map((s) => `<div id="s_${s.k}" class="cte" role="region" aria-label="${s.nazev}" hidden>${s.html}</div>`).join('')}<div id="s_obraz" role="tabpanel" aria-labelledby="z_obraz" hidden><div id="pr"></div>${radek(
+${O_APLIKACI.stranky.map((s) => `<div id="s_${s.k}" class="cte" role="region" aria-label="${s.nazev}" hidden>${s.html}</div>`).join('')}<div id="s_obraz" role="tabpanel" aria-labelledby="z_obraz" hidden><h3>Kvalita obrazu</h3>${vyber(
+    'p_us',
+    'Kvalita obrazu',
+    [
+      ['', 'Automaticky'],
+      ['1', 'Úsporně'],
+      ['0', 'Plná kvalita'],
+    ],
+    '',
+  )}<div id="pr"></div>${radek(
     'Krev',
     vyber(
       'p_kr',

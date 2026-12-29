@@ -96,20 +96,23 @@ function snimek(dt = 0) {
   gl.disable(gl.DEPTH_TEST);
   gl.disable(gl.CULL_FACE);
   gl.disable(gl.BLEND);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, F_KAU);
-  gl.viewport(0, 0, KN, KN);
-  gl.clearColor(0, 0, 0, 0);
-  gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.enable(gl.BLEND);
-  gl.blendFunc(gl.ONE, gl.ONE);
-  jed(pKau);
-  un({ uT: TK });
-  gl.uniform4fv(pKau.U.uV.l, VLNY);
-  kresli(kau);
-  gl.disable(gl.BLEND);
-  gl.bindTexture(gl.TEXTURE_2D, T_KAU);
-  gl.generateMipmap(gl.TEXTURE_2D);
-  if (!pohyb || SNIM & 1) stinRyby();
+  // v úsporném režimu se kaustika a stín ryb střídají, ať kamera stojí nebo jede; na začátku musí být hned obojí
+  if (!REZ.napul || SNIM < 2 || !(SNIM & 1)) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, F_KAU);
+    gl.viewport(0, 0, KN, KN);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    jed(pKau);
+    un({ uT: TK });
+    gl.uniform4fv(pKau.U.uV.l, VLNY);
+    kresli(kau);
+    gl.disable(gl.BLEND);
+    gl.bindTexture(gl.TEXTURE_2D, T_KAU);
+    gl.generateMipmap(gl.TEXTURE_2D);
+  }
+  if (REZ.napul ? SNIM < 2 || SNIM & 1 : !pohyb || SNIM & 1) stinRyby();
   const s = svet(L);
   MRAK = mrak(T);
   s.uSl = s.uSl.map((v) => v * MRAK);

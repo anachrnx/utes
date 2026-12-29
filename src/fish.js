@@ -1367,7 +1367,7 @@ function druh(D) {
     return t;
   })();
   const V = { kuze: false }; // hotový druh; dokud nemá kůži, nekreslí se
-  const TW = D.kuze || 1536,
+  const TW = Math.round((D.kuze || 1536) * REZ.textury),
     TH = Math.round(TW * 0.6),
     T_KU = tex(TW, TH, gl.RGBA8, 0, 0, { mip: 1, an: 4 }),
     T_KC = tex(TW, TH, gl.SRGB8_ALPHA8, 0, 0, { mip: 1, an: 4 });
