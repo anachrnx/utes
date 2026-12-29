@@ -1,5 +1,33 @@
 // ---------- jádro na WebGPU. Navenek má stejné příkazy jako WebGL2 (jen ty, které útes používá), takže scéna je pro obě jádra jedna.
 // Bez WebGPU, nebo s adresou ?webgl, vrátí null a útes běží na WebGL2 jako dřív.
+
+// Chrome na Linuxu s novými kartami Intel (Xe3) čte plátno WebGPU s jiným rozložením paměti, než s jakým ho karta zapsala, a obraz je rozsypaný na dlaždice.
+// Zkušební plátno má v každém poli 16 × 16 bodů jinou šedou; když se pole vrátí jinde, vada tu je. Na plátně 64 × 64 se neprojeví.
+const platnoRozsypane = (d, format) => {
+  const N = 256,
+    seda = (x, y) => (y >> 4) * 16 + (x >> 4),
+    data = new Uint8Array(N * N * 4);
+  for (let i = 0; i < N * N; i++) {
+    data.fill(seda(i % N, Math.floor(i / N)), i * 4, i * 4 + 3);
+    data[i * 4 + 3] = 255;
+  }
+  const zk = new OffscreenCanvas(N, N),
+    x = zk.getContext('webgpu'),
+    k = new OffscreenCanvas(N, N).getContext('2d');
+  x.configure({
+    device: d,
+    format,
+    alphaMode: 'opaque',
+    usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_DST,
+  });
+  d.queue.writeTexture({ texture: x.getCurrentTexture() }, data, { bytesPerRow: N * 4 }, [N, N]);
+  k.drawImage(zk, 0, 0);
+  const b = k.getImageData(0, 0, N, N).data;
+  for (let y = 8; y < N; y += 16)
+    for (let x = 8; x < N; x += 16) if (Math.abs(b[(y * N + x) * 4] - seda(x, y)) > 2) return true;
+  return false;
+};
+
 const jadroWebGPU = async (cv) => {
   const DOTAZ = new URLSearchParams(location.search),
     MERI_ROURY = DOTAZ.has('roury'),
@@ -17,6 +45,11 @@ const jadroWebGPU = async (cv) => {
       adapterInfo = [a.info.vendor, a.info.architecture, a.info.device, a.info.description].filter(Boolean).join(' / ');
     umi = ['rg11b10ufloat-renderable', 'float32-filterable'].filter((x) => a.features.has(x));
     d = await a.requestDevice({ requiredFeatures: umi });
+    if (navigator.userAgent.includes('Linux') && platnoRozsypane(d, navigator.gpu.getPreferredCanvasFormat())) {
+      console.warn('WebGPU tu rozsypává obraz, zůstávám u WebGL2');
+      d.destroy();
+      return null;
+    }
   } catch (e) {
     console.warn('WebGPU nejde spustit, zůstávám u WebGL2', e);
     return null;
