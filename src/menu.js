@@ -43,6 +43,7 @@ const MENU_HTML =
 <section id="pt" role="dialog" tabindex="-1" aria-label="${tx('menu.dialog')}" data-s="more">
 <div id="ob"><svg id="ob_k" aria-hidden="true"></svg><input type="range" id="p_cas" min="0" max="23.75" step=".25" aria-label="${tx('menu.timeOfDay')}"></div>
 <header><div id="uch"></div><div class="na"><b id="na_h"></b><span id="na_p"></span></div><button type="button" id="p_ted" hidden>${tx('menu.now')}</button><button type="button" id="p_zpet" data-s="more" hidden>${tx('menu.back')}</button><button type="button" id="p_skr" aria-label="${tx('menu.close')}">${ZNACKY.dolu}</button></header>
+<div id="p_rez_bar"></div>
 <div class="ob">
 <div id="s_more" role="tabpanel" aria-labelledby="z_more"><div class="ra"><span id="p_verze">${tx('page.version', { version: O_APLIKACI.verze })}</span><div class="dv">${O_APLIKACI.stranky.map((s) => `<button type="button" data-s="${s.k}" aria-label="${tx(`page.${s.k}.title`)}">${tx(`page.${s.k}.button`)}</button>`).join('')}</div></div>${radek(
     tx('weather.label'),

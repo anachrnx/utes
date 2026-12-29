@@ -59,6 +59,7 @@ const SOURCES = [
   'menu',
   'panel',
   'lenses',
+  'research',
   'pipeline-diag',
   'performance-overlay',
   'loading-screen',

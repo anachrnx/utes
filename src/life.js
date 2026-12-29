@@ -908,6 +908,7 @@ function krok(dt) {
   if (H.has('stav') && (H.has('vzac') || H.has('treni'))) vzacNaplanuj();
   snimek(dt);
   cockyKrok(dt);
+  if (typeof vyzkumKrok == 'function') vyzkumKrok(dt);
   zvukKrok(dt);
 }
 if (!H.has('stav')) {

@@ -7,6 +7,7 @@ export const PRESETS = {
   vychozi: DEN + PANEL,
   adresy: {
     hra: 'panel=1',
+    vyzkum: DEN + PANEL + '&rezim=vyzkum',
     lahev: DEN + PANEL + '&nep=lahev',
     sit: DEN + PANEL + '&nep=sit',
     hvezda: DEN + PANEL + '&nep=hvezda',
