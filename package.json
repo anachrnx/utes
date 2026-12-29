@@ -13,6 +13,7 @@
     "test:rare-events": "node tests/rare-events.mjs",
     "test:saving": "node tests/saving-mode.mjs",
     "test:texts": "node tests/texts.mjs",
+    "test:narace": "node tests/narace.mjs",
     "test:sound": "node tests/sound.mjs",
     "test:english": "node tests/english.mjs",
     "test:card": "node tests/creature-card.mjs",

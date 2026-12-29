@@ -4,6 +4,7 @@ import path from 'path';
 import vm from 'vm';
 import { MESHES, IMAGES } from './assets.mjs';
 import { overScenare } from './validate-script.mjs';
+import { overNaraci, JAZYKY } from './validate-narace.mjs';
 
 const dir = process.argv[2] || 'web';
 const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
@@ -50,6 +51,28 @@ if (html.indexOf('function zmerOkno') > html.indexOf('<canvas'))
 for (const [, code] of inline) new vm.Script(code, { filename: 'index.html' });
 overScenare(JSON.parse(fs.readFileSync('data/film-scripts.json', 'utf8')));
 if (!html.includes('const FILM_SCENARE=')) throw Error('ve webu chybí filmové scénáře');
+
+// Nahrávky filmu: seznam i soubory ve webu, názvy s otiskem obsahu, velikosti sedí a odpovídají titulkům
+const naraceDir = path.join(dir, 'assets/narace');
+const seznamy = fs.readdirSync(naraceDir).filter((f) => /^narace\.[0-9a-f]{10}\.json$/.test(f));
+if (seznamy.length != 1) throw Error('ve webu má být jeden seznam namluvení filmu, je jich ' + seznamy.length);
+const naraceWeb = JSON.parse(fs.readFileSync(path.join(naraceDir, seznamy[0]), 'utf8'));
+const naseSoubory = new Set();
+for (const r of naraceWeb.radky)
+  for (const j of JAZYKY) {
+    const [url, size] = r.soubor?.[j] || [];
+    if (!/^assets\/narace\/(cs|en)-\d\d\.[0-9a-f]{10}\.m4a$/.test(url || ''))
+      throw Error(`narace ${j} ${r.id}: adresa bez otisku obsahu`);
+    if (fs.statSync(path.join(dir, url)).size != size || size < 1e3) throw Error(`${url} má divnou velikost`);
+    naseSoubory.add(path.basename(url));
+  }
+const navic = fs.readdirSync(naraceDir).filter((f) => f.endsWith('.m4a') && !naseSoubory.has(f));
+if (navic.length) throw Error('ve webu zbyly nahrávky mimo seznam: ' + navic);
+for (const v of overNaraci(
+  JSON.parse(fs.readFileSync('data/narace/narace.json', 'utf8')),
+  JSON.parse(fs.readFileSync('data/film-scripts.json', 'utf8')),
+))
+  console.warn('upozornění, namluvení filmu: ' + v);
 if (/"misto"\s*:/.test(html)) throw Error('ve webu je osobní poloha');
 const { version } = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 if (!html.includes(`<meta name="version" content="${version}">`)) throw Error('ve webu chybí verze ' + version);

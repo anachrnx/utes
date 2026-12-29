@@ -63,7 +63,7 @@ Only one hunt runs at a time. The predator picks a fish at the edge of the shoal
 
 It's silent by default. The `m` key turns both on and off, and in the menu the reef and the music have their own volume. On an iPhone, sound that is turned on plays even in silent mode and stops music from other apps.
 
-The browser makes all of it (Web Audio) in `src/sound.js` and `src/music.js`: no recordings, samples or third-party libraries, so the sound carries no one else's licence. The music is composed as it plays: every day of the reef has its own motif, and key, tempo and density follow the time of day, the depth, storms and the health of the reef.
+The browser makes all of it (Web Audio) in `src/sound.js` and `src/music.js`: no recordings, samples or third-party libraries, so that sound carries no one else's licence. The one exception is the narration of the film: finished files in `data/narace/`, generated offline by `scripts/narace.mjs` (see Models used for their licences). The game never runs a model. The music is composed as it plays: every day of the reef has its own motif, and key, tempo and density follow the time of day, the depth, storms and the health of the reef.
 
 ## Under the surface
 
@@ -142,3 +142,4 @@ The code is under the [MIT licence](LICENSE). [Terms and privacy](PODMINKY.en.md
 
 - Coral: *Acropora secale*, USNM 268, Smithsonian National Museum of Natural History, CC0
 - Turtle: ["Sea Turtle" by vinish.dev](https://vinish.dev/free-3d-models/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified
+- Narrator voice in the film: recordings made offline with [MOSS-TTS Local 1.7B](https://huggingface.co/OpenMOSS-Team/MOSS-TTS-Local-Transformer) (OpenMOSS, Apache 2.0) from a reference voice invented by [Qwen3-TTS VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) (Qwen team, Alibaba Cloud, Apache 2.0). A synthetic voice, not the voice of a real person.

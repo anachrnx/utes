@@ -1,0 +1,90 @@
+{
+ "poznamka": "Namluvení titulků filmu. Soubory vznikly mimo build, viz scripts/narace.mjs a issue #110.",
+ "radky": [
+  {
+   "id": 0,
+   "cs": "Anthiasové se stahují k sobě.",
+   "en": "The anthias shoal gathers close."
+  },
+  {
+   "id": 1,
+   "cs": "Hejno cítí nebezpečí a tiskne se k sobě.",
+   "en": "The shoal senses danger and huddles tight."
+  },
+  {
+   "id": 2,
+   "cs": "Perutýn se plíží s roztaženými ploutvemi.",
+   "en": "The lionfish creeps in with fins spread wide."
+  },
+  {
+   "id": 3,
+   "cs": "Ve skále čeká muréna.",
+   "en": "A moray waits in the rock."
+  },
+  {
+   "id": 4,
+   "cs": "Ze stínu vyrazila muréna.",
+   "en": "The moray struck from the shadow."
+  },
+  {
+   "id": 5,
+   "cs": "Tentokrát unikl.",
+   "en": "This time, she escaped."
+  },
+  {
+   "id": 6,
+   "cs": "Jeden den na útesu",
+   "en": "One day on the reef"
+  },
+  {
+   "id": 7,
+   "cs": "Ryby opouštějí noční úkryty.",
+   "en": "Fish leave their night shelters."
+  },
+  {
+   "id": 8,
+   "cs": "Jeden z nich je ještě malý. Dnes půjdeme s ním.",
+   "en": "One of them is still small. Today we follow her."
+  },
+  {
+   "id": 9,
+   "cs": "Pyskoun rozpůlený čeká na své klienty.",
+   "en": "The cleaner wrasse waits for its clients."
+  },
+  {
+   "id": 10,
+   "cs": "I lovec si chodí pro očistu.",
+   "en": "Even a hunter comes to be cleaned."
+  },
+  {
+   "id": 11,
+   "cs": "Velké ryby ho pustí i do tlamy.",
+   "en": "Big fish even let it inside their mouths."
+  },
+  {
+   "id": 12,
+   "cs": "Nad útesem přechází velký stín.",
+   "en": "A giant shadow glides above the reef."
+  },
+  {
+   "id": 13,
+   "cs": "Manta měří od křídla ke křídlu tři až pět metrů.",
+   "en": "A manta ray measures three to five metres from wingtip to wingtip."
+  },
+  {
+   "id": 14,
+   "cs": "Živí se planktonem.",
+   "en": "It feeds on plankton."
+  },
+  {
+   "id": 15,
+   "cs": "A hejno je zase spolu.",
+   "en": "And the shoal is together again."
+  },
+  {
+   "id": 16,
+   "cs": "Tady začíná tvůj útes. Jeho příběh teprve začíná.",
+   "en": "Here begins your reef. Its story is just beginning."
+  }
+ ]
+}
