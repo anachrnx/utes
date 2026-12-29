@@ -10,7 +10,7 @@ Zdrojový kód je pod licencí MIT (soubor LICENSE). Modely od jiných autorů m
 
 Útes nemá účty, reklamy, cookies ani měření návštěvnosti.
 
-Postup hry a nastavení z Menu se ukládají jen v tvém prohlížeči. Prohlížeč si také nechává stažené modely a obrázky, aby je příště nestahoval znovu. Všechno smažeš smazáním dat stránky.
+Postup hry, nastavení z Menu a omezená historie útesu se ukládají v prohlížeči. Historie obsahuje události na útesu a průběh hodnot ekosystému; starší vzorky jsou řidší a počet záznamů je omezený. Ukázkové adresy ukládají historii jen do paměti. Prohlížeč si také nechává stažené modely a obrázky, aby je příště nestahoval znovu. Všechno smažeš smazáním dat stránky.
 
 Web hostuje Cloudflare Pages. Cloudflare při návštěvě zpracovává technické údaje včetně IP adresy podle svých vlastních zásad.
 

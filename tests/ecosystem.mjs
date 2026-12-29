@@ -14,7 +14,7 @@ const otevri = (ST, NAHLED = false) =>
     `let DNU=ST.dny,BOUR=0,NEPO=null;const TED=()=>new Date(2026,11,27),POC={mraky:0,dest:0},H=new Map(),ulozST=()=>{},
     addEventListener=()=>{},document={addEventListener(){}};
     ${src};
-    return {EKO0,ekoKrok,ekoNacti,ekoUloz,eko:()=>EKO}`,
+    return {EKO0,ekoKrok,ekoNacti,ekoUloz,ekoHistorie,ekoUdalost,ekoPriciny,ekoHistorieVzorek,historie:EKO_HIST,eko:()=>EKO}`,
   )(ST, NAHLED);
 const V = { sv: 0.8, bour: 0, klaun: true, den: 200 },
   DRAVCI = ['kan', 'per', 'mur', 'kra'],
@@ -122,6 +122,27 @@ const bez = (e, dny, v = V, pece = true, f = () => {}) => {
     Object.values(q.eko().n).every((x) => x >= 0.08 && x <= 1.6),
     pis(q.eko().n),
   );
+}
+
+{
+  const u = otevri({ dny: 800 });
+  for (let d = 0; d <= 800; d += d < 14 ? 0.25 : 1) {
+    u.historie.t = d;
+    u.ekoHistorieVzorek(true);
+  }
+  u.ekoUdalost('lov', 'murena', 'zluty', [1, 2, 3], 0.9);
+  u.ekoUdalost('navstevnik', 'zelva', '', null, 0.8);
+  const vse = u.ekoHistorie(0, 800), murena = u.ekoHistorie(0, 800, 'murena');
+  over('historie 800 dní zůstává pod 200 kB', JSON.stringify(u.historie).length < 200000, `${u.historie.v.length} vzorků, ${JSON.stringify(u.historie).length} znaků`);
+  over('události a hodnoty lze číst podle času i tvora', vse.udalosti.length == 2 && murena.udalosti.length == 1 && murena.udalosti[0][1] == 'lov' && murena.druh.vzorky.length == vse.vzorky.length);
+  const e = u.eko(), a = u.ekoPriciny(e, V), puvodne = a.plankton.ziviny;
+  e.z = 0.2;
+  const b = u.ekoPriciny(e, V);
+  over('příčina planktonu se přepočítá podle živin', b.plankton.ziviny != puvodne, `${puvodne.toFixed(3)} → ${b.plankton.ziviny.toFixed(3)}`);
+  const ST = { dny: 40, eko: EKO0(), ekoHistorie: { t: 'bad', v: [{ nope: true }], u: 'bad' } };
+  const poskozeny = otevri(ST);
+  poskozeny.ekoNacti();
+  over('poškozená historie nebrání načtení útesu', poskozeny.eko().r.length == 12);
 }
 
 // ---------- potřeby na živém útesu

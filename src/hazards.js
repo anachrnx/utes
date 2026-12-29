@@ -577,6 +577,7 @@ function neporPoloha(dt) {
     if (u >= 1) {
       N.st = 'lezi';
       zvukJev(N.typ, N.cil);
+      ekoUdalost('odpad', N.typ, '', N.cil, 0.55);
       for (let i = 0; i < 14; i++)
         PRACH.push({
           p: N.cil.map((v) => v + (rn() - 0.5) * 4),
@@ -715,6 +716,7 @@ function neporTuk(x, y) {
 }
 function sfoukni(c) {
   zvukJev('fuk', c.p);
+  ekoUdalost('cisteni', 'clovek', c.jm, c.p, 0.45);
   EKO.oc[c.i] = 1;
   ekoPece(0.08);
   drobLekni(c.p);
@@ -744,6 +746,7 @@ function sfoukni(c) {
 function neporPryc() {
   const N = NEPO;
   if (!N) return;
+  ekoUdalost(N.typ == 'hvezda' ? 'nova_koral' : 'odpad_odstranen', 'clovek', N.typ, N.cil, 0.75);
   N.st = 'pryc';
   N.t = 0;
   zvukJev('fuk', N.cil);

@@ -65,6 +65,7 @@ function hostKrok(dt) {
   if (!HOST && T > hostKdy && !pohyb) {
     hostKdy = 1e9;
     zvukJev(hostKdo);
+    ekoUdalost('navstevnik', hostKdo, '', [0, OKO[1], 0], 0.8);
     HOST = {
       manta: true,
       kdo: hostKdo,

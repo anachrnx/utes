@@ -32,6 +32,81 @@ const EKO0 = () => ({
   n: { ...POP0 },
   jz: [],
 });
+// Historie používá dny útesu, ne čas procesoru. V novější části ukládá čtyři vzorky za den,
+// ve starší části jeden za den; oba kruhy mají pevné meze.
+const EKO_HIST_MAX = 180000,
+  EKO_HIST = { t: 0, v: [], u: [] },
+  ekoHodnota = (e) => [
+    e.z, e.p, e.k, e.a, e.h, e.kal, e.zp,
+    e.r.reduce((a, b) => a + b, 0) / e.r.length,
+    ...Object.keys(POP0).map((q) => e.n[q] || 0),
+  ].map((x) => +x.toFixed(3));
+function ekoHistorieVzorek(force = false) {
+  if (!force && EKO_HIST.t - (EKO_HIST.v.at(-1)?.[0] ?? -Infinity) < 0.25 - 1e-6) return;
+  EKO_HIST.v.push([+EKO_HIST.t.toFixed(3), ...ekoHodnota(EKO)]);
+  const hranice = EKO_HIST.t - 14;
+  EKO_HIST.v = EKO_HIST.v.filter((q) => q[0] >= hranice || q[0] - Math.floor(q[0]) < 0.26);
+  while (EKO_HIST.v.length > 900) EKO_HIST.v.shift();
+  while (JSON.stringify(EKO_HIST).length > EKO_HIST_MAX && EKO_HIST.v.length > 2) EKO_HIST.v.shift();
+}
+function ekoUdalost(typ, kdo = '', koho = '', p = null, zajimavost = 0.5) {
+  const bod = Array.isArray(p) ? p.slice(0, 3).map((x) => +(+x).toFixed(1)) : null;
+  EKO_HIST.u.push([+EKO_HIST.t.toFixed(3), String(typ).slice(0, 24), String(kdo?.n || kdo || '').slice(0, 24), String(koho?.n || koho || '').slice(0, 24), bod, +e01(+zajimavost || 0)]);
+  while (EKO_HIST.u.length > 160) EKO_HIST.u.shift();
+  while (JSON.stringify(EKO_HIST).length > EKO_HIST_MAX && EKO_HIST.v.length > 2) EKO_HIST.v.shift();
+}
+function ekoHistorie(od = -Infinity, doo = Infinity, tvor) {
+  const j = (x) => x == null ? '' : String(x?.n || x), t = j(tvor);
+  const vzorky = EKO_HIST.v.filter((q) => q[0] >= od && q[0] <= doo);
+  const druh = { kanic: 'kan', perutyn: 'per', murena: 'mur', kranas: 'kra' }[t] || t,
+    index = ['c', 'a', 'h', 'b', 'kan', 'per', 'mur', 'kra'].indexOf(druh);
+  return {
+    udalosti: EKO_HIST.u.filter((q) => q[0] >= od && q[0] <= doo && (!t || q[2] == t || q[3] == t || q[2] == druh || q[3] == druh)),
+    vzorky,
+    druh: index < 0 ? null : { jmeno: t, vzorky: vzorky.map((q) => [q[0], q[9 + index]]) },
+  };
+}
+// Příspěvky jsou členy skutečných rovnic v ekoKrok/popKrok; znaménko ukazuje směr změny.
+function ekoPriciny(e, v = { sv: 0.8, bour: 0, klaun: true }) {
+  const R = ekoRas(e), zp = e.zp, RO = v.rok || 0, pcil = e01((0.08 + 0.95 * e.z * (0.4 + 0.6 * v.sv) + 0.22 * v.bour - 0.04 * e.h * (e.n.c + e.n.a)) * (1 + 0.15 * RO) + 0.35 * zp);
+  const koralZaklad = 0.25 * (1 - 0.5 * zp), koralFaktory = {
+    svetlo: 0.3 + 0.7 * v.sv,
+    rasy: 1 - 0.85 * eS(0.45, 0.82, R),
+    zakal: 1 - 0.45 * e.kal,
+    ryby: 0.62 + 0.38 * e.h,
+    zpustlost: 1 - 0.6 * zp,
+    hlina: 1 - 0.4 * e.hl * (1 - e.oc.reduce((a, b) => a + (b || 0), 0) / 50),
+    plankton: 1 - 0.22 * eS(0.6, 0.95, e.p),
+    jizvy: 1 - 0.018 * e.jz.reduce((a, q) => a + q[9], 0),
+  }, koralRust = Object.values(koralFaktory).reduce((a, b) => a * b, 0), koralCil = koralZaklad + 0.75 * koralRust;
+  const up = (x) => (1.36 * x * x) / (0.36 + x * x), ko = e01(e.k / 0.9, 0.2), pl = e01(0.55 + (0.45 * e.p) / 0.4, 0.5, 1.2), capacity = { c: 1.35 * pl * (0.4 + 0.6 * ko) * (1 - 0.6 * zp), a: 1.35 * pl * (0.4 + 0.6 * ko) * (1 - 0.6 * zp), h: 1.35 * pl * (1 - 0.6 * zp), b: 1.35 * e01(0.6 + (0.4 * R) / 0.3, 0.6, 1.2) * (0.6 + 0.4 * ko) * (1 - 0.6 * zp) };
+  const druhy = {};
+  for (const q of KORIST) {
+    const P = Object.entries(POTRAVA).filter(([, x]) => (v.den ?? Math.max(DNU, ST.dny)) >= x.od).reduce((a, [j, x]) => a + x[q] * e.n[j], 0) / LOV_S[q], vz = 1 - e.n[q] / capacity[q];
+    druhy[q] = { rust: 0.12 * e.n[q] * vz + 0.01 * Math.max(0, vz), lov: -0.0337 * P * up(e.n[q]) * (1.5 - 0.5 * ko) * (v.zive && q != 'h' ? 0.35 : 1) };
+  }
+  for (const [j, x] of Object.entries(POTRAVA)) {
+    const w = KORIST.reduce((a, q) => a + x[q], 0), f = (KORIST.reduce((a, q) => a + x[q] * up(e.n[q]), 0) / w) * (0.5 + 0.5 * ko) * (1 - 0.7 * zp);
+    druhy[j] = { potrava: 0.05 * e.n[j] * f, rovnovaha: -0.05 * e.n[j] * e.n[j], prirodni_prirustek: 0.004 * (1 - e.n[j]) * (1 - zp) };
+  }
+  const rustRas = e.r.reduce((a, x, i) => a + 0.5 * (1 - 0.035 * i) * (0.5 + 0.5 * v.sv) * (0.35 + 1.1 * e.z) * (1 - 0.4 * e.kal) * (1 + 0.18 * RO) * (1 + 1.2 * zp) * x * (1 - x), 0) / e.r.length;
+  const sCil = 0.1 + 0.18 * R + 0.08 * e.p,
+    hCil = (0.3 + 0.7 * eS(0.3, 0.7, 0.35 * e.k + 0.65 * e.s)) * (1 - eS(0.3, 0.9, zp)),
+    aCil = 0.3 + 0.7 * (v.klaun ? 0.4 + 0.6 * e.h : 0.35) * (0.45 + 0.55 * e.k),
+    zpRust = e.pe < 0.06 ? 1 / 30 : e.pe > 0.2 ? -1 / 6 : 0;
+  return {
+    ziviny: { doplnovani: 0.07 + 0.03 * e.s + 0.24 * v.bour, spotreba: -e.z * (0.12 + 0.25 * R) },
+    plankton: { ziviny: 0.95 * e.z * (0.4 + 0.6 * v.sv) * (1 + 0.15 * RO), boure: 0.22 * v.bour, ryby: -0.04 * e.h * (e.n.c + e.n.a) * (1 + 0.15 * RO), zpustlost: 0.35 * zp, cil: pcil, zmena: 0.6 * (pcil - e.p) },
+    rasy: { rust: rustRas, okusovani: -e.r.reduce((a, x) => a + x * 0.215 * e.h * (0.55 + 0.45 * e.n.b), 0) / e.r.length },
+    koraly: { cil: koralCil, zmena: (koralCil - e.k) * (koralCil > e.k ? 0.24 : 0.13), zaklad: koralZaklad, ...Object.fromEntries(Object.entries(koralFaktory).map(([q, x]) => [q, 0.75 * (x - 1) * koralRust / x])) },
+    sytost: { rasove_pole: 0.18 * R, plankton: 0.08 * e.p, cil: sCil, zmena: 0.22 * (sCil - e.s) },
+    ryby: { koraly: 0.35 * e.k, sytost: 0.65 * e.s, pustost: -eS(0.3, 0.9, zp), cil: hCil, zmena: (hCil - e.h) * (hCil > e.h ? 0.55 : 0.2) },
+    sasanka: { klaun: v.klaun ? 0.4 + 0.6 * e.h : 0.35, koraly: 0.45 + 0.55 * e.k, cil: aCil, zmena: 0.35 * (aCil - e.a) },
+    zakal: { bourka: v.bour, zmena: (v.bour - e.kal) * (v.bour > e.kal ? 2.5 : 1.1) },
+    zpustlost: { pece: zpRust, zmena: zpRust },
+    druhy,
+  };
+}
 // jz jizvy po ulomení: [korál, střed lomu 3×, směr 3×, poloměr, výška, čerstvost 1–0] v souřadnicích korálu
 // zp zpustlost, pe jak nedávno se někdo staral, kh hlína ve vodě, hl hlína na útesu; u každého korálu oc očištěno, sn sežráno hvězdicí, st zastíněno odpadem
 const EKOP = ['oc', 'sn', 'st'],
@@ -166,7 +241,8 @@ const ekoVid = () => ({
 });
 let EKV = ekoVid(),
   ekoT = 0,
-  ekoUl = 0;
+  ekoUl = 0,
+  ekoBourek = false;
 const ekoNum = () => EKO.h,
   ekoVstup = () => {
     const b = Math.max(BOUR, POC.dest / 6);
@@ -185,6 +261,7 @@ function ekoPase(F) {
   const q = [0, 1, 2].map((i) => F.p[i] + F.f[i] * F.dl),
     i = e01(Math.floor((56 - q[1]) / 19), 0, 11);
   zvukJev('pase', q);
+  ekoUdalost('okusovani', F, '', q, 0.22);
   EKO.r[i] = e01(EKO.r[i] - 0.006, 0.06, 0.97);
   EKO.s = e01(EKO.s + 0.012 * (1 - EKO.s));
   const b = EKO.sp.find((s) => Math.hypot(s[0] - q[0], s[1] - q[1], s[2] - q[2]) < 4);
@@ -205,6 +282,20 @@ function ekoNacti() {
       EKV = ekoVid();
     }
     return;
+  }
+  let maHistorii = false;
+  try {
+    const h = ST.ekoHistorie;
+    if (h && Array.isArray(h.v) && Array.isArray(h.u) && h.v.length <= 1000 && h.u.length <= 200) {
+      maHistorii = true;
+      EKO_HIST.t = isFinite(h.t) ? +h.t : +(ST.dny || 0);
+      EKO_HIST.v = h.v.filter((q) => Array.isArray(q) && q.length == 17 && q.every(isFinite)).slice(-900);
+      EKO_HIST.u = h.u.filter((q) => Array.isArray(q) && q.length == 6 && isFinite(q[0]) && typeof q[1] == 'string').slice(-160);
+    } else EKO_HIST.t = +(ST.dny || 0);
+  } catch {
+    EKO_HIST.t = +(ST.dny || 0);
+    EKO_HIST.v = [];
+    EKO_HIST.u = [];
   }
   const o = ST.eko;
   if (
@@ -227,8 +318,23 @@ function ekoNacti() {
       .filter((q) => Array.isArray(q) && q.length == 10 && q.every(isFinite) && KOR[q[0]] && q[9] <= 1)
       .slice(0, 8);
     const d = e01((TED() - (ST.ekoT || 0)) / 864e5, 0, 120);
-    if (ST.ekoT) ekoKrok(EKO, { sv: 0.8, bour: 0, klaun: ST.dny >= 6, rok: rocni() }, d);
+    if (!maHistorii) EKO_HIST.t = Math.max(0, (ST.dny || 0) - d);
+    if (ST.ekoT) {
+      const v = { sv: 0.8, bour: 0, klaun: ST.dny >= 6, rok: rocni() }, cele = Math.floor(d);
+      for (let i = 0; i < cele; i++) {
+        ekoKrok(EKO, v, 1);
+        EKO_HIST.t += 1;
+        ekoHistorieVzorek(true);
+      }
+      const zbytek = d - cele;
+      if (zbytek > 0) {
+        ekoKrok(EKO, v, zbytek);
+        EKO_HIST.t += zbytek;
+      }
+    }
   }
+  if (!ST.ekoT && !maHistorii) EKO_HIST.t = +(ST.dny || 0);
+  EKO_HIST.t = Math.max(EKO_HIST.t, +(ST.dny || 0));
   EKV = ekoVid();
 }
 const ekoUloz = () => {
@@ -242,6 +348,7 @@ const ekoUloz = () => {
     sp: EKO.sp.map((q) => q.map(z)),
     jz: EKO.jz.map((q) => q.map(z)),
   };
+  ST.ekoHistorie = EKO_HIST;
   ST.ekoT = +TED();
   ulozST();
 };
@@ -250,7 +357,12 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) ekoUloz();
 });
 function ekoTik(dt) {
-  ekoKrok(EKO, ekoVstup(), (dt / 86400) * ekoRych);
+  const dny = (dt / 86400) * ekoRych;
+  ekoKrok(EKO, ekoVstup(), dny);
+  EKO_HIST.t += dny;
+  ekoHistorieVzorek();
+  if (BOUR > 0.75 && !ekoBourek) ekoUdalost('bourka', '', '', null, 0.7);
+  ekoBourek = BOUR > 0.25;
   ekoUl += dt;
   if (ekoUl > 60) {
     ekoUl = 0;

@@ -80,6 +80,7 @@ function populaceKrok(dt) {
       F.p = [-93, mez(-110, 20, h.V.p[1]), -40];
       F.por = rn() * 0.5;
       h.F.push(F);
+      ekoUdalost('prichod', F, h.j, F.p, 0.4);
     } else if (c < z - 1 && !h.kryt) {
       const F = h.F.filter((F) => !F.pryc && !tedLovi(F)).at(-1);
       if (F) {
@@ -321,6 +322,7 @@ function lovZacni(kdo) {
 function lovKonec(za) {
   if (!LOV) return;
   const { D, K } = LOV;
+  ekoUdalost('lov', D, K, K.p || D.p, K.snedena ? 0.95 : 0.6);
   K.kor = false;
   D.sta = null;
   D.cil = null;
@@ -358,6 +360,7 @@ function uhni(K, D) {
 }
 function snezK() {
   const { K, h, D } = LOV;
+  ekoUdalost('uloveni', D, K, K.p || D.p, 1);
   K.snedena = true;
   if (h) {
     h.F = h.F.filter((F) => F !== K);

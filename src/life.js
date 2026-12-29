@@ -257,6 +257,7 @@ function krm(sx, sy) {
   const c = predStenou(sx, sy);
   drobLekni(c);
   zvukJev('krm', c);
+  ekoUdalost('krmeni', 'clovek', '', c, 0.35);
   for (let i = 0; i < 9; i++)
     ZRNA.push({
       p: [c[0] + (rn() - 0.5) * 13, c[1] + (rn() - 0.5) * 6, c[2] + (rn() - 0.5) * 7],
