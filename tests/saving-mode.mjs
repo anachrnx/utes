@@ -54,11 +54,8 @@ const popis = (u) => `${u.stav().rezim}, stupeň ${u.stav().stupen}, rozlišení
 {
   const u = otevri();
   over('telefon začíná v automatickém režimu v plném rozlišení', u.stav().rezim == 'auto' && u.stav().mer == 0.8);
-  const { napul, rozhled, obkrok, textury, okraj, hustota, klidFps } = u.stav().REZ;
-  over(
-    'a bez jediné viditelné úspory',
-    !napul && rozhled == 1 && obkrok == 1 && textury == 1 && okraj == 4 && !hustota && !klidFps,
-  );
+  const { napul, rozhled, obkrok, textury, hustota, klidFps } = u.stav().REZ;
+  over('a bez jediné viditelné úspory', !napul && rozhled == 1 && obkrok == 1 && textury == 1 && !hustota && !klidFps);
   bez(u, 600, plynule);
   bez(u, 600, safari);
   over('telefon, který stíhá, zůstane na plném obrazu', u.stav().stupen == 0, popis(u));

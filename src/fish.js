@@ -1944,18 +1944,15 @@ window.rybaObal = (sk) => {
       Math.min(W, Math.max(b[2], x + r)),
       Math.min(Hh, Math.max(b[3], y + r)),
     ];
-    z = Math.min(z, w);
-    yy = Math.max(yy, w);
+    const hl = F.manta ? F.rr * 0.6 : 0; // manta je hluboká přes půl útesu, u ryb stačí střed
+    z = Math.min(z, w - hl);
+    yy = Math.max(yy, w + hl);
   }
   return b[2] > b[0] && b[3] > b[1] ? { sk, b, z, y: yy } : null;
 };
 window.rybaVrstva = (s, sk) => {
-  const m = VP;
-  let x0 = 1e9,
-    y0 = 1e9,
-    x1 = -1e9,
-    y1 = -1e9;
-  const vid = [];
+  const m = VP,
+    vid = [];
   for (const F of sk) {
     if (F.d && F.d.kuze === false) continue;
     const c = F.p,
@@ -1966,19 +1963,24 @@ window.rybaVrstva = (s, sk) => {
       r = (((F.rr || 11.5 * F.d.vel * F.k) * Math.hypot(m[1], m[5], m[9])) / w) * 0.5 * Hh + 3;
     if (sx + r < 0 || sx - r > W || sy + r < 0 || sy - r > Hh) continue;
     F.w = w;
-    vid.push(F);
-    x0 = Math.min(x0, sx - r);
-    x1 = Math.max(x1, sx + r);
-    y0 = Math.min(y0, sy - r);
-    y1 = Math.max(y1, sy + r);
+    vid.push({ F, b: [sx - r, sy - r, sx + r, sy + r] });
   }
   if (!vid.length) return;
-  vid.sort((a, b) => (b.sas ? 1e9 : b.w) - (a.sas ? 1e9 : a.w));
-  x0 = Math.floor(Math.max(0, x0));
-  y0 = Math.floor(Math.max(0, y0));
-  const w = Math.min(R.rw, Math.ceil(Math.min(W, x1)) - x0),
-    h = Math.min(R.rh, Math.ceil(Math.min(Hh, y1)) - y0);
-  if (w < 2 || h < 2) return;
+  vid.sort((a, b) => (b.F.sas ? 1e9 : b.F.w) - (a.F.sas ? 1e9 : a.F.w));
+  const x0 = Math.floor(Math.max(0, Math.min(...vid.map((v) => v.b[0])))),
+    y0 = Math.floor(Math.max(0, Math.min(...vid.map((v) => v.b[1])))),
+    x1 = Math.ceil(Math.min(W, Math.max(...vid.map((v) => v.b[2])))),
+    y1 = Math.ceil(Math.min(Hh, Math.max(...vid.map((v) => v.b[3]))));
+  // Plátno ryb je na jemném displeji menší než obraz. Co se na něj nevejde (kanic zblízka, manta), nakreslí se po dílech
+  for (let y = y0; y < y1; y += R.rh)
+    for (let x = x0; x < x1; x += R.rw) {
+      const w = Math.min(R.rw, x1 - x),
+        h = Math.min(R.rh, y1 - y),
+        dil = vid.filter(({ b }) => b[0] < x + w && b[2] > x && b[1] < y + h && b[3] > y).map((v) => v.F);
+      if (w > 1 && h > 1 && dil.length) rybaDil(s, dil, x, y, w, h);
+    }
+};
+function rybaDil(s, vid, x0, y0, w, h) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, R.mr.f);
   gl.viewport(-x0, -y0, W, Hh);
   gl.enable(gl.SCISSOR_TEST);
@@ -2041,4 +2043,4 @@ window.rybaVrstva = (s, sk) => {
   plocha();
   gl.disable(gl.BLEND);
   gl.disable(gl.SCISSOR_TEST);
-};
+}

@@ -8,7 +8,6 @@ const PLNA = {
     hustota: 0, // nejvíc bodů plátna na bod CSS, 0 = bez stropu
     textury: 1, // velikost pečených textur korálu a kůží ryb; vznikají při startu, takže změna platí až po dalším načtení. Proto nesmí být ve stupních
     napul: false, // kaustika a stín ryb se střídají, každý vychází na druhý snímek
-    okraj: 4, // o kolik bodů musí být skupina ryb menší než jejich plátno, aby ho směla sdílet
     rozhled: 1, // kolikrát delší dobu ryba pluje, než se znovu rozhodne, kudy je volno
     obkrok: 1, // medúzy v pozadí a dotyky s útesem se počítají jednou za tolik kroků
     dalKrok: 1, // zvířata mimo záběr žijí jednou za tolik kroků, s nasčítaným časem
@@ -38,9 +37,9 @@ const PLNA = {
       stupne: [
         { mer: 0.8 },
         { mer: 0.8, ...VIDET },
-        { mer: 0.68, ...VIDET, okraj: -1 },
-        { mer: 0.56, ...VIDET, okraj: -1 },
-        { mer: 0.45, ...VIDET, okraj: -1 },
+        { mer: 0.68, ...VIDET },
+        { mer: 0.56, ...VIDET },
+        { mer: 0.45, ...VIDET },
       ],
     },
     uspora: {
@@ -50,7 +49,6 @@ const PLNA = {
       uspora: true,
       hustota: 1.5,
       textury: 0.625, // stejný poměr jako strop hustoty na 3× displeji: na bod obrazu připadne stejně detailu jako v plné kvalitě
-      okraj: -1, // menší plátno ryb pokryje celý obraz, smí ho tedy zaplnit i jedna skupina; jinak by sasanka vyšla před rybu, která je blíž
       dalKrok: 4,
       cekani: 60,
       klidFps: 30,
