@@ -3,6 +3,8 @@
 const VOLNA_DOLE = -119;
 const VOLNA_VYSKA_STROP = 84; // NAD_HY (74) + klidný nadhled nad hladinu
 const VOLNA_MIN_VZDAL = 24;
+const VOLNA_STRED_X = -5.5; // vodorovný střed útesu, tam míří původní kamera
+const VOLNA_KRAJ_X = [-38, 42]; // kam až do stran smí střed záběru, dál už korály nejsou
 
 // Přesná převrácená póza k původní kameře: oko [-4 + kx*17, 5.5 + ky, 79], cíl [-5.5 + kx*2.5, 3 + ky, 0]
 function volnaVychozi(kx = 0, ky = 0) {
@@ -76,11 +78,16 @@ function volnaOmezVysku(p, strop = VOLNA_VYSKA_STROP) {
   return { c: [p.c[0], cy, p.c[2]], a: p.a, e, d: p.d };
 }
 
-// Póza, kterou kamera skutečně kreslí: při oddálení se střed pohledu přesune k prostředku útesu
-// (funkce celyY z src/whole-reef.js), ale hráčem zamířený bod p.c zůstává; po přiblížení se k němu vrátí.
-function volnaVzhled(p, zakladD, strop = VOLNA_VYSKA_STROP) {
-  const z = VYCHOZI_Z + Math.max(0, p.d - zakladD);
-  const cy = celyY(p.c[1], z);
+// jak moc střed záběru táhne k prostředku útesu: 0 při výchozí dálce, 1 o rozsah dál
+const volnaPodil = (d, zakladD, rozsah = 60) => Math.min(1, Math.max(0, d - zakladD) / rozsah);
+
+// Póza, kterou kamera skutečně kreslí: při oddálení se střed pohledu přesune k prostředku útesu,
+// ale hráčem zamířený bod p.c zůstává; po přiblížení se k němu vrátí.
+// Když je rozsah celá cesta k největší dálce, blíží se zamířený bod při přibližování ke středu obrazu pořád, nikdy z něj cestou nevyjede.
+function volnaVzhled(p, zakladD, strop = VOLNA_VYSKA_STROP, rozsah = 60) {
+  const k = volnaPodil(p.d, zakladD, rozsah),
+    cx = k ? lerp(p.c[0], VOLNA_STRED_X, k) : p.c[0],
+    cy = k ? lerp(p.c[1], CELY_STRED_Y, k) : p.c[1];
   let e = p.e,
     cy2 = cy,
     ey = cy2 + p.d * Math.sin(e);
@@ -90,6 +97,19 @@ function volnaVzhled(p, zakladD, strop = VOLNA_VYSKA_STROP) {
     ey = cy2 + p.d * Math.sin(e);
     if (ey > strop) cy2 = strop - p.d * Math.sin(e);
   }
-  if (cy2 === p.c[1] && e === p.e) return p;
-  return { c: [p.c[0], cy2, p.c[2]], a: p.a, e, d: p.d };
+  if (cx === p.c[0] && cy2 === p.c[1] && e === p.e) return p;
+  return { c: [cx, cy2, p.c[2]], a: p.a, e, d: p.d };
+}
+
+// Přiblížení na místo: z = { d, c, v, w } je dálka, zamířený bod a střed záběru na začátku stisku a místo, na které hráč ukázal.
+// Místo pod prsty se rovnoměrně posouvá do středu obrazu; dojde tam u výchozí dálky, zblízka po přiblížení na 60 %.
+// Vrátí nový zamířený bod pro dálku d. Dál než na začátku stisku se nemění nic, sevření tam a zpátky proto skončí, kde začalo.
+function volnaPriblizNa(z, d, zakladD, rozsah = 60) {
+  if (d >= z.d) return [...z.c];
+  const cilD = Math.min(z.d * 0.6, zakladD),
+    f = Math.max(0, (d - cilD) / (z.d - cilD)),
+    k = volnaPodil(d, zakladD, rozsah);
+  return [VOLNA_STRED_X, CELY_STRED_Y, z.c[2]].map((s, i) =>
+    i == 2 || k == 1 ? z.w[i] : (z.w[i] + (z.v[i] - z.w[i]) * f - s * k) / (1 - k),
+  );
 }
