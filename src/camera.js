@@ -20,8 +20,10 @@ function kamera(px = kam.x, py = kam.y) {
     f = a > 1.25 ? 0.5 : 2 * Math.atan((Math.tan(0.25) * 1.25) / a);
   TGY = Math.tan(f / 2);
   TGX = TGY * a;
-  OKO = [-4 + px * 17, 5.5 + py, 79];
-  const T = [-5.5 + px * 2.5, 3.0 + py, 0];
+  const oz = oddalZ(TGY),
+    oy = oddalY(py, oz);
+  OKO = [-4 + px * 17, oy, oz];
+  const T = [-5.5 + px * 2.5, oy - 2.5, 0];
   const v = pohled(OKO, T),
     p = persp(f, a, NEAR, FAR);
   if (H.has('lupa')) {
@@ -45,11 +47,12 @@ const videt = (y0, y1, z = 0, dz = 14, x0 = -1e9, x1 = 1e9) => {
     b = -1e9,
     c = 1e9,
     d = -1e9;
-  for (const q of [79 - z - dz, 79 - z + dz]) {
+  const oz = OKO[2];
+  for (const q of [oz - z - dz, oz - z + dz]) {
     const v = Math.max(9, q),
-      y = OKO[1] - (2.5 * v) / 79,
+      y = OKO[1] - (2.5 * v) / oz,
       h = (TGY / PRES[1]) * v,
-      x = OKO[0] + ((-5.5 + ((OKO[0] + 4) / 17) * 2.5 - OKO[0]) * v) / 79,
+      x = OKO[0] + ((-5.5 + ((OKO[0] + 4) / 17) * 2.5 - OKO[0]) * v) / oz,
       w = (TGX / PRES[0]) * v;
     a = Math.min(a, y + VYR[2] * h);
     b = Math.max(b, y + VYR[3] * h);

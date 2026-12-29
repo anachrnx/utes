@@ -735,7 +735,7 @@ function drobKrok(dt) {
   const noc = L.noc || 0,
     R_ = [...RYBY.filter((F) => !F.mimo), ...(HOST && HOST.p ? [HOST] : [])];
   for (const g of CERVI)
-    if (g.je && Math.abs(g.p[1] - OKO[1]) < 45) {
+    if (g.je && Math.abs(g.p[1] - OKO[1]) < pasVidet(45)) {
       const bl = R_.filter((F) => Math.hypot(...F.p.map((v, i) => v - g.p[i])) < g.rr + (F.dl || 18) + 6);
       for (const w of g.w) {
         w.s -= dt;
@@ -810,7 +810,7 @@ function drobKrok(dt) {
 const OBD = (typ, p, rr, k) => ({ dro: typ, p, rr, d: { vel: 1 }, k: 1, ...k });
 function drobSeznam() {
   const o = [],
-    v = (p, r) => Math.abs(p[1] - OKO[1]) < 24 + r;
+    v = (p, r) => Math.abs(p[1] - OKO[1]) < pasVidet(24) + r;
   for (const g of CERVI) if (g.je && v(g.p, g.rr)) o.push(OBD(0, g.p, g.rr, { g }));
   for (const J of JEZCI)
     if (DNU >= J.den) {

@@ -17,7 +17,7 @@ function tvar() {
   un({ uVP: VP, uM: JED, uSh: 0, ...lomy(KOR[0], []) });
   const k = (s) => {
     un({ uMer: s.mer });
-    kresli(s, s.vid);
+    kresli(s, OKO[2] > 85 ? 0 : s.vid);
   };
   gl.enable(gl.CULL_FACE);
   gl.cullFace(gl.BACK);
