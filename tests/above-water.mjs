@@ -123,6 +123,8 @@ function vytvorSvet(hashStr) {
     AU: null,
     HU: null,
     hlasC: 0,
+    filmZvuk: null,
+    zvukBezi: () => false,
     document: { hidden: false },
     svet: () => ({}),
     SVL: { S: [0, 1, 0], uKau: 0.8 },

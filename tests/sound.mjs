@@ -22,7 +22,7 @@ const srv = http.createServer((q, r) => {
       .replace('PEC = 4096', 'PEC=256')
       .replace(
         'requestAnimationFrame(smycka)})</script>',
-        'window.__sn=()=>SNIM;requestAnimationFrame(smycka)})</script>',
+        'window.__sn=()=>SNIM;window.__hlas=()=>hlasC+","+hudC;requestAnimationFrame(smycka)})</script>',
       );
   r.setHeader('content-type', f.endsWith('.js') ? 'text/javascript' : 'text/html');
   r.end(t);
@@ -95,7 +95,16 @@ const tah = async (p, id, a, b) => {
     await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: bod(a + ((b - a) * i) / 5) });
   await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 };
-const slysi = (p) => p.waitForFunction(() => __zvuk().db > -45, null, { polling: 250, timeout: 20000 });
+const slysi = (p, ms = 20000) => p.waitForFunction(() => __zvuk().db > -45, null, { polling: 250, timeout: ms });
+const ticho = (p, ms) => p.waitForFunction(() => __zvuk().db < -60, null, { polling: 50, timeout: ms + 800 }); // okno odposlechu má 0,7 s
+const tuk = async (p, co) => {
+  const r = await p.locator(co).boundingBox();
+  await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
+};
+const tlacitko = (p, l) => p.waitForSelector(`#film-zvuk[aria-label="${l}"]`, { state: 'visible' });
+const rovno = (je, ma, co) => {
+  if (je !== ma) throw Error(`${co}: ${je} místo ${ma}`);
+};
 const Z = [
   ['počítač, klávesa m', {}, (p) => p.keyboard.press('m')],
   ...[
@@ -114,20 +123,92 @@ const Z = [
     },
   ]),
   ['iPhone, uložené nastavení', { iphone: true, nast: { zvuk: 45, hudba: 45 } }, (p) => p.touchscreen.tap(195, 300)],
+  [
+    'film z menu na iPhonu hraje i bez zapnutého zvuku, jde ztlumit a po něm je zase ticho',
+    { iphone: true },
+    async (p) => {
+      const uloz = () => p.evaluate(() => localStorage.getItem('utes-panel'));
+      await otevriMenu(p);
+      const pred = await uloz();
+      await tuk(p, '#p_rez label[data-rezim=film]');
+      await slysi(p);
+      await p.touchscreen.tap(195, 200); // ukáže lištu
+      await tlacitko(p, 'Vypnout zvuk');
+      await tuk(p, '#film-zvuk');
+      await ticho(p, 1200);
+      await tlacitko(p, 'Zapnout zvuk');
+      await tuk(p, '#film-zvuk');
+      await slysi(p);
+      await tuk(p, '#film-pauza');
+      await ticho(p, 1200);
+      await p.waitForFunction(() => __zvuk().stav == 'suspended' && __zvuk().rezim == 'auto', null, { polling: 100 });
+      await tuk(p, '#film-pauza');
+      await slysi(p);
+      await tuk(p, '#film-konec');
+      await p.waitForFunction(() => !REZISER.stav().bezi);
+      await ticho(p, 6000);
+      await p.waitForFunction(() => __zvuk().stav == 'suspended' && __zvuk().rezim == 'auto', null, { polling: 250 });
+      rovno(await uloz(), pred, 'uložené nastavení');
+      await tuk(p, '#pb');
+      await p.waitForFunction(() => document.getElementById('pn').dataset.z == '0');
+      await p.locator('#p_rez label[data-rezim=film]').click();
+    },
+  ],
+  [
+    'film z adresy na iPhonu: nabídka zvuku na začátku a první klepnutí ho pustí, nevypne',
+    { iphone: true, adresa: '#film' },
+    async (p) => {
+      await p.waitForSelector('#film-tip', { state: 'visible' });
+      rovno(await p.evaluate(() => __zvuk().db), -120, 'před klepnutím');
+      await tuk(p, '#film-tip');
+      await tlacitko(p, 'Vypnout zvuk'); // lišta se ukáže a za chvíli zase zmizí
+      await slysi(p, 5000); // už vlny a vítr v úvodu, hudba začíná až po 16 s
+      await p.waitForSelector('#film-tip', { state: 'hidden' });
+    },
+  ],
+  [
+    'film z adresy na iPhonu: tlačítko zvuku na liště napoprvé pouští',
+    { iphone: true, adresa: '#film' },
+    async (p) => {
+      await p.waitForSelector('#film-tip', { state: 'visible' });
+      await p.evaluate(() => (document.getElementById('film-ui').dataset.lista = '1')); // lišta bez klepnutí, které by zvuk pustilo
+      await tlacitko(p, 'Zapnout zvuk');
+      await tuk(p, '#film-zvuk');
+      await tlacitko(p, 'Vypnout zvuk');
+      await slysi(p);
+    },
+  ],
+  [
+    'film na počítači: klávesa m ztlumí film, útesu hráčovy hlasitosti nechá',
+    { nast: { zvuk: 60, hudba: 0 }, adresa: '#film' },
+    async (p) => {
+      await p.waitForFunction(() => REZISER.stav().bezi);
+      const pred = await p.evaluate(() => localStorage.getItem('utes-panel'));
+      await p.keyboard.press('ArrowUp'); // první klávesa zvuk jen odblokuje
+      await slysi(p);
+      rovno(await p.evaluate(() => __hlas()), '0.6,0', 'hlasitosti ve filmu');
+      await p.keyboard.press('m');
+      await ticho(p, 1200);
+      await p.keyboard.press('Escape');
+      await p.waitForFunction(() => !REZISER.stav().bezi);
+      rovno(await p.evaluate(() => __hlas()), '0.6,0', 'hlasitosti po filmu');
+      rovno(await p.evaluate(() => localStorage.getItem('utes-panel')), pred, 'uložené nastavení');
+    },
+  ],
 ];
 let zle = 0;
 const b = await chromium.launch({
   args: PREP,
 });
 for (const [jm, o, f] of Z.filter(([n]) => !process.argv[2] || n.includes(process.argv[2]))) {
-  const c = await b.newContext({ viewport: { width: 390, height: 700 }, hasTouch: true }),
+  const c = await b.newContext({ viewport: { width: 390, height: 700 }, hasTouch: true, locale: 'cs-CZ' }),
     p = await c.newPage(),
     ch = [];
   p.setDefaultTimeout(30000);
   p.on('pageerror', (e) => ch.push(e.message));
   try {
     await p.addInitScript(PRIPRAV, o);
-    await p.goto(`http://localhost:${srv.address().port}/?webgl`);
+    await p.goto(`http://localhost:${srv.address().port}/?webgl${o.adresa || ''}`);
     await p.waitForFunction(() => window.__sn && __sn() > 1, null, { polling: 200 });
     await f(p);
     await slysi(p);

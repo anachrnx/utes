@@ -8,18 +8,29 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { page, sit } from './build.mjs';
 import { MESHES, IMAGES } from './assets.mjs';
+import { SLOZKA_NARACE, JAZYKY, ID_NA_SOUBOR } from './validate-narace.mjs';
 
 const KORE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const site = new Map(), // zaokrouhlené sítě, spočítají se jednou
   data = (n) => site.get(n) || site.set(n, sit(n)).get(n);
 const OBNOVA = `<script>new EventSource('/zmeny').onmessage=()=>location.reload()</script>`;
+// nahrávky vypravěče rovnou z data/narace/, seznam ve stejném tvaru jako po sestavení
+const nahravka = (j, id) => path.join(SLOZKA_NARACE, ID_NA_SOUBOR(j, id));
+const seznamNarace = () => ({
+  radky: JSON.parse(fs.readFileSync(path.join(SLOZKA_NARACE, 'narace.json'), 'utf8')).radky.map(({ id, cs, en }) => ({
+    id,
+    cs,
+    en,
+    soubor: Object.fromEntries(JAZYKY.map((j) => [j, [`narace/${j}/${id}`, fs.statSync(nahravka(j, id)).size]])),
+  })),
+});
 const stranka = () => {
   const files = Object.fromEntries([
     ...Object.keys(MESHES).map((n) => [n, [`data/${n}.bin`, data(n).length]]),
     ...Object.entries(IMAGES).map(([id, f]) => [id, [`data/${f}`, fs.statSync('data/' + f).size]]),
   ]);
   // sklad prohlížeče by držel stará data pod stejnou adresou
-  return page({ files, web: null, layouts: {}, surova: true }).replace("const SKLAD = 'utes-data',", "const caches = null, SKLAD = 'utes-data',") + OBNOVA;
+  return page({ files, web: null, narace: 'narace.json', layouts: {}, surova: true }).replace("const SKLAD = 'utes-data',", "const caches = null, SKLAD = 'utes-data',") + OBNOVA;
 };
 
 export function spustDev(port = 3000) {
@@ -47,6 +58,9 @@ export function spustDev(port = 3000) {
       }
       const [, n] = cesta.match(/^\/data\/(\w+)\.bin$/) || [];
       if (MESHES[n]) return posli('application/octet-stream', data(n));
+      if (cesta == '/narace.json') return posli('application/json', JSON.stringify(seznamNarace()));
+      const [, j, id] = cesta.match(/^\/narace\/(\w+)\/(\d+)$/) || [];
+      if (JAZYKY.includes(j) && fs.existsSync(nahravka(j, id))) return posli('audio/mp4', fs.readFileSync(nahravka(j, id)));
       const obr = Object.values(IMAGES).find((f) => cesta == '/data/' + f);
       if (obr) return posli('image/jpeg', fs.readFileSync('data/' + obr));
       r.writeHead(404).end();

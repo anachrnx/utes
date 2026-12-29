@@ -611,7 +611,8 @@ function nacvik(s) {
 function zivotKresli(s) {
   if (X('ryba0')) return;
   nacvik(s);
-  if (HOST && HOST.kdo == 'manta') rybaVrstva(s, [HOST]);
+  const MANTA_F = HOST && HOST.kdo == 'manta' && HOST.draha ? HOST : null; // ve filmu pluje i mezi rybami, ve hře vždy daleko za nimi
+  if (HOST && HOST.kdo == 'manta' && !MANTA_F) rybaVrstva(s, [HOST]);
   const ZEL = HOST && HOST.kdo == 'zelva' ? HOST : null,
     hlo_ = (F) => Math.hypot(...F.p.map((v, i) => v - OKO[i]));
   let zelva = ZEL;
@@ -624,6 +625,7 @@ function zivotKresli(s) {
     for (let i = 0; i < v.length; i += 7) hej.push(v.slice(i, i + 7));
   }
   const G = [
+      ...(MANTA_F ? [[MANTA_F]] : []),
       ...hej,
       ...drobSeznam().map((F) => [F]),
       ...hadSeznam().map((F) => (sousto && F.had ? [F, sousto] : [F])),
@@ -646,11 +648,10 @@ function zivotKresli(s) {
         const a = G[i].b,
           c = G[j].b,
           u = [Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[2], c[2]), Math.max(a[3], c[3])];
+        // co se kryje na obraze i do hloubky, musí sdílet plátno, jinak by vzdálenější zvíře vyšlo před bližší. Ostatní jen když se tím ušetří
         if (
-          u[2] - u[0] < R.rw - REZ.okraj &&
-          u[3] - u[1] < R.rh - REZ.okraj &&
-          (pl(u) < 1.02 * (pl(a) + pl(c)) ||
-            (a[0] < c[2] && c[0] < a[2] && a[1] < c[3] && c[1] < a[3] && G[i].z < G[j].y + 5 && G[j].z < G[i].y + 5))
+          (a[0] < c[2] && c[0] < a[2] && a[1] < c[3] && c[1] < a[3] && G[i].z < G[j].y + 5 && G[j].z < G[i].y + 5) ||
+          (u[2] - u[0] <= R.rw && u[3] - u[1] <= R.rh && pl(u) < 1.02 * (pl(a) + pl(c)))
         ) {
           G[i] = { sk: [...G[i].sk, ...G[j].sk], b: u, z: Math.min(G[i].z, G[j].z), y: Math.max(G[i].y, G[j].y) };
           G.splice(j, 1);

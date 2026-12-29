@@ -1,6 +1,6 @@
 {
   "name": "utes",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "license": "MIT",
   "scripts": {
@@ -24,6 +24,7 @@
     "test:texts": "node tests/texts.mjs",
     "test:narace": "node tests/narace.mjs",
     "test:sound": "node tests/sound.mjs",
+    "test:narrator": "node tests/narrator.mjs",
     "test:english": "node tests/english.mjs",
     "test:card": "node tests/creature-card.mjs",
     "test:still": "node tests/still-after-scroll.mjs",

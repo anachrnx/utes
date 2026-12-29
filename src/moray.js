@@ -706,8 +706,10 @@ function murKrok(dt) {
       }
       for (let i = 0; i < 3; i++) m.hl[i] += (c[i] - m.hl[i]) * (1 - Math.exp(-dt * 1.6));
       m.f = norm(lerp(m.f, g, 1 - Math.exp(-dt * 1.8)));
-      m.zas = Math.max(0, m.zas - dt * (m.zas > 6 ? 5 : 2.2));
-      if (!lov && !LOV && (m.mt -= dt) < 0) murVypluj(m);
+      // film murénu schová, dokud ji sám nepředstaví, a po lovu ji zase pošle dovnitř
+      if (m.filmSkryta) m.zas = Math.min((m.venku || 0) + 3, m.zas + dt * 1.9);
+      else m.zas = Math.max(0, m.zas - dt * (m.zas > 6 ? 5 : 2.2));
+      if (!lov && !LOV && !m.filmSkryta && (m.mt -= dt) < 0) murVypluj(m);
     }
     m.ST = murOblouk(m, D);
     murTelo(m, m.ST, m.zas);

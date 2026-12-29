@@ -382,6 +382,7 @@ if (PANEL) {
       $('o_zv').textContent = NAS.zvuk ? tx('value.percent', { n: NAS.zvuk }) : tx('sound.off');
       na('p_hu', NAS.hudba);
       $('o_hu').textContent = NAS.hudba ? tx('value.percent', { n: NAS.hudba }) : tx('sound.off');
+      vybNa('p_vy', +NAS.vypravec ? 1 : 0);
       vybNa('p_kr', +NAS.krev ? 1 : 0);
       vybNa('pf', NAS.fps);
       vybNa('pm', NAS.mer);
@@ -475,6 +476,12 @@ if (PANEL) {
     hudbaHlas(NAS.hudba);
     uloz();
   };
+  vybPri('p_vy', (v) => {
+    NAS.vypravec = +v;
+    VYPRAVEC.prepni(!!NAS.vypravec);
+    uloz();
+  });
+  VYPRAVEC.prepni(!!+NAS.vypravec);
   zvukUkaz = (v) => {
     NAS.zvuk = NAS.hudba = v;
     uloz();
@@ -703,6 +710,7 @@ if (PANEL) {
     NAS.scena = '';
     zvukHlas(0);
     hudbaHlas(0);
+    VYPRAVEC.prepni(true);
     NEPO = null;
     vzacZastav();
     pouzij();

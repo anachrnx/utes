@@ -484,6 +484,18 @@ function rozestup(dtK) {
     kapsicka(F);
   }
   const Z = HOST && HOST.kdo == 'zelva' ? HOST : null;
+  if (HOST && HOST.kdo == 'manta' && HOST.p[0]) {
+    for (const F of V) {
+      const o = mantaUhni(HOST, F);
+      if (!o) continue;
+      const h = HOST.novy ? o.cele : Math.min(o.tvr, 40 * dtK);
+      for (let i = 0; i < 3; i++) {
+        F.p[i] += o.u[i] * h;
+        if (!F.maly) F.cl[i] += o.u[i] * Math.min(8, o.mek * 1.5);
+      }
+    }
+    HOST.novy = false;
+  }
   for (let a = 0; a < V.length; a++) {
     const A = V[a];
     if (Z) {
@@ -504,6 +516,7 @@ function rozestup(dtK) {
         l = A.kap.l + B.kap.l;
       if (x * x + y * y + z * z > l * l) continue;
       if (tedLovi(A) && tedLovi(B)) continue; // dravec a jeho kořist: o dotyku rozhoduje lov
+      if (veFilmuCisti(A, B) || veFilmuCisti(B, A)) continue; // do tlamy klienta by ho odstrkování nepustilo
       const sp = spolu(A, B),
         oba = A.maly && B.maly,
         rez = sp ? 0.1 : oba ? 0.7 : A.maly || B.maly ? 1.6 : 1.1,

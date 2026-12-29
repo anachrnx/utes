@@ -52,6 +52,7 @@ export const SOURCES = [
   'sky',
   'sound',
   'music',
+  'narrator',
   'life',
   'needs',
   'fish-movement',
@@ -168,7 +169,8 @@ const STYLE =
 
 // files: co má stránka načíst (src/loader.js), images: atributy pro <img>; na webu obrázek doplní až načítání
 // surova: data přijdou tak, jak leží v data/ (npm run dev a tests/live-reef.mjs), není co rozbalovat
-export function page({ files, imageAttrs = () => '', web, head = '', layouts, surova = false }) {
+// narace: adresa seznamu nahrávek vypravěče (src/narrator.js), jeden soubor je nemá a mlčí
+export function page({ files, imageAttrs = () => '', web, narace = null, head = '', layouts, surova = false }) {
   const images = Object.keys(IMAGES)
     .map((id) => `<img id="${id}"${imageAttrs(id)}>`)
     .join('');
@@ -182,6 +184,7 @@ export function page({ files, imageAttrs = () => '', web, head = '', layouts, su
 ${loader}</script>
 <script>const WEB=${JSON.stringify(web)};
 const O_APLIKACI=${JSON.stringify(ABOUT).replace(/</g, '\\x3c')};
+const NARACE_SEZNAM=${JSON.stringify(narace)};
 const FILM_SCENARE=${JSON.stringify(FILM_SCRIPTS).replace(/</g, '\\x3c')};
 const DATA={mista:${fs.readFileSync('data/' + SITES_FILE, 'utf8').trim()}};
 ${surova ? 'const rozbal=async(u)=>u;' : UNPACK_SOURCE}
@@ -255,7 +258,7 @@ function buildWeb(out, packed, layouts) {
   for (const [id, f] of Object.entries(IMAGES))
     files[id] = save(path.parse(f).name, 'jpg', fs.readFileSync('data/' + f));
 
-  // Nahrávky filmu: do webu, ne do jednoho souboru. Seznam odkazuje na hotové adresy; přehrávání ho zatím nečte.
+  // Nahrávky filmu: do webu, ne do jednoho souboru. Seznam odkazuje na hotové adresy a čte ho src/narrator.js.
   const naraceDir = path.join(dir, NARACE_SLOZKA);
   fs.rmSync(naraceDir, { recursive: true, force: true });
   fs.mkdirSync(naraceDir, { recursive: true });
@@ -277,7 +280,8 @@ function buildWeb(out, packed, layouts) {
   };
   const naraceJson = JSON.stringify(naraceSeznam);
   const naraceHash = createHash('sha256').update(naraceJson).digest('hex').slice(0, 10);
-  fs.writeFileSync(path.join(naraceDir, `narace.${naraceHash}.json`), naraceJson);
+  const naraceSoubor = `narace.${naraceHash}.json`;
+  fs.writeFileSync(path.join(naraceDir, naraceSoubor), naraceJson);
 
   for (const f of WEB_ICONS) fs.copyFileSync(path.join('icons', f), path.join(out, f));
   const english = { ...MANIFEST, description: TEXTY.en['page.description'], lang: 'en' };
@@ -292,6 +296,7 @@ function buildWeb(out, packed, layouts) {
   const html = page({
     files,
     web: PRESETS,
+    narace: `${ASSETS}/${NARACE_SLOZKA}/${naraceSoubor}`,
     head: WEB_HEAD,
     layouts,
   });

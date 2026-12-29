@@ -37,6 +37,10 @@ export const TESTY = {
   'rare-events': T('utes', 12, ['life']),
   director: T('utes', 17, ['film']),
   'film-all-shots': T('utes', 13, ['film', 'life']),
+  'film-full': T('utes', 60, ['film']),
+  'big-fish': T('web', 40, ['film', 'life']),
+  'manta-fish': T('web', 40, ['film', 'life']),
+  narrator: T('web', 30, ['film', 'ui']),
   'film-transitions': T('utes', 14, ['film']),
   lenses: T('node', 2, ['camera', 'life']),
   timeline: T('utes', 2, ['ui', 'life']),
@@ -70,7 +74,7 @@ for (const f of fs.readdirSync('tests').filter((f) => f.endsWith('.mjs'))) {
 export const CASTI = ['life', 'render', 'camera', 'film', 'ui', 'perf'];
 // který soubor patří do které části; platí první shoda. Co se nenajde, nemá vlastní testy (dokumentace, infra)
 const MAPA = [
-  [/^src\/(director|film-)|^data\/(film-scripts|narace)|^docs\/film\/shots|^scripts\/(narace|validate)/, ['film']],
+  [/^src\/(director|film-|narrator)|^data\/(film-scripts|narace)|^docs\/film\/shots|^scripts\/(narace|validate)/, ['film']],
   [/^src\/(webgpu|glsl|gl\b|generated|materials|postprocess|light|render-targets|shadows|tiles|scheduler|edge-color|frame\.|sky|above-water|whole-reef)/, ['render']],
   [/^src\/(fish|anemone|corals|coral-spawning|plankton|jellyfish|hazards|moray|turtle|manta)\.js/, ['life', 'render']],
   [/^src\/(life|needs|fish-movement|collisions|critters|predator|reef-behaviors|visitors|rare-events|ecosystem|disturbances|random|lab)|^data\/.*\.(bin|json)|^tests\/lab\//, ['life']],
