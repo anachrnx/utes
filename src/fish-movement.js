@@ -177,7 +177,7 @@ function volbaSmeru(F, g, opt) {
 }
 // měkká hranice útesu: ryba se nedostane hluboko za skálu ani nad hladinu
 function hranice(F, w) {
-  if (F.mimo || F.odch) return;
+  if (F.mimo || F.odch || (typeof FILM_BEZI != 'undefined' && FILM_BEZI && F.filmCil)) return; // kam ryba vedená filmem smí, určuje scénář
   const p = F.p;
   if (p[0] > 30) w[0] -= Math.min(5, (p[0] - 30) * 1.5);
   else if (p[0] < -60 && F.n != 'kranas') w[0] += Math.min(5, (-60 - p[0]) * 1.5);
@@ -1068,9 +1068,15 @@ function zijHejno(h, dtH) {
           w[2] += e * k;
         }
       }
+    const ma = HOST && HOST.kdo == 'manta' && HOST.p[0] ? mantaUhni(HOST, F) : null; // mantě uhne nahoru, nebo dolů
+    if (ma) for (let i = 0; i < 3; i++) w[i] = w[i] * 0.6 + ma.u[i] * Math.min(14, ma.mek * 1.8);
     if (!pr) hranice(F, w);
     let mx = h.rych * (kr ? 2.5 : q || chce == 'samota' ? 1.7 : 1.35),
       rz = (kr ? 5 : 1.9) * zp;
+    if (ma) {
+      mx = Math.max(mx, 15);
+      rz = Math.max(rz, 4);
+    }
     if (F.ujizd) {
       const s = smerUstupu(F);
       for (let i = 0; i < 3; i++) w[i] = s[i] * F.rych * 1.05;

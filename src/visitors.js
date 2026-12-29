@@ -64,7 +64,7 @@ function hostKresli(s, F) {
 function hostZacni(kdo, moznosti = null) {
   hostKdy = 1e9;
   hostZapsat = false;
-  zvukJev(kdo);
+  if (!(moznosti && moznosti.tise)) zvukJev(kdo);
   HOST = {
     manta: true,
     kdo,
@@ -78,6 +78,8 @@ function hostZacni(kdo, moznosti = null) {
     draha: moznosti && moznosti.draha ? moznosti.draha : null,
     doba: moznosti && moznosti.doba ? moznosti.doba : 0,
   };
+  if (HOST.draha && kdo == 'manta') HOST.novy = true; // při střihu ryby z její cesty zmizí rovnou
+  if (HOST.draha && kdo == 'manta') mantaPlave(HOST, 0); // směr a matice hned: červi a ryby poblíž se na ně ptají ještě před prvním krokem hosta
 }
 function hostKrok(dt) {
   if (!HOST && T > hostKdy && !pohyb) {

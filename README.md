@@ -63,7 +63,9 @@ Only one hunt runs at a time. The predator picks a fish at the edge of the shoal
 
 It's silent by default. The `m` key turns both on and off, and in the menu the reef and the music have their own volume. On an iPhone, sound that is turned on plays even in silent mode and stops music from other apps.
 
-The browser makes all of it (Web Audio) in `src/sound.js` and `src/music.js`: no recordings, samples or third-party libraries, so that sound carries no one else's licence. The one exception is the narration of the film: finished files in `data/narace/`, generated offline by `scripts/narace.mjs` (see Models used for their licences) and played by `src/narrator.js`, which downloads them only while the film runs with sound on. The game never runs a model. The music is composed as it plays: every day of the reef has its own motif, and key, tempo and density follow the time of day, the depth, storms and the health of the reef.
+The film is the exception: it plays with sound even when the reef is silent, and leaves the saved volumes alone. The speaker button on its bar or the `m` key mutes it, and pausing it stops the sound too. Opened straight from `#film`, it can only start its sound after the first tap or key press, because browsers don't allow it sooner; until then it offers **Turn on sound**.
+
+The browser makes all of it (Web Audio) in `src/sound.js` and `src/music.js`: no recordings, samples or third-party libraries, so that sound carries no one else's licence. The one exception is the narration of the film: finished files in `data/narace/`, generated offline by `scripts/narace.mjs` (see Models used for their licences) and played by `src/narrator.js`, which downloads them only while the film runs with sound on. The narrator can be switched off in the menu. The game never runs a model. The music is composed as it plays: every day of the reef has its own motif, and key, tempo and density follow the time of day, the depth, storms and the health of the reef.
 
 ## Under the surface
 

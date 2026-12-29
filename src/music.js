@@ -59,6 +59,7 @@ function hudbaZaloz() {
     tony: null,
     motiv: null,
     motDen: -1,
+    nalada: '',
     hrom: hN(6, 20),
     kdy: {},
   };
@@ -152,7 +153,7 @@ function hudbaDoba(t) {
     const M = HU.m,
       st = M.p[HU.takt % 4];
     HU.tony = st;
-    HU.hraje = HU.takt % 16 < 12;
+    HU.hraje = !!filmZvuk || HU.takt % 16 < 12; // kdy má ve filmu být ticho, určuje scénář
     const D = M.d * 8; // po dvanácti akordech čtyři akordy ticha, ať hudba neunaví
     if (HU.hraje) {
       const ak = zd > 0.4 ? [0, 4, 7, 9, ...(HU.takt % 2 ? [13] : [])] : [0, 4, 7];
@@ -259,12 +260,30 @@ function zvukJev(j, p) {
       hSum(t + i * hN(0.2, 0.7), hN(90, 170), 50, 0.6, hN(0.5, 1) * s, hN(0.05, 0.4), hN(2, 4), hN(-0.6, 0.6));
   }
 }
+// Film mění náladu: akord té staré dozní na své větvi a nová začne hned, ne až s dalším akordem
+function hudbaNalada() {
+  if (!AU || !HU) return;
+  const stara = HU.hu,
+    t = AU.a.currentTime;
+  HU.hu = AU.a.createGain();
+  HU.hu.gain.value = 0;
+  HU.hu.connect(HU.hf);
+  stara.gain.setTargetAtTime(0, t, 0.6);
+  setTimeout(() => stara.disconnect(), 6000);
+  HU.bezi = false;
+  HU.dalsi = 0;
+}
 function hudbaKrok(dt) {
   if (!HU) return;
   const { a } = AU,
     t = a.currentTime,
     n = (p, v, c = 0.8) => p.setTargetAtTime(v, t, c),
     h = hlo();
+  const nalada = filmZvuk ? (FILM_HUDBA && FILM_HUDBA.m) || 'ticho' : '';
+  if (HU.nalada != nalada) {
+    HU.nalada = nalada;
+    hudbaNalada();
+  }
   const fSila = typeof FILM_HUDBA == 'object' && FILM_HUDBA ? FILM_HUDBA.sila : 1;
   const rec = VYPRAVEC.ztlum(0.4); // pod hlasem vypravěče hudba ustoupí rychle, vrací se pomalu
   n(HU.hu.gain, hudC * 2 * fSila * rec, rec < 1 ? 0.3 : 0.8);
