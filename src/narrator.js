@@ -25,7 +25,10 @@ const VYPRAVEC = (() => {
   }
   const nactiSeznam = () =>
       (seznam ||= stahni(NARACE_SEZNAM, 'json')
-        .then((n) => new Map(n.radky.map((r) => [r[JAZYK], r.soubor[JAZYK][0]])))
+        .then(
+          (n) =>
+            new Map(n.radky.filter((r) => r[JAZYK] && r.soubor?.[JAZYK]).map((r) => [r[JAZYK], r.soubor[JAZYK][0]])),
+        )
         .catch((e) => {
           seznam = null; // příští titulek to zkusí znovu
           throw e;

@@ -60,14 +60,17 @@ if (!html.includes(`const NARACE_SEZNAM="assets/narace/${seznamy[0]}";`))
   throw Error('stránka neodkazuje na seznam namluvení');
 const naraceWeb = JSON.parse(fs.readFileSync(path.join(naraceDir, seznamy[0]), 'utf8'));
 const naseSoubory = new Set();
-for (const r of naraceWeb.radky)
-  for (const j of JAZYKY) {
+for (const r of naraceWeb.radky) {
+  const ma = JAZYKY.filter((j) => r[j] || r.soubor?.[j]);
+  if (!ma.length) throw Error(`narace ${r.id}: prázdný řádek bez jazyka`);
+  for (const j of ma) {
     const [url, size] = r.soubor?.[j] || [];
-    if (!/^assets\/narace\/(cs|en)-\d\d\.[0-9a-f]{10}\.m4a$/.test(url || ''))
+    if (!/^assets\/narace\/(cs|en)-\d{2,}\.[0-9a-f]{10}\.m4a$/.test(url || ''))
       throw Error(`narace ${j} ${r.id}: adresa bez otisku obsahu`);
     if (fs.statSync(path.join(dir, url)).size != size || size < 1e3) throw Error(`${url} má divnou velikost`);
     naseSoubory.add(path.basename(url));
   }
+}
 const navic = fs.readdirSync(naraceDir).filter((f) => f.endsWith('.m4a') && !naseSoubory.has(f));
 if (navic.length) throw Error('ve webu zbyly nahrávky mimo seznam: ' + navic);
 for (const v of overNaraci(
