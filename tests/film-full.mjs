@@ -51,7 +51,7 @@ const HRAC = `
       ulozeno: zapisy === 0 && JSON.stringify(uloziste) === ulozPred,
       ryby: RYBY.length === rybPred && RYBY[0] === RYBA,
       kamera: vzdal(OKO, okoPred) < 1e-6,
-      hoste: !HOST || !HOST.draha,
+      hoste: (!HOST || !HOST.draha) && (!KLI || !KLI.film) && (!MUR || !MUR.filmSkryta),
       naPokyn: RYBY.concat(...HEJNA.map((h) => h.F)).filter((F) => F.filmCil || F.filmPryc || F.filmPase || F.filmUkryt).length,
     };
   };
@@ -67,7 +67,7 @@ const OKNA = {
 const okno = ([w, h]) => ({ innerWidth: w, innerHeight: h });
 
 const behy = Object.entries(OKNA).flatMap(([jm, o]) =>
-  Array.from({ length: 10 }, (_, i) =>
+  Array.from({ length: +(process.env.BEHU || 10) }, (_, i) =>
     spustVedle(
       'stav=0&dni=60&panel=1',
       `{${HRAC}
@@ -139,7 +139,7 @@ for (const jm of Object.keys(OKNA)) {
   const B = V.filter((v) => v.jm == jm),
     kolik = (f) => B.filter(f).length,
     vsech = (co, f, detail = () => '') =>
-      over(`${jm}: ${co}`, kolik(f) == 10, `${kolik(f)}/10 ${detail(B.find((b) => !f(b)) || B[0])}`);
+      over(`${jm}: ${co}`, kolik(f) == B.length, `${kolik(f)}/${B.length} ${detail(B.find((b) => !f(b)) || B[0])}`);
   vsech('film doběhne do konce a projde všechny scény', (v) => v.dokonceno && v.poradi.length == FILM.sceny.length);
   vsech(
     'trvá 6–9 minut',
