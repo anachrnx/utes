@@ -149,6 +149,7 @@ GitHub issues are the only record of what is done and what is left. A thread can
 ### Feedback
 
 - With each staging build the owner gets a short list of what to try and sends all comments in one round. Only a serious bug interrupts work in progress.
+- **Always give the owner the complete link**, one per line, e.g. `https://pr-97.utes.pages.dev/#vyzkum`. Never only the hash, `#vyzkum`, or "the preview" or "staging". This holds for every page to try: a preview, staging, production, a test page with `?vykon`, a PR or an issue.
 - After each merge write what is done, what is left and what is needed from the owner.
 
 ### When a request conflicts with these rules
