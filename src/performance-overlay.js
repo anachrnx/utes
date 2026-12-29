@@ -87,9 +87,24 @@ if (new URLSearchParams(location.search).has('vykon')) {
 
   let M = null;
 
+  const okno = () =>
+    tx('perf.window', {
+      sw: screen.width,
+      sh: screen.height,
+      cw: document.documentElement.clientWidth,
+      ch: document.documentElement.clientHeight,
+      iw: innerWidth,
+      ih: innerHeight,
+      vw: visualViewport ? Math.round(visualViewport.width) : '?',
+      vh: visualViewport ? Math.round(visualViewport.height) : '?',
+      orient: PL.orientace,
+      dev: PL.zar + ' duo=' + PL.duo,
+      layout: PL.roz,
+    });
+
   const zprava = () => {
     if (!M || !M.hotovo) {
-      return M && M.bezi ? tx('perf.progress', { s: (M.ted / 1000).toFixed(1) }) : tx('perf.first');
+      return (M && M.bezi ? tx('perf.progress', { s: (M.ted / 1000).toFixed(1) }) : tx('perf.first')) + '\n' + okno();
     }
     const radky = [
       tx('perf.title'),
@@ -97,6 +112,7 @@ if (new URLSearchParams(location.search).has('vykon')) {
       tx('diag.address', { address: location.pathname + location.search + location.hash }),
       tx('diag.device', { device: navigator.userAgent }),
       tx('perf.canvas', { width: cv.width, height: cv.height, cssW: PL.w, cssH: PL.h, dpr: devicePixelRatio }),
+      okno(),
       tx('diag.renderer', { renderer: gl.jadro || 'WebGL2' }),
       `MERIT: ${M.merit0} → ${MERIT}`,
       tx('perf.age', { n: DNU }),
@@ -150,6 +166,12 @@ if (new URLSearchParams(location.search).has('vykon')) {
       ].join('\n');
     else if (M && M.hotovo) pre.textContent = zprava();
   };
+  // Před měřením panel ukazuje velikost okna a drží ji aktuální při otáčení a skládání
+  const pripraveno = () => {
+    if (!M) pre.textContent = zprava();
+  };
+  pripraveno();
+  addEventListener('resize', pripraveno);
 
   btnM.onclick = () => {
     if (M && M.bezi) return;

@@ -91,13 +91,16 @@ The repository and its Actions logs are public.
 
 ## Target device
 
-The iPhone Duo is the main target device. Check every change to the picture, controls or menu on it, in Safari in the iOS simulator, on both the outer and the inner display. Playwright is for the automated tests; it cannot show how Safari clips the page under its own controls.
+The iPhone Duo is the main target device. Check every change to the picture, controls or menu on it, in Safari in the iOS simulator on the outer display, and on the owner's real phone on the inner display (the simulator cannot unfold, see below). Playwright is for the automated tests; it cannot show how Safari clips the page under its own controls.
 
 - The simulator needs the iOS 27.1 runtime or newer.
 - If `xcrun simctl` hangs, call the binary directly: `/Library/Developer/PrivateFrameworks/CoreSimulator.framework/Versions/A/Resources/bin/simctl`. Useful commands: `list devices`, `boot`, `openurl booted <address>`, `io booted screenshot <file>`, `io booted recordVideo <file>`.
 - Serve the build with `npx serve web` and open the `localhost` address in the simulator.
 - WebGPU does not run in the simulator, the reef falls back to WebGL2. Check WebGPU in a desktop browser.
 - Do not judge speed there: other running simulators slow it down.
+- The simulator cannot be unfolded. Checked 2026-12-29 on iOS 27.1 and Xcode 27: `simctl` has no fold or hinge command, `simctl io <device> screenConfig --display=3 power on` does nothing visible (the inner display stays black and the device once shut down), the device profile has no fold feature, and the runtime has no hinge code (only `hinge-samples.csv`, test data from a real phone). Do not spend time on it again; the inner display is checked on the real phone.
+- Outer display, Safari: screen 466×678 pt, page window 382×580 pt (Safari keeps the right and bottom strips for its controls, the reef shows through under them); `io screenshot --display=1` is 1398×2034 px.
+- `?vykon` opens a panel that lists screen, page window, `innerWidth`/`innerHeight`, `visualViewport`, orientation, device class and layout. **Copy** puts them into the clipboard. This is how the inner display is measured on the real phone.
 
 ### Test pages for the owner
 
