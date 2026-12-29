@@ -9,7 +9,7 @@ import { MESHES, IMAGES, SITES_FILE, meshPath } from './assets.mjs';
 import { PRESETS } from './presets.mjs';
 import { ABOUT } from './about.mjs';
 import { LOADING_HTML, LOADING_CSS } from './loading-screen.mjs';
-import { TEXTY, zvolJazyk, checkTexts } from './texts.mjs';
+import { TEXTY, zvolJazyk, checkTexts, checkLocalTexts } from './texts.mjs';
 import { overScenare } from './validate-script.mjs';
 
 const FILM_SCRIPTS_FILE = 'data/film-scripts.json';
@@ -263,6 +263,7 @@ if (!args.length || args.length % 2 || args.some((a, i) => i % 2 == 0 && !TARGET
 }
 
 checkTexts();
+checkLocalTexts();
 const packed = {};
 for (const n of Object.keys(MESHES)) {
   const mesh = fs.readFileSync(meshPath(n));
