@@ -58,8 +58,9 @@ void vydej(vec3 c,vec3 s,float m){
   o1=vec4(max(s*e,0.),m);
 }`;
 const PEC = 4096,
-  T_PN = tex(PEC, PEC, gl.RGBA8, 0, 0, { mip: 1, an: 4 }),
-  T_PA = tex(PEC / 2, PEC / 2, gl.SRGB8_ALPHA8, 0, 0, { mip: 1, an: 4 });
+  PECE = PEC * REZ.textury,
+  T_PN = tex(PECE, PECE, gl.RGBA8, 0, 0, { mip: 1, an: 4 }),
+  T_PA = tex(PECE / 2, PECE / 2, gl.SRGB8_ALPHA8, 0, 0, { mip: 1, an: 4 });
 {
   const HV = `#version 300 es
 precision highp float;
@@ -178,8 +179,8 @@ void main(){
   const kb = obr('kb', true),
     kn = obr('kn', false),
     cile = [
-      [T_PN, PEC, 0],
-      [T_PA, PEC / 2, 1],
+      [T_PN, PECE, 0],
+      [T_PA, PECE / 2, 1],
     ];
   if (gl.zaznamRour && !gl.roury.stare) {
     gl.zaznamRour(true);

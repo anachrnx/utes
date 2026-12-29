@@ -4,7 +4,7 @@
 import http from 'http';
 import { createRequire } from 'module';
 import { execSync } from 'child_process';
-import { PREP, ZAC, stranka } from './compare-renderers.mjs';
+import { PREP, REZIM, ZAC, stranka } from './compare-renderers.mjs';
 const req = createRequire(import.meta.url);
 let chromium;
 try {
@@ -33,7 +33,7 @@ async function jeden(jak) {
     p.setDefaultTimeout(6e5);
     p.on('pageerror', (e) => ch.push(e.message));
     await p.addInitScript(ZAC);
-    await p.goto(`http://localhost:${srv.address().port}/?webgl#t=20&stav=0&dni=60&bez=ryba0&mer=1&kam=0,-40`);
+    await p.goto(`http://localhost:${srv.address().port}/?webgl&${REZIM}#t=20&stav=0&dni=60&bez=ryba0&mer=1&kam=0,-40`);
     await p.waitForFunction(() => window.__cekaj && __cekaj() && window.__kam, null, { polling: 100 });
     const krok = (n) =>
         p.evaluate(async (n) => {
@@ -53,7 +53,8 @@ async function jeden(jak) {
     if (jak == 'kolecko') await p.evaluate(() => dispatchEvent(new WheelEvent('wheel', { deltaY: 420 })));
     else {
       await prst('pointerdown', 150);
-      for (let i = 1; i < 10; i++) {
+      // hned první tah přes 12 bodů: pomalý první snímek by se jinak vzal jako podržení prstu (420 ms skutečného času)
+      for (let i = 2; i < 10; i++) {
         await prst('pointermove', 150 - i * 7);
         await krok(1);
       }

@@ -88,6 +88,7 @@ export async function spustUtes(adresa, kod, { semeno = 1, html = HTML, okno: na
   let hotovo,
     bezi = true;
   const cekej = new Promise((ok, ne) => (hotovo = (e) => ((bezi = false), e ? ne(e) : ok())));
+  // USPORA=1 (0, auto) před příkazem pustí útes v daném režimu úspor
   const okno = {
     performance: { now: () => 1000 },
     Date: cas,
@@ -96,7 +97,7 @@ export async function spustUtes(adresa, kod, { semeno = 1, html = HTML, okno: na
     devicePixelRatio: 1,
     screen: { width: 960, height: 600 },
     navigator: { userAgent: 'node', maxTouchPoints: 0, language: 'cs' },
-    location: { hash: '#' + adresa, search: '?webgl', protocol: 'file:', href: 'file:///utes', reload() {} },
+    location: { hash: '#' + adresa, search: '?webgl' + (process.env.USPORA ? '&uspora=' + process.env.USPORA : ''), protocol: 'file:', href: 'file:///utes', reload() {} },
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     matchMedia: () => ({ matches: false, addEventListener() {} }),

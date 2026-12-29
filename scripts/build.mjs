@@ -16,6 +16,7 @@ const SOURCES = [
   'glsl-to-wgsl',
   'webgpu',
   'core',
+  'saving-mode',
   'glsl-common',
   'gl',
   'generated-textures',

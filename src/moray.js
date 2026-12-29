@@ -567,7 +567,7 @@ function murStopa(m) {
 }
 function murKrok(dt) {
   const m = MUR;
-  if (!m) return;
+  if (!m || !dt) return;
   const D = DIRY[m.i],
     lov = LOV && LOV.D === m;
   m.de = (m.de || 0) + dt * 2.5;
