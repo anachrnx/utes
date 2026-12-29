@@ -1,0 +1,9 @@
+{
+  "nazev": "Hejno se protáhne kolem korálů",
+  "adresa": "lab=hejno:anthias&koral=vetev@0,0,0+mozek@1.5,0,0&start=-2,0,1&semeno=4",
+  "sekund": 15,
+  "meze": {
+    "hloubka": 1.5,
+    "dal": 90
+  }
+}

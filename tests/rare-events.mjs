@@ -23,6 +23,7 @@ const glslCommonSrc = read('src/glsl-common.js');
 const postSrc = read('src/postprocess.js');
 const wgslSrc = read('src/glsl-to-wgsl.js');
 const rareSrc = read('src/rare-events.js');
+const randomSrc = read('src/random.js');
 
 const FILM_SRC = postSrc.match(/const FILM = `[\s\S]*?`;/)[0];
 
@@ -60,6 +61,7 @@ const otevriPlanovac = () => {
       cis=()=>0,rn=()=>0.5,denTed=()=>'2026-6-1',denCislo=()=>20600,addEventListener=()=>{},
       document={addEventListener(){},getElementById(){return null}},cv={width:960,height:600},gl=null;
     ${glslCommonSrc.replace(/const VS =[\s\S]*/, '')}
+    ${randomSrc}
     ${skySrc}
     ${ecoSrc}
     ${rareSrc}

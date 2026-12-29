@@ -1,0 +1,10 @@
+{
+  "nazev": "Pomec obepluje vějíř, neprojde skrz",
+  "adresa": "lab=ryba:pomec&koral=vejir@0,0,0,1&start=-1.5,0,-0.6&cil=1.5,0,0.6&semeno=5",
+  "sekund": 15,
+  "meze": {
+    "zasek": 2,
+    "hloubka": 1.5,
+    "dosla": 1
+  }
+}

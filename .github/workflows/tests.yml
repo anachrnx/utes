@@ -1,0 +1,24 @@
+# Jen stupeň 0 (npm run test:unit): čistý Node, bez Playwrightu, bez simulací a bez sestavení, ať to bezplatný GitHub stihne za pár vteřin.
+# Ostatní testy běží na počítači toho, kdo mění: npm test a před sloučením npm run test:full.
+name: Tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - run: npm run test:unit

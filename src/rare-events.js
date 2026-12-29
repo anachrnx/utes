@@ -581,11 +581,13 @@ function vzacBody() {
 }
 
 // ---- procedurální zvuk všech tří událostí (bez nahrávek, jen Web Audio přes HU.ef a dozvuk)
+const vzN = rng('vzacne'),
+  vzR = (a, b) => a + vzN() * (b - a);
 function vzacZpivejVelrybu(pan, sila) {
   const { a } = AU,
     t = a.currentTime + 0.04,
-    v = (0.13 + 0.08 * sila) * (0.7 + 0.3 * Math.random()),
-    typ = Math.random();
+    v = (0.13 + 0.08 * sila) * (0.7 + 0.3 * vzN()),
+    typ = vzN();
   // Dva charakteristické motivy keporkaka: hluboké táhlé sténání a vysoký volavý oblouk
   const lp = a.createBiquadFilter();
   lp.type = 'lowpass';
@@ -598,14 +600,14 @@ function vzacZpivejVelrybu(pan, sila) {
 
   const lfo = a.createOscillator(),
     lfoG = a.createGain();
-  lfo.frequency.value = hN(3.2, 5.4);
+  lfo.frequency.value = vzR(3.2, 5.4);
 
   if (typ < 0.55) {
     // Hluboký zpěv (72–145 Hz) s druhou a třetí harmonickou
-    const f0 = hN(72, 108),
-      f1 = f0 * hN(1.22, 1.55),
-      f2 = f0 * hN(0.76, 0.92),
-      dl = hN(3.8, 5.6);
+    const f0 = vzR(72, 108),
+      f1 = f0 * vzR(1.22, 1.55),
+      f2 = f0 * vzR(0.76, 0.92),
+      dl = vzR(3.8, 5.6);
     lfoG.gain.value = f0 * 0.028;
     lfo.connect(lfoG);
     for (const [m, w, tv] of [
@@ -632,10 +634,10 @@ function vzacZpivejVelrybu(pan, sila) {
     lfo.stop(t + dl + 0.15);
   } else {
     // Vzdálené táhlé volání (185 → 380 → 145 Hz)
-    const f0 = hN(175, 240),
-      f1 = f0 * hN(1.45, 1.9),
-      f2 = f0 * hN(0.72, 0.88),
-      dl = hN(2.6, 4.2);
+    const f0 = vzR(175, 240),
+      f1 = f0 * vzR(1.45, 1.9),
+      f2 = f0 * vzR(0.72, 0.88),
+      dl = vzR(2.6, 4.2);
     lfoG.gain.value = f0 * 0.032;
     lfo.connect(lfoG);
     for (const [m, w] of [
@@ -673,25 +675,25 @@ function vzacZvukKrok(dt) {
   const t = AU.a.currentTime + 0.02;
 
   if (V.k == 'velryba') {
-    const pan = hN(-0.6, 0.6);
+    const pan = vzR(-0.6, 0.6);
     vzacZpivejVelrybu(pan, s);
-    V.zvukT = hN(7.5, 13.5);
+    V.zvukT = vzR(7.5, 13.5);
   } else if (V.k == 'treni') {
     // Jemný šum stoupajících vajíček a měkký sborový tón
     for (let i = 0; i < 3; i++)
-      hBubl(t + i * hN(0.08, 0.22), hN(950, 2100), hN(0.014, 0.032) * s, hN(-0.8, 0.8));
-    if (Math.random() < 0.35) {
-      const f = [293.66, 329.63, 440, 587.33][(Math.random() * 4) | 0];
-      hTon(HU.ef, t, f, 0.016 * s, { nb: 1.2, dl: 3.6, pan: hN(-0.7, 0.7) });
+      hBubl(t + i * vzR(0.08, 0.22), vzR(950, 2100), vzR(0.014, 0.032) * s, vzR(-0.8, 0.8));
+    if (vzN() < 0.35) {
+      const f = [293.66, 329.63, 440, 587.33][(vzN() * 4) | 0];
+      hTon(HU.ef, t, f, 0.016 * s, { nb: 1.2, dl: 3.6, pan: vzR(-0.7, 0.7) });
     }
-    V.zvukT = hN(0.45, 1.25);
+    V.zvukT = vzR(0.45, 1.25);
   } else if (V.k == 'svit') {
     // Jiskřivé skleněné záblesky, výraznější při pohybu ryb
     const ziv = 0.55 + 0.9 * svitRuch,
-      f = hN(1150, 2600);
-    hTon(HU.ef, t, f, hN(0.012, 0.03) * s * ziv, { nb: 0.006, dl: hN(0.35, 0.85), pan: hN(-0.85, 0.85), do_: f * 1.04 });
-    if (Math.random() < 0.28) hSum(t, 1800, 3200, 2.6, 0.018 * s * ziv, 0.15, 0.9, hN(-0.7, 0.7));
-    V.zvukT = hN(0.28, 0.9) / ziv;
+      f = vzR(1150, 2600);
+    hTon(HU.ef, t, f, vzR(0.012, 0.03) * s * ziv, { nb: 0.006, dl: vzR(0.35, 0.85), pan: vzR(-0.85, 0.85), do_: f * 1.04 });
+    if (vzN() < 0.28) hSum(t, 1800, 3200, 2.6, 0.018 * s * ziv, 0.15, 0.9, vzR(-0.7, 0.7));
+    V.zvukT = vzR(0.28, 0.9) / ziv;
   }
 }
 

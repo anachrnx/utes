@@ -2,16 +2,8 @@
 // kamera neuteče do dálky a z hladiny se dá vrátit. node tests/free-camera.mjs (potřebuje Playwright a npm run build)
 import fs from 'fs';
 import http from 'http';
-import { createRequire } from 'module';
-import { execSync } from 'child_process';
+import { chromium } from './browser-pool.mjs';
 import { PREP } from './compare-renderers.mjs';
-const req = createRequire(import.meta.url);
-let chromium;
-try {
-  ({ chromium } = req('playwright'));
-} catch (e) {
-  ({ chromium } = req(execSync('npm root -g').toString().trim() + '/playwright'));
-}
 const HAK = 'requestAnimationFrame(smycka)})</script>',
   S = fs.readFileSync('utes-web.html', 'utf8');
 if (!S.includes(HAK)) throw Error('sestavení se změnilo');

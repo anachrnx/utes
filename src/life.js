@@ -58,7 +58,7 @@ const grad = (x, y, z) => {
     odstup(x, y, z + e) - odstup(x, y, z - e),
   ]);
 };
-let sR = H.has('t') ? 12345 : (Date.now() % 2147483646) + 1;
+let sR = SEMENO0; // src/random.js
 const rn = () => (sR = (sR * 16807) % 2147483647) / 2147483647,
   mez = (a, b, x) => Math.max(a, Math.min(b, x));
 // ---- uložený stav
@@ -111,9 +111,11 @@ let UVOD = UVOD0;
 const HOTOVE = {},
   druhR = (n) => HOTOVE[n] || (HOTOVE[n] = druh(DR[n])),
   SAS = KOR.find((c) => c.jm == 'sasanka');
+let rybCislo = 0; // pořadí, v jakém ryby vznikly: se stejným semenem má stejná ryba vždy stejné (#sleduj=)
 const nova = (n, o) => {
   const d = druhR(n),
     F = {
+      cislo: ++rybCislo,
       n,
       d,
       k: 1,

@@ -495,6 +495,15 @@
     return true;
   };
 
+  VOLNA_POZA = (p) => {
+    if (p) {
+      aktivuj();
+      POZ = kopie(p);
+      cil = kopie(p);
+    }
+    return AKTIVNI && !jeFilm() ? kopie(POZ) : null;
+  };
+
   // ---- napojení na sdílené funkce: bez aktivace a během filmu jdou původní cestou
   kamera = function (...args) {
     if (!AKTIVNI || jeFilm()) {

@@ -1,20 +1,13 @@
-// Porovná obě jádra (WebGL2 a WebGPU) na stejných scénách: node tests/compare-renderers.mjs [scéna ...]
+// Porovná obě jádra (WebGL2 a WebGPU) na stejných scénách: node tests/compare-renderers.mjs [--smoke | --full | scéna ...]
+// --smoke projde jen osm scén, které pokryjí hlavní cesty kreslení (na PR); --full a běh bez voleb všechny.
 // Stojí na zmrazeném čase (#t=…) a na falešných hodinách, takže obě strany dostanou tytéž snímky a rozdíl je jen v jádru.
 // Kontroluje se obraz po pixelech a po každém snímku i přesný stav života (polohy a natočení ryb, kamera, čas).
 // Potřebuje Playwright s Chromem a sestavený utes-web.html (npm run build). Výstup: tests/output/
-import { createRequire } from 'module';
-import { execSync } from 'child_process';
+import { chromium, PREP, PREP_SW } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-const req = createRequire(import.meta.url);
-let chromium;
-try {
-  ({ chromium } = req('playwright'));
-} catch (e) {
-  ({ chromium } = req(execSync('npm root -g').toString().trim() + '/playwright'));
-}
 const TADY = path.dirname(fileURLToPath(import.meta.url)),
   VEN = process.env.VEN || TADY + '/output',
   PEC = process.env.PEC || '2048'; // pečení textury korálu je na procesoru pomalé; PEC = 4096 je plná kvalita
@@ -80,6 +73,7 @@ export const SCENY = {
   rez: { jm: 'Kamera přesně na hladině', h: 't=20&' + D + '&nad=0' },
   podhladinou: { jm: 'Těsně pod hladinou', h: 't=20&' + D + '&nad=-1.8' },
 };
+export const SMOKE = ['den', 'mesic', 'boure', 'cely', 'kameraBlizko', 'manta', 'kryt', 'nad'];
 // USPORA=1 (0, auto) před příkazem pustí zkoušku v daném režimu; jinak platí režim podle zařízení, na počítači plná kvalita
 export const REZIM = process.env.USPORA ? 'uspora=' + process.env.USPORA : '';
 export const ZAC = () => {
@@ -127,23 +121,7 @@ export const ZAC = () => {
     };
   }
 };
-// Kreslení procesorem: všude stejné, ale pomalé.
-const PREP_SW = [
-  '--enable-unsafe-webgpu',
-  '--use-webgpu-adapter=swiftshader',
-  '--use-angle=swiftshader',
-  '--enable-features=Vulkan',
-  '--use-vulkan=swiftshader',
-  '--enable-unsafe-swiftshader',
-  '--ignore-gpu-blocklist',
-  '--disable-gpu-watchdog',
-];
-// Na Macu kreslí testy skutečná grafika (Metal), je to mnohem rychlejší.
-// UTES_SOFTWARE=1 vynutí procesor, jinde než na Macu platí vždy.
-export const PREP =
-  process.platform == 'darwin' && !process.env.UTES_SOFTWARE
-    ? ['--enable-unsafe-webgpu', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-gpu-watchdog']
-    : PREP_SW;
+export { PREP };
 export const stranka = () => {
   let s = fs.readFileSync(TADY + '/../utes-web.html', 'utf8');
   const k = 'requestAnimationFrame(smycka)})</script>';
@@ -156,14 +134,22 @@ export const stranka = () => {
         k,
     );
 };
+// jeden prohlížeč na celý běh, scéna má vlastní okno
+const BEZI = new Map(),
+  prohlizec = (args) => {
+    const k = args.join();
+    if (!BEZI.has(k)) BEZI.set(k, chromium.launch({ args }));
+    return BEZI.get(k);
+  };
 async function jedno(jmeno, jadro, port) {
   const S = SCENY[jmeno],
     // Při dvojnásobném rozlišení se jádra na Metalu liší víc, než mez dovoluje: zatím procesorem.
-    b = await chromium.launch({ args: S.dpr ? PREP_SW : PREP }),
+    b = await prohlizec(S.dpr ? PREP_SW : PREP),
     ch = [];
+  let p;
   try {
-    const okno = S.okno || [960, 600],
-      p = await b.newPage({ viewport: { width: okno[0], height: okno[1] }, deviceScaleFactor: S.dpr || 1 });
+    const okno = S.okno || [960, 600];
+    p = await b.newPage({ viewport: { width: okno[0], height: okno[1] }, deviceScaleFactor: S.dpr || 1 });
     p.setDefaultTimeout(6e5);
     p.on('console', (m) => {
       const t = m.text();
@@ -220,14 +206,15 @@ async function jedno(jmeno, jadro, port) {
     fs.writeFileSync(`${VEN}/${jmeno}-${jadro}.png`, foto);
     return { kdo, st, ch, cas };
   } finally {
-    await b.close();
+    await p?.close();
   }
 }
 // rozdíl dvou PNG počítá prohlížeč, aby nebyla potřeba žádná knihovna
 async function rozdil(jmeno) {
-  const b = await chromium.launch();
+  const b = await prohlizec(PREP),
+    p = await b.newPage();
   try {
-    const p = await b.newPage(),
+    const
       U = (j) => 'data:image/png;base64,' + fs.readFileSync(`${VEN}/${jmeno}-${j}.png`).toString('base64');
     const r = await p.evaluate(
       async (u) => {
@@ -303,7 +290,7 @@ async function rozdil(jmeno) {
     }
     return r;
   } finally {
-    await b.close();
+    await p.close();
   }
 }
 
@@ -320,7 +307,8 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) == fileURLToPath(import.
     });
   await new Promise((r) => srv.listen(0, r));
   const port = srv.address().port;
-  const J = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SCENY);
+  const A = process.argv.slice(2),
+    J = A.includes('--smoke') ? SMOKE : A.includes('--full') || !A.length ? Object.keys(SCENY) : A;
   let spatne = 0;
   for (const j of J) {
     try {
@@ -360,6 +348,7 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) == fileURLToPath(import.
       console.log('CHYBA', j, e.message.slice(0, 400));
     }
   }
+  for (const b of BEZI.values()) await (await b).close();
   srv.close();
   process.exit(spatne ? 1 : 0);
 }

@@ -1,21 +1,13 @@
 // Ověří kartu tvora v reálném prohlížeči: dlouhé stisky na viditelné tvory, gesta, deník a jména v #hra,
 // staré uložení bez nových dat, anglickou stránku a umístění na širokém rozložení. node tests/creature-card.mjs (po npm run build)
 // Potřebuje Playwright s Chromem a sestavený utes-web.html.
-import { createRequire } from 'module';
-import { execSync } from 'child_process';
+import { chromium } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { PREP } from './compare-renderers.mjs';
 
-const req = createRequire(import.meta.url);
-let chromium;
-try {
-  ({ chromium } = req('playwright'));
-} catch (e) {
-  ({ chromium } = req(execSync('npm root -g').toString().trim() + '/playwright'));
-}
 const HTML = path.join(path.dirname(fileURLToPath(import.meta.url)), '../utes-web.html');
 
 const HELPER = `

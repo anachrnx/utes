@@ -1,19 +1,11 @@
 // Ověří výběr pod prstem na živém útesu: 20 klepnutí na viditelné tvory, aspoň 18 musí trefit toho správného,
 // a klepnutí do volné vody vrátí null. node tests/picking.mjs (po npm run build)
 // Potřebuje Playwright s Chromem a sestavený utes-web.html.
-import { createRequire } from 'module';
-import { execSync } from 'child_process';
+import { chromium } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-const req = createRequire(import.meta.url);
-let chromium;
-try {
-  ({ chromium } = req('playwright'));
-} catch (e) {
-  ({ chromium } = req(execSync('npm root -g').toString().trim() + '/playwright'));
-}
 const HTML = path.join(path.dirname(fileURLToPath(import.meta.url)), '../utes-web.html');
 
 // Běží uvnitř stránky: posune život útesu, projde několik svislých pohledů a vybere z viditelných tvorů

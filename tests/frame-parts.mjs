@@ -1,21 +1,13 @@
 // Ověří, že zpráva z ?roury a ?vykon řekne, co běželo v dlouhém snímku.
 // Uměle zdrží odeslání grafice, kód mimo hru a změnu světla a hledá je ve zkopírované zprávě.
 // Potřebuje Playwright s Chromem a sestavený utes-web.html (npm run build): node tests/frame-parts.mjs
-import { createRequire } from 'module';
-import { execSync } from 'child_process';
+import { chromium } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { PREP } from './compare-renderers.mjs';
 
-const req = createRequire(import.meta.url);
-let chromium;
-try {
-  ({ chromium } = req('playwright'));
-} catch (e) {
-  ({ chromium } = req(execSync('npm root -g').toString().trim() + '/playwright'));
-}
 const K = 'requestAnimationFrame(smycka)})</script>',
   zdroj = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../utes-web.html'), 'utf8');
 if (!zdroj.includes(K) || !zdroj.includes('PEC = 4096')) throw Error('sestavení se změnilo');

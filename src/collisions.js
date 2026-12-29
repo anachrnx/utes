@@ -460,6 +460,7 @@ function rozestup(dtK) {
       ur = Math.exp(-dt * 3.2);
     F.od = F.od || [0, 0, 0];
     F.nar = F.nar || [0, 0, 0];
+    if (F.maly) F.cv = F.cv || [0, 0, 0]; // ryba z hejna, kterou vedl film samotnou, ještě s hejnem neplavala
     F.toc = F.toc || [0, 0, 0];
     F.cl = [0, 0, 0];
     F.brzdi = 0;

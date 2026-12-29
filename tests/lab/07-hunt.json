@@ -1,0 +1,9 @@
+{
+  "nazev": "Kanic vyrazí po klipce a lov se dohraje",
+  "adresa": "lab=ryba:kanic+ryba:klipka&stav=lov&start=-1,0,1&semeno=1",
+  "sekund": 20,
+  "meze": {
+    "zasek": 2,
+    "dal": 70
+  }
+}

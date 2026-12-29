@@ -1,0 +1,10 @@
+{
+  "nazev": "Běloprsý propluje bludištěm větevníků",
+  "adresa": "lab=ryba:beloprsy&koral=vetev@-1.2,0,0+vetev@0,0.8,0.3+vetev@0,-0.8,-0.3+vetev@1.2,0,0&start=-3,0,0&cil=3,0,0&semeno=11",
+  "sekund": 15,
+  "meze": {
+    "zasek": 2,
+    "hloubka": 1.5,
+    "dosla": 1
+  }
+}

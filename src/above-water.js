@@ -1130,6 +1130,7 @@ let AU_NAD = null,
   AU_NAD_AKT = false;
 function nadZvukZaloz() {
   const { a, g } = AU,
+    nahoda = rng('hladina'),
     sr = a.sampleRate;
   const sum = (s, ruzovy) => {
     const b = a.createBuffer(2, sr * s, sr);
@@ -1140,7 +1141,7 @@ function nadZvukZaloz() {
         x = new Float32Array(n + p);
       let l = 0;
       for (let i = 0; i < n + p; i++) {
-        const w = Math.random() * 2 - 1;
+        const w = nahoda() * 2 - 1;
         l = ruzovy ? (l + 0.06 * w) / 1.06 : w;
         x[i] = ruzovy ? l * 2.2 : w * 0.32;
       }
@@ -1182,6 +1183,7 @@ function nadZvukZaloz() {
 function nadSplech(nahoru) {
   if (!AU || !hlasC || document.hidden) return;
   const { a, g } = AU,
+    nahoda = rng('hladina'),
     t = a.currentTime,
     sr = a.sampleRate,
     dl = nahoru ? 0.55 : 0.45,
@@ -1189,7 +1191,7 @@ function nadSplech(nahoru) {
     d = B.getChannelData(0);
   for (let i = 0; i < d.length; i++) {
     const k = i / d.length;
-    d[i] = (Math.random() * 2 - 1) * Math.sin(Math.min(1, k * 6) * Math.PI * 0.5) * Math.exp(-k * 4.5);
+    d[i] = (nahoda() * 2 - 1) * Math.sin(Math.min(1, k * 6) * Math.PI * 0.5) * Math.exp(-k * 4.5);
   }
   const s = a.createBufferSource(),
     f = a.createBiquadFilter(),

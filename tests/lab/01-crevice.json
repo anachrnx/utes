@@ -1,0 +1,10 @@
+{
+  "nazev": "Kanic vyplave ze štěrbiny mezi dvěma větevníky",
+  "adresa": "lab=ryba:kanic&koral=vetev@-0.7,0,0+vetev@0.7,0,0&start=0,0,0&cil=3,1,0&semeno=42",
+  "sekund": 40,
+  "meze": {
+    "zasek": 2,
+    "hloubka": 1.5,
+    "dosla": 1
+  }
+}

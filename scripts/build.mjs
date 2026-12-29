@@ -19,13 +19,14 @@ overScenare(FILM_SCRIPTS);
 
 // Namluvení filmu: chyba v souborech sestavení zastaví, titulek bez nahrávky jen upozorní (issue #110)
 const NARACE = JSON.parse(fs.readFileSync(path.join(SLOZKA_NARACE, 'narace.json'), 'utf8'));
-for (const v of overNaraci(NARACE, FILM_SCRIPTS)) console.warn('upozornění, namluvení filmu: ' + v);
+for (const v of overNaraci(NARACE, FILM_SCRIPTS)) if (import.meta.main) console.warn('upozornění, namluvení filmu: ' + v);
 
 // Soubory se lepí za sebe do jedné funkce a sdílejí jména, takže na pořadí záleží.
-const SOURCES = [
+export const SOURCES = [
   'glsl-to-wgsl',
   'webgpu',
   'core',
+  'random',
   'saving-mode',
   'glsl-common',
   'gl',
@@ -83,6 +84,8 @@ const SOURCES = [
   'film-picture',
   'frame-parts',
   'pipeline-diag',
+  'lab',
+  'flight-recorder',
   'performance-overlay',
   'loading-screen',
 ];
@@ -164,13 +167,15 @@ const STYLE =
   LOADING_CSS;
 
 // files: co má stránka načíst (src/loader.js), images: atributy pro <img>; na webu obrázek doplní až načítání
-function page({ files, imageAttrs = () => '', web, head = '', layouts }) {
+// surova: data přijdou tak, jak leží v data/ (npm run dev a tests/live-reef.mjs), není co rozbalovat
+export function page({ files, imageAttrs = () => '', web, head = '', layouts, surova = false }) {
   const images = Object.keys(IMAGES)
     .map((id) => `<img id="${id}"${imageAttrs(id)}>`)
     .join('');
   const code = SOURCES.map((f) => fs.readFileSync(`src/${f}.js`, 'utf8')).join('\n');
   const viewport = ['texts', 'viewport'].map((f) => fs.readFileSync(`src/${f}.js`, 'utf8')).join('\n');
   const loader = fs.readFileSync('src/loader.js', 'utf8');
+  const zabery = JSON.parse(fs.readFileSync('docs/film/shots.json', 'utf8')).zabery.map((z) => z.cislo); // #lab=reziser
 
   return `<!doctype html><html lang="cs"><!-- Útes ${ABOUT.verze} · Copyright (c) 2026 Michael Tesar · licence MIT · podrobnosti v Menu --><!-- Kareta: "Sea Turtle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, upraveno --><meta charset="utf-8"><meta name="version" content="${ABOUT.verze}"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1"><title>Útes</title>${head}<style>${STYLE}</style><script>${viewport}</script><canvas id="c"></canvas>${LOADING_HTML}${images}
 <script>const SOUBORY=${JSON.stringify(files)};
@@ -179,7 +184,8 @@ ${loader}</script>
 const O_APLIKACI=${JSON.stringify(ABOUT).replace(/</g, '\\x3c')};
 const FILM_SCENARE=${JSON.stringify(FILM_SCRIPTS).replace(/</g, '\\x3c')};
 const DATA={mista:${fs.readFileSync('data/' + SITES_FILE, 'utf8').trim()}};
-${UNPACK_SOURCE}
+${surova ? 'const rozbal=async(u)=>u;' : UNPACK_SOURCE}
+const LAB_ZABERY=${JSON.stringify(zabery)};
 const POPIS=${JSON.stringify(layouts)};
 const nactiSite=async()=>{
   const sit=async k=>rozbal(await STAZENO[k],POPIS[k]),
@@ -203,6 +209,12 @@ if(location.protocol=='http:')try{window.UTES_STAV=await(await fetch('/stav')).j
 ${code}
 requestAnimationFrame(smycka)})</script></html>`;
 }
+
+// síť z data/ přesně taková, jaká vyjde ze zabalených dat na webu
+export const sit = (n) => {
+  const mesh = fs.readFileSync(meshPath(n));
+  return n == 'sasanka' ? mesh : round(mesh, n == 'koral'); // sasance tyhle hodnoty řídí pohyb chapadel, ne barvu
+};
 
 function buildSingle(out, packed, layouts) {
   const favicon = fs.readFileSync('icons/favicon.svg').toString('base64');
@@ -288,21 +300,22 @@ function buildWeb(out, packed, layouts) {
 }
 
 const TARGETS = { '--single': buildSingle, '--web': buildWeb };
-const args = process.argv.slice(2);
-if (!args.length || args.length % 2 || args.some((a, i) => i % 2 == 0 && !TARGETS[a])) {
-  console.error('použití: node scripts/build.mjs [--single soubor.html] [--web složka]');
-  process.exit(1);
-}
+if (import.meta.main) {
+  const args = process.argv.slice(2);
+  if (!args.length || args.length % 2 || args.some((a, i) => i % 2 == 0 && !TARGETS[a])) {
+    console.error('použití: node scripts/build.mjs [--single soubor.html] [--web složka]');
+    process.exit(1);
+  }
 
-checkTexts();
-checkLocalTexts();
-const packed = {};
-for (const n of Object.keys(MESHES)) {
-  const mesh = fs.readFileSync(meshPath(n));
-  packed[n] = await pack(n == 'sasanka' ? mesh : round(mesh, n == 'koral')); // sasance tyhle hodnoty řídí pohyb chapadel, ne barvu
-}
-const layouts = Object.fromEntries(Object.entries(packed).map(([n, p]) => [n, p.D]));
-for (let i = 0; i < args.length; i += 2) {
-  const size = TARGETS[args[i]](args[i + 1], packed, layouts);
-  console.log(`${args[i + 1]}: stránka ${(size / 1e6).toFixed(2)} MB`);
+  checkTexts();
+  checkLocalTexts();
+  const packed = {};
+  for (const n of Object.keys(MESHES)) {
+    packed[n] = await pack(sit(n));
+  }
+  const layouts = Object.fromEntries(Object.entries(packed).map(([n, p]) => [n, p.D]));
+  for (let i = 0; i < args.length; i += 2) {
+    const size = TARGETS[args[i]](args[i + 1], packed, layouts);
+    console.log(`${args[i + 1]}: stránka ${(size / 1e6).toFixed(2)} MB`);
+  }
 }

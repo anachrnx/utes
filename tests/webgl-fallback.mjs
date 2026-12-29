@@ -1,18 +1,10 @@
 // Ověří, že útes naběhne i tam, kde WebGPU chybí nebo selže: node tests/webgl-fallback.mjs (po npm run build)
-import { createRequire } from 'module';
-import { execSync } from 'child_process';
+import { chromium } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { PREP } from './compare-renderers.mjs';
-const req = createRequire(import.meta.url);
-let chromium;
-try {
-  ({ chromium } = req('playwright'));
-} catch (e) {
-  ({ chromium } = req(execSync('npm root -g').toString().trim() + '/playwright'));
-}
 const W = path.dirname(fileURLToPath(import.meta.url)) + '/../web';
 const srv = http.createServer((q, r) => {
   const u = q.url.split('?')[0],

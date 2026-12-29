@@ -13,8 +13,21 @@ gl.getExtension('OES_texture_float_linear');
 const AN = gl.getExtension('EXT_texture_filter_anisotropic');
 // WEB vkládá sestavení: na webu jsou za # pojmenované adresy, v jednom souboru (WEB je null) rovnou volby
 const kotva = location.hash.slice(1),
-  H = new URLSearchParams(WEB ? WEB.adresy[kotva] || WEB.vychozi : kotva),
+  // zkušební volby (src/lab.js) platí i na webu, ať jde náhled PR otevřít přímo na daném místě
+  LAB_VOLBY = ['lab', 'semeno', 'skok', 'sleduj', 'debug'],
+  LAB_ADRESA = LAB_VOLBY.some((k) => new URLSearchParams(kotva).has(k)),
+  H = new URLSearchParams(WEB && !LAB_ADRESA ? WEB.adresy[kotva] || WEB.vychozi : kotva),
   cis = (k, d) => (H.has(k) ? +H.get(k) : d);
+if (LAB_ADRESA) {
+  // pevný den a světlo: hráčův uložený útes se nečte ani nepřepíše
+  if (!H.has('dni')) H.set('dni', 60);
+  // stav=lov je v laboratoři chování ryby; číslem se dál volí světlo (0 poledne až 4 nov)
+  if (H.has('stav') && isNaN(+H.get('stav'))) {
+    H.set('chovani', H.get('stav'));
+    H.delete('stav');
+  }
+  if (!['stav', 'cas', 't'].some((k) => H.has(k))) H.set('stav', 0);
+}
 const V3 = (a, b, c) => [a, b, c],
   norm = (v) => {
     const l = Math.hypot(...v) || 1;

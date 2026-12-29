@@ -67,7 +67,9 @@ void main(){
 );
 let treniMa = 0;
 function treniZaloz() {
-  const K = KOR.filter((c) => c.v && c.jm != 'sasanka' && c.jm != 'houba' && Math.abs(c.p[1] - OKO[1]) < pasVidet(64)),
+  // kolik zárodků se vylosuje, záleží na kameře; vlastní řada nesmí změnit, co dělají ryby
+  const nh = rng('korali'),
+    K = KOR.filter((c) => c.v && c.jm != 'sasanka' && c.jm != 'houba' && Math.abs(c.p[1] - OKO[1]) < pasVidet(64)),
     V = K.map((c) => (c.hl ? 6 : c.jm == 'koral' || c.jm == 'vetev' ? 2 : 1)),
     suma = V.reduce((a, b) => a + b, 0),
     n = Math.round(TRENI_N * mez(0.35, 1, NAS.castice)),
@@ -77,8 +79,8 @@ function treniZaloz() {
     const c = K[i],
       m = Math.floor((n * V[i]) / suma);
     for (let j = 0; j < m; j++) {
-      const vlna = ((c.f || 0) * 0.37 + ((j % 3) + (rn() + rn() + rn() - 1.5) * 0.3) / 3 + 1) % 1;
-      D.set([c.p[0], c.p[1] + 3.5 * c.k, c.p[2], c.r * 0.8, rn(), vlna, rn(), rn()], treniMa * 8);
+      const vlna = ((c.f || 0) * 0.37 + ((j % 3) + (nh() + nh() + nh() - 1.5) * 0.3) / 3 + 1) % 1;
+      D.set([c.p[0], c.p[1] + 3.5 * c.k, c.p[2], c.r * 0.8, nh(), vlna, nh(), nh()], treniMa * 8);
       treniMa++;
     }
   }

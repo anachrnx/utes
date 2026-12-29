@@ -91,11 +91,15 @@ The repository and its Actions logs are public.
 
 ## Target device
 
-The iPhone Duo is the main target device. Check every change to the picture, controls or menu on it, in Safari in the iOS simulator on the outer display, and on the owner's real phone on the inner display (the simulator cannot unfold, see below). Playwright is for the automated tests; it cannot show how Safari clips the page under its own controls.
+The iPhone Duo is the main target device. Check every change to the picture, controls or menu on it:
 
+1. `node tests/webkit-viewports.mjs` opens `web/` in Playwright WebKit at the outer (382×580 @3×) and both inner sizes (669×819, 951×537) and takes seconds. `DUO` in `tests/browser-pool.mjs` holds the presets for other tests.
+2. `npm run sim:check -- --hash=noc` opens it in Safari in the iOS simulator. It is needed only for what Playwright cannot show: how Safari clips the page under its own controls and safe areas. It takes a screenshot and, with `--video=8`, a video.
+3. The inner display is also checked on the owner's real phone (the simulator cannot unfold, see below).
+
+- **Never run `simctl boot` yourself.** `scripts/sim-check.mjs` always shuts the simulator down, also after an error, Ctrl+C or a kill. A forgotten simulator burns a whole core for hours.
 - The simulator needs the iOS 27.1 runtime or newer.
-- If `xcrun simctl` hangs, call the binary directly: `/Library/Developer/PrivateFrameworks/CoreSimulator.framework/Versions/A/Resources/bin/simctl`. Useful commands: `list devices`, `boot`, `openurl booted <address>`, `io booted screenshot <file>`, `io booted recordVideo <file>`.
-- Serve the build with `npx serve web` and open the `localhost` address in the simulator.
+- `xcrun simctl` can hang; the script calls the binary directly: `/Library/Developer/PrivateFrameworks/CoreSimulator.framework/Versions/A/Resources/bin/simctl`. Reading with it (`list devices`) is fine.
 - WebGPU does not run in the simulator, the reef falls back to WebGL2. Check WebGPU in a desktop browser.
 - Do not judge speed there: other running simulators slow it down.
 - The simulator cannot be unfolded. Checked 2026-12-29 on iOS 27.1 and Xcode 27: `simctl` has no fold or hinge command, `simctl io <device> screenConfig --display=3 power on` does nothing visible (the inner display stays black and the device once shut down), the device profile has no fold feature, and the runtime has no hinge code (only `hinge-samples.csv`, test data from a real phone). Do not spend time on it again; the inner display is checked on the real phone.
@@ -133,14 +137,43 @@ GitHub issues are the only record of what is done and what is left. A thread can
 ### Delegating
 
 - One task, one change, with acceptance criteria and the test that proves it. The agent returns a short report: what changed, the test result, what is not done.
-- On OpenRouter use only DeepSeek 4.1 Flash. Any other model needs the owner's approval first, with the task and an estimated price.
-- DeepSeek does not make models, effects or anything judged by eye. Claude does.
+- Delegate only to models from the owner's subscriptions, and check their limits first. Any paid API needs the owner's approval, with the task and an estimated price.
+- Models, effects and anything judged by eye are made by Claude, and somebody looks at the picture before the merge.
 
 ### Tests
 
-- While working, run only the tests the change touches. A bug fix comes with a test that fails without it.
-- Run the full suite once per checkpoint, on the finished branch just before the merge. After a later fix, repeat only the affected tests, unless the fix touches shared code such as rendering or the main loop.
+Four tiers, all run by `scripts/test.mjs`:
+
+| Tier | Command | What it runs | When |
+|---|---|---|---|
+| 0 | `npm run test:unit` | pure Node: texts, shader translation, logic and the lab scenes in `tests/lab/*.json`; under 3 s, needs no build and no Playwright | after every change; GitHub runs only this one |
+| 1 | `npm test` | tier 0 and the tests of the sections the git diff touches: `life`, `render`, `camera`, `film`, `ui`, `perf` | while working |
+| 2 | `npm run test:full` | everything | once per checkpoint, on the finished branch just before the merge |
+| 3 | `npm run dev`, `npm run sim:check`, the real phone | the reef seen by eye | anything that changes the look or controls |
+
+- Useful options: `--section=life,film`, `--only=picking,sound`, `--list` (only prints what would run), `--power=auto|quiet|balanced|turbo` (`auto` is quiet on battery). Do not start test files in parallel by hand: the script shares one budget and one browser, two suites at once cause false failures.
+- The build runs by itself when a browser test needs it and the sources are newer.
+- A bug fix comes with a test that fails without it. For fish movement that is usually a scene in `tests/lab/`; `"znamaChyba": 107` marks a scene that is expected to fail until that issue is fixed.
+- After a later fix, repeat only the affected tests, unless the fix touches shared code such as rendering or the main loop.
 - Delegated agents run the tests of their own change, not the full suite.
+- Never add Playwright, long simulations or a build to `.github/workflows/tests.yml`; it must finish in seconds.
+
+### Finding and showing a bug
+
+- `npm run dev` serves the page straight from `src/` and `data/` at `http://localhost:3000` and reloads it on save. No build is needed.
+- `#semeno=<n>` makes the reef the same every time, `&skok=<s>` moves it forward by exact steps, `&sleduj=<id or species>` follows an animal, `&debug=sdf,vektory,stopa,hitbox` draws distances, directions, the last 5 s of the path and the real shapes. `tests/stuck-fish.mjs` and `tests/ecosystem.mjs` print such a link for what they find; the browser shows the same reef that ran in Node.
+- `#lab=ryba:kanic&koral=vetev@0,0,0+vetev@1.4,0,0&stav=lov&start=-3,0,0&cil=3,0,0&semeno=42` is empty water with only the listed animals and corals. 1 is 10 cm, 0 is the middle of the picture. The options are described at the top of `src/lab.js`. Keys: Space pauses, `.` and `,` step forward and back.
+- `#lab=reziser&zaber=12` jumps to a shot of the film.
+- These options work on staging and in PR previews too, so link them in the PR.
+- `npm run lab:find -- --hledej=zasek --druh=kanic` looks for the smallest scene that goes wrong and prints it as a link and a test.
+- `npm run lab:sheet -- kanic` draws one species from all sides, moving, by day and by night in one PNG. Look at it after every change of a model.
+- `?vykon` has **Copy the last 5 s**: input, camera, animals, frame times and errors. Open `#lab=zaznam` and paste the text to play it back.
+- New random numbers come only from `rng('zvuk')` and the other streams in `src/random.js`, never from `Math.random()`; otherwise a seed stops meaning the same reef.
+
+### Video
+
+- Before encoding a whole film run `npm run film:storyboard` and look at the PNG: start, middle and end of every shot in under a minute.
+- On a Mac encode only with `h264_videotoolbox`, never with `libx264` on the CPU. `node scripts/video.mjs <in> <out.mp4>` picks the right one.
 
 ### Before a merge
 
@@ -159,6 +192,6 @@ If a request, or the agent's own plan, goes against this file or wastes noticeab
 
 ## Build
 
-`npm run build` builds the site into `web/` and checks it. After a change to rendering or shaders also run `npm run test:renderers`, `npm run test:fallback`, `npm run test:still` and `npm run test:pipelines`. The picture may depend only on where the camera is, never on whether it is moving. `scripts/about.mjs` puts the version, changelog, licence and terms into the Menu.
+`npm run build` builds the site into `web/` and checks it. After a change to rendering or shaders also run `npm test -- --section=render`; it compares both renderers on 8 scenes, `npm run test:renderers -- --full` on all of them (needed when `webgpu.js` or `glsl-to-wgsl.js` changes). The picture may depend only on where the camera is, never on whether it is moving. `scripts/about.mjs` puts the version, changelog, licence and terms into the Menu.
 
 If you change what the app stores or where it connects, update `PODMINKY.md` and `PODMINKY.en.md`. A new third-party model or other material needs its author and licence in `PODMINKY.md`, `PODMINKY.en.md` and `README.md`.

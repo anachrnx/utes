@@ -1,9 +1,8 @@
 // Těsně pod hladinou nesmí být vidět zubatý okraj útesu, který sahá nad vodu: node tests/under-surface.mjs
 // Nad obzorem je jen hladina a paprsky, obojí měkké. Ostrý skok mezi sousedními body tam znamená prosvítající okraj sítě.
-import { createRequire } from 'module';
+import { chromium } from './browser-pool.mjs';
 import http from 'http';
 import { SCENY, ZAC, PREP, stranka } from './compare-renderers.mjs';
-const { chromium } = createRequire(import.meta.url)('playwright');
 const F = Buffer.from(stranka()),
   srv = http.createServer((q, r) => {
     r.setHeader('content-type', 'text/html');

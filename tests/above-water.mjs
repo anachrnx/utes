@@ -141,6 +141,8 @@ function vytvorSvet(hashStr) {
     '\n' +
     cti('src/light.js') +
     '\n' +
+    cti('src/random.js') +
+    '\n' +
     cti('src/sky.js') +
     '\n' +
     cti('src/above-water.js') +
