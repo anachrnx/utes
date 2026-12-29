@@ -8,6 +8,7 @@
     "test:renderers": "node tests/compare-renderers.mjs",
     "test:fallback": "node tests/webgl-fallback.mjs",
     "test:ecosystem": "node tests/ecosystem.mjs",
+    "test:picking": "node tests/picking.mjs",
     "test:sound": "node tests/sound.mjs",
     "test:english": "node tests/english.mjs",
     "test:still": "node tests/still-after-scroll.mjs"

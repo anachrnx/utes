@@ -49,6 +49,7 @@ const SOURCES = [
   'plankton',
   'jellyfish',
   'hazards',
+  'picking',
   'manta',
   'atlas',
   'collisions',
