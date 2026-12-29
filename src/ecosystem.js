@@ -232,7 +232,7 @@ function ekoNacti() {
   EKV = ekoVid();
 }
 const ekoUloz = () => {
-  if (NAHLED) return;
+  if (NAHLED || (typeof osaProhlizi == 'function' && osaProhlizi())) return;
   const z = (x) => +x.toFixed(4);
   ST.eko = {
     ...EKO,
@@ -250,6 +250,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) ekoUloz();
 });
 function ekoTik(dt) {
+  if (typeof osaProhlizi == 'function' && osaProhlizi()) return;
   ekoKrok(EKO, ekoVstup(), (dt / 86400) * ekoRych);
   ekoUl += dt;
   if (ekoUl > 60) {

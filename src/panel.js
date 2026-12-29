@@ -3,7 +3,8 @@ const PANEL = H.has('panel');
 let pocS = 0,
   pocT = 0,
   pocM = 0,
-  pocKresli = () => {};
+  pocKresli = () => {},
+  panelObnov = () => {};
 const pocitej = (d) => {
   if (!PANEL || d > 1000) return;
   pocS++;
@@ -724,4 +725,7 @@ if (PANEL) {
     zahlavi();
   };
   pouzij();
+  panelObnov = () => {
+    if (otevreno()) ukaz();
+  };
 }

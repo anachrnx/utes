@@ -87,7 +87,7 @@ const denTed = () => {
       keepalive: true,
     }).catch(() => {}),
   ulozST = () => {
-    if (NAHLED) return;
+    if (NAHLED || (typeof osaProhlizi == 'function' && osaProhlizi())) return;
     localStorage.setItem('utes', JSON.stringify(ST));
     if (SLUZBA) posliST();
   };
@@ -925,6 +925,7 @@ function krok(dt) {
     nactiNast();
   }
   if (hostKdy > 1e8 && !HOST && H.has('stav') && (H.has('zelva') || H.has('manta'))) hostNaplanuj();
+  osaKrok(dt);
   snimek(dt);
   zvukKrok(dt);
 }
