@@ -116,6 +116,8 @@ GitHub issues are the only record of what is done and what is left. A thread can
 
 - One checkpoint, one thread, one PR. A checkpoint is a part of an issue that can be merged on its own and fits below about 100k tokens. Split a larger issue into checkpoints in the issue first.
 - At most two threads change the code at once, and never the same part of the game.
+- **Before changing code**, check for a conflict yourself, the owner does not have to track it: list the project's threads (`t3_thread_list`), their PRs and the open PRs. A thread is busy until its PR is merged, even when its run has ended. If two threads already change the code, or one of them touches the same part of the game, do not start. Tell the owner which thread is in the way and why, and offer: wait, take another checkpoint that does not collide, or start anyway.
+- **Waiting**: do not read code meanwhile, so the thread stays small. Watch the other thread's PR (`watch_pull_request`, `until: "merged"`) and end the turn; the merge wakes this thread, which fetches `main`, checks again and starts. If there is no PR yet, ask the other thread (`t3_thread_send`) to send its PR link here once it opens one. If the PR is closed without a merge, ask the owner. Never poll.
 - Name the thread after the issue and the checkpoint, e.g. `#64 (2/3) Moray strike`.
 - **New idea**: write or extend an issue with acceptance criteria and checkpoints, and show it to the owner. Do not write code for it in the same thread.
 - **Start** ("continue on #64"): fetch `main`, read the issue with its last `Handoff` comment and any open PR. Do not read old threads. Say in one or two sentences what this checkpoint will do, then start.
