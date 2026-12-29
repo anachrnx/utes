@@ -128,6 +128,7 @@ const nova = (n, o) => {
       cekej: 0,
       rych: 4.6,
       pasmo: [-40, 26],
+      po: potNove(),
       ...o,
     };
   F.dl = 6.6 * d.vel * F.k;
@@ -459,6 +460,7 @@ function dohled(dt) {
   }
 }
 function krokZivota(dt) {
+  potrebyKrok(dt);
   chovani(dt);
   lovKrok(dt);
   murKrok(dt);

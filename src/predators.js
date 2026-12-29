@@ -228,7 +228,7 @@ function vyberDravce(kdo) {
       murena: 0.7 + 0.5 * noc,
     }[j];
     if (j != 'kranas') s *= Math.abs((F.had ? F.hl : F.p)[1] - OKO[1]) < 24 ? 1 : kdo ? 0.02 : 0;
-    s *= T - (F.jedl ?? -1e3) < 90 && !kdo ? 0.25 : 1; // sytý loví méně
+    if (!kdo) s *= chutLovu(F);
     if (s > 0) V.push([F, s]);
   }
   let x = rn() * V.reduce((a, v) => a + v[1], 0);
@@ -332,7 +332,9 @@ function lovKonec(za) {
 // ---- jak se lekne hejno: vlna od dravce, rozprsknutí a úprk mezi větve
 function lekni(h, p, s) {
   drobLekni(p);
+  for (const F of RYBY) if (!F.drav && !tedLovi(F) && vzdal(F.p, p) < 26) vystras(F, 1);
   if (h) {
+    for (const F of h.F) if (!tedLovi(F)) vystras(F, mez(0, 1, (50 - vzdal(F.p, p)) / 26));
     h.strach = { p: [...p], t: 0, s };
     h.do = 0;
     if (!h.kryt && rn() < 0.6) krytZacni(h);
@@ -367,7 +369,7 @@ function snezK() {
   }
   const e = DRUHY_D[LOV.j].e;
   EKO.n[e] = Math.min(1.5, EKO.n[e] + 0.01);
-  D.jedl = T;
+  potUber(D, 'hlad', 0.6);
 }
 function kousni(p, v, moc) {
   zvukJev('kousnuti', p);
@@ -572,6 +574,7 @@ function murCiha(dt) {
   const m = MUR;
   if (!m || m.stav != 'dira' || m.zas > 3 || EKO.n.mur < 0.3 || (m.klid = (m.klid ?? 20) - dt) > 0) return false;
   m.klid = 0.4;
+  if (!chutLovu(m)) return false;
   const g = DIRY[m.i].g,
     blizko = (F) => !F.mimo && !F.pryc && vzdal(F.p, m.hl) < 19 && dot(norm(F.p.map((v, i) => v - m.hl[i])), g) > 0.35;
   let K = RYBY.find((F) => F.mlade && !F.odch && blizko(F)),
