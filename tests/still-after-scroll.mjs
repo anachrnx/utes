@@ -15,7 +15,7 @@ try {
 const F = Buffer.from(
     stranka().replace(
       'window.__jadro=',
-      'window.__kam=()=>[pohyb,kam.y,OBRAZY.filter(m=>m.hot).length,!!prace];window.__jadro=',
+      'window.__kam=()=>[pohyb,[...OKO],OBRAZY.filter(m=>m.hot).length,!!prace];window.__jadro=',
     ),
   ),
   srv = http.createServer((q, r) => {
@@ -66,12 +66,15 @@ async function jeden(jak) {
       a = await krok(1);
     let jine = 0;
     // mezitím se na pozadí chystají sousední obrazy a ani jejich dokončení nesmí být vidět
-    for (let i = 0; i < 6; i++) if ((await krok(12)) !== a) jine++;
-    const ok = !jede && !jine && !ch.length && Math.abs(y - y0) > 5;
+    for (let i = 0; i < 6; i++) {
+      if ((await krok(12)) !== a) jine++;
+    }
+    const posun = Math.hypot(...y.map((v, i) => v - y0[i]));
+    const ok = !jede && !jine && !ch.length && posun > 5;
     console.log(
       ok ? 'OK   ' : 'CHYBA',
       jak.padEnd(8),
-      `posun ${(y - y0).toFixed(1)}, zastavení po ${n} snímcích, změněných fotek ${jine}/6`,
+      `posun ${posun.toFixed(1)}, zastavení po ${n} snímcích, změněných fotek ${jine}/6`,
       ch.join(' | '),
     );
     return ok;
