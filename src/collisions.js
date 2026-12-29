@@ -327,7 +327,7 @@ function dotykU(F, okr) {
   const K = F.kap,
     sk = MZ(...F.p) < K.l + 3,
     B = K.B,
-    okus = AKCE && AKCE.F === F && AKCE.tam && AKCE.typ == 'okus'; // čenichem se u okusování dotýká schválně
+    okus = !F.zkouska && AKCE && AKCE.F === F && AKCE.tam && AKCE.typ == 'okus'; // čenichem se u okusování dotýká schválně
   let je = false;
   DOU.m = 0;
   const vem = (e, i, x, y, z, c) => {
@@ -400,6 +400,22 @@ function dotykU(F, okr) {
   }
   return je;
 }
+// nanečisto: tělo ryby v místě p s jiným natočením, jen pro dotykU()
+function teloV(F, p, yaw, pit = 0) {
+  const s = F.d.vel * F.k,
+    c = Math.cos(yaw),
+    z = Math.sin(yaw),
+    a = Math.cos(pit),
+    b = Math.sin(pit),
+    G = { n: F.n, d: F.d, k: F.k, dl: F.dl, maly: F.maly, zkouska: true, p, MF: [-c * a * s, -b * s, -z * a * s, 0, -c * b * s, a * s, -z * b * s] };
+  kapsicka(G);
+  return G;
+}
+// jak hluboko by tam zasahovalo do skutečných větví a skály; 0 = vejde se
+function teloVadi(F, p, yaw) {
+  koliObnov();
+  return dotykU(teloV(F, p, yaw), 0.1) ? -DOU.m : 0;
+}
 // ---- odezva: náraz změní rychlost i natočení, voda to pak rychle utlumí
 const PUL = 0.25;
 function strc(F, n, j, p) {
@@ -437,7 +453,7 @@ function rozestup(dtK) {
   const V = [];
   for (const F of RYBY) if (!F.mimo && !F.chycen && !F.ceka && F.stat === undefined) V.push(F);
   for (const h of HEJNA)
-    if (Math.abs(h.c[1] - OKO[1]) < 75 || VOLA) for (const F of h.F) if (!F.mimo && !F.chycen && !F.ceka) V.push(F);
+    if (hejnoZije(h)) for (const F of h.F) if (!F.mimo && !F.chycen && !F.ceka) V.push(F);
   for (const F of V) {
     const dt = F.cas || dtK,
       ut = Math.exp(-dt * 2.3),
