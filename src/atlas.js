@@ -45,6 +45,29 @@ const KRESBA_RYB = {
     p: '#2c3749',
     v: '<path d="M400 390H820" stroke="#6f8596" stroke-width="7"/><ellipse cx="364" cy="446" rx="30" ry="14" fill="#c9f7ff"/>',
   },
+  anthias: {
+    t: '#f5781c',
+    p: '#f06418',
+    ri: '#f9a33e',
+    oc: '#f06418',
+    v: '<path d="M300 456Q520 566 880 446L880 540H300z" fill="#ffba5c" opacity=".42"/><path d="M420 338Q620 330 850 396" stroke="#dd4c12" stroke-width="34" fill="none" opacity=".35"/><path d="M368 422Q410 448 466 460" stroke="#8a2a9e" stroke-width="18" stroke-linecap="round" fill="none" opacity=".8"/>',
+  },
+  perutyn: {
+    t: '#f2e4d2',
+    p: '#eed8c0',
+    ri: '#eccfb4',
+    oc: '#eed8c0',
+    n: '<g fill="none" stroke="#8e2a1a" stroke-linecap="round" opacity=".85"><g stroke-width="11"><path d="M430 340 404 176M505 316 474 134M575 312 560 130M655 326 650 158M720 350 722 214M770 358 764 262M815 370 820 252M855 382 876 288M878 388 890 346"/></g><g stroke-width="16" opacity=".8"><path d="M930 404 1050 350M940 432 1080 432M930 462 1050 512M690 545 700 605M760 520 775 620M825 500 840 590"/></g></g>',
+    v: '<g fill="none" stroke="#8c2b1b" stroke-width="36"><path d="M424 280V580M538 280V580M650 280V580M756 280V580M862 280V580"/></g><g fill="none" stroke="#8c2b1b" stroke-width="15"><path d="M482 280V580M594 280V580M702 280V580M810 280V580"/></g><g fill="none" stroke="#8c2b1b" stroke-width="12" opacity=".8"><path d="M300 372Q350 380 402 402M300 410Q350 422 400 446M304 452Q350 466 396 490"/></g>',
+  },
+  kanic: {
+    t: '#e2541f',
+    p: '#d44518',
+    ri: '#cc3e16',
+    oc: '#d44518',
+    n: '<g fill="#4db2ff"><circle cx="480" cy="296" r="10"/><circle cx="560" cy="280" r="10"/><circle cx="645" cy="286" r="10"/><circle cx="730" cy="304" r="10"/><circle cx="805" cy="296" r="9"/><circle cx="850" cy="318" r="8"/><circle cx="700" cy="565" r="10"/><circle cx="770" cy="580" r="10"/><circle cx="830" cy="558" r="9"/><circle cx="852" cy="520" r="8"/><circle cx="985" cy="368" r="10"/><circle cx="1015" cy="428" r="11"/><circle cx="985" cy="488" r="10"/></g>',
+    v: '<path d="M330 410Q430 380 520 530L330 505z" fill="#f07432" opacity=".35"/><g fill="#4db2ff"><circle cx="332" cy="452" r="10"/><circle cx="375" cy="487" r="11"/><circle cx="402" cy="366" r="10"/><circle cx="425" cy="440" r="12"/><circle cx="466" cy="390" r="11"/><circle cx="486" cy="482" r="11"/><circle cx="512" cy="432" r="12"/><circle cx="534" cy="370" r="10"/><circle cx="576" cy="408" r="12"/><circle cx="586" cy="482" r="11"/><circle cx="622" cy="356" r="10"/><circle cx="613" cy="455" r="11"/><circle cx="664" cy="420" r="12"/><circle cx="652" cy="488" r="10"/><circle cx="706" cy="380" r="10"/><circle cx="729" cy="462" r="12"/><circle cx="780" cy="420" r="11"/><circle cx="802" cy="382" r="9"/><circle cx="850" cy="414" r="10"/><circle cx="858" cy="452" r="9"/></g>',
+  },
 };
 let kresbaN = 0; // každá kresba má vlastní výřez, i když je táž ryba v menu dvakrát
 const kresbaRyby = (n) => {
@@ -89,9 +112,11 @@ const KRESBY_ATLAS = {
     '<path d="M16 30V20M16 24C8 22 4 16 4 9M16 24c8-2 12-8 12-15M16 20C11 16 10 10 11 4M16 20c5-4 6-10 5-16M16 20V3M7 17l4-6M25 17l-4-6M12 14l4-4 4 4M5 12l5-4M27 12l-5-4M11 8l5-3 5 3" fill="none" stroke="#d8453a" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>',
   houba:
     '<path d="M4 29c-1-8-1-12 0-17h7c1 5 1 10 0 17zM12 29c-1-10-1-18 0-24h8c1 6 1 14 0 24zM21 29c-1-6-1-9 0-13h7c1 4 1 7 0 13z" fill="#e0a02c"/><ellipse cx="7.500" cy="12" rx="3.600" ry="1.500" fill="#7a4c0c"/><ellipse cx="16" cy="5" rx="4.100" ry="1.700" fill="#7a4c0c"/><ellipse cx="24.500" cy="16" rx="3.600" ry="1.500" fill="#7a4c0c"/>',
+  murena:
+    '<path d="M2 29c1-8 6-8 9-6 5 3 9 1 9-4-1-5-6-6-6-11 0-4 5-7 10-6 4 1 6 3 7 5l-7 1 6 3c-2 2-5 2-7 2 0 3 4 5 4 9 0 7-8 11-15 8-4-2-6-1-6 2z" fill="#5f3a20"/><path d="m24 8 7-1-1 1.500-4 .5 4 1.500-1 1z" fill="#fff8ef"/><g fill="#f5ecd2"><circle cx="17" cy="7" r=".9"/><circle cx="18.500" cy="11" r=".9"/><circle cx="22" cy="14.500" r=".9"/><circle cx="24" cy="19" r="1"/><circle cx="21" cy="23.500" r="1"/><circle cx="15.500" cy="25.500" r="1"/><circle cx="10" cy="24.500" r=".9"/><circle cx="5.500" cy="25.500" r=".9"/><circle cx="20" cy="4.500" r=".8"/><circle cx="13" cy="18.500" r=".8"/><circle cx="23" cy="9.500" r=".7"/><circle cx="7.500" cy="27.500" r=".7"/></g><circle cx="24.500" cy="5" r="1.100" fill="#f5ecd2"/><circle cx="24.500" cy="5" r=".700" fill="#13202e"/>',
 };
 const kresbaAtlas = (k) =>
-  KRESBA_RYB[k] ? kresbaRyby(k) : KRESBY[k] || `<svg viewBox="0 0 32 32">${KRESBY_ATLAS[k]}</svg>`;
+  KRESBA_RYB[k] ? kresbaRyby(k) : KRESBY_ATLAS[k] ? `<svg viewBox="0 0 32 32">${KRESBY_ATLAS[k]}</svg>` : KRESBY[k];
 // od: den, od kterého tvor na útesu žije (null = jen na návštěvě), tu: je tu právě teď, pri: tlačítko v záložce Přivolat
 const zijeR = (n) => () => RYBY.some((F) => F.n == n && !F.mimo && !F.odch),
   zijeH = (n) => () => HEJNA.some((h) => h.j == n && h.F.some((F) => !F.mimo)),
@@ -171,6 +196,33 @@ const ATLAS = [
         la: 'Photoblepharon palpebratum',
         od: 14,
         tu: zijeH('bleskova'),
+      },
+      {
+        k: 'anthias',
+        la: 'Pseudanthias squamipinnis',
+        od: 8,
+        tu: zijeH('anthias'),
+      },
+      {
+        k: 'perutyn',
+        la: 'Pterois volitans',
+        od: 16,
+        tu: zijeR('perutyn'),
+        pri: 'p_d_per',
+      },
+      {
+        k: 'kanic',
+        la: 'Cephalopholis miniata',
+        od: 20,
+        tu: zijeR('kanic'),
+        pri: 'p_d_kan',
+      },
+      {
+        k: 'murena',
+        la: 'Gymnothorax meleagris',
+        od: 26,
+        tu: () => jeTu('murena'),
+        pri: 'p_d_mur',
       },
     ],
   ],
