@@ -18,7 +18,7 @@ No accounts, no ads, no tracking.
 
 ## Menu
 
-The menu button stays on screen and adapts its look and position to the device: bottom-left on desktops, tablets and the inner display of an unfolded phone, bottom-right on phones, and on the iPhone Duo outer display in the right-hand strip among Safari's own buttons, which it matches. At the top of the menu you can switch between **Útes** (Reef, clean picture) and **Výzkum** (Research, live data, charts and animal need markers right in the picture). On a computer, `Esc` also opens and closes it. Close it with the arrow, `Esc` or, on a phone, a swipe down.
+The menu button stays on screen and adapts its look and position to the device: bottom-left on desktops, tablets and the inner display of an unfolded phone, bottom-right on phones, and on the iPhone Duo outer display in the right-hand strip among Safari's own buttons, which it matches. At the top of the menu you can switch between **Útes** (Reef, clean picture), **Výzkum** (Research, live data, charts and animal need markers right in the picture) and **Film**, which plays a short film and then returns you to where you were. On a computer, `Esc` also opens and closes it. Close it with the arrow, `Esc` or, on a phone, a swipe down.
 
 | Tab | What's inside |
 |---|---|
@@ -35,6 +35,7 @@ The menu button stays on screen and adapts its look and position to the device: 
 | [`/`](https://utes.mtesar.com/) | the showcase: a reef after 60 days |
 | [`#hra`](https://utes.mtesar.com/#hra) | the real game from the first coral, progress saved in the browser |
 | [`#vyzkum`](https://utes.mtesar.com/#vyzkum) | Research mode: live reef summary with trends, charts with explanations and animal need markers |
+| [`#film`](https://utes.mtesar.com/#film) | Film: one day on the reef. You can pause it, skip a scene or end it at any time, and your own reef stays as it was |
 | [`#noc`](https://utes.mtesar.com/#noc), [`#zapad`](https://utes.mtesar.com/#zapad), [`#hloubka`](https://utes.mtesar.com/#hloubka), [`#zpustly`](https://utes.mtesar.com/#zpustly) | night, sunset, the deep, a neglected reef |
 | [`#okus`](https://utes.mtesar.com/#okus), [`#proplav`](https://utes.mtesar.com/#proplav), [`#drbani`](https://utes.mtesar.com/#drbani), [`#kryt`](https://utes.mtesar.com/#kryt), [`#naraz`](https://utes.mtesar.com/#naraz) | fish on repeat: nibbling, swimming behind a coral, scratching on the rock, the shoal hiding in the branches, a fish hitting the coral |
 | [`#lov`](https://utes.mtesar.com/#lov), [`#murena`](https://utes.mtesar.com/#murena), [`#kanic`](https://utes.mtesar.com/#kanic), [`#perutyn`](https://utes.mtesar.com/#perutyn), [`#kranas`](https://utes.mtesar.com/#kranas) | predators hunting on repeat, all of them or just one species |

@@ -732,8 +732,8 @@ const VYZKUM_CSS = `#p_rez_bar{flex:none;padding:0 20px 8px}#p_rez_bar:empty{dis
 
 // ---------- stav režimu Výzkum a přepínač režimů
 const VYZ_KLIDNE = typeof matchMedia == 'function' ? matchMedia('(prefers-reduced-motion:reduce)') : { matches: false };
-let vyzFilmDostupny = !!(typeof window != 'undefined' && window.UTES_FILM),
-  vyzRezim = 'utes',
+let vyzRezim = 'utes',
+  vyzPredFilmem = 'utes',
   vyzOtevreny = '',
   vyzPoslSpoustec = null,
   vyzDom = null,
@@ -743,11 +743,9 @@ let vyzFilmDostupny = !!(typeof window != 'undefined' && window.UTES_FILM),
   vyzVyberT = 0,
   vyzSiroky = false;
 
-// Přepočet platného režimu: dokud film neexistuje, nikdy se na něj nepřepne
+// Režim, který se smí zapamatovat. Film mezi ně nepatří: po něm se hráč vrací tam, kde byl
 function vyzOsetriRezim(r) {
-  if (r == 'vyzkum') return 'vyzkum';
-  if (r == 'film' && vyzFilmDostupny) return 'film';
-  return 'utes';
+  return r == 'vyzkum' ? 'vyzkum' : 'utes';
 }
 
 function vyzkumRezim() {
@@ -1372,19 +1370,11 @@ function vyzPostavDom() {
   };
 }
 
-// Přepínač tří režimů nahoře v menu (Film je skrytá pozice, dokud film neexistuje)
+// Přepínač tří režimů nahoře v menu. Film se jen přehraje, režim se po něm vrátí
 function vyzSynchronizujPrepinac() {
   if (!vyzMenuPrepinac) return;
-  const vstupy = [...vyzMenuPrepinac.querySelectorAll('input[name=p_rez]')],
-    filmLab = vyzMenuPrepinac.querySelector('label[data-rezim=film]');
-  if (filmLab) {
-    filmLab.hidden = !vyzFilmDostupny;
-    const inp = filmLab.querySelector('input');
-    if (inp) inp.disabled = !vyzFilmDostupny;
-  }
-  const viditelne = vstupy.filter((x) => !x.disabled);
-  vyzMenuPrepinac.style.setProperty('--n', String(viditelne.length));
-  let idx = viditelne.findIndex((x) => x.value == vyzRezim);
+  const vstupy = [...vyzMenuPrepinac.querySelectorAll('input[name=p_rez]')];
+  let idx = vstupy.findIndex((x) => x.value == vyzRezim);
   if (idx < 0) idx = 0;
   for (let i = 0; i < vstupy.length; i++) vstupy[i].checked = vstupy[i].value == vyzRezim;
   vyzMenuPrepinac.style.setProperty('--i', String(idx));
@@ -1396,28 +1386,51 @@ function vyzPostavPrepinac() {
   vyzPridejStyl();
   const tx = vyzT();
   bar.innerHTML =
-    `<div class="vy" id="p_rez" role="radiogroup" aria-label="${tx.rezimLabel}" style="--n:${vyzFilmDostupny ? 3 : 2}">` +
+    `<div class="vy" id="p_rez" role="radiogroup" aria-label="${tx.rezimLabel}" style="--n:3">` +
     `<label data-rezim="utes"><input type="radio" name="p_rez" value="utes"><span>${tx.rezimy.utes}</span></label>` +
     `<label data-rezim="vyzkum"><input type="radio" name="p_rez" value="vyzkum"><span>${tx.rezimy.vyzkum}</span></label>` +
-    `<label data-rezim="film"${vyzFilmDostupny ? '' : ' hidden'}><input type="radio" name="p_rez" value="film"${vyzFilmDostupny ? '' : ' disabled'}><span>${tx.rezimy.film}</span></label>` +
+    `<label data-rezim="film"><input type="radio" name="p_rez" value="film"><span>${tx.rezimy.film}</span></label>` +
     `</div>`;
   vyzMenuPrepinac = document.getElementById('p_rez');
   vyzMenuPrepinac.onchange = () => {
     const vybr = vyzMenuPrepinac.querySelector('input:checked');
-    if (vybr) vyzkumNastavRezim(vybr.value, true);
+    if (!vybr) return;
+    if (vybr.value == 'film') REZISER.spust();
+    else vyzkumNastavRezim(vybr.value, true);
   };
   vyzSynchronizujPrepinac();
 }
 
-function vyzkumFilmZapni() {
-  vyzFilmDostupny = true;
-  vyzSynchronizujPrepinac();
+// Volá režisér (src/director.js) před odložením útesu a po jeho návratu. NAS.rezim se nemění, film se tedy nikdy neuloží
+let vyzFilmZMenu = false;
+function vyzkumFilmZacal() {
+  const pn = document.getElementById('pn');
+  vyzFilmZMenu = !!pn && pn.dataset.z == '0';
+  menuZavri();
+  if (osaProhlizi()) osaNavrat(); // film odkládá živý útes, ne prohlížený den
+  creatureClose();
+  vyzPredFilmem = vyzRezim;
+  vyzPouzijRezim('film');
+}
+function vyzkumFilmSkoncil() {
+  vyzPouzijRezim(vyzPredFilmem);
+  if (vyzFilmZMenu) document.getElementById('pb').focus({ preventScroll: true });
+  vyzFilmZMenu = false;
 }
 
 function vyzkumNastavRezim(novy, ulozit = true) {
   const r = vyzOsetriRezim(novy);
-  vyzRezim = r;
   NAS.rezim = r;
+  vyzPouzijRezim(r);
+  if (ulozit && PANEL) {
+    try {
+      localStorage.setItem('utes-panel', JSON.stringify(NAS));
+    } catch (e) {}
+  }
+}
+
+function vyzPouzijRezim(r) {
+  vyzRezim = r;
   document.documentElement.dataset.rezim = r;
   if (r == 'vyzkum') {
     vyzPostavDom();
@@ -1443,11 +1456,6 @@ function vyzkumNastavRezim(novy, ulozit = true) {
     }
   }
   vyzSynchronizujPrepinac();
-  if (ulozit && PANEL) {
-    try {
-      localStorage.setItem('utes-panel', JSON.stringify(NAS));
-    } catch (e) {}
-  }
   if (typeof CustomEvent == 'function' && typeof dispatchEvent == 'function')
     dispatchEvent(new CustomEvent('utes-rezim', { detail: { rezim: r } }));
 }
