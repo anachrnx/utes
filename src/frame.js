@@ -130,14 +130,16 @@ function snimek(dt = 0) {
     uDes: Math.min(1, POC.dest / 3),
     uVit: Math.min(1, POC.vitr / 50),
   };
+  const nad = nadKrok(dt);
   if (!X('konec'))
     vrstvy().forEach(({ a, b, q, al }, i) => {
       if (i) {
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       }
-      post(null, W, Hh, pFin, {
+      post(null, W, Hh, nad ? pNad : pFin, {
         ...u,
+        ...(nad || {}),
         uZ0: a.v0,
         uZ1: a.v1,
         uVPa: a.VP,
@@ -161,6 +163,7 @@ function snimek(dt = 0) {
       gl.disable(gl.BLEND);
     });
   SNIM++;
-  if (window.rybaVrstva && !X('ryba0')) zivotKresli({ ...s, uVPc: HL_.VP, uIVPc: HL_.IVP, uHl: HL_.d, uPa: R.p1 });
+  if (window.rybaVrstva && !X('ryba0') && !nadSkryjZivot())
+    zivotKresli({ ...s, uVPc: HL_.VP, uIVPc: HL_.IVP, uHl: HL_.d, uPa: R.p1 });
   okraj();
 }

@@ -36,5 +36,10 @@ export const PRESETS = {
     ukazka: 'stav=0&dni=12&ukaz=1',
     boure: 'cas=2026-06-20T14:00:00&mraky=1&dest=5&vitr=55&dni=60',
     prvni: 'stav=0&dni=0&uvod=1',
+    nad: DEN + '&nad=6',
+    nadzapad: 'stav=2&dni=60&nad=6',
+    nadboure: 'cas=2027-01-07T23:30:00&mraky=1&dest=5&vitr=55&dni=60&nad=6',
+    hladinarez: DEN + '&nad=0',
+    podhladinou: DEN + '&nad=-1.8',
   },
 };
