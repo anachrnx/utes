@@ -737,11 +737,12 @@ addEventListener('pointerdown', (e) => {
     lt: performance.now(),
     vx: 0,
     vy: 0,
+    cil: najdiPodPrstem(e.clientX, e.clientY),
   };
   dr.c = setTimeout(() => {
     if (dr && dr.m <= 12) {
       dr.vola = true;
-      const x = najdiPodPrstem(dr.px, dr.py);
+      const x = dr.cil;
       if (x) {
         creatureCardInit();
         creatureOpen(x);

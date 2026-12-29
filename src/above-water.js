@@ -1,8 +1,9 @@
 // ---------- pohled nad hladinu: moře shora, nebe, čára hladiny, kapky po vynoření a zvuk na vzduchu
 const NAD_TEXTY = {
-  cs: { nad: 'Nad hladinou' },
-  en: { nad: 'Above the surface' },
-};
+    cs: { nad: 'Nad hladinou' },
+    en: { nad: 'Above the surface' },
+  },
+  nadT = () => NAD_TEXTY[typeof JAZYK == 'string' && NAD_TEXTY[JAZYK] ? JAZYK : 'cs'];
 const NAD_HY = 74;
 // zkušební parametr v adrese: #nad=vyska[,sklon[,film]] (vyska od HY=74, sklon ve stupních, film vody 0..1)
 // volnou kameru řeší samostatný úkol (#52), hráčovy meze kamery v camera.js zůstávají beze změny
