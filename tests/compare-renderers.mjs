@@ -73,6 +73,8 @@ export const SCENY = {
   navsteva: { jm: 'Ryby na přivolání', h: 't=20&' + D + '&prehlidka=pomec,beloprsy,ploskozubec' },
   retina: { jm: 'Retina displej (2×)', h: 't=20&' + D, okno: [480, 300], dpr: 2 },
   nad: { jm: 'Nad hladinou v poledne', h: 't=20&' + D + '&nad=6' },
+  nadryba: { jm: 'Nad hladinou, ryba ve skoku a ptáci', h: 't=12.6&' + D + '&nad=6' },
+  nadzapad: { jm: 'Nad hladinou při západu', h: 't=48.95&stav=2&dni=60&nad=6' },
   rez: { jm: 'Kamera přesně na hladině', h: 't=20&' + D + '&nad=0' },
   podhladinou: { jm: 'Těsně pod hladinou', h: 't=20&' + D + '&nad=-1.8' },
 };

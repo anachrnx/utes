@@ -8,12 +8,17 @@ const pPap = prog(
 out vec4 o;
 uniform mat4 uIVP;
 uniform sampler2D uHl;
+uniform float uHrl; // 1 těsně pod hladinou, 0 v hloubce
 void main(){
   vec2 u=q;
   vec4 a=uIVP*vec4(u*2.-1.,textureLod(uHl,u,0.).r*2.-1.,1.);
   vec3 v=a.xyz/a.w-uOko;
   float L=min(length(v),620.);
   v=normalize(v);
+  if(uHrl>0.){
+    // útes sahá až nad vodu a u hladiny se v ní rozplývá: paprsky na něm nesmí skončit, jinak by byl vidět jeho zubatý okraj
+    L=mix(L,620.,uHrl*smoothstep(56.,73.,a.y/a.w));
+  }
   float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
   vec3 s=vec3(0.);
   const int N=14;
