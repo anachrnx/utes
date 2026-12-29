@@ -720,6 +720,12 @@ const mesNoc = () => {
 }; // kolik měsíčního světla opravdu dopadá
 const ut_ = (y) => Math.exp(1.12 * Math.min(y + 12, 0) * 0.0143);
 // ---- gesta: tažení, klepnutí, podržení
+const PODRZENI = 480; // za kolik ms se z dotyku stane podržení
+const podrzeno = (x) => {
+  if (!x) return; // volná voda
+  creatureCardInit();
+  creatureOpen(x);
+};
 let dr = null,
   setr = [0, 0],
   posVst = performance.now();
@@ -742,6 +748,7 @@ addEventListener('pointerdown', (e) => {
     px: e.clientX,
     py: e.clientY,
     t: performance.now(),
+    od: e.timeStamp,
     lt: performance.now(),
     vx: 0,
     vy: 0,
@@ -750,13 +757,9 @@ addEventListener('pointerdown', (e) => {
   dr.c = setTimeout(() => {
     if (dr && dr.m <= 12) {
       dr.vola = true;
-      const x = dr.cil;
-      if (x) {
-        creatureCardInit();
-        creatureOpen(x);
-      }
+      podrzeno(dr.cil);
     }
-  }, 480);
+  }, PODRZENI);
 });
 addEventListener('pointermove', (e) => {
   if (H.has('sporic') && Math.hypot(e.movementX, e.movementY) > 3) vstup();
@@ -783,7 +786,11 @@ const pust = (e) => {
   clearTimeout(dr.c);
   if (dr.vola) {
     // Karta zůstane otevřená; pohyb po otevření ji nesmí změnit na tažení kamery.
-  } else if (dr.m <= 12 && e.type == 'pointerup') tukni(dr.x, dr.y) || krm(dr.x, dr.y);
+  } else if (dr.m <= 12 && e.type == 'pointerup') {
+    // při zaseknutém snímku předběhne puštění časovač, o podržení proto rozhoduje skutečná doba dotyku
+    if (e.timeStamp - dr.od >= PODRZENI) podrzeno(dr.cil);
+    else tukni(dr.x, dr.y) || krm(dr.x, dr.y);
+  }
   else if (performance.now() - dr.lt < 70)
     setr = [
       Math.abs(dr.vx) < Math.abs(dr.vy) * 0.7 ? 0 : mez(-3, 3, ((-dr.vx * 1000) / PL.w) * 2.2),
