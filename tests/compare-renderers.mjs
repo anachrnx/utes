@@ -25,6 +25,8 @@ const D = 'stav=0&dni=60',
 // h: adresa za #, n: kolik snímků, co: co se kdy stane (kolečko, klepnutí, velikost okna, manta posunutá do záběru), foto: po kolikátém snímku se fotí
 export const SCENY = {
   den: { jm: 'Poledne', h: 't=20&' + D },
+  cely: { jm: 'Celý útes, široký displej (#cely)', h: 't=20&' + D + '&oddal=1', okno: [960, 600] },
+  celyVysoky: { jm: 'Celý útes, vysoký displej (#cely)', h: 't=20&' + D + '&oddal=1', okno: [430, 620] },
   kameraVlevo: { jm: 'Volná kamera, −45°', h: 't=20&' + D, n: 40, co: { 2: { tazeni: [0.7, 0.5, 0.2, 0.5] } } },
   kameraVpravo: { jm: 'Volná kamera, +45°', h: 't=20&' + D, n: 40, co: { 2: { tazeni: [0.2, 0.5, 0.7, 0.5] } } },
   kameraBlizko: { jm: 'Volná kamera, detail', h: 't=20&' + D, n: 40, co: { 2: { kolecko: -650 } } },
