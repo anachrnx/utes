@@ -1453,6 +1453,8 @@ uniform float uFl,uCF,uStR;
 uniform vec4 uPrs,uBri;
 uniform vec4 uOh;
 uniform vec4 uTc; // tlama v bodech předlohy: špička a koutek
+uniform vec4 uSk; // stisk čelistmi: kde na těle (x), jak silný, o kolik se konec za ním prohne dolů a do strany
+uniform float uHr; // odkud dopředu (x) je tělo stlačené v hrdle dravce
 uniform vec2 uTv; // rozevření tlamy, rozevření vějířových prsních ploutví (0 = obyčejné)
 // příčná vlna běží od hlavy k ocasu; výchylka a0+a1.s+a2.s², u čenichu malý protipohyb, největší na ocasu. Zatáčka ohne tělo do oblouku
 float zz(float x){
@@ -1519,6 +1521,19 @@ void tvar(out vec3 p,out vec3 n){
   float zz0=p.z;
   p=vec3(p.x,p.y,z0)+S*zz0;
   n=normalize(T*n.x+vec3(0.,n.y,0.)+S*n.z);
+  // maso se pod zuby promáčkne, vedle nich vyboulí a volný konec těla visí a hází sebou
+  if(uSk.y>0.){
+    float x=p.x-uSk.x,g=exp(-x*x*.55),b=exp(-(x-2.3)*(x-2.3)*.4)+exp(-(x+2.3)*(x+2.3)*.4);
+    float sy=1.+uSk.y*(.17*b-.46*g),sz=1.+uSk.y*(.42*g+.10*b);
+    p.y*=sy;
+    p.z*=sz;
+    float v=min(x,0.),d=v/sqrt(v*v+1.4),o=sqrt(v*v+1.4)-1.1832;
+    p.y-=uSk.z*o;
+    p.z+=uSk.w*o;
+    p.x+=o*(1.-inversesqrt(1.+uSk.z*uSk.z+uSk.w*uSk.w));
+    n=normalize(vec3(n.x+n.y*uSk.z*d-n.z*uSk.w*d,n.y/sy,n.z/sz));
+    p.yz*=mix(1.,.42,smoothstep(uHr-3.,uHr+1.5,x+uSk.x));
+  }
 }
 `;
 const VR = (st) =>
@@ -1871,7 +1886,10 @@ const IND = (F) =>
   })());
 // menší než osmina výšky obrazu: hrubší síť a jednodušší kůže
 const mala = (F) => (((F.dl * 2.6 * 3.917) / F.w) * 0.5 * Hh < (F.maly ? 70 : 230) ? F.d.DAL : F.d);
+const BEZ_STISKU = [0, 0, 0, 0];
 const uniR = (F) => ({
+  uSk: F.stisk || BEZ_STISKU,
+  uHr: F.hrdlo ?? 99,
   uInd: IND(F),
   uPoh: F.poh || [0, 0],
   uMF: F.MF,

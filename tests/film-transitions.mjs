@@ -109,7 +109,7 @@ const detailKod = `
     const titOp = opStr !== undefined && opStr !== '' ? Number(opStr) : titEl.textContent ? 1 : 0;
     const focus = st.ostreni !== undefined ? st.ostreni : lastOst;
     // kořist v čelistech: poloha středu ryby v soustavě hlavy murény (s = za čenichem, x = do strany, y proti ose rozevření)
-    if (LOV && LOV.D === MUR && LOV.K.chycen && !LOV.K.snedena && LOV.K.drz.t > 0.15) {
+    if (LOV && LOV.D === MUR && LOV.K.chycen && !LOV.K.snedena && LOV.K.drz.t > 0.15 && !LOV.K.drz.douska) {
       const h = murHlava(MUR),
         u = [...MUR.N.slice(0, 3)],
         r = LOV.K.p.map((v, i) => v - h.p[i]),
@@ -486,7 +486,7 @@ over(
   bezPozadi.length ? `${bezPozadi.length} snímků bez pozadí, první ${bezPozadi[0].zb}+${n(bezPozadi[0].zt, 2)}` : '',
 );
 const U = detail.uchop,
-  mimoTlamu = U.filter((u) => u.s < 0.8 || u.s > 4.5 || u.x > 0.4 || u.y > u.nad || u.y < u.pod || u.smer < 0.6);
+  mimoTlamu = U.filter((u) => u.s < 0.8 || u.s > 5 || u.x > 0.4 || u.y > u.nad || u.y < u.pod || u.smer < 0.6);
 over(
   'muréna drží kořist mezi čelistmi, hlavou do hrdla',
   U.length > 20 && mimoTlamu.length === 0,

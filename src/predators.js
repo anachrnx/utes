@@ -669,7 +669,7 @@ function lovMurena(m, K, dt) {
       K.utek = null;
       K.bok = norm(cross(m.f, [0, 1, 0]));
       if (dot(K.bok, K.f) < 0) K.bok = K.bok.map((v) => -v);
-      K.drz = { t: 0, p: [...K.p], f: [...K.f] };
+      K.drz = { t: 0, p: [...K.p], f: [...K.f], supin: 0 };
       kousni(m.hl, posun([0, 0, 0], m.f, 4), 1);
       faze('stisk');
     } else if (LOV.t > 0.42) {
@@ -677,10 +677,29 @@ function lovMurena(m, K, dt) {
       faze('mimo');
     }
   } else if (LOV.faze == 'stisk') {
-    m.mu += (murSkus(K) - m.mu) * (1 - Math.exp(-dt * 24));
-    const s = Math.sin(LOV.t * 26) * 0.16 * (1 - LOV.t);
-    m.f = norm(posun(m.f, K.bok, s * dt * 26));
-    if (LOV.t > 0.55) faze('zpet');
+    // zuby se zaryjí, hlava kořistí trhá ze strany na stranu, pak ji na několik doušků posune do hrdla
+    const t = LOV.t,
+      z = K.drz,
+      trh = Math.sin(t * 19) * 0.42 * Math.exp(-t * 2.6) * ss(0, 0.08, t),
+      kous = Math.exp(-(((t - 0.06) / 0.05) ** 2));
+    if (!z.hl) {
+      z.hl = [...m.hl];
+      z.mf = [...m.f];
+    }
+    let otevri = 0;
+    z.douska = 0;
+    MUR_DOUSKY.forEach((d, i) => {
+      z.douska += ss(d, d + 0.13, t) / MUR_DOUSKY.length;
+      otevri += Math.exp(-(((t - d - 0.03) / 0.07) ** 2));
+      if (t >= d && z.supin <= i) {
+        z.supin++;
+        murSupiny(m, K, 5);
+      }
+    });
+    m.f = norm(posun(posun(z.mf, K.bok, trh), [0, 1, 0], 0.1 * Math.sin(t * 13) * Math.exp(-t * 2.2) + 0.09 * otevri));
+    m.hl = posun(posun(z.hl, K.bok, trh * 2.2), z.mf, -1.6 * ss(0.1, 1.4, t) - 0.5 * otevri);
+    m.mu += (lerp1(murSkus(K) * (0.72 - 0.22 * kous), 0.15, z.douska ** 2) + 0.24 * otevri - m.mu) * (1 - Math.exp(-dt * 30));
+    if (t > 1.5) faze('zpet');
   } else if (LOV.faze == 'zpet') {
     m.zas += dt * mez(2, 18, LOV.t * 18);
     if (m.skryta && m.zas > m.venku + 7) {
@@ -697,7 +716,24 @@ function lovMurena(m, K, dt) {
 }
 // jak daleko se čelisti sevřou: zuby se opřou o hřbet a břicho kořisti
 const murSkus = (K) => mez(0.22, 0.6, 1.15 * K.d.vel * K.k);
-// Kořist v čelistech murény: hlavou šikmo do hrdla, ocas čouhá ven; při stahování do díry se srovná podél těla.
+const MUR_DOUSKY = [0.68, 0.96, 1.24]; // kdy muréna polkne, ve vteřinách od stisku
+// z kořisti se při trhání a polykání sypou šupiny
+function murSupiny(m, K, n) {
+  for (let i = 0; i < n; i++) {
+    const d = [rn() - 0.5, rn() - 0.5, rn() - 0.5];
+    DROBKY.push({
+      p: posun(posun(m.hl, m.f, -0.8), d, 1.4),
+      v: posun(posun([0, 0, 0], m.f, 2.5), d, 7),
+      t: 0,
+      do: 2.5 + rn() * 3,
+      r: 0.03 + 0.03 * rn(),
+      c: [1.6, 1.0, 0.55],
+      a: 0.9,
+      sup: rn() * 9,
+    });
+  }
+}
+// Kořist v čelistech murény: hlavou šikmo do hrdla, ocas čouhá ven a s každým douškem je ho vidět méně.
 // Střed ryby leží v ose rozevřené tlamy, takže horní čelist je nad ní a spodní pod ní.
 function murDrzi(m, dt) {
   const K = LOV && LOV.D === m && LOV.K;
@@ -705,19 +741,38 @@ function murDrzi(m, dt) {
   const h = murHlava(m),
     z = K.drz;
   z.t += dt;
-  const q = LOV.faze == 'zpet' ? ss(0.05, 0.75, LOV.t) : 0,
-    s = 2.1 + 0.7 * q,
-    y = -0.22 - (MUK[0] - s) * Math.tan(0.36 * m.mu),
-    cil = posun(posun(h.p, h.f, -s), [...m.N.slice(0, 3)], y),
-    b = norm(posun(K.bok, h.f, -dot(K.bok, h.f))),
-    a = 1.12 + 0.4 * q,
-    f = norm([0, 1, 2].map((i) => b[i] * Math.cos(a) - h.f[i] * Math.sin(a))),
-    n = ss(0, 0.13, z.t);
+  const q = z.douska || 0,
+    s = 2.1 + 3.5 * q,
+    y = -0.22 * (1 - q) - Math.max(0, MUK[0] - s) * Math.tan(0.36 * m.mu),
+    // hrdlo se ohýbá s tělem, sousto proto jde podél páteře
+    kr = MUL / (MUB - 1),
+    pat = (d) => {
+      const i = Math.min(MUB - 2, Math.floor(d / kr));
+      return lerp([...m.B.slice(i * 4, i * 4 + 3)], [...m.B.slice(i * 4 + 4, i * 4 + 7)], d / kr - i);
+    },
+    hf = norm(lerp(h.f, norm(pat(s - 1.5).map((v, i) => v - pat(s + 2)[i])), Math.min(1, q * 2))),
+    cil = posun(pat(s), [...m.N.slice(0, 3)], y),
+    b = norm(posun(K.bok, hf, -dot(K.bok, hf))),
+    a = 1.12 + 0.45 * Math.min(1, q * 2),
+    f = norm([0, 1, 2].map((i) => b[i] * Math.cos(a) - hf[i] * Math.sin(a))),
+    n = ss(0, 0.13, z.t),
+    zije = Math.exp(-z.t * 1.6);
   K.ot = K.nak = 0;
-  drzRybu(K, lerp(z.p, cil, n), norm(lerp(z.f, f, n)), 1);
-  // chvíli se zmítá, pak ochabne
+  // spolknutá ryba se v ohnutém krku smrskne, aby neprosvítala kůží
+  drzRybu(K, lerp(z.p, cil, n), norm(lerp(z.f, f, n)), LOV.faze == 'zpet' ? 1 - 0.75 * ss(0.15, 0.5, LOV.t) : 1);
+  // chvíli se zmítá, pak ochabne: volný konec těla se přes zuby prohne dolů
   K.ocas += dt * 20 - 0.5;
-  K.am = 0.12 + 0.75 * Math.exp(-z.t * 1.3);
+  K.am = 0.1 + 0.6 * zije;
+  K.stisk = [
+    Math.max(-7.5, (0.9 - s) / (K.d.vel * K.k)),
+    ss(0.02, 0.12, z.t),
+    ss(0.05, 0.3, z.t) * (0.42 + 0.1 * Math.sin(z.t * 9)) * (1 - 0.5 * q),
+    ss(0.04, 0.12, z.t) * 0.75 * zije * Math.sin(z.t * 19 - 1.1),
+  ];
+  K.hrdlo = (MUK[0] - 0.4 - s) / (K.d.vel * K.k);
+  // sousto nafoukne hrdlo
+  m.sous = s + 1.2;
+  m.sou = 0.3 * q;
   matice(K);
 }
 // z panelu: vybraný dravec vyrazí hned

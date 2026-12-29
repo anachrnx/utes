@@ -157,7 +157,7 @@
             {
               "id": "p26",
               "cislo": 26,
-              "sekund": 6,
+              "sekund": 7,
               "volno": true,
               "svetlo": { "doba": 22.5, "pocasi": "jasno", "mesic": "uplnek", "jasNoci": 1.4, "prechod": 1 },
               "kamera": {
