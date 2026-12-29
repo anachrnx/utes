@@ -249,5 +249,40 @@ const over = (jm, ok, co) => {
   );
 }
 
+// 8. Vysvětlení, cíl a trend respektují aktivní zásah (stejný model jako simulace)
+{
+  const o = await spustUtes(
+    'panel=1&rezim=vyzkum&dni=60',
+    `{
+      const pred = vyzkumVysvetleni('k');
+      zasahSpust('otepleni', 1);
+      for (let i = 0; i < 7; i++) ekoKrok(EKO, ekoVstup(), 1);
+      const v = vyzkumVysvetleni('k');
+      const vr = vyzkumVysvetleni('r');
+      const k0 = EKO.k;
+      ekoKrok(EKO, ekoVstup(), 0.05);
+      const kPo = EKO.k;
+      window.VEN = { pred, v, vr, k0, kPo, bel: EKO.bel };
+    }`,
+  );
+  const teplo = o.v.duvody.find(([, t]) => t.includes('Oteplení'));
+  const teploR = o.vr.duvody.find(([, t]) => t.includes('Oteplení'));
+  over(
+    'při oteplení korály klesají: trend, cíl i důvod odpovídají simulaci',
+    o.k0 < 0.7 &&
+      o.v.trend === 'dolu' &&
+      o.v.zmena < 0 &&
+      o.v.cil < 0.5 &&
+      Math.sign(o.kPo - o.k0) === Math.sign(o.v.cil - o.k0) &&
+      !!teplo &&
+      teplo[0] === '-',
+    `k ${o.k0.toFixed(2)} → ${o.kPo.toFixed(2)}, cíl ${o.v.cil.toFixed(2)}, trend ${o.v.trend}, důvody ${o.v.duvody.map((d) => d[0] + d[1]).join(' | ')}`,
+  );
+  over(
+    'vysvětlení řas při oteplení pojmenuje oteplení kladnou příčinou',
+    !!teploR && teploR[0] === '+',
+    o.vr.duvody.map((d) => d[0] + d[1]).join(' | '),
+  );
+}
 
 process.exit(chyb ? 1 : 0);

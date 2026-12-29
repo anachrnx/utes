@@ -338,7 +338,7 @@ const ZASAHY_DRUHY = {
     delka: 8,
     nabeh: 0.4,
     dozneni: 2.5,
-    veliciny: ['zakal', 'voda', 'koraly'],
+    veliciny: ['zakal', 'voda', 'koraly', 'hl'],
     vstup(u, v) {
       v.des = e01(Math.max(v.des || 0, u));
     },

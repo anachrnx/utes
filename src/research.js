@@ -468,12 +468,44 @@ function vyzkumHistorie(klic, limit = 60) {
   return { body, udalosti: [], zdroj: 'zive', jednotka: 's' };
 }
 
-// ---------- výpočet příčin a trendu přímo z rovnic ekosystému (s podporou ekoPriciny z #55, pokud existuje)
+const VYZ_ZASAH_VELICINA = { k: 'koraly', r: 'rasy', p: 'plankton', h: 'ryby', z: 'ziviny', kal: 'zakal', hl: 'hl', a: '', s: '', zp: '' };
+
+function vyzCilZmena(klic, pr) {
+  if (!pr) return [null, 0];
+  switch (klic) {
+    case 'k': return [e01(pr.koraly.cil), pr.koraly.zmena];
+    case 'r': return [e01(pr.rasy.cil, 0.06, 0.97), pr.rasy.zmena];
+    case 'p': return [e01(pr.plankton.cil), pr.plankton.zmena];
+    case 'h': return [e01(pr.ryby.cil), pr.ryby.zmena];
+    case 'z': return [e01(pr.ziviny.cil), pr.ziviny.zmena];
+    case 'a': return [e01(pr.sasanka.cil), pr.sasanka.zmena];
+    case 's': return [e01(pr.sytost.cil), pr.sytost.zmena];
+    case 'kal': return [e01(pr.zakal.cil), pr.zakal.zmena];
+    case 'hl': return [e01(pr.hlina.cil), pr.hlina.zmena];
+    case 'zp': return [e01(pr.zpustlost.cil), pr.zpustlost.zmena];
+  }
+  return [null, 0];
+}
+
+function vyzSmerZasahu(klic, e, v, typ, pric) {
+  const prBez = typeof ekoPriciny == 'function' ? ekoPriciny({ ...e, zas: (e.zas || []).filter((q) => q.typ != typ) }, v) : null;
+  if (!prBez || !pric) return '-';
+  const [c0, z0] = vyzCilZmena(klic, pric),
+    [c1, z1] = vyzCilZmena(klic, prBez);
+  const d = Math.abs(z0 - z1) > 1e-7 ? z0 - z1 : (c0 ?? 0) - (c1 ?? 0);
+  return d >= 0 ? '+' : '-';
+}
+
+// ---------- výpočet příčin a trendu přímo z rovnic ekosystému (včetně zásahů #60)
 function vyzkumVysvetleni(klic) {
   const e = EKO,
-    v = ekoVstup(),
-    R = ekoRas(e),
-    RO = v.rok || 0,
+    osa = vyzOsa();
+  let v = ekoVstup();
+  if (osa && typeof osaVstupProDen == 'function') {
+    v = osaVstupProDen(osa.den);
+    if (typeof zasahDoVstupu == 'function' && e && Array.isArray(e.zas) && e.zas.length) v = zasahDoVstupu(v, e);
+  }
+  const R = ekoRas(e),
     zp = e.zp,
     tx = vyzT().vysv[klic] || {},
     pric = typeof ekoPriciny == 'function' ? ekoPriciny(e, v) : null;
@@ -518,6 +550,8 @@ function vyzkumVysvetleni(klic) {
     if (pric && pric.rasy) {
       rust = pric.rasy.rust;
       okus = -pric.rasy.okusovani;
+      zmena = pric.rasy.zmena;
+      cil = e01(pric.rasy.cil, 0.06, 0.97);
     } else {
       for (let i = 0; i < e.r.length; i++) {
         const g =
@@ -526,87 +560,96 @@ function vyzkumVysvetleni(klic) {
           (0.5 + 0.5 * v.sv) *
           (0.35 + 1.1 * e.z) *
           (1 - 0.4 * e.kal) *
-          (1 + 0.18 * RO) *
+          (1 + 0.18 * (v.rok || 0)) *
           (1 + 1.2 * zp);
         rust += g * e.r[i] * (1 - e.r[i]);
         okus += e.r[i] * 0.215 * e.h * (0.55 + 0.45 * e.n.b);
       }
       rust /= e.r.length;
       okus /= e.r.length;
+      zmena = rust - okus;
+      const gPrum =
+        0.5 * 0.8075 * (0.5 + 0.5 * v.sv) * (0.35 + 1.1 * e.z) * (1 - 0.4 * e.kal) * (1 + 0.18 * (v.rok || 0)) * (1 + 1.2 * zp);
+      const sPrum = 0.215 * e.h * (0.55 + 0.45 * e.n.b);
+      cil = e01(gPrum > 1e-4 ? 1 - sPrum / gPrum : 0.06, 0.06, 0.97);
     }
-    zmena = rust - okus;
-    const gPrum =
-      0.5 * 0.8075 * (0.5 + 0.5 * v.sv) * (0.35 + 1.1 * e.z) * (1 - 0.4 * e.kal) * (1 + 0.18 * RO) * (1 + 1.2 * zp);
-    const sPrum = 0.215 * e.h * (0.55 + 0.45 * e.n.b);
-    cil = e01(gPrum > 1e-4 ? 1 - sPrum / gPrum : 0.06, 0.06, 0.97);
     pridej('+', tx.rust);
     if (zp > 0.15) pridej('+', tx.zpustlost);
     pridej('-', tx.spasani);
     if (e.kal > 0.2) pridej('-', tx.zakal);
   } else if (klic == 'p') {
-    const pt =
+    cil =
       pric && pric.plankton
-        ? pric.plankton.cil
+        ? e01(pric.plankton.cil)
         : e01(
-            (0.08 + 0.95 * e.z * (0.4 + 0.6 * v.sv) + 0.22 * v.bour - 0.04 * e.h * (e.n.c + e.n.a)) * (1 + 0.15 * RO) +
+            (0.08 + 0.95 * e.z * (0.4 + 0.6 * v.sv) + 0.22 * v.bour - 0.04 * e.h * (e.n.c + e.n.a)) * (1 + 0.15 * (v.rok || 0)) +
               0.35 * zp,
           );
-    cil = e01(pt);
     zmena = 0.6 * (cil - e.p);
     pridej('+', tx.ziviny);
     if (v.bour > 0.15) pridej('+', tx.boure);
     if (zp > 0.15) pridej('+', tx.zpustlost);
     pridej('-', tx.hejna);
   } else if (klic == 'h') {
-    const ht = (0.3 + 0.7 * eS(0.3, 0.7, 0.35 * e.k + 0.65 * e.s)) * (1 - eS(0.3, 0.9, zp));
+    const ht = pric && pric.ryby ? pric.ryby.cil : (0.3 + 0.7 * eS(0.3, 0.7, 0.35 * e.k + 0.65 * e.s)) * (1 - eS(0.3, 0.9, zp));
     cil = e01(ht);
-    zmena = (cil - e.h) * (cil > e.h ? 0.55 : 0.2);
+    zmena = pric && pric.ryby ? pric.ryby.zmena : (cil - e.h) * (cil > e.h ? 0.55 : 0.2);
     pridej(e.k >= 0.6 ? '+' : '-', e.k >= 0.6 ? tx.koraly : tx.koralySlabe);
     pridej(e.s >= 0.45 ? '+' : '-', e.s >= 0.45 ? tx.sytost : tx.hlad);
     if (zp > 0.2) pridej('-', tx.zpustlost);
   } else if (klic == 'z') {
     const pritok = pric && pric.ziviny ? pric.ziviny.doplnovani : 0.07 + 0.03 * e.s + 0.24 * v.bour,
-      odtokK = 0.12 + 0.25 * R;
+      odtokK = pric && pric.ziviny ? pric.ziviny.odtok : 0.12 + 0.25 * R;
     cil = e01(pritok / odtokK);
     zmena = pritok - e.z * odtokK;
     pridej('+', tx.pritok);
     if (v.bour > 0.15) pridej('+', tx.boure);
     pridej('-', tx.spotreba);
   } else if (klic == 'a') {
-    const at = 0.3 + 0.7 * (v.klaun ? 0.4 + 0.6 * e.h : 0.35) * (0.45 + 0.55 * e.k);
+    const at = pric && pric.sasanka ? pric.sasanka.cil : 0.3 + 0.7 * (v.klaun ? 0.4 + 0.6 * e.h : 0.35) * (0.45 + 0.55 * e.k);
     cil = e01(at);
-    zmena = 0.35 * (cil - e.a);
+    zmena = pric && pric.sasanka ? pric.sasanka.zmena : 0.35 * (cil - e.a);
     pridej(v.klaun ? '+' : '-', v.klaun ? tx.klauni : tx.bezKlaunu);
     pridej(e.k >= 0.6 ? '+' : '-', tx.koraly);
   } else if (klic == 's') {
-    const st = 0.1 + 0.18 * R + 0.08 * e.p;
+    const st = pric && pric.sytost ? pric.sytost.cil : 0.1 + 0.18 * R + 0.08 * e.p;
     cil = e01(st);
-    zmena = 0.22 * (cil - e.s);
+    zmena = pric && pric.sytost ? pric.sytost.zmena : 0.22 * (cil - e.s);
     pridej('+', tx.prirodni);
     if (e.s > cil + 0.08) pridej('+', tx.krmeni);
   } else if (klic == 'kal') {
-    cil = e01(v.bour);
-    zmena = (cil - e.kal) * (cil > e.kal ? 2.5 : 1.1);
-    pridej(v.bour > 0.1 ? '+' : '-', v.bour > 0.1 ? tx.boure : tx.klid);
+    cil = pric && pric.zakal ? e01(pric.zakal.cil) : e01(v.bour);
+    zmena = pric && pric.zakal ? pric.zakal.zmena : (cil - e.kal) * (cil > e.kal ? 2.5 : 1.1);
+    if (v.bour > 0.1) pridej('+', tx.boure);
+    else if (!((v.splach || 0) > 0.1)) pridej('-', tx.klid);
   } else if (klic == 'hl') {
     const kh = e.kh || 0;
-    zmena = 0.9 * kh * (1 - e.hl) - 0.1 * e.hl;
-    cil = kh > 0.02 ? e01((0.9 * kh) / (0.9 * kh + 0.1)) : 0;
+    zmena = pric && pric.hlina ? pric.hlina.zmena : 0.9 * kh * (1 - e.hl) - 0.1 * e.hl;
+    cil = pric && pric.hlina ? e01(pric.hlina.cil) : kh > 0.02 ? e01((0.9 * kh) / (0.9 * kh + 0.1)) : 0;
     pridej(kh > 0.05 || (v.des || 0) > 0.1 ? '+' : '-', kh > 0.05 || (v.des || 0) > 0.1 ? tx.dest : tx.cisteni);
   } else if (klic == 'zp') {
-    zmena = e.pe < 0.06 ? 1 / 30 : e.pe > 0.2 ? -1 / 6 : 0;
-    cil = e.pe < 0.06 ? 1 : e.pe > 0.2 ? 0 : e.zp;
+    zmena = pric && pric.zpustlost ? pric.zpustlost.zmena : e.pe < 0.06 ? 1 / 30 : e.pe > 0.2 ? -1 / 6 : 0;
+    cil = pric && pric.zpustlost ? e01(pric.zpustlost.cil) : e.pe < 0.06 ? 1 : e.pe > 0.2 ? 0 : e.zp;
     pridej(e.pe > 0.15 ? '-' : '+', e.pe > 0.15 ? tx.pece : tx.bezPece);
   }
 
-  // Směr trendu zohledňuje jak aktuální rovnici, tak reálnou nedávnou historii
-  let smer = zmena;
-  const h = vyzkumHistorie(klic, 12);
-  if (h.zdroj == 'historie' && h.body.length >= 2) {
-    const d = h.body[h.body.length - 1][1] - h.body[Math.max(0, h.body.length - 5)][1];
-    if (Math.abs(d) > 0.015) smer = d;
+  if (pric) {
+    const cm = vyzCilZmena(klic, pric);
+    if (cm[0] !== null && isFinite(cm[0])) cil = cm[0];
+    if (isFinite(cm[1])) zmena = cm[1];
   }
-  const trend = smer > 0.004 ? 'nahoru' : smer < -0.004 ? 'dolu' : 'stal';
+
+  // Zásahy (#60) pojmenujeme jako příčinu a jejich směr spočítáme stejným modelem bez daného zásahu
+  const velZas = VYZ_ZASAH_VELICINA[klic] || '';
+  if (velZas && typeof zasahVysvetleni == 'function' && e && Array.isArray(e.zas) && e.zas.length) {
+    const zv = zasahVysvetleni(e, velZas);
+    for (const p of zv.priciny || []) {
+      if (!p.aktivni) continue;
+      duvody.unshift([vyzSmerZasahu(klic, e, v, p.typ, pric), p.popis]);
+    }
+  }
+
+  const trend = zmena > 0.004 ? 'nahoru' : zmena < -0.004 ? 'dolu' : 'stal';
   return {
     hodnota,
     cil,

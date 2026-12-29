@@ -72,43 +72,90 @@ function ekoHistorie(od = -Infinity, doo = Infinity, tvor) {
   };
 }
 // Příspěvky jsou členy skutečných rovnic v ekoKrok/popKrok; znaménko ukazuje směr změny.
-function ekoPriciny(e, v = { sv: 0.8, bour: 0, klaun: true }) {
-  const R = ekoRas(e), zp = e.zp, RO = v.rok || 0, pcil = e01((0.08 + 0.95 * e.z * (0.4 + 0.6 * v.sv) + 0.22 * v.bour - 0.04 * e.h * (e.n.c + e.n.a)) * (1 + 0.15 * RO) + 0.35 * zp);
-  const koralZaklad = 0.25 * (1 - 0.5 * zp), koralFaktory = {
-    svetlo: 0.3 + 0.7 * v.sv,
-    rasy: 1 - 0.85 * eS(0.45, 0.82, R),
-    zakal: 1 - 0.45 * e.kal,
-    ryby: 0.62 + 0.38 * e.h,
-    zpustlost: 1 - 0.6 * zp,
-    hlina: 1 - 0.4 * e.hl * (1 - e.oc.reduce((a, b) => a + (b || 0), 0) / 50),
-    plankton: 1 - 0.22 * eS(0.6, 0.95, e.p),
-    jizvy: 1 - 0.018 * e.jz.reduce((a, q) => a + q[9], 0),
-  }, koralRust = Object.values(koralFaktory).reduce((a, b) => a * b, 1), koralCil = koralZaklad + 0.75 * koralRust;
-  const up = (x) => (1.36 * x * x) / (0.36 + x * x), ko = e01(e.k / 0.9, 0.2), pl = e01(0.55 + (0.45 * e.p) / 0.4, 0.5, 1.2), capacity = { c: 1.35 * pl * (0.4 + 0.6 * ko) * (1 - 0.6 * zp), a: 1.35 * pl * (0.4 + 0.6 * ko) * (1 - 0.6 * zp), h: 1.35 * pl * (1 - 0.6 * zp), b: 1.35 * e01(0.6 + (0.4 * R) / 0.3, 0.6, 1.2) * (0.6 + 0.4 * ko) * (1 - 0.6 * zp) };
+// Vstupy zásahů (#60) se počítají stejným způsobem jako v ekoKrok, takže cíl i trend odpovídají simulaci.
+function ekoPriciny(e, v = {}) {
+  const zaklad = v && v._zaklad ? v._zaklad : v || {};
+  let w = { sv: 0.8, bour: 0, klaun: true, rok: 0, den: typeof DNU != 'undefined' ? DNU : 60, zive: false, ...zaklad };
+  if (typeof zasahDoVstupu == 'function' && e && Array.isArray(e.zas) && e.zas.length) w = zasahDoVstupu(w, e);
+  const te = e01(w.teplo || 0), lb = e01(w.lovByl || 0), sp = e01(w.splach || 0),
+    hv = e01(w.hvezda || 0), si = e01(w.sit || 0), la = e01(w.lahev || 0),
+    R = ekoRas(e), zp = e.zp, RO = w.rok || 0,
+    kalC = sp > 0 ? e01(Math.max(w.bour || 0, 0.62 * sp)) : e01(w.bour || 0),
+    pcil = e01((0.08 + 0.95 * e.z * (0.4 + 0.6 * w.sv) + 0.22 * w.bour + 0.28 * sp - 0.04 * e.h * (e.n.c + e.n.a)) * (1 + 0.15 * RO) + 0.35 * zp),
+    koralZaklad = 0.25 * (1 - 0.5 * zp),
+    koralFaktory = {
+      svetlo: 0.3 + 0.7 * w.sv,
+      rasy: 1 - 0.85 * eS(0.45, 0.82, R),
+      zakal: 1 - 0.45 * e.kal,
+      ryby: 0.62 + 0.38 * e.h,
+      zpustlost: 1 - 0.6 * zp,
+      hlina: 1 - 0.4 * e.hl * (1 - e.oc.reduce((a, b) => a + (b || 0), 0) / 50),
+      plankton: 1 - 0.22 * eS(0.6, 0.95, e.p),
+      jizvy: 1 - 0.018 * e.jz.reduce((a, q) => a + q[9], 0),
+      teplo: 1 - 0.72 * te,
+      beleni: 1 - 0.25 * (e.bel || 0),
+      hvezda: 1 - 0.35 * hv,
+      sit: 1 - 0.26 * si,
+      lahev: 1 - 0.18 * la,
+    },
+    koralRust = Object.values(koralFaktory).reduce((a, b) => a * b, 1),
+    koralCil = koralZaklad + 0.75 * koralRust;
+  const up = (x) => (1.36 * x * x) / (0.36 + x * x), ko = e01(e.k / 0.9, 0.2), pl = e01(0.55 + (0.45 * e.p) / 0.4, 0.5, 1.2),
+    kapacita = {
+      c: 1.35 * pl * (0.4 + 0.6 * ko) * (1 - 0.6 * zp),
+      a: 1.35 * pl * (0.4 + 0.6 * ko) * (1 - 0.6 * zp),
+      h: 1.35 * pl * (1 - 0.6 * zp),
+      b: 1.35 * e01(0.6 + (0.4 * R) / 0.3, 0.6, 1.2) * (0.6 + 0.4 * ko) * (1 - 0.6 * zp),
+    };
   const druhy = {};
   for (const q of KORIST) {
-    const P = Object.entries(POTRAVA).filter(([, x]) => (v.den ?? Math.max(DNU, ST.dny)) >= x.od).reduce((a, [j, x]) => a + x[q] * e.n[j], 0) / LOV_S[q], vz = 1 - e.n[q] / capacity[q];
-    druhy[q] = { rust: 0.12 * e.n[q] * vz + 0.01 * Math.max(0, vz), lov: -0.0337 * P * up(e.n[q]) * (1.5 - 0.5 * ko) * (v.zive && q != 'h' ? 0.35 : 1) };
+    const P = Object.entries(POTRAVA).filter(([, x]) => (w.den ?? Math.max(DNU, ST.dny)) >= x.od).reduce((a, [j, x]) => a + x[q] * e.n[j], 0) / LOV_S[q], vz = 1 - e.n[q] / kapacita[q];
+    druhy[q] = {
+      rust: 0.12 * e.n[q] * vz + 0.01 * Math.max(0, vz),
+      lov: -0.0337 * P * up(e.n[q]) * (1.5 - 0.5 * ko) * (w.zive && q != 'h' ? 0.35 : 1),
+    };
+    if (si > 0) druhy[q].sit = -0.06 * si * e.n[q];
   }
   for (const [j, x] of Object.entries(POTRAVA)) {
-    const w = KORIST.reduce((a, q) => a + x[q], 0), f = (KORIST.reduce((a, q) => a + x[q] * up(e.n[q]), 0) / w) * (0.5 + 0.5 * ko) * (1 - 0.7 * zp);
+    const ww = KORIST.reduce((a, q) => a + x[q], 0), f = (KORIST.reduce((a, q) => a + x[q] * up(e.n[q]), 0) / ww) * (0.5 + 0.5 * ko) * (1 - 0.7 * zp);
     druhy[j] = { potrava: 0.05 * e.n[j] * f, rovnovaha: -0.05 * e.n[j] * e.n[j], prirodni_prirustek: 0.004 * (1 - e.n[j]) * (1 - zp) };
+    if (e01(w.lovDrav || 0) > 0) druhy[j].lovDrav = -0.55 * e01(w.lovDrav || 0) * e.n[j];
   }
-  const rustRas = e.r.reduce((a, x, i) => a + 0.5 * (1 - 0.035 * i) * (0.5 + 0.5 * v.sv) * (0.35 + 1.1 * e.z) * (1 - 0.4 * e.kal) * (1 + 0.18 * RO) * (1 + 1.2 * zp) * x * (1 - x), 0) / e.r.length;
+  if (lb > 0) druhy.b.lovByl = -0.65 * lb * e.n.b;
+  const rustRas = e.r.reduce((a, x, i) => a + 0.5 * (1 - 0.035 * i) * (0.5 + 0.5 * w.sv) * (0.35 + 1.1 * e.z) * (1 - 0.4 * e.kal) * (1 + 0.18 * RO) * (1 + 1.2 * zp) * (1 + 0.55 * te + 0.45 * sp) * x * (1 - x), 0) / e.r.length;
+  const okusRas = -e.r.reduce((a, x) => a + x * 0.215 * e.h * (0.55 + 0.45 * e.n.b) * (1 - 0.48 * lb), 0) / e.r.length;
+  const gPrum = 0.5 * 0.8075 * (0.5 + 0.5 * w.sv) * (0.35 + 1.1 * e.z) * (1 - 0.4 * e.kal) * (1 + 0.18 * RO) * (1 + 1.2 * zp) * (1 + 0.55 * te + 0.45 * sp);
+  const sPrum = 0.215 * e.h * (0.55 + 0.45 * e.n.b) * (1 - 0.48 * lb);
   const sCil = 0.1 + 0.18 * R + 0.08 * e.p,
-    hCil = (0.3 + 0.7 * eS(0.3, 0.7, 0.35 * e.k + 0.65 * e.s)) * (1 - eS(0.3, 0.9, zp)),
-    aCil = 0.3 + 0.7 * (v.klaun ? 0.4 + 0.6 * e.h : 0.35) * (0.45 + 0.55 * e.k),
-    zpRust = e.pe < 0.06 ? 1 / 30 : e.pe > 0.2 ? -1 / 6 : 0;
+    hCil = (0.3 + 0.7 * eS(0.3, 0.7, 0.35 * e.k + 0.65 * e.s)) * (1 - eS(0.3, 0.9, zp)) * (1 - 0.18 * si),
+    aCil = 0.3 + 0.7 * (w.klaun ? 0.4 + 0.6 * e.h : 0.35) * (0.45 + 0.55 * e.k),
+    zpRust = e.pe < 0.06 ? 1 / 30 : e.pe > 0.2 ? -1 / 6 : 0,
+    doplnovani = 0.07 + 0.03 * e.s + 0.24 * w.bour + 0.52 * sp + 0.06 * la,
+    odtok = 0.12 + 0.25 * R,
+    kh = e.kh || 0,
+    des = e01(w.des || 0);
   return {
-    ziviny: { doplnovani: 0.07 + 0.03 * e.s + 0.24 * v.bour, spotreba: -e.z * (0.12 + 0.25 * R) },
-    plankton: { ziviny: 0.95 * e.z * (0.4 + 0.6 * v.sv) * (1 + 0.15 * RO), boure: 0.22 * v.bour, ryby: -0.04 * e.h * (e.n.c + e.n.a) * (1 + 0.15 * RO), zpustlost: 0.35 * zp, cil: pcil, zmena: 0.6 * (pcil - e.p) },
-    rasy: { rust: rustRas, okusovani: -e.r.reduce((a, x) => a + x * 0.215 * e.h * (0.55 + 0.45 * e.n.b), 0) / e.r.length },
-    koraly: { cil: koralCil, zmena: (koralCil - e.k) * (koralCil > e.k ? 0.24 : 0.13), zaklad: koralZaklad, ...Object.fromEntries(Object.entries(koralFaktory).map(([q, x]) => [q, 0.75 * (x - 1) * koralRust / x])) },
+    ziviny: {
+      doplnovani,
+      spotreba: -e.z * odtok,
+      odtok,
+      cil: e01(doplnovani / Math.max(1e-6, odtok)),
+      zmena: doplnovani - e.z * odtok,
+    },
+    plankton: { ziviny: 0.95 * e.z * (0.4 + 0.6 * w.sv) * (1 + 0.15 * RO), boure: 0.22 * w.bour, ryby: -0.04 * e.h * (e.n.c + e.n.a) * (1 + 0.15 * RO), zpustlost: 0.35 * zp, splach: 0.28 * sp, cil: pcil, zmena: 0.6 * (pcil - e.p) },
+    rasy: { rust: rustRas, okusovani: okusRas, cil: e01(gPrum > 1e-4 ? 1 - sPrum / gPrum : 0.06, 0.06, 0.97), zmena: rustRas + okusRas },
+    koraly: {
+      cil: koralCil,
+      zmena: (koralCil - e.k) * (koralCil > e.k ? 0.24 : 0.13),
+      zaklad: koralZaklad,
+      ...Object.fromEntries(Object.entries(koralFaktory).map(([q, x]) => [q, x ? 0.75 * (x - 1) * koralRust / x : 0])),
+    },
     sytost: { rasove_pole: 0.18 * R, plankton: 0.08 * e.p, cil: sCil, zmena: 0.22 * (sCil - e.s) },
-    ryby: { koraly: 0.35 * e.k, sytost: 0.65 * e.s, pustost: -eS(0.3, 0.9, zp), cil: hCil, zmena: (hCil - e.h) * (hCil > e.h ? 0.55 : 0.2) },
-    sasanka: { klaun: v.klaun ? 0.4 + 0.6 * e.h : 0.35, koraly: 0.45 + 0.55 * e.k, cil: aCil, zmena: 0.35 * (aCil - e.a) },
-    zakal: { bourka: v.bour, zmena: (v.bour - e.kal) * (v.bour > e.kal ? 2.5 : 1.1) },
-    zpustlost: { pece: zpRust, zmena: zpRust },
+    ryby: { koraly: 0.35 * e.k, sytost: 0.65 * e.s, pustost: -eS(0.3, 0.9, zp), sit: -0.18 * si, cil: hCil, zmena: (hCil - e.h) * (hCil > e.h ? 0.55 : 0.2) },
+    sasanka: { klaun: w.klaun ? 0.4 + 0.6 * e.h : 0.35, koraly: 0.45 + 0.55 * e.k, cil: aCil, zmena: 0.35 * (aCil - e.a) },
+    zakal: { bourka: w.bour, splach: sp, cil: kalC, zmena: (kalC - e.kal) * (kalC > e.kal ? 2.5 : 1.1) },
+    hlina: { kh, des, cil: kh > 0.02 ? e01((0.9 * kh) / (0.9 * kh + 0.1)) : 0, zmena: 0.9 * kh * (1 - e.hl) - 0.1 * e.hl },
+    zpustlost: { pece: zpRust, cil: e.pe < 0.06 ? 1 : e.pe > 0.2 ? 0 : e.zp, zmena: zpRust },
     druhy,
   };
 }
