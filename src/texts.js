@@ -272,7 +272,7 @@ const TEXTY = {
     'species.kanic': 'Kanic',
     'species.perutyn': 'Perutýn',
     'species.kranas': 'Kranas',
-    'species.murena': 'Muréna',
+    'species.murena': 'Muréna běloústá',
     'atlas.zluty.size': 'do 20 cm',
     'atlas.zluty.food': 'řasy',
     'atlas.zluty.text':
@@ -380,6 +380,22 @@ const TEXTY = {
     'atlas.houba.food': 'bakterie a drobné částice',
     'atlas.houba.text':
       'Jeden z nejjednodušších živočichů, nemá svaly ani nervy. Každý den přefiltruje tisíckrát víc vody, než má sama objem, a čistí tak celý útes.',
+    'atlas.anthias.size': 'samec do 15 cm, samice do 7 cm',
+    'atlas.anthias.food': 'plankton',
+    'atlas.anthias.text':
+      'Žije v početných hejnech nad korálovými výchozy a živí se planktonem. Samci si hlídají harém samiček a jsou větší než ony. Když samec z hejna zmizí, některá ze samiček se během několika týdnů změní na samce.',
+    'atlas.perutyn.size': 'do 46 cm',
+    'atlas.perutyn.food': 'malé ryby, krevety a kraby',
+    'atlas.perutyn.text':
+      'Přes den se schovává hlavou dolů a téměř se nehýbe. V noci loví malé ryby, krevety a kraby: roztaženými prsními ploutvemi je zažene do rohu a spolkne. Hřbetní trny jsou jedovaté.',
+    'atlas.kanic.size': 'do 50 cm',
+    'atlas.kanic.food': 'ryby, hlavně anthiasové, a korýši',
+    'atlas.kanic.text':
+      'Drží se spíš na vystavených částech korálového útesu než v chráněných. Ryby tvoří asi 80 % jeho potravy, hlavně anthiasové, zbytek doplňují korýši. Na oranžovočerveném těle a ploutvích má jasně modré tečky menší než zornici. Samec si hlídá harém dvou až dvanácti samic.',
+    'atlas.murena.size': 'běžně kolem 80 cm, až 120 cm',
+    'atlas.murena.food': 'ryby a korýši',
+    'atlas.murena.text':
+      'Tělo má hadovité a drží se při dně v místech s bohatými korály. Ústa má uvnitř bílá, což ostře kontrastuje s tmavou kůží s drobnými bílými skvrnami. Loví hlavně ryby a korýše, často i za odlivu mezi odkrytými částmi útesu.',
   },
   en: {
     'page.title': 'Útes',
@@ -458,7 +474,7 @@ const TEXTY = {
     'hunt.kra': 'Trevally',
     'hunt.kra.aria': 'Bluefin trevally, send hunting',
     'hunt.mur': 'Moray',
-    'hunt.mur.aria': 'Whitemouth moray, send hunting',
+    'hunt.mur.aria': 'Turkey moray, send hunting',
     'event.cloud': 'Cloud',
     'event.cloud.aria': 'Cloud, blow in',
     'event.star': 'Starfish',
@@ -642,12 +658,12 @@ const TEXTY = {
     'species.klobouk': 'Toadstool leather coral',
     'species.vejir': 'Gorgonian sea fan',
     'species.houba': 'Sea sponge',
-    'species.anthias': 'Lyretail anthias',
-    'species.anthiasM': 'Lyretail anthias (male)',
+    'species.anthias': 'Sea goldie',
+    'species.anthiasM': 'Sea goldie (male)',
     'species.kanic': 'Coral hind',
     'species.perutyn': 'Red lionfish',
     'species.kranas': 'Bluefin trevally',
-    'species.murena': 'Whitemouth moray',
+    'species.murena': 'Turkey moray',
     'atlas.zluty.size': 'up to 20 cm',
     'atlas.zluty.food': 'algae',
     'atlas.zluty.text':
@@ -756,6 +772,22 @@ const TEXTY = {
     'atlas.houba.food': 'bacteria and tiny particles',
     'atlas.houba.text':
       'One of the simplest animals, with no muscles or nerves. Every day it filters a thousand times its own volume of water and so cleans the whole reef.',
+    'atlas.anthias.size': 'male up to 15 cm, female up to 7 cm',
+    'atlas.anthias.food': 'plankton',
+    'atlas.anthias.text':
+      'They live in large groups above coral outcrops and feed on plankton. Males guard a harem of females and grow larger than they do. When a male disappears from the group, one of the females changes into a male within a few weeks.',
+    'atlas.perutyn.size': 'up to 46 cm',
+    'atlas.perutyn.food': 'small fish, shrimps and crabs',
+    'atlas.perutyn.text':
+      'By day it hides head down and barely moves. At night it hunts small fish, shrimps and crabs: it spreads its pectoral fins to corner the prey and swallows it. Its dorsal spines are venomous.',
+    'atlas.kanic.size': 'up to 50 cm',
+    'atlas.kanic.food': 'fish, mainly anthias, and crustaceans',
+    'atlas.kanic.text':
+      'It is found more often on exposed parts of coral reefs than on sheltered ones. Fish make up about 80% of its diet, mainly anthias, with crustaceans making up the rest. Its orange-red body and fins carry bright blue spots smaller than its pupil. A male guards a harem of two to twelve females.',
+    'atlas.murena.size': 'commonly around 80 cm, up to 120 cm',
+    'atlas.murena.food': 'fish and crustaceans',
+    'atlas.murena.text':
+      'Its body is eel-like and it stays near the bottom in coral-rich areas. The inside of its mouth is white, contrasting sharply with its dark skin and small white spots. It feeds mainly on fish and crustaceans, often hunting during low tide among partly exposed reefs.',
   },
 };
 // uložená volba z menu, jinak jazyk prohlížeče; slovenština čte češtinu. Stejnou funkci vkládá sestavení i do stránky 404
