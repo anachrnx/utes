@@ -61,6 +61,7 @@ const SOURCES = [
   'panel',
   'lenses',
   'research',
+  'timeline',
   'pipeline-diag',
   'performance-overlay',
   'loading-screen',

@@ -374,7 +374,7 @@ function ekoNacti() {
   EKV = ekoVid();
 }
 const ekoUloz = () => {
-  if (NAHLED) return;
+  if (NAHLED || (typeof osaProhlizi == 'function' && osaProhlizi())) return;
   const z = (x) => +x.toFixed(4);
   ST.eko = {
     ...EKO,
@@ -394,6 +394,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) ekoUloz();
 });
 function ekoTik(dt) {
+  if (typeof osaProhlizi == 'function' && osaProhlizi()) return;
   const dny = (dt / 86400) * ekoRych;
   ekoKrok(EKO, ekoVstup(), dny);
   EKO_HIST.t += dny;

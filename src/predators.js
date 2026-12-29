@@ -63,6 +63,7 @@ function dravciOsad() {
 // ---- kolik jich žije: početnost druhů počítá ekosystém, tady se podle ní rodí a mizí skutečné ryby
 const POPJ = { drobna: 'c', anthias: 'a', bleskova: 'h' };
 function populaceKrok(dt) {
+  if (typeof osaProhlizi == 'function' && osaProhlizi()) return;
   for (const h of HEJNA) for (const F of h.F) if (F.kc) F.k = Math.min(F.kc, F.k + (dt * F.kc) / 420);
   if ((popT -= dt) > 0) return;
   popT = 1.6;
