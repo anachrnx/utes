@@ -18,7 +18,7 @@ vm.runInContext(
   cti('src/whole-reef.js') +
     '\n' +
     cti('src/camera-limits.js') +
-    '\nthis.__api={volnaVychozi,volnaOko,volnaVzdalMax,volnaVzhled,volnaOmezVysku,ostrostCely,mlhaCely,pasVidet,celyVzdalenost,CELY_Y,VYCHOZI_Z};',
+    '\nthis.__api={volnaVychozi,volnaOko,volnaVzdalMax,volnaVzhled,volnaOmezVysku,volnaPriblizNa,ostrostCely,mlhaCely,pasVidet,celyVzdalenost,CELY_Y,VYCHOZI_Z};',
   ctx,
   { filename: 'whole-reef+camera-limits.js' },
 );
@@ -28,6 +28,7 @@ const {
   volnaVzdalMax,
   volnaVzhled,
   volnaOmezVysku,
+  volnaPriblizNa,
   ostrostCely,
   mlhaCely,
   pasVidet,
@@ -125,7 +126,7 @@ const uhel = (a) => (a > 1.25 ? 0.5 : 2 * Math.atan((Math.tan(0.25) * 1.25) / a)
     zpet = { ...puvodni, d: d0, c: [...puvodni.c] },
     vZpet = volnaVzhled(zpet, d0);
   assert(blizko(vVen.c[1], CELY_Y - 2.5, 1e-6), 'při plném oddálení je střed v prostředku útesu');
-  assert(blizko(vVen.c[0], puvodni.c[0]) && blizko(vVen.c[2], puvodni.c[2]), 'vodorovný bod zůstává');
+  assert(blizko(vVen.c[0], -5.5, 1e-6) && blizko(vVen.c[2], puvodni.c[2]), 'i vodorovně je střed v prostředku útesu');
   assert(blizko(vZpet.c[1], puvodni.c[1], 1e-9), 'po přiblížení se cíl vrátí na zamířené místo');
   assert(blizko(vZpet.c[0], puvodni.c[0]) && blizko(vZpet.c[2], puvodni.c[2]));
   assert(blizko(vZpet.d, d0));
@@ -135,6 +136,20 @@ const uhel = (a) => (a > 1.25 ? 0.5 : 2 * Math.atan((Math.tan(0.25) * 1.25) / a)
     stred.c[1] < puvodni.c[1] && stred.c[1] > CELY_Y - 2.5 && blizko(stred.c[1], puvodni.c[1] + (CELY_Y - 2.5 - puvodni.c[1]) * 0.5),
     'střed se posouvá plynule',
   );
+  // přiblížení na místo u kraje: k prostředku obrazu se blíží celou cestu, u výchozí dálky v něm je
+  const rozsah = maxD - d0,
+    w = [35, 25, 4],
+    z = { d: maxD, c: [...puvodni.c], v: volnaVzhled(ven, d0, 84, rozsah).c, w };
+  let minule = Infinity;
+  for (let d = maxD; d >= d0; d -= 1) {
+    const v = volnaVzhled({ ...puvodni, d, c: volnaPriblizNa(z, d, d0, rozsah) }, d0, 84, rozsah),
+      od = Math.hypot(v.c[0] - w[0], v.c[1] - w[1]) / d;
+    assert(od <= minule + 1e-9, `místo pod prsty se při dálce ${d.toFixed(0)} vzdaluje od středu`);
+    minule = od;
+  }
+  const u = volnaPriblizNa(z, d0, d0, rozsah);
+  assert(blizko(u[0], w[0], 1e-6) && blizko(u[1], w[1], 1e-6), 'u výchozí dálky je místo pod prsty uprostřed');
+  assert.deepStrictEqual([...volnaPriblizNa(z, maxD, d0, rozsah)], z.c, 'sevření tam a zpátky nic nezmění');
 }
 
 // 4. Pohyb nahoru projde hladinou a zastaví se v klidném stropu NAD_HY + 10 bez skoku

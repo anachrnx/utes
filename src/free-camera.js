@@ -44,12 +44,14 @@
     return volnaOmezVysku(p);
   };
   // primo: obraz s vlastním středem záběru, který se podle dálky už neposouvá
-  const vzhled = (p) => (p.primo ? p : volnaVzhled(p, zakladD));
+  // K prostředku útesu se střed posouvá po celé cestě k největší dálce, takže se při přibližování cestou nic neztratí z obrazu.
+  const rozsah = () => maxVzdal() - zakladD,
+    vzhled = (p) => (p.primo ? p : volnaVzhled(p, zakladD, VOLNA_VYSKA_STROP, rozsah()));
   // svislý posun: nad hladinou se zastaví s obzorem v záběru, sklon pohledu nemění
   // Při oddálení se střed záběru stejně drží uprostřed útesu, posun proto slábne spolu s ním; jinak by se
   // neviditelně nasčítal a po přiblížení by kamera skočila jinam. Ven z vody smí jen tah, který začal těsně pod hladinou.
   const VOLNA_POD_HLADINOU = 62,
-    podilStredu = (d) => Math.min(1, Math.max(0, d - zakladD) / 60),
+    podilStredu = (d) => volnaPodil(d, zakladD, rozsah()),
     uHladiny = () => cil.c[1] > VOLNA_POD_HLADINOU - 6;
   const svisle = (dy, ven = true) => {
     dy *= 1 - podilStredu(cil.d);
@@ -61,12 +63,48 @@
   const pokryje = (o, q) => {
     const vo = vzhled(o),
       vq = vzhled(q),
-      ty = Math.tan(uhel() / 2);
+      ty = Math.tan(uhel() / 2),
+      tx = (ty * cv.width) / cv.height;
     return (
-      q.d <= (o.d / PRESAH[0]) * 0.98 &&
+      Math.abs(vq.c[0] - vo.c[0]) + q.d * tx <= ((o.d * tx) / PRESAH[0]) * 0.98 &&
       Math.abs(vq.c[1] - vo.c[1]) + q.d * ty <= ((o.d * ty) / PRESAH[1]) * 0.98
     );
   };
+
+  // Místo na útesu pod bodem obrazovky, posunuté po směru pohledu do roviny, ve které leží střed záběru:
+  // když tam střed záběru dojede, je vybrané místo přesně uprostřed obrazu.
+  const mistoPod = (x, y) => {
+    const nx = (x / Math.max(1, PL.w)) * 2 - 1,
+      ny = 1 - (y / Math.max(1, PL.h)) * 2,
+      m = IVP,
+      bod = (z) => {
+        const w = m[3] * nx + m[7] * ny + m[11] * z + m[15];
+        return [0, 1, 2].map((i) => (m[i] * nx + m[4 + i] * ny + m[8 + i] * z + m[12 + i]) / w);
+      },
+      u = norm(bod(0.9).map((v, i) => v - OKO[i]));
+    let q = OKO,
+      t = NEAR;
+    for (let i = 0; i < 200; i++) {
+      q = posun(OKO, u, t);
+      const o = prekazka(...q);
+      if (o < 0.5 || q[2] < -60) break;
+      t += Math.max(0.5, o * 0.8);
+    }
+    const s = (cil.c[2] - q[2]) / Math.cos(cil.a);
+    return [
+      mez(...VOLNA_KRAJ_X, q[0] + s * Math.sin(cil.a)),
+      mez(VOLNA_DOLE, Math.max(NAHORE + 3, cil.c[1]), q[1] + s * Math.tan(cil.e)),
+      cil.c[2],
+    ];
+  };
+  // Stisk prstů i kolečko s ctrl míří na místo vybrané na začátku; kdyby se hledalo znovu při každém pohybu, utíkalo by z obrazu,
+  // protože se pod prsty mezitím posouvá i záběr.
+  const zamer = (x, y) => ({ d: cil.d, c: [...cil.c], v: vzhled(cil).c, w: mistoPod(x, y) }),
+    dalka = (z, d) => {
+      cil.d = mez(VOLNA_MIN_VZDAL, maxVzdal(), d);
+      cil.c = volnaPriblizNa(z, cil.d, zakladD, rozsah());
+      cil = omezPoza(cil);
+    };
 
   // vzdálenost od povrchu nejbližšího živočicha (bez alokace)
   const zvireOd = (x, y, z, p, r) => {
@@ -275,10 +313,14 @@
         // Z dálky se střed záběru posouvá k prostředku útesu. Obraz, který by nekryl ani dnešní záběr, by kameru nepustil
         // dál a kreslil by se pořád dokola; jeho střed se proto posune jen o tolik, aby dnešní záběr ještě kryl.
         if (!pokryje(q, POZ)) {
-          const y = vzhled(POZ).c[1],
+          const v = vzhled(POZ).c,
             ty = Math.tan(uhel() / 2),
-            r = Math.max(0, ((q.d * ty) / PRESAH[1]) * 0.96 - POZ.d * ty);
-          q.c[1] = mez(y - r, y + r, vzhled(q).c[1]);
+            t = [(ty * cv.width) / cv.height, ty],
+            w = vzhled(q).c;
+          for (const i of [0, 1]) {
+            const r = Math.max(0, ((q.d * t[i]) / PRESAH[i]) * 0.96 - POZ.d * t[i]);
+            q.c[i] = mez(v[i] - r, v[i] + r, w[i]);
+          }
           q.primo = true;
         }
       }
@@ -364,7 +406,9 @@
     (ven && dy > 0 && Math.abs(dy) >= Math.abs(dx) && kam.cy >= NAHORE && kam.y > NAHORE - 1) ||
     (Math.abs(dx) > Math.abs(dy) && kam.cx * -dx > 0 && Math.abs(kam.cx) >= 1 && Math.abs(kam.x) > 0.96);
   let kolT = 0, // tah kolečkem končí krátkou pauzou
-    kolVen = false;
+    kolVen = false,
+    kolZam = null, // kam míří přibližování kolečkem
+    stiskZam = null; // a kam prsty
   let podrzOd = 0, // kdy začal dotyk a co pod ním bylo
     podrzCil = null;
   let podrz = 0
@@ -373,6 +417,7 @@
     if (typ == 'pointerdown') {
       const p = [e.clientX, e.clientY, e.clientX, e.clientY, false, AKTIVNI ? uHladiny() : kam.y > NAHORE - 1, ''];
       prsty.set(e.pointerId, p);
+      stiskZam = null;
       clearTimeout(podrz);
       podrzOd = e.timeStamp;
       podrzCil = null;
@@ -392,6 +437,7 @@
     if (!p) return;
     if (typ != 'pointermove') {
       prsty.delete(e.pointerId);
+      stiskZam = null;
       clearTimeout(podrz);
       if (!AKTIVNI) return;
       if (typ == 'pointerup' && !p[4] && !prsty.size) {
@@ -423,20 +469,13 @@
       prevezmi();
     }
     if (prsty.size == 2) {
-      if (stare !== nove) aktivuj();
-      const d0 = cil.d;
-      cil.d = Math.max(VOLNA_MIN_VZDAL, cil.d * Math.max(0.7, Math.min(1.4, stare / nove)));
-      if (cil.d < d0) {
-        // přibližuje se tam, kam prsty ukazují; vynořit se tímhle nejde
-        const k = podilStredu(d0),
-          [q0, q1] = [...prsty.values()],
-          v = vzhled(POZ),
-          y = v.c[1] + (0.5 - ((q0[1] + q1[1]) / 2 - (PL.y || 0)) / Math.max(1, PL.h)) * 2 * TGY * POZ.d;
-        if (k > 0) cil.c[1] = mez(VOLNA_DOLE, NAHORE + 3, y);
-      }
-      if (cil.d !== d0) {
+      if (stare !== nove) {
         aktivuj();
-        cil = omezPoza(cil);
+        if (!stiskZam) {
+          const [q0, q1] = predchozi;
+          stiskZam = zamer((q0[0] + q1[0]) / 2, (q0[1] + q1[1]) / 2);
+        }
+        dalka(stiskZam, cil.d * mez(0.7, 1.4, stare / nove));
       }
     } else if (prsty.size == 1 && tah && tah != 'karta' && (dx || dy)) {
       aktivuj();
@@ -458,11 +497,28 @@
       if (!e.ctrlKey && !AKTIVNI && !(e.deltaY < 0 && kam.cy >= NAHORE && kam.y > NAHORE - 0.5)) return;
       aktivuj();
       const ted = performance.now();
-      if (ted - kolT > 280) kolVen = uHladiny();
+      const novy = ted - kolT > 280;
+      if (novy) kolVen = uHladiny();
       kolT = ted;
-      if (e.ctrlKey) cil.d *= Math.exp(e.deltaY * 0.01);
-      else svisle(-e.deltaY * 0.045 * (e.deltaMode ? 18 : 1) * Math.max(1, cil.d / 79), kolVen);
-      cil = omezPoza(cil);
+      if (e.ctrlKey) {
+        const z = kolZam,
+          ven = e.deltaY > 0;
+        // Dokud myš stojí a jen se přibližuje, platí stejné místo i po pauze. Nové se hledá po pohybu myši, po oddálení
+        // a když kamerou mezitím pohnulo něco jiného.
+        if (
+          !z ||
+          Math.hypot(e.clientX - z.x, e.clientY - z.y) > 10 ||
+          ruzne({ ...cil, d: 0 }, { ...z.po, d: 0 }) ||
+          (novy && (ven || z.ven))
+        )
+          kolZam = { ...zamer(e.clientX, e.clientY), x: e.clientX, y: e.clientY, ven: false };
+        kolZam.ven ||= ven;
+        dalka(kolZam, cil.d * Math.exp(e.deltaY * 0.01));
+        kolZam.po = kopie(cil);
+      } else {
+        svisle(-e.deltaY * 0.045 * (e.deltaMode ? 18 : 1) * Math.max(1, cil.d / 79), kolVen);
+        cil = omezPoza(cil);
+      }
       e.stopImmediatePropagation();
       e.preventDefault();
     },
