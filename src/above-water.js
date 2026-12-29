@@ -980,7 +980,7 @@ function nadZivot(den, sou, mr, des, meF) {
 
 // stav oblohy ze slunce, měsíce a počasí (nebo pevného presetu #stav=...)
 function nadUniformy() {
-  const pev = !FILM_MISTO && (H.has('stav') || NAS.scena !== ''), // film má vlastní oblohu, i když má hráč světlo zvolené napevno
+  const pev = !(typeof FILM_MISTO != 'undefined' && FILM_MISTO) && (H.has('stav') || NAS.scena !== ''), // film má vlastní oblohu, i když má hráč světlo zvolené napevno
     mrZakl = POC.mraky || 0,
     des = Math.min(1, (POC.dest || 0) / 3);
   let den = 1,
