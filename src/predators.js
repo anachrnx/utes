@@ -120,6 +120,7 @@ function populaceKrok(dt) {
 // ---- kde se zdržují: kout u skály, před kterým je volno
 function stanoviste(F) {
   let b = null,
+    yaw = 0,
     bs = -1e9;
   for (let i = 0; i < 260; i++) {
     const a = ANK[(rn() * ANK.length) | 0];
@@ -137,12 +138,15 @@ function stanoviste(F) {
         (vObraze(p, 0.75) ? 0.5 : 0) +
         (i % 4 ? 0 : zakryte(p) ? -1.5 : 0.2);
     if (s > bs) {
+      const y = p[0] > -2 ? 2.9 + rn() * 0.2 : rn() < 0.5 ? 0.15 + rn() * 0.2 : 2.9;
+      if (teloVadi(F, p, y) > 0) continue; // odstup() zná korál jen jako kouli, větve by rybu na místě sevřely
       bs = s;
       b = p;
+      yaw = y;
     }
   }
   if (!b || zakryte(b)) return null;
-  return { p: b, yaw: b[0] > -2 ? 2.9 + rn() * 0.2 : rn() < 0.5 ? 0.15 + rn() * 0.2 : 2.9 };
+  return { p: b, yaw };
 }
 // vrací true, když rybu právě vede její život dravce
 function zijDravec(F, dt) {

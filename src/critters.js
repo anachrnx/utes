@@ -1039,6 +1039,7 @@ function zijChovani(F, dt) {
 function ukryt(F) {
   let b = null,
     bs = -1e9;
+  const yaw = Math.cos(F.yaw || 0) > 0 ? 0.25 + rn() * 0.3 : 2.6 + rn() * 0.3;
   const vid = RYBY.filter((G) => G !== F && G.ukr && Math.abs(G.ukr.p[1] - OKO[1]) < 14).length < 2;
   for (let i = 0; i < 420; i++) {
     const a = ANK[(rn() * ANK.length) | 0];
@@ -1061,12 +1062,12 @@ function ukryt(F) {
       (vid && Math.abs(p[1] - OKO[1] + 2) < 13 && Math.abs(p[0] - OKO[0]) < 13 * Math.min(1.6, cv.width / cv.height)
         ? 0.9
         : 0);
-    if (s > bs) {
+    if (s > bs && !teloVadi(F, p, yaw)) {
       bs = s;
       b = p;
     }
   }
-  return { p: b || [...F.p], yaw: Math.cos(F.yaw || 0) > 0 ? 0.25 + rn() * 0.3 : 2.6 + rn() * 0.3 };
+  return { p: b || [...F.p], yaw };
 }
 // když se útes otevře v noci, ryby už spí na svých místech
 function uspi() {

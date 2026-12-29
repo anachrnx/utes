@@ -187,9 +187,10 @@ function hranice(F, w) {
   else if (p[2] < -44) w[2] += Math.min(5, (-44 - p[2]) * 1.5);
 }
 // ---------- zaseknutí u překážky: ryba, která se u skály nebo korálu skoro nehýbe, couvne a plynule se otočí jinam.
-// Vzorky polohy každých 0,18 s pokryjí 0,9 s; teprve po takové chvíli bez postupu se pustí ústup.
+// Vzorky polohy po 0,15 s pokryjí 0,6 s; kdo se mezi větvemi jen klepe z místa na místo, pozná se až podle 1,5 s.
 const ZASEK_DT = 0.15,
-  ZASEK_N = 5,
+  ZASEK_N = 11,
+  ZASEK_OKNA = [4, 10],
   ZASEK_POK = 0.3;
 function zasekBlizko(F, o) {
   if (F.dotekT !== undefined && T - F.dotekT < 0.9) return true;
@@ -197,11 +198,25 @@ function zasekBlizko(F, o) {
   if (F.odOd !== undefined && F.odOd < F.dl * 0.9 + 1.2) return true;
   return false;
 }
-// nejvolnější směr z místa, kde ryba uvízla: projde okolí a vybere stranu s nejvíc volné vody
-function zasekSmer(F) {
+// kolik překážek má tělo v cestě směrem s: posouvá nanečisto skutečný obrys ryby skutečnými větvemi a skálou.
+// odstup() zná korál jen jako kouli, takže mezi větvemi neví, kudy ven. Tělo je otočené po směru, jak při ústupu poplave
+function zasekCesta(F, s) {
+  const L = F.dl * 1.2 + 3,
+    N = 9,
+    G = teloV(F, F.p, Math.hypot(s[0], s[2]) > 0.3 ? Math.atan2(s[2], s[0]) : F.yaw, mez(-0.45, 0.45, Math.asin(mez(-1, 1, s[1]))));
+  let c = 0;
+  for (let i = 1; i <= N; i++) {
+    G.p = posun(F.p, s, (L * i) / N);
+    if (dotykU(G, 0.05)) c += Math.min(1.5, -DOU.m) + 0.15;
+  }
+  return c;
+}
+// nejvolnější směr z místa, kde ryba uvízla; směrům, které už zkusila marně, se vyhne
+function zasekSmer(F, zk0) {
   const p = F.p,
     f = F.f || [1, 0, 0],
     dl = F.dl || 3,
+    telo = F.kap && KOLI && F.dotekT !== undefined && T - F.dotekT < 0.9,
     n = F.konN && F.dotekT !== undefined && T - F.dotekT < 0.8 ? F.konN : null;
   let b = [-f[0], -f[1], -f[2]],
     bs = -1e9;
@@ -211,12 +226,14 @@ function zasekSmer(F) {
     dy /= l;
     dz /= l;
     let s = (-dx * f[0] - dy * f[1] - dz * f[2]) * 0.7;
-    if (n) s += (dx * n[0] + dy * n[1] + dz * n[2]) * 2;
+    if (telo) s -= zasekCesta(F, [dx, dy, dz]) * 4;
+    else if (n) s += (dx * n[0] + dy * n[1] + dz * n[2]) * 2;
     for (const t of [dl * 0.8, dl * 1.8, dl * 3.5]) {
       const o = odstup(p[0] + dx * t, p[1] + dy * t, p[2] + dz * t);
-      s += Math.min(o, 6) * 0.8;
-      if (o < 0.4) s -= 3;
+      s += Math.min(o, 6) * (telo ? 0.3 : 0.8);
+      if (o < 0.4) s -= telo ? 1 : 3;
     }
+    if (zk0) for (const z of zk0) s -= Math.max(0, dx * z[0] + dy * z[1] + dz * z[2] - 0.6) * 20;
     if (s > bs) {
       bs = s;
       b = [dx, dy, dz];
@@ -226,7 +243,8 @@ function zasekSmer(F) {
   const g = grad(...p);
   if (g[0] || g[1] || g[2]) zk(g[0], g[1], g[2]);
   if (n) zk(n[0], n[1], n[2]);
-  for (const pt of [0, 0.5, -0.5])
+  zk(0, 1, 0);
+  for (const pt of [0, 0.7, -0.7])
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * 6.283,
         cp = Math.cos(pt);
@@ -241,12 +259,9 @@ function zasekni(F) {
     t: 0,
     do: 1.5,
     s,
-    zak: [s[0], s[1], s[2]],
-    rot: 0,
+    marne: [],
     cas: 0,
     p0: [F.p[0], F.p[1], F.p[2]],
-    vy: Math.atan2(s[2], s[0]),
-    vp: mez(-0.45, 0.45, Math.asin(mez(-1, 1, s[1]))),
   };
   F.roz = 0;
   if (!F.maly && !F.usk && !F.klient && !F.zr && !F.doma) {
@@ -254,44 +269,39 @@ function zasekni(F) {
     F.lhuta = 0;
   }
 }
-// další směr ústupu: když ryba v klíně naráží pořád na stejnou stranu, zkusí jiný směr kolem sebe
+// další směr ústupu: když se ryba nehnula, vybere znovu z místa, kde je, a marné směry vynechá
 function zasekOtoc(F) {
   const U = F.ujizd;
-  U.rot = (U.rot || 0) + 1;
-  let [x, y, z] = U.s;
-  let ax, ay, az, ang;
-  const hy = Math.hypot(x, z);
-  if (Math.abs(y) > 0.5 || hy < 0.25) {
-    // příliš nahoru nebo dolů: sklop směr k horizontu
-    if (hy < 0.01) {
-      ax = 1;
-      ay = 0;
-      az = 0;
-    } else {
-      ax = -z / hy;
-      ay = 0;
-      az = x / hy;
-    }
-    ang = y > 0 ? -0.8 : 0.8;
-  } else {
-    ax = 0;
-    ay = 1;
-    az = 0;
-    ang = 0.8;
+  U.marne.push(U.s);
+  if (U.marne.length > 3) U.marne.shift();
+  U.s = zasekSmer(F, U.marne);
+}
+// čas ústupu: hlídá, jestli ryba opravdu couvá; vrací true, když ústup právě skončil
+function zasekUstup(F, dt) {
+  const U = F.ujizd,
+    znovu = () => {
+      U.p0 = [F.p[0], F.p[1], F.p[2]];
+      U.cas = 0;
+    };
+  U.t += dt;
+  U.cas += dt;
+  const dotyk = F.dotekT !== undefined && T - F.dotekT < 0.35;
+  if (U.cas >= 0.45) {
+    if (dotyk && vzdal(F.p, U.p0) < 0.25 * (F.rych || 4) * U.cas) zasekOtoc(F);
+    znovu();
   }
-  const c = Math.cos(ang),
-    s = Math.sin(ang),
-    d = ax * x + ay * y + az * z,
-    cx = ay * z - az * y,
-    cy = az * x - ax * z,
-    cz = ax * y - ay * x;
-  x = x * c + cx * s + ax * d * (1 - c);
-  y = y * c + cy * s + ay * d * (1 - c);
-  z = z * c + cz * s + az * d * (1 - c);
-  const l = Math.hypot(x, y, z) || 1;
-  U.s = [x / l, y / l, z / l];
-  U.vy = Math.atan2(z, x);
-  U.vp = mez(-0.45, 0.45, Math.asin(mez(-1, 1, y / l)));
+  if (U.t < U.do) return false;
+  if ((U.kolo || 0) < 2 && zasekBlizko(F)) {
+    if (dotyk) zasekOtoc(F);
+    U.t = 0;
+    U.kolo = (U.kolo || 0) + 1;
+    znovu();
+    return false;
+  }
+  F.ujizd = null;
+  F.pN = 0;
+  F.pT = 0;
+  return true;
 }
 // při skutečném dotyku ústup uhne od povrchu (skutečný tvar korálu, ne jen přibližná koule)
 function smerUstupu(F) {
@@ -329,10 +339,11 @@ function zasekPohyb(F, dt, rych, blizko) {
   P[i] = F.p[0];
   P[i + 1] = F.p[1];
   P[i + 2] = F.p[2];
-  if (n >= ZASEK_N - 1) {
-    const j = ((n - (ZASEK_N - 1)) % ZASEK_N) * 3,
+  for (const m of ZASEK_OKNA) {
+    if (n < m || !blizko) break;
+    const j = ((n - m) % ZASEK_N) * 3,
       d = Math.hypot(F.p[0] - P[j], F.p[1] - P[j + 1], F.p[2] - P[j + 2]);
-    if (d < ZASEK_POK * rych * ZASEK_DT * (ZASEK_N - 1) && blizko) {
+    if (d < ZASEK_POK * rych * ZASEK_DT * m) {
       F.pN = 0;
       F.pT = 0;
       zasekni(F);
@@ -346,38 +357,11 @@ function zasekPohyb(F, dt, rych, blizko) {
 function pluj(F, c, dt, rych, opt = {}) {
   priprav(F);
   const smiUjizd = !F.usk && !F.klient && !F.zr && !F.doma;
-  if (F.ujizd) {
-    const U = F.ujizd;
-    U.t += dt;
-    U.cas += dt;
-    if (U.cas >= 0.45) {
-      const d = Math.hypot(F.p[0] - U.p0[0], F.p[1] - U.p0[1], F.p[2] - U.p0[2]),
-        dotyk = F.dotekT !== undefined && T - F.dotekT < 0.35;
-      if (dotyk && d < 0.25 * F.rych * U.cas) zasekOtoc(F);
-      U.p0[0] = F.p[0];
-      U.p0[1] = F.p[1];
-      U.p0[2] = F.p[2];
-      U.cas = 0;
-    }
-    if (U.t >= U.do) {
-      if ((U.kolo || 0) < 2 && zasekBlizko(F)) {
-        if (F.dotekT !== undefined && T - F.dotekT < 0.35) zasekOtoc(F);
-        U.t = 0;
-        U.kolo = (U.kolo || 0) + 1;
-        U.p0[0] = F.p[0];
-        U.p0[1] = F.p[1];
-        U.p0[2] = F.p[2];
-        U.cas = 0;
-      } else {
-        F.ujizd = null;
-        F.roz = 0;
-        F.pN = 0;
-        F.pT = 0;
-        if (smiUjizd) {
-          F.cil = null;
-          F.lhuta = 0;
-        }
-      }
+  if (F.ujizd && zasekUstup(F, dt)) {
+    F.roz = 0;
+    if (smiUjizd) {
+      F.cil = null;
+      F.lhuta = 0;
     }
   }
   if (!F.ujizd && smiUjizd) zasekPohyb(F, dt, rych, zasekBlizko(F));
@@ -454,7 +438,7 @@ function dokonciPohyb(F, dt) {
   }
   if (F.ujizd) {
     const s = smerUstupu(F);
-    for (let i = 0; i < 3; i++) w[i] += s[i] * 2.4;
+    for (let i = 0; i < 3; i++) w[i] += s[i] * mez(2.4, 5, (F.rych || 0) * 0.8);
   }
   for (const G of RYBY)
     if (G !== F && !G.mimo && !slepa && !F.hon && !spolu(F, G)) {
@@ -1019,35 +1003,7 @@ function zijHejno(h, dtH) {
                   V.p[2] + F.of[2] * s + Math.cos(T * 0.27 + F.fz * 2) * 1.5,
                 ];
     F.cv = F.cv || [0, 0, 0];
-    if (F.ujizd) {
-      F.ujizd.t += dt;
-      F.ujizd.cas = (F.ujizd.cas || 0) + dt;
-      if (F.ujizd.cas >= 0.45) {
-        const U = F.ujizd,
-          d = Math.hypot(F.p[0] - U.p0[0], F.p[1] - U.p0[1], F.p[2] - U.p0[2]),
-          dotyk = F.dotekT !== undefined && T - F.dotekT < 0.35;
-        if (dotyk && d < 0.25 * F.rych * U.cas) zasekOtoc(F);
-        U.p0[0] = F.p[0];
-        U.p0[1] = F.p[1];
-        U.p0[2] = F.p[2];
-        U.cas = 0;
-      }
-      if (F.ujizd.t >= F.ujizd.do) {
-        if ((F.ujizd.kolo || 0) < 2 && zasekBlizko(F)) {
-          if (F.dotekT !== undefined && T - F.dotekT < 0.35) zasekOtoc(F);
-          F.ujizd.t = 0;
-          F.ujizd.kolo = (F.ujizd.kolo || 0) + 1;
-          F.ujizd.p0[0] = F.p[0];
-          F.ujizd.p0[1] = F.p[1];
-          F.ujizd.p0[2] = F.p[2];
-          F.ujizd.cas = 0;
-        } else {
-          F.ujizd = null;
-          F.pN = 0;
-          F.pT = 0;
-        }
-      }
-    }
+    if (F.ujizd) zasekUstup(F, dt);
     const zp = 0.55 + 0.5 * (F.fz % 1),
       w = t.map((v, i) => V.f[i] * V.v * (q || hn || kr || kor || fc ? 0 : 1) + (v - F.p[i]) * (fc ? (F.filmUkryt ? 3.2 : 1.6) : kr ? 2.4 : q ? 1.1 : 0.42));
     const o = hn || kr ? 9 : odstup(...F.p);
@@ -1149,9 +1105,11 @@ function zijHejno(h, dtH) {
     for (let i = 0; i < 3; i++) F.cv[i] += (w[i] * k - F.cv[i]) * (1 - Math.exp(-dt * rz));
     const vv = Math.hypot(...F.cv),
       jd = ss(0.8, 2.2, vv),
-      hy = Math.atan2(F.cv[2] * jd + V.f[2] * (1 - jd), F.cv[0] * jd + V.f[0] * (1 - jd)),
+      // sevřená ryba skoro nemá rychlost, podle které by se natočila: hlavu obrátí po směru ústupu
+      us = F.ujizd && Math.hypot(F.ujizd.s[0], F.ujizd.s[2]) > 0.3 ? F.ujizd.s : null,
+      hy = us ? Math.atan2(us[2], us[0]) : Math.atan2(F.cv[2] * jd + V.f[2] * (1 - jd), F.cv[0] * jd + V.f[0] * (1 - jd)),
       e = uhel(hy - F.yaw);
-    const rl = vv > 16 ? mez(1, 9, vv / 8) : 1; // v úprku se ryba otočí bleskově
+    const rl = vv > 16 ? mez(1, 9, vv / 8) : us ? 2 : 1; // v úprku se ryba otočí bleskově
     F.om += (mez(-2 * rl, 2 * rl, e * 2 * rl) - F.om) * (1 - Math.exp(-dt * 3.5 * zp * rl));
     F.yaw = uhel(F.yaw + F.om * dt);
     const ph = mez(-0.4, 0.4, F.cv[1] / Math.max(2.5, vv));

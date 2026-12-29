@@ -104,10 +104,10 @@ const KOD = (sec) => `{
 }`;
 
 const SEC = 600,
-  SEMENA = [1, 2],
-  VEK = [60, 800],
+  // starý útes má nejvíc korálů i ryb a dlouhá zaseknutí se v něm objeví jen s některými semeny, proto jich běží osm
+  SEMENA = { 800: [1, 2, 3, 4, 5, 6, 7, 8], 60: [1, 2] },
   ulohy = [];
-for (const dni of VEK) for (const semeno of SEMENA) ulohy.push({ dni, semeno, adresa: `stav=0&dni=${dni}` });
+for (const dni of [800, 60]) for (const semeno of SEMENA[dni]) ulohy.push({ dni, semeno, adresa: `stav=0&dni=${dni}` });
 const vysledky = await Promise.all(ulohy.map((u) => spustVedle(u.adresa, KOD(SEC), { semeno: u.semeno })));
 
 let chyb = 0;
@@ -160,11 +160,11 @@ console.log(
 );
 console.log(`nejhlubší odstup od překážky: ${minOd.toFixed(2)}, nejvíc ryb v útesu: ${nRyby}`);
 
-// Stejný test na původním kódu (origin/main) naměřil 135 epizod, celkem 745,8 s, nejdelší 49,8 s,
-// a u kanice 3 epizody, 23,5 s, nejdelší 13,1 s. Celková doba se hodnotí celým oknem 2,5 s,
+// Stejný test na původním kódu (před #91) naměřil ve čtyřech útesech 135 epizod, celkem 745,8 s, nejdelší 49,8 s,
+// a u kanice 3 epizody, 23,5 s, nejdelší 13,1 s. Meze platí na jeden útes, aby je víc semen nezměnilo. Celková doba se hodnotí celým oknem 2,5 s,
 // souvislý výskyt je doba, po kterou byl příznak zaseknutí hlášený bez přestávky.
-const STARY_CELKEM = 745.8,
-  STARY_KANIC = 23.5;
+const STARY_CELKEM = +((745.8 / 4) * ulohy.length).toFixed(1),
+  STARY_KANIC = +((23.5 / 4) * ulohy.length).toFixed(1);
 over('žádné zaseknutí netrvá souvisle déle než 2 s', nejSpan <= 2, `nejdelší souvislý výskyt ${nejSpan.toFixed(1)} s (okno 2,5 s)`);
 over(
   'zasekávání kleslo o víc než 90 % proti původnímu kódu',

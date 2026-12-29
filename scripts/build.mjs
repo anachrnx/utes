@@ -49,6 +49,7 @@ const SOURCES = [
   'life',
   'needs',
   'fish-movement',
+  'collisions', // před zvířaty: ta si při osazování vybírají místo, kam se tělo vejde
   'anemone',
   'turtle',
   'visitors',
@@ -65,7 +66,6 @@ const SOURCES = [
   'rare-events',
   'coral-spawning',
   'atlas',
-  'collisions',
   'layout',
   'menu',
   'panel',

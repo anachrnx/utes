@@ -529,6 +529,12 @@ function casMureny(dt) {
   murDluh = 0;
   return t;
 }
+// hejno daleko od kamery stojí. Rozhoduje vůdce i každá rybka: opozdilec u kamery by jinak ztuhl na místě
+const hejnoZije = (h) =>
+  Math.abs(h.c[1] - OKO[1]) < 75 ||
+  !!VOLA ||
+  (typeof FILM_BEZI != 'undefined' && FILM_BEZI) ||
+  h.F.some((F) => !F.mimo && Math.abs(F.p[1] - OKO[1]) < 60);
 function krokZivota(dt) {
   krokN++;
   potrebyKrok(dt);
@@ -540,7 +546,7 @@ function krokZivota(dt) {
     if (t) zijRyba(F, t);
   });
   hosteOdchod();
-  for (const h of HEJNA) if (Math.abs(h.c[1] - OKO[1]) < 75 || VOLA || (typeof FILM_BEZI != 'undefined' && FILM_BEZI)) zijHejno(h, dt);
+  for (const h of HEJNA) if (hejnoZije(h)) zijHejno(h, dt);
   rozestup(dt);
   drobKrok(dt);
   ulomkyKrok(dt);
