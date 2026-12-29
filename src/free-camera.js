@@ -1,35 +1,35 @@
 // Volná kamera: připravuje obrazy v místech, kam kamera míří, a prolíná je.
+// Dokud se hráč nedotkne nových ovládacích prvků, běží původní kamera a rozvrh z main beze změny.
 {
+  const jeFilm = () => typeof FILM_BEZI != 'undefined' && FILM_BEZI;
+  const jeTah = () => typeof OSA != 'undefined' && OSA && OSA.tahne;
+  // původní funkce sdíleného rozvrhu a kamery; bez zásahu hráče se volají beze změny
+  const kamera0 = kamera,
+    videt0 = videt,
+    sPohledem0 = sPohledem,
+    zadej0 = zadej,
+    odZacatku0 = odZacatku,
+    pripravuj0 = pripravuj,
+    pracuj0 = pracuj,
+    vrstvy0 = vrstvy,
+    krok0 = krok;
+  const zakladKx = kam.x,
+    zakladKy = kam.y;
   const uhel = () => {
       const a = cv.width / cv.height;
       return a > 1.25 ? 0.5 : 2 * Math.atan((Math.tan(0.25) * 1.25) / a);
     },
-    vychozi = () => ({
-      c: [-5.5 + kam.x * 2.5, 3 + kam.y, 0],
-      a: Math.atan((1.5 + 14.5 * kam.x) / 79),
-      e: Math.atan(2.5 / 79),
-      d: 79,
-    }),
-    kopie = (p) => ({ ...p, c: [...p.c] }),
-    mezi = (a, b, t) => ({
-      c: a.c.map((v, i) => v + (b.c[i] - v) * t),
-      a: a.a + (b.a - a.a) * t,
-      e: a.e + (b.e - a.e) * t,
-      d: a.d * Math.pow(b.d / a.d, t),
-    }),
-    hladce = (t) => t * t * (3 - 2 * t),
-    oko = (p) => [
-      p.c[0] + p.d * Math.sin(p.a) * Math.cos(p.e),
-      p.c[1] + p.d * Math.sin(p.e),
-      p.c[2] + p.d * Math.cos(p.a) * Math.cos(p.e),
-    ],
-    ruzne = (a, b) =>
-      Math.abs(a.a - b.a) + Math.abs(a.e - b.e) > 0.0002 ||
-      Math.abs(a.d - b.d) > 0.02 ||
-      a.c.some((v, i) => Math.abs(v - b.c[i]) > 0.02);
+    vychozi = () => volnaVychozi(zakladKx, zakladKy),
+    kopie = volnaKopie,
+    mezi = volnaMezi,
+    oko = volnaOko,
+    ruzne = volnaRuzne,
+    hladce = (t) => t * t * (3 - 2 * t);
   let POZ = vychozi(),
     cil = kopie(POZ),
     minP = kopie(POZ),
+    zakladD = POZ.d,
+    AKTIVNI = false,
     akt = null,
     pred = null,
     dela = null,
@@ -37,30 +37,120 @@
     prolD = 0.12,
     nova = null,
     cas = performance.now();
-  kamera = (p = POZ) => {
-    const a = cv.width / cv.height,
+  const maxVzdal = () => Math.max(volnaVzdalMax(Math.tan(uhel() / 2)), VYCHOZI_Z + 1);
+  const omezPoza = (p) => {
+    p.d = mez(VOLNA_MIN_VZDAL, maxVzdal(), p.d);
+    if (p.c[1] < VOLNA_DOLE) p.c[1] = VOLNA_DOLE;
+    return volnaOmezVysku(p);
+  };
+  const vzhled = (p) => volnaVzhled(p, zakladD);
+
+  // vzdálenost od povrchu nejbližšího živočicha (bez alokace)
+  const zvireOd = (x, y, z, p, r) => {
+    const dx = x - p[0],
+      dy = y - p[1],
+      dz = z - p[2],
+      rr = r + 4;
+    if (dx > rr || dx < -rr || dy > rr || dy < -rr || dz > rr || dz < -rr) return Infinity;
+    return Math.sqrt(dx * dx + dy * dy + dz * dz) - r;
+  };
+  const vzdalZvirat = (x, y, z) => {
+    let d = Infinity;
+    if (typeof RYBY != 'undefined')
+      for (let i = 0; i < RYBY.length; i++) {
+        const F = RYBY[i];
+        if (F.mimo) continue;
+        const e = zvireOd(x, y, z, F.p, Math.max(1.2, (F.dl || 2) * 0.6));
+        if (e < d) d = e;
+      }
+    if (typeof HEJNA != 'undefined')
+      for (let h = 0; h < HEJNA.length; h++) {
+        const F = HEJNA[h].F;
+        if (!F) continue;
+        for (let i = 0; i < F.length; i++) {
+          const f = F[i];
+          if (f.mimo) continue;
+          const e = zvireOd(x, y, z, f.p, Math.max(1, (f.dl || 2) * 0.6));
+          if (e < d) d = e;
+        }
+      }
+    if (typeof MUR != 'undefined' && MUR && !MUR.skryta && MUR.st) {
+      const e = zvireOd(x, y, z, MUR.st, MUR.rr || 3);
+      if (e < d) d = e;
+    }
+    if (typeof HOST != 'undefined' && HOST && HOST.p) {
+      const e = zvireOd(x, y, z, HOST.p, HOST.rr || 4);
+      if (e < d) d = e;
+    }
+    if (typeof NEPO != 'undefined' && NEPO && NEPO.p && NEPO.st != 'pryc') {
+      const e = zvireOd(x, y, z, NEPO.p, NEPO.rr || 3);
+      if (e < d) d = e;
+    }
+    if (typeof SMECKY != 'undefined')
+      for (let h = 0; h < SMECKY.length; h++) {
+        const M = SMECKY[h].M;
+        if (!M) continue;
+        for (let i = 0; i < M.length; i++) {
+          const m = M[i];
+          if (m.al <= 0.02) continue;
+          const e = zvireOd(x, y, z, m.p, (m.k || 1) * 1.3);
+          if (e < d) d = e;
+        }
+      }
+    return d;
+  };
+  const prekazka = (x, y, z) => {
+    let d = odstup(x, y, z);
+    if (typeof SAS != 'undefined' && SAS && SAS.v) {
+      const rr = SAS.r * SAS.v * 1.25,
+        dx = x - SAS.p[0] - SAS.u[0] * 4,
+        dy = y - SAS.p[1] - SAS.u[1] * 4,
+        dz = z - SAS.p[2] - SAS.u[2] * 4;
+      if (Math.abs(dx) < d + rr && Math.abs(dy) < d + rr && Math.abs(dz) < d + rr) {
+        const e = Math.hypot(dx, dy, dz) - rr;
+        if (e < d) d = e;
+      }
+    }
+    return d;
+  };
+
+  const kameraV = (p) => {
+    const v = vzhled(p),
+      a = cv.width / cv.height,
       f = uhel();
     TGY = Math.tan(f / 2);
     TGX = TGY * a;
-    OKO = oko(p);
-    const v = pohled(OKO, p.c),
+    OKO = oko(v);
+    const dir = pohled(OKO, v.c),
       m = persp(f, a, NEAR, FAR);
     for (const c of [0, 4, 8, 12]) {
       m[c] *= PRES[0];
       m[c + 1] *= PRES[1];
     }
-    VP = mul(m, v);
+    VP = mul(m, dir);
     IVP = inv(VP);
-    let d = p.d;
-    const s = norm(p.c.map((v, i) => v - OKO[i]));
-    for (let t = 10; t < p.d * 1.6; t += 2)
-      if (odstup(...posun(OKO, s, t)) < 3) {
-        d = Math.max(t, p.d * 0.6);
-        break;
+    VOLNA_VZ = p.d;
+    if (!ruzne(p, vychozi())) OSTRE = 77;
+    else {
+      let d = v.d;
+      if (OKO[2] <= 85) {
+        const dx = v.c[0] - OKO[0],
+          dy = v.c[1] - OKO[1],
+          dz = v.c[2] - OKO[2],
+          l = Math.hypot(dx, dy, dz) || 1,
+          sx = dx / l,
+          sy = dy / l,
+          sz = dz / l;
+        for (let t = 10; t < v.d * 1.6; t += 2)
+          if (odstup(OKO[0] + sx * t, OKO[1] + sy * t, OKO[2] + sz * t) < 3) {
+            d = Math.max(t, v.d * 0.6);
+            break;
+          }
       }
-    OSTRE = d;
+      OSTRE = d;
+    }
   };
-  videt = (y0, y1, z = 0, dz = 14, x0 = -1e9, x1 = 1e9) => {
+  const videtV = (y0, y1, z = 0, dz = 14, x0 = -1e9, x1 = 1e9) => {
     let mimo = [0, 0, 0, 0, 0];
     for (const x of [Math.max(-160, x0), Math.min(175, x1)])
       for (const y of [y0 - 2, y1 + 2])
@@ -76,19 +166,23 @@
         }
     return mimo.every((n) => n < 8);
   };
-  sPohledem = (p, f) => {
-    const puvodni = [VP, IVP, OKO, PRES];
+  const sPohledemV = (p, f) => {
+    const puvodni = [VP, IVP, OKO, PRES, OSTRE, VOLNA_VZ];
     if (!p.pohled) {
       PRES = PRESAH;
-      kamera(p.poza);
+      kameraV(p.poza);
       p.pohled = [VP, IVP, OKO];
+      p.ostre = OSTRE;
+      p.vz = VOLNA_VZ;
     }
     PRES = PRESAH;
     [VP, IVP, OKO] = p.pohled;
+    OSTRE = p.ostre;
+    VOLNA_VZ = p.vz;
     f();
-    [VP, IVP, OKO, PRES] = puvodni;
+    [VP, IVP, OKO, PRES, OSTRE, VOLNA_VZ] = puvodni;
   };
-  zadej = (l, dur) => {
+  const zadejV = (l, dur) => {
     nova = { l: { ...l, S: [...l.S] }, dur: Math.max(0.12, dur || 0.12), jz: EKV.jz };
   };
   const zacniObraz = (poza) => {
@@ -108,7 +202,7 @@
       };
     },
     kus = (p) => {
-      sPohledem(p, () => p.K[p.k](p));
+      sPohledemV(p, () => p.K[p.k](p));
       return ++p.k >= p.K.length;
     },
     hotovo = (p) => {
@@ -123,7 +217,7 @@
         if (nova === p.svetlo) nova = null;
       }
     };
-  odZacatku = () => {
+  const odZacatkuV = () => {
     akt = pred = dela = null;
     prol = 1;
     nova = null;
@@ -131,7 +225,7 @@
     SVL = { ...Ld, S: [...Ld.S] };
     JIZVY = EKV.jz;
   };
-  pripravuj = () => {
+  const pripravujV = () => {
     if (!stinyKrok(SVL)) return true;
     if (!akt) {
       if (!dela) dela = zacniObraz(POZ);
@@ -144,14 +238,14 @@
     }
     return false;
   };
-  pracuj = () => {
+  const pracujV = () => {
     const n = performance.now(),
       dt = Math.min(0.1, (n - cas) / 1000);
     cas = n;
     prol = Math.min(1, prol + dt / prolD);
     if (PROL) return true;
     if (prol < 1) return true;
-    if (!dela && !nova && !ruzne(akt?.poza || POZ, POZ)) return true;
+    if (!dela && !nova && akt && !ruzne(akt.poza || POZ, POZ)) return true;
     if (!dela) {
       const q = kopie(POZ);
       if (!nova) {
@@ -175,30 +269,58 @@
     }
     return true;
   };
-  vrstvy = () =>
+  const vrstvyV = () =>
     pred && prol < 1
       ? [{ a: pred, b: akt, q: hladce(prol), al: 1 }]
       : akt
         ? [{ a: akt, b: akt, q: 0, al: 1 }]
         : [];
 
+  const aktivuj = () => {
+    if (AKTIVNI) return;
+    AKTIVNI = true;
+    OSTRE = 77;
+    VOLNA_VZ = 0;
+    pred = null;
+    dela = null;
+    nova = null;
+    prol = 1;
+    if (!akt) {
+      let m = null;
+      try {
+        const ls = vrstvy0();
+        if (ls && ls.length) m = ls[ls.length - 1].a;
+      } catch (e) {}
+      if (!m) m = OBRAZY.find((o) => o.hot) || null;
+      if (m) {
+        akt = m;
+        m.poza = kopie(POZ);
+      }
+    }
+  };
+
   const overlay = document.createElement('div');
   overlay.id = 'volna-kamera';
-  overlay.innerHTML = '<button type="button" aria-label="Vrátit pohled na výchozí místo">Výchozí pohled</button>';
+  overlay.innerHTML = `<button type="button" aria-label="${tx('volna.defaultAria')}">${tx('volna.default')}</button>`;
   const styl = document.createElement('style');
   styl.textContent =
-    '#volna-kamera{position:fixed;z-index:8;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));pointer-events:none}#volna-kamera button{pointer-events:auto;min-height:44px;padding:0 16px;border:1px solid rgba(238,248,250,.35);border-radius:24px;background:rgba(9,56,76,.82);color:#eef8fa;font:500 14px/1 system-ui,-apple-system,sans-serif;touch-action:manipulation}#volna-kamera button:focus-visible{outline:2px solid #ffd23f;outline-offset:3px}';
+    '#volna-kamera{position:fixed;z-index:8;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));pointer-events:none}#volna-kamera[hidden]{display:none}#volna-kamera button{pointer-events:auto;min-height:44px;padding:0 16px;border:1px solid rgba(238,248,250,.35);border-radius:24px;background:rgba(9,56,76,.82);color:#eef8fa;font:500 14px/1 system-ui,-apple-system,sans-serif;touch-action:manipulation}#volna-kamera button:focus-visible{outline:2px solid #ffd23f;outline-offset:3px}';
   document.head.append(styl);
   document.body.append(overlay);
   const vystred = () => {
+    if (jeFilm() || jeTah()) return;
+    if (!AKTIVNI && !ruzne(POZ, vychozi())) return;
+    aktivuj();
     cil = vychozi();
   };
   overlay.querySelector('button').addEventListener('click', vystred);
   const prsty = new Map(),
     nadOverlay = (e) =>
-      e.target instanceof Node && (overlay.contains(e.target) || Boolean(e.target.closest('#pn')));
+      e.target instanceof Node &&
+      (overlay.contains(e.target) ||
+        Boolean(e.target.closest && e.target.closest('#pn,#vyzkum-osa,#osa_pos')));
   const gesto = (typ, e) => {
-    if (nadOverlay(e)) return;
+    if (nadOverlay(e) || jeFilm() || jeTah()) return;
     if (typ == 'pointerdown') {
       prsty.set(e.pointerId, [e.clientX, e.clientY, e.clientX, e.clientY]);
       e.stopImmediatePropagation();
@@ -213,11 +335,13 @@
       e.stopImmediatePropagation();
       return;
     }
+    if (jeFilm() || jeTah()) return;
     const predchozi = [...prsty.values()];
     let stare = 0,
       nove = 0;
     if (prsty.size == 2) {
-      const i = predchozi.indexOf(p), q = predchozi[1 - i];
+      const i = predchozi.indexOf(p),
+        q = predchozi[1 - i];
       stare = Math.max(20, Math.hypot(p[0] - q[0], p[1] - q[1]));
       nove = Math.max(20, Math.hypot(e.clientX - q[0], e.clientY - q[1]));
     }
@@ -225,46 +349,108 @@
       dy = e.clientY - p[1];
     prsty.set(e.pointerId, [e.clientX, e.clientY, p[2], p[3]]);
     if (prsty.size == 2) {
-      cil.d = mez(24, 520, cil.d * Math.max(0.7, Math.min(1.4, stare / nove)));
-    } else if (prsty.size == 1) {
+      const d0 = cil.d;
+      cil.d = Math.max(VOLNA_MIN_VZDAL, cil.d * Math.max(0.7, Math.min(1.4, stare / nove)));
+      if (cil.d !== d0) {
+        aktivuj();
+        cil = omezPoza(cil);
+      }
+    } else if (prsty.size == 1 && (dx || dy)) {
+      aktivuj();
       cil.a = mez(-Math.PI / 4, Math.PI / 4, cil.a - (dx / Math.max(1, PL.w)) * 1.8);
-      cil.c[1] = mez(-119, 40, cil.c[1] + (dy / Math.max(1, PL.h)) * 2 * TGY * cil.d);
+      cil.c[1] = cil.c[1] + (dy / Math.max(1, PL.h)) * 2 * TGY * cil.d;
+      cil = omezPoza(cil);
     }
     e.stopImmediatePropagation();
     e.preventDefault();
   };
   for (const typ of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'])
     addEventListener(typ, (e) => gesto(typ, e), true);
-  addEventListener('wheel', (e) => {
-    if (nadOverlay(e)) return;
-    cil.d = mez(24, 520, cil.d * Math.exp(e.deltaY * 0.002));
-    e.stopImmediatePropagation();
-    e.preventDefault();
-  }, { capture: true, passive: false });
-  addEventListener('keydown', (e) => {
-    if (nadOverlay(e) || e.target.closest?.('#pn,input,textarea,select,[contenteditable="true"]')) return;
-    const krok = e.shiftKey ? 0.1 : 0.035;
-    if (e.key == 'ArrowLeft') cil.a = mez(-Math.PI / 4, Math.PI / 4, cil.a - krok);
-    else if (e.key == 'ArrowRight') cil.a = mez(-Math.PI / 4, Math.PI / 4, cil.a + krok);
-    else if (e.key == 'ArrowUp') cil.e = mez(-0.35, 0.45, cil.e + krok);
-    else if (e.key == 'ArrowDown') cil.e = mez(-0.35, 0.45, cil.e - krok);
-    else if (e.key == '+' || e.key == '=') cil.d = mez(24, 520, cil.d * 0.9);
-    else if (e.key == '-') cil.d = mez(24, 520, cil.d * 1.1);
-    else return;
-    e.preventDefault();
-  });
-  const krok0 = krok;
+  addEventListener(
+    'wheel',
+    (e) => {
+      if (nadOverlay(e) || jeFilm() || jeTah()) return;
+      aktivuj();
+      cil.d *= Math.exp(e.deltaY * 0.002);
+      cil = omezPoza(cil);
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    },
+    { capture: true, passive: false },
+  );
+  addEventListener(
+    'keydown',
+    (e) => {
+      const c = e.target;
+      if (
+        nadOverlay(e) ||
+        jeFilm() ||
+        jeTah() ||
+        (c && c.closest && c.closest('#pn,input,textarea,select,[contenteditable="true"]'))
+      )
+        return;
+      const krokK = e.shiftKey ? 0.1 : 0.035;
+      let pouzito = true;
+      if (e.key == 'ArrowLeft') cil.a = mez(-Math.PI / 4, Math.PI / 4, cil.a - krokK);
+      else if (e.key == 'ArrowRight') cil.a = mez(-Math.PI / 4, Math.PI / 4, cil.a + krokK);
+      else if (e.key == 'ArrowUp') cil.e = mez(-0.35, 0.45, cil.e + krokK);
+      else if (e.key == 'ArrowDown') cil.e = mez(-0.35, 0.45, cil.e - krokK);
+      else if (e.key == '+' || e.key == '=') cil.d *= 0.9;
+      else if (e.key == '-') cil.d *= 1.1;
+      else pouzito = false;
+      if (!pouzito) return;
+      aktivuj();
+      cil = omezPoza(cil);
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    true,
+  );
+
+  // ---- napojení na sdílené funkce: bez aktivace a během filmu jdou původní cestou
+  kamera = function (...args) {
+    if (!AKTIVNI || jeFilm()) {
+      OSTRE = 77;
+      VOLNA_VZ = 0;
+      return kamera0(...args);
+    }
+    return kameraV(args.length ? args[0] : POZ);
+  };
+  videt = (...args) => (AKTIVNI && !jeFilm() ? videtV(...args) : videt0(...args));
+  sPohledem = (p, f) => (AKTIVNI && !jeFilm() ? sPohledemV(p, f) : sPohledem0(p, f));
+  zadej = (l, dur) => (AKTIVNI && !jeFilm() ? zadejV(l, dur) : zadej0(l, dur));
+  odZacatku = () => (AKTIVNI && !jeFilm() ? odZacatkuV() : odZacatku0());
+  pripravuj = () => (AKTIVNI && !jeFilm() ? pripravujV() : pripravuj0());
+  pracuj = () => (AKTIVNI && !jeFilm() ? pracujV() : pracuj0());
+  vrstvy = () => (AKTIVNI && !jeFilm() ? vrstvyV() : vrstvy0());
   krok = (dt) => {
+    const film = jeFilm();
+    if (overlay.hidden !== film) overlay.hidden = film;
+    if (film || !AKTIVNI) {
+      OSTRE = 77;
+      VOLNA_VZ = 0;
+      krok0(dt);
+      return;
+    }
+    if (cil.d > maxVzdal()) cil.d = maxVzdal();
     minP = kopie(POZ);
     const d = Math.min(0.05, dt),
       k = 1 - Math.exp(-d * 12);
-    let q = matchMedia('(prefers-reduced-motion: reduce)').matches ? kopie(cil) : mezi(POZ, cil, k);
-    let blocked = false;
-    for (let i = 0; i < 16 && odstup(...oko(q)) < 9; i++) {
+    let q = matchMedia('(prefers-reduced-motion: reduce)').matches ? kopie(cil) : mezi(POZ, cil, k),
+      blocked = false;
+    for (let i = 0; i < 24; i++) {
+      const e = oko(vzhled(q)),
+        ee = e[0],
+        ey = e[1],
+        ez = e[2];
+      if (prekazka(ee, ey, ez) >= 9 && vzdalZvirat(ee, ey, ez) >= 4) break;
       q.d *= 1.06;
       blocked = true;
     }
-    if (blocked && q.d > cil.d) cil.d = q.d;
+    if (blocked && q.d > cil.d) {
+      cil = kopie(cil);
+      cil.d = q.d;
+    }
     if (!ruzne(q, cil)) q = kopie(cil);
     pohyb = ruzne(q, POZ);
     POZ = q;

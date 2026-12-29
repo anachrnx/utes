@@ -30,6 +30,7 @@ const SOURCES = [
   'light',
   'render-targets',
   'whole-reef',
+  'camera-limits',
   'camera',
   'film-camera',
   'corals',

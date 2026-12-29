@@ -58,8 +58,8 @@
               "sekund": 15,
               "svetlo": { "doba": 17.8, "pocasi": "jasno", "mesic": "uplnek", "prechod": 1.5 },
               "kamera": {
-                "od": { "cil": [-12, 2, 24], "azimut": 0.15, "vyska": 0.1, "vzdalenost": 76 },
-                "do": { "cil": [-15, -5, 26], "azimut": 0.02, "vyska": 0.05, "vzdalenost": 44 },
+                "od": { "cil": [-12.114, 3.791, 25], "azimut": -0.1631, "vyska": 0.0312, "vzdalenost": 54.75 },
+                "do": { "cil": [-12.114, 3.791, 25], "azimut": -0.1631, "vyska": 0.0312, "vzdalenost": 54.75 },
                 "easing": "hladce",
                 "velikost": "celek",
                 "prechod": "prolnuti"
@@ -81,14 +81,13 @@
               "sekund": 13,
               "svetlo": { "doba": 18.4, "pocasi": "jasno", "mesic": "uplnek", "prechod": 2.5 },
               "obsazeni": [
-                { "role": "perutyn", "druh": "perutyn", "mimoZaber": "vlevo", "bod": [-28, -12, 30] }
+                { "role": "perutyn", "druh": "perutyn", "bod": [-28, -12, 30] }
               ],
               "kamera": {
-                "od": { "cil": [-26, -12, 30], "azimut": 0.1, "vyska": 0.04, "vzdalenost": 46 },
-                "do": { "cil": [-20, -12, 31], "azimut": 0.18, "vyska": 0.04, "vzdalenost": 34 },
+                "od": { "cil": [-12.937, -8.051, 30], "azimut": -0.1631, "vyska": 0.0312, "vzdalenost": 49.68 },
+                "do": { "cil": [-12.937, -8.051, 30], "azimut": -0.1631, "vyska": 0.0312, "vzdalenost": 49.68 },
                 "easing": "hladce",
-                "velikost": "sledovani",
-                "subjekt": "perutyn",
+                "velikost": "polocelek",
                 "prechod": "strih"
               },
               "akce": [
@@ -525,8 +524,8 @@
               "sekund": 15,
               "svetlo": { "doba": 17.8, "pocasi": "jasno", "mesic": "uplnek", "prechod": 1.5 },
               "kamera": {
-                "od": { "cil": [-12, 2, 24], "azimut": 0.15, "vyska": 0.1, "vzdalenost": 76 },
-                "do": { "cil": [-15, -5, 26], "azimut": 0.02, "vyska": 0.05, "vzdalenost": 44 },
+                "od": { "cil": [-12.114, 3.791, 25], "azimut": -0.1631, "vyska": 0.0312, "vzdalenost": 54.75 },
+                "do": { "cil": [-12.114, 3.791, 25], "azimut": -0.1631, "vyska": 0.0312, "vzdalenost": 54.75 },
                 "easing": "hladce",
                 "velikost": "celek",
                 "prechod": "prolnuti"
@@ -545,14 +544,13 @@
               "sekund": 13,
               "svetlo": { "doba": 18.4, "pocasi": "jasno", "mesic": "uplnek", "prechod": 2.5 },
               "obsazeni": [
-                { "role": "perutyn", "druh": "perutyn", "mimoZaber": "vlevo", "bod": [-28, -12, 30] }
+                { "role": "perutyn", "druh": "perutyn", "bod": [-28, -12, 30] }
               ],
               "kamera": {
-                "od": { "cil": [-26, -12, 30], "azimut": 0.1, "vyska": 0.04, "vzdalenost": 46 },
-                "do": { "cil": [-20, -12, 31], "azimut": 0.18, "vyska": 0.04, "vzdalenost": 34 },
+                "od": { "cil": [-12.937, -8.051, 30], "azimut": -0.1631, "vyska": 0.0312, "vzdalenost": 49.68 },
+                "do": { "cil": [-12.937, -8.051, 30], "azimut": -0.1631, "vyska": 0.0312, "vzdalenost": 49.68 },
                 "easing": "hladce",
-                "velikost": "sledovani",
-                "subjekt": "perutyn",
+                "velikost": "polocelek",
                 "prechod": "strih"
               },
               "akce": [
