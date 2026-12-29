@@ -20,16 +20,18 @@ float celySum(vec3 p){
   }
   return a;
 }
-// Při oddálení rozpouští okraje blízkého útesu a stěn do barvy vody podle šumu ve světové poloze.
+// Při oddálení rozpouští do barvy vody pravý okraj útesu a stěnu daleko vzadu, podle šumu ve světové poloze.
+// Levá strana se neřeže: stěna tam ustupuje do dálky sama a z boku by v ní zela díra. Šum se mění i do hloubky,
+// jinak by se z boku roztáhl do vodorovných špiček.
 float celyMaska(vec3 p){
   if(uOddal<=0.)return 0.;
-  float n=celySum(vec3(p.y*.075,3.7,8.3))*.55+
-    celySum(vec3(p.y*.170,9.1,2.6))*.30+
-    celySum(vec3(p.y*.370,1.3,5.9))*.15,
-    wig=clamp((n-.5)*5.5,-.8,.8),
-    l=(-p.x-20.)/12.+wig,
-    r=(p.x-40.)/12.+wig;
-  return clamp(max(l,r)*uOddal,0.,1.);
+  float n=celySum(vec3(p.y*.075,p.z*.060+3.7,p.x*.040+8.3))*.74+
+    celySum(vec3(p.y*.170,p.z*.140+9.1,p.x*.100+2.6))*.20+
+    celySum(vec3(p.y*.370,p.z*.310+1.3,p.x*.220+5.9))*.06,
+    wig=clamp((n-.5)*2.6,-.5,.5),
+    r=(p.x-42.)/22.+wig,
+    b=(-p.z-190.)/90.+wig;
+  return clamp(max(r,b)*uOddal,0.,1.);
 }
 // jedno vlnění pro celý útes: řasy, vějíře, sasanka i drobný život berou pohyb odsud, ryby a částice z proud() níž. z = zpoždění konce za kořenem
 vec3 proud(vec3 p,float z){
