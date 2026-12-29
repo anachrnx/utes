@@ -263,20 +263,19 @@ function buildWeb(out, packed, layouts) {
   fs.rmSync(naraceDir, { recursive: true, force: true });
   fs.mkdirSync(naraceDir, { recursive: true });
   const naraceSeznam = {
-    radky: NARACE.radky.map((r) => ({
-      id: r.id,
-      cs: r.cs,
-      en: r.en,
-      soubor: Object.fromEntries(
-        JAZYKY.map((j) => {
-          const obsah = fs.readFileSync(path.join(SLOZKA_NARACE, ID_NA_SOUBOR(j, r.id)));
-          const hash = createHash('sha256').update(obsah).digest('hex').slice(0, 10);
-          const nazev = `${j}-${String(r.id).padStart(2, '0')}.${hash}.m4a`;
-          fs.writeFileSync(path.join(naraceDir, nazev), obsah);
-          return [j, [`${ASSETS}/${NARACE_SLOZKA}/${nazev}`, obsah.length]];
-        }),
-      ),
-    })),
+    radky: NARACE.radky.map((r) => {
+      const radek = { id: r.id, soubor: {} };
+      for (const j of JAZYKY) {
+        if (!r[j]) continue;
+        const obsah = fs.readFileSync(path.join(SLOZKA_NARACE, ID_NA_SOUBOR(j, r.id)));
+        const hash = createHash('sha256').update(obsah).digest('hex').slice(0, 10);
+        const nazev = `${j}-${String(r.id).padStart(2, '0')}.${hash}.m4a`;
+        fs.writeFileSync(path.join(naraceDir, nazev), obsah);
+        radek[j] = r[j];
+        radek.soubor[j] = [`${ASSETS}/${NARACE_SLOZKA}/${nazev}`, obsah.length];
+      }
+      return radek;
+    }),
   };
   const naraceJson = JSON.stringify(naraceSeznam);
   const naraceHash = createHash('sha256').update(naraceJson).digest('hex').slice(0, 10);
