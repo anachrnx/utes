@@ -111,7 +111,7 @@ document.addEventListener('visibilitychange', () =>
 );
 function zvukKrok(dt) {
   if (!AU) return;
-  VYPRAVEC.sleduj(REZISER.hlas ? REZISER.hlas() : null);
+  VYPRAVEC.sleduj(REZISER.hlas());
   hudbaKrok(dt);
   vzacZvukKrok(dt);
   // po ztlumení nechá doznít ozvěnu a pak zvuk uvolní ostatním aplikacím

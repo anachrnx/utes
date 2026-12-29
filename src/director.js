@@ -1930,6 +1930,8 @@ html[data-rezim=film] :is(#volna-kamera,#bok-skr,#vyzkum-panel,#vyzkum-osa,#crea
     stav,
     hrdina: () => hrdina,
     role: (j) => najdiRoli(j),
+    // co má číst vypravěč (narrator.js); text je cílový titulek, ne ten, který teprve mizí z obrazu
+    hlas: () => (FILM_BEZI ? { titulek: titCil, pauza } : null),
   };
 })();
 

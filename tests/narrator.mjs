@@ -59,7 +59,7 @@ async function server() {
         .replace(
           'requestAnimationFrame(smycka)})</script>',
           'window.__sn=()=>SNIM;window.__vy=VYPRAVEC;window.__hu=()=>HU?HU.hu.gain.value:0;window.__zv=v=>{zvukHlas(v);hudbaHlas(v)};' +
-            'window.__film=null;REZISER.hlas=()=>window.__film;requestAnimationFrame(smycka)})</script>',
+            'window.__film=null;window.__hraj=REZISER.hlas;REZISER.hlas=()=>window.__film;requestAnimationFrame(smycka)})</script>',
         );
     r.setHeader('content-type', u.endsWith('.json') ? 'application/json' : 'text/html');
     r.end(t);
@@ -209,6 +209,28 @@ const Z = [
       await film(p, { titulek: JINA, pauza: false });
       await zazni(p);
       await film(p, null);
+      await utichne(p);
+    },
+  ],
+  [
+    'skutečný film: hlas čte jeho titulky, při pauze stojí a s koncem skončí',
+    { hudba: 45 },
+    async (p, S) => {
+      await p.evaluate(() => {
+        REZISER.hlas = __hraj;
+        REZISER.spust('pilot');
+      });
+      await zazni(p);
+      musi(
+        S.zadano.some((u) => /cs-00\./.test(u)),
+        'první titulek pilotu má nahrávku 00, stáhlo se ' + S.zadano,
+      );
+      await p.evaluate(() => REZISER.pozastav());
+      await utichne(p);
+      await mlci(p, 700);
+      await p.evaluate(() => REZISER.pokracuj());
+      await zazni(p);
+      await p.evaluate(() => REZISER.ukonci());
       await utichne(p);
     },
   ],
