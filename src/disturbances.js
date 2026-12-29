@@ -372,6 +372,7 @@ function zasahPrubeh(z) {
 // ---------- jediné napojení na historii (#55): až bude ekoUdalost v repozitáři, označí zásahy na časové ose
 function zasahDoHistorie(akce, z) {
   if (typeof ekoUdalost == 'function') ekoUdalost('zasah:' + z.typ, akce, z.typ, null, Math.max(0.5, z.sila));
+  if (typeof osaVykresliZnacky == 'function') osaVykresliZnacky();
 }
 
 // ---------- napojení na ekoVstup() a ekoKrok()

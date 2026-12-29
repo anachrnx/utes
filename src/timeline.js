@@ -15,6 +15,8 @@ const OSA_TEXTY = {
     zpet: 'Teď',
     zpetPopis: 'Vrátit se do přítomnosti',
     zivy: 'Živě',
+    dnu: (n) => (n < 1 ? 'méně než den' : n == 1 ? '1 den' : n < 5 ? `${n} dny` : `${n} dní`),
+    zasahPopis: (nazev, den, dnu, sila) => `${nazev} · ${den}. den · ${dnu} · ${sila} %`,
     udalost: {
       koral: 'Nový korál',
       prichod: 'Příchod druhu',
@@ -51,6 +53,8 @@ const OSA_TEXTY = {
     zpet: 'Now',
     zpetPopis: 'Return to the present',
     zivy: 'Live',
+    dnu: (n) => (n < 1 ? 'less than a day' : n == 1 ? '1 day' : `${n} days`),
+    zasahPopis: (nazev, den, dnu, sila) => `${nazev} · day ${den} · ${dnu} · ${sila}%`,
     udalost: {
       koral: 'New coral',
       prichod: 'Species arrival',
@@ -680,6 +684,32 @@ function osaUdalosti() {
       pridano.add(k);
       seznam.push({ den, typ, popis, zdroj });
     };
+  const jazyk = OSA_NAPOJENI.jazyk(),
+    zasT = typeof ZASAHY_TEXTY != 'undefined' ? ZASAHY_TEXTY[jazyk] || ZASAHY_TEXTY.cs : null;
+  const pridejZasah = (typ, start, delka, sila, zdroj = 'zasah') => {
+    if (!isFinite(start) || start < 0 || start > OSA_MAX_DEN) return;
+    if (seznam.some((x) => x.typ == 'zasah' && x.druh == typ && Math.abs(x.den - start) < 0.11)) return;
+    const tx = zasT && zasT.druhy && zasT.druhy[typ],
+      nazev = tx ? tx.nazev : typ,
+      delkaDni = Math.max(0, +delka || 0),
+      konec = Math.min(OSA_MAX_DEN, start + delkaDni),
+      silaPct = Math.round(Math.min(1, Math.max(0, +sila || 0)) * 100),
+      dnuTxt = zasT && typeof zasT.dnu == 'function' ? zasT.dnu(Math.round(delkaDni)) : osaText('dnu')(Math.round(delkaDni)),
+      popis = osaText('zasahPopis')(nazev, Math.round(start), dnuTxt, silaPct);
+    seznam.push({ den: start, typ: 'zasah', druh: typ, nazev, popis, zdroj, konec, delka: delkaDni, sila: silaPct });
+  };
+
+  // zásahy (#60) ze živého útesu i ze zálohy před vstupem do časové osy
+  for (const e of [typeof EKO != 'undefined' ? EKO : null, OSA.pritomnost && OSA.pritomnost.eko]) {
+    if (!e) continue;
+    if (typeof zasahZnackyOsy == 'function') {
+      try {
+        for (const q of zasahZnackyOsy(e)) pridejZasah(q.typ, q.start, q.konec - q.start, q.sila, 'zasah');
+      } catch (x) {}
+    } else if (Array.isArray(e.zasLog)) {
+      for (const q of e.zasLog) pridejZasah(q.typ, q.start, q.delka, q.sila, 'zasah');
+    }
+  }
 
   // skutečné zaznamenané události z historie (#55), pokud je připojená
   const h = OSA_NAPOJENI.historie(0, OSA_MAX_DEN);
@@ -702,7 +732,16 @@ function osaUdalosti() {
       prichod: 'prichod',
     };
     for (const u of h.udalosti) {
-      const typ = mapa[u[1]];
+      const jm = u && u[1];
+      if (typeof jm == 'string' && jm.indexOf('zasah:') === 0) {
+        if (u[2] === 'start' || !u[2]) {
+          const druh = jm.slice(6),
+            d = typeof ZASAHY_DRUHY != 'undefined' ? ZASAHY_DRUHY[druh] : null;
+          pridejZasah(druh, u[0], d ? d.delka : 0, u[5] || 0.5, 'historie');
+        }
+        continue;
+      }
+      const typ = mapa[jm];
       if (!typ) continue;
       const druhyT = osaText('druhy'),
         kdo = druhyT[u[2]] || u[2] || '';
@@ -887,6 +926,9 @@ const OSA_CSS = `#vyzkum-osa.osa-samostatna{position:fixed;left:50%;bottom:max(1
 .osa-znacky span[data-t="host"]{background:#ffe57f;height:12px;top:-6px}
 .osa-znacky span[data-t="nepor"]{background:#f07088}
 .osa-znacky span[data-t="obmena"]{background:#b8a6ff}
+.osa-znacky .osa-zasah{position:absolute;top:-6px;height:12px;min-width:6px;padding:0;margin:0;border:0;border-radius:3px;background:#f07088;opacity:.88;pointer-events:auto;cursor:pointer;z-index:2;box-shadow:0 0 0 1px rgba(4,24,38,.35)}
+.osa-znacky .osa-zasah::after{content:"";position:absolute;inset:-8px -4px}
+.osa-znacky .osa-zasah:active{opacity:1}
 .osa-pos{position:relative;z-index:1;-webkit-appearance:none;appearance:none;width:100%;height:34px;background:none;cursor:pointer;touch-action:none}
 .osa-pos::-webkit-slider-runnable-track{height:5px;background:none}.osa-pos::-moz-range-track{height:5px;background:none}
 .osa-pos::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7.5px;border:0;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 14%,rgba(255,255,255,0) 30%),radial-gradient(circle,#dff3f7 55%,#fff 100%);box-shadow:0 2px 8px rgba(1,18,30,.45);transition:transform .18s var(--klid)}
@@ -914,12 +956,20 @@ function osaNejblizsiJev(den, udalosti) {
 
 function osaVykresliZnacky() {
   if (!OSA.ui) return;
-  const ud = osaUdalosti();
+  const ud = osaUdalosti(),
+    esc = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
   OSA.ui.udalosti = ud;
   OSA.ui.znacky.innerHTML = ud
     .map((u) => {
+      if (u.typ == 'zasah') {
+        const l = Math.max(0, Math.min(100, (u.den / OSA_MAX_DEN) * 100)),
+          k = Math.max(l, Math.min(100, (u.konec / OSA_MAX_DEN) * 100)),
+          w = Math.max(0.55, k - l),
+          popis = esc(u.popis);
+        return `<button type="button" class="osa-zasah" data-t="zasah" data-zasah="${esc(u.druh)}" data-den="${u.den}" style="left:${l.toFixed(2)}%;width:${w.toFixed(2)}%" title="${popis}" aria-label="${popis}"></button>`;
+      }
       const p = ((u.den / OSA_MAX_DEN) * 100).toFixed(2);
-      return `<span data-t="${u.typ}" style="left:${p}%" title="${osaText('den')(u.den)} · ${u.popis}"></span>`;
+      return `<span data-t="${u.typ}" aria-hidden="true" style="left:${p}%" title="${esc(osaText('den')(u.den) + ' · ' + u.popis)}"></span>`;
     })
     .join('');
 }
@@ -959,6 +1009,17 @@ function osaObnovUi(vse) {
   ui.rych.setAttribute('aria-label', `${osaText('rychlost')}: ${OSA.rychlost}×`);
 }
 
+// Klepnutí nebo Enter na značce zásahu skočí na jeho začátek a ukáže jeho popis v pruhu osy.
+function osaZasahDen(den) {
+  const d = +den;
+  if (!isFinite(d)) return false;
+  if (OSA.prehrava) {
+    OSA.prehrava = false;
+    osaObnovUi(true);
+  }
+  return utesNaDen(Math.max(0, Math.min(OSA_MAX_DEN, d)), { plynule: false, dur: 0.2 });
+}
+
 function osaPripoj(cil) {
   const koren = cil || OSA_NAPOJENI.slot();
   if (!koren || OSA.koren === koren) return koren;
@@ -981,7 +1042,7 @@ function osaPripoj(cil) {
 </div>
 <div class="osa-stopa">
 <div class="osa-linka" aria-hidden="true"><i id="osa_vypln"></i></div>
-<div class="osa-znacky" id="osa_znacky" aria-hidden="true"></div>
+<div class="osa-znacky" id="osa_znacky"></div>
 <input type="range" class="osa-pos" id="osa_pos" min="0" max="${OSA_MAX_DEN}" step="1" value="${Math.round(DNU)}" aria-label="${osaText('posuvnik')}">
 </div>
 </section>`;
@@ -1011,6 +1072,13 @@ function osaPripoj(cil) {
   ui.hraj.onclick = () => osaPrepni();
   ui.rych.onclick = () => osaRychlost();
   ui.ted.onclick = () => osaNavrat();
+  pruh.addEventListener('click', (e) => {
+    const b = e.target && typeof e.target.closest == 'function' ? e.target.closest('.osa-zasah') : null;
+    if (!b) return;
+    e.preventDefault();
+    e.stopPropagation();
+    osaZasahDen(b.dataset.den);
+  });
 
   ui.pos.addEventListener('pointerdown', () => {
     OSA.tahne = true;
@@ -1052,7 +1120,7 @@ function osaPripoj(cil) {
   };
 
   pruh.addEventListener('keydown', (e) => {
-    if (e.key == ' ' && e.target !== ui.hraj && e.target !== ui.rych && e.target !== ui.ted) {
+    if (e.key == ' ' && e.target !== ui.hraj && e.target !== ui.rych && e.target !== ui.ted && !(e.target && e.target.classList && e.target.classList.contains('osa-zasah'))) {
       e.preventDefault();
       osaPrepni();
     } else if (e.key == 'PageUp') {
