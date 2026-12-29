@@ -55,6 +55,7 @@ const SOURCES = [
   'rare-events',
   'atlas',
   'collisions',
+  'layout',
   'menu',
   'panel',
   'lenses',
