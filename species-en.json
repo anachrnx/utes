@@ -1,0 +1,169 @@
+{
+  "zluty": {
+    "cs": "Bodlok žlutý",
+    "latin": "Zebrasoma flavescens",
+    "en": "yellow tang"
+  },
+  "modry": {
+    "cs": "Bodlok pestrý",
+    "latin": "Paracanthurus hepatus",
+    "en": "blue tang"
+  },
+  "klaun": {
+    "cs": "Klaun očkatý",
+    "latin": "Amphiprion ocellaris",
+    "en": "ocellaris clownfish"
+  },
+  "klipka": {
+    "cs": "Zobec obecný",
+    "latin": "Chelmon rostratus",
+    "en": "copperband butterflyfish"
+  },
+  "pomec": {
+    "cs": "Pomec císařský",
+    "latin": "Pomacanthus imperator",
+    "en": "emperor angelfish"
+  },
+  "beloprsy": {
+    "cs": "Bodlok běloprsý",
+    "latin": "Acanthurus leucosternon",
+    "en": "powder blue tang"
+  },
+  "ploskozubec": {
+    "cs": "Ploskozubec",
+    "latin": "Scarus",
+    "en": "parrotfish"
+  },
+  "cistic": {
+    "cs": "Pyskoun rozpůlený",
+    "latin": "Labroides dimidiatus",
+    "en": "bluestreak cleaner wrasse"
+  },
+  "drobna": {
+    "cs": "Sapín zelený",
+    "latin": "Chromis viridis",
+    "en": "blue-green chromis"
+  },
+  "bleskova": {
+    "cs": "Světloočka malá",
+    "latin": "Photoblepharon palpebratum",
+    "en": "flashlight fish"
+  },
+  "zelva": {
+    "cs": "Kareta obrovská",
+    "latin": "Chelonia mydas",
+    "en": "green sea turtle"
+  },
+  "manta": {
+    "cs": "Manta",
+    "latin": "Mobula alfredi",
+    "en": "reef manta ray"
+  },
+  "meduza": {
+    "cs": "Talířovka ušatá",
+    "latin": "Aurelia aurita",
+    "en": "moon jellyfish"
+  },
+  "sasanka": {
+    "cs": "Sasanka velkolepá",
+    "latin": "Heteractis magnifica",
+    "en": "magnificent sea anemone"
+  },
+  "cerv": {
+    "cs": "Rournatec ozdobný",
+    "latin": "Spirobranchus giganteus",
+    "en": "Christmas tree worm"
+  },
+  "jezek": {
+    "cs": "Ježovka diadémová",
+    "latin": "Diadema setosum",
+    "en": "long-spined sea urchin"
+  },
+  "kreveta": {
+    "cs": "Krevetka pruhovaná",
+    "latin": "Lysmata amboinensis",
+    "en": "scarlet cleaner shrimp"
+  },
+  "plz": {
+    "cs": "Mořský plž",
+    "latin": "Trochus",
+    "en": "top shell",
+    "unsure": true
+  },
+  "lilie": {
+    "cs": "Lilijice",
+    "latin": "Comatulida",
+    "en": "feather star"
+  },
+  "hvezda": {
+    "cs": "Trnová koruna",
+    "latin": "Acanthaster planci",
+    "en": "crown-of-thorns starfish"
+  },
+  "plankton": {
+    "cs": "Klanonožci",
+    "latin": "Copepoda",
+    "en": "copepods"
+  },
+  "vetev": {
+    "cs": "Větevník",
+    "latin": "Acropora",
+    "en": "staghorn coral"
+  },
+  "mozek": {
+    "cs": "Mozkový korál",
+    "latin": "Merulinidae",
+    "en": "merulinid corals",
+    "unsure": true
+  },
+  "talir": {
+    "cs": "Talířový korál",
+    "latin": "Acropora hyacinthus",
+    "en": "table coral"
+  },
+  "klobouk": {
+    "cs": "Kožovitý korál",
+    "latin": "Sarcophyton",
+    "en": "toadstool leather coral"
+  },
+  "vejir": {
+    "cs": "Rohovitka",
+    "latin": "Gorgoniidae",
+    "en": "gorgonian sea fan"
+  },
+  "houba": {
+    "cs": "Mořská houba",
+    "latin": "Porifera",
+    "en": "sea sponge"
+  },
+  "anthias": {
+    "cs": "Anthias",
+    "latin": "Pseudanthias squamipinnis",
+    "en": "lyretail anthias"
+  },
+  "anthiasM": {
+    "cs": "Anthias (samec)",
+    "latin": "Pseudanthias squamipinnis",
+    "en": "lyretail anthias (male)"
+  },
+  "kanic": {
+    "cs": "Kanic",
+    "latin": "Cephalopholis miniata",
+    "en": "coral hind"
+  },
+  "perutyn": {
+    "cs": "Perutýn",
+    "latin": "Pterois volitans",
+    "en": "red lionfish"
+  },
+  "kranas": {
+    "cs": "Kranas",
+    "latin": "Caranx melampygus",
+    "en": "bluefin trevally"
+  },
+  "murena": {
+    "cs": "Muréna",
+    "latin": "Gymnothorax meleagris",
+    "en": "whitemouth moray"
+  }
+}
