@@ -159,9 +159,10 @@ const REZISER = (() => {
       sekund = zaber.sekund || 1,
       tAb = Math.max(0, Math.min(1, u)) * sekund,
       cas = kontext.casZaberu !== undefined ? kontext.casZaberu : tAb;
-    const v = filmKameraVstup;
-    v.od = k.od || null;
-    v.do = k.do || k.od || null;
+    const v = filmKameraVstup,
+      nadHladinou = !!(k.nadHladinou || (!k.od && !k.do));
+    v.od = nadHladinou ? null : k.od || null;
+    v.do = nadHladinou ? null : k.do || k.od || null;
     v.delka = sekund;
     v.krivka = filmKameraKrivky[k.easing] || k.easing || 'plynula';
     v.velikost = k.velikost;
@@ -192,6 +193,53 @@ const REZISER = (() => {
     } else ctx.subjekt = null;
 
     const o = filmZaber(v, cas, ctx, filmKameraBuf);
+    if (o.mimoVodu) {
+      const q = filmKrivka(v.krivka)(Math.max(0, Math.min(1, u))),
+        od = k.od || k.do,
+        doo = k.do || k.od,
+        r = filmKameraVysledek,
+        p = r.poza;
+      let cx, cy, cz, az, vy, d;
+      if (od && doo) {
+        cx = od.cil[0] + (doo.cil[0] - od.cil[0]) * q;
+        cy = od.cil[1] + (doo.cil[1] - od.cil[1]) * q;
+        cz = od.cil[2] + (doo.cil[2] - od.cil[2]) * q;
+        az = od.azimut + (doo.azimut - od.azimut) * q;
+        vy = od.vyska + (doo.vyska - od.vyska) * q;
+        d = od.vzdalenost * Math.pow(Math.max(1e-3, doo.vzdalenost) / Math.max(1e-3, od.vzdalenost), q);
+      } else {
+        cx = -5.5 + 1 * q;
+        cy = 73.5 - 1 * q;
+        cz = -18 * q;
+        az = 0.02 * q;
+        vy = 0.082 - 0.002 * q;
+        d = 79 + q;
+      }
+      p.cil[0] = cx;
+      p.cil[1] = cy;
+      p.cil[2] = cz;
+      p.azimut = az;
+      p.vyska = vy;
+      p.vzdalenost = d;
+      const ce = Math.cos(vy),
+        se = Math.sin(vy);
+      r.oko[0] = cx + d * Math.sin(az) * ce;
+      r.oko[1] = cy + d * se;
+      r.oko[2] = cz + d * Math.cos(az) * ce;
+      if (
+        !Number.isFinite(r.oko[0]) ||
+        !Number.isFinite(r.oko[1]) ||
+        !Number.isFinite(r.oko[2]) ||
+        !Number.isFinite(o.rychlostCasu) ||
+        !Number.isFinite(o.prolnuti)
+      )
+        return null;
+      r.ostrost = o.ostreni;
+      r.cas = o.rychlostCasu;
+      r.clona = Math.max(0, Math.min(1, 1 - o.prolnuti));
+      r.clonaBarva = o.prolnutiBarva && o.prolnutiBarva[0] > 0.5 ? 'bila' : 'cerna';
+      return r;
+    }
     const cisla = [
       o.oko[0],
       o.oko[1],

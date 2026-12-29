@@ -448,7 +448,7 @@ over(
 );
 over(
   'adaptér kamery (#63) a manta nad útesem v celém filmu',
-  cely.zdrojZaloha === 'zaloha' &&
+  cely.zdrojZaloha === 'film-camera' &&
     cely.zdrojPripojen === 'film-camera' &&
     cely.volanoAdapter > 50 &&
     cely.mantaV &&

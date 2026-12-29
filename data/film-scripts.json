@@ -265,6 +265,36 @@
           ],
           "zabery": [
             {
+              "id": "z01",
+              "cislo": 1,
+              "sekund": 16,
+              "kamera": {
+                "nadHladinou": true,
+                "od": { "cil": [-5.5, 73.5, 0], "azimut": 0, "vyska": 0.082, "vzdalenost": 79 },
+                "do": { "cil": [-4.5, 73.2, -10], "azimut": 0.02, "vyska": 0.08, "vzdalenost": 80 },
+                "easing": "hladce",
+                "velikost": "celek",
+                "prechod": "prolnuti"
+              },
+              "titulek": { "cs": "Jeden den na útesu", "en": "One day on the reef" },
+              "hudba": "ticho"
+            },
+            {
+              "id": "z02",
+              "cislo": 2,
+              "sekund": 12,
+              "kamera": {
+                "nadHladinou": true,
+                "od": { "cil": [-4.5, 73.2, -10], "azimut": 0.02, "vyska": 0.08, "vzdalenost": 80 },
+                "do": { "cil": [-4.5, 70, 8], "azimut": 0.02, "vyska": 0.13, "vzdalenost": 50 },
+                "easing": "hladce",
+                "velikost": "celek",
+                "prechod": "prolnuti"
+              },
+              "titulek": { "cs": "", "en": "" },
+              "hudba": "klid"
+            },
+            {
               "id": "z04",
               "cislo": 4,
               "sekund": 12,
