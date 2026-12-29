@@ -350,6 +350,7 @@ if (PANEL) {
       if (e.textContent != t) e.textContent = t;
       e.classList.toggle('je', !!je);
     }
+    vzacAtlasUkaz();
   };
   const ukaz = () => {
       for (const [k] of R_) {
@@ -664,6 +665,7 @@ if (PANEL) {
     ['nar', 'naraz'],
   ])
     privolej('p_' + i, () => uskalyHned(k));
+  vzacPanelZapoj(privolej, { casNa, vek, vybNa, $ });
   for (const [k] of R_)
     $('r_' + k).oninput = (e) => {
       NAS[k] = +e.target.value;
@@ -690,6 +692,7 @@ if (PANEL) {
     zvukHlas(0);
     hudbaHlas(0);
     NEPO = null;
+    vzacZastav();
     pouzij();
     for (const F of RYBY) if (F.host) F.host = -1; // hosté odplují
     ROZD = ROZ0;

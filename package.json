@@ -8,6 +8,7 @@
     "test:renderers": "node tests/compare-renderers.mjs",
     "test:fallback": "node tests/webgl-fallback.mjs",
     "test:ecosystem": "node tests/ecosystem.mjs",
+    "test:rare-events": "node tests/rare-events.mjs",
     "test:sound": "node tests/sound.mjs",
     "test:still": "node tests/still-after-scroll.mjs"
   }

@@ -494,13 +494,13 @@ function krokZivota(dt) {
   hostKrok(dt);
   BOUR += (ss(0.12, 1, Math.max(0, POC.vitr - 14) / 45 + POC.dest / 6) - BOUR) * (1 - Math.exp(-dt * 0.4));
   dohled(dt);
-  TRENI += ((jeTreni() ? 1 : 0) - TRENI) * (1 - Math.exp(-dt * 0.15));
+  vzacKrok(dt);
 }
 // první kreslení každé vzácné věci trvá déle, proto se po startu jednou nakreslí neviditelně malá
 let NACV = null,
   nacvT = 0;
 function nacvik(s) {
-  if (!NACV) NACV = [4, 5, 6, 7, 1, 2, 3, 'manta', 'zelva'];
+  if (!NACV) NACV = [4, 5, 6, 7, 1, 2, 3, 'manta', 'zelva', 'velryba'];
   if (!NACV.length || ++nacvT < 8 || nacvT % 3) return;
   const t = NACV.shift(),
     p = [OKO[0], OKO[1], 10],
@@ -526,6 +526,7 @@ function nacvik(s) {
 function zivotKresli(s) {
   if (X('ryba0')) return;
   nacvik(s);
+  vzacKresli(s);
   if (HOST && HOST.kdo == 'manta') rybaVrstva(s, [HOST]);
   const ZEL = HOST && HOST.kdo == 'zelva' ? HOST : null,
     hlo_ = (F) => Math.hypot(...F.p.map((v, i) => v - OKO[i]));
@@ -606,30 +607,7 @@ function zivotKresli(s) {
     bodPridej([x, y, z], 0.028 + 0.05 * q[3] * q[3], [0.75, 0.8, 0.75], 0.3 + 0.3 * q[3]);
   }
   for (const z of ZRNA) bodPridej(z.p, z.r, [0.62, 0.3, 0.1], Math.min(1, z.t * 4) * Math.min(1, (60 - z.t) / 4));
-  if (TRENI > 0.02)
-    for (const c of KOR)
-      if (c.v && (c.jm == 'koral' || c.jm == 'vetev') && Math.abs(c.p[1] - OKO[1]) < 60) {
-        const m = c.hl ? 260 : 80;
-        for (let i = 0; i < m; i++) {
-          const h1 = Math.sin(i * 12.99 + c.f * 7) * 43758.5,
-            a = h1 - Math.floor(h1),
-            h2 = Math.sin(i * 78.23 + c.f * 3) * 24634.6,
-            b = h2 - Math.floor(h2),
-            t = (T * 0.045 + b) % 1,
-            q = Math.sqrt(a) * c.r * 0.85,
-            f = i * 2.4;
-          bodPridej(
-            [
-              c.p[0] + Math.cos(f) * q + Math.sin(T * 0.4 + i) * t * 4 - t * t * 9,
-              c.p[1] + 5 * c.k + t * 58,
-              c.p[2] + Math.sin(f) * q + Math.cos(T * 0.33 + i) * t * 3,
-            ],
-            0.085 + 0.035 * a,
-            [1.35, 0.72, 0.68],
-            0.85 * TRENI * eS(0.35, 0.7, EKO.k) * Math.min(1, t * 14) * Math.min(1, (1 - t) * 4),
-          );
-        }
-      }
+  vzacBody();
   planktonBody();
   medBody();
   neporBody();
@@ -912,6 +890,7 @@ function krok(dt) {
       SVIT = mesNoc();
       hostNaplanuj();
       neporNaplanuj();
+      vzacNaplanuj();
     }
     poT -= dt;
     if (poT < 0) {
@@ -925,6 +904,7 @@ function krok(dt) {
     nactiNast();
   }
   if (hostKdy > 1e8 && !HOST && H.has('stav') && (H.has('zelva') || H.has('manta'))) hostNaplanuj();
+  if (H.has('stav') && (H.has('vzac') || H.has('treni'))) vzacNaplanuj();
   snimek(dt);
   zvukKrok(dt);
 }

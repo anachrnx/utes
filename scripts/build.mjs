@@ -49,6 +49,7 @@ const SOURCES = [
   'jellyfish',
   'hazards',
   'manta',
+  'rare-events',
   'atlas',
   'collisions',
   'menu',

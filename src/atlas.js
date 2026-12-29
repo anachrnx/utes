@@ -402,9 +402,11 @@ const ATLAS = [
     ],
   ],
 ];
+if (typeof vzacAtlasPridej == 'function') vzacAtlasPridej(ATLAS, KRESBY_ATLAS);
 const ATLAS_VSE = ATLAS.flatMap(([, S]) => S);
 // kde tvor je: žije tu, ještě nepřišel, nebo se ukáže jen na návštěvě
 const atlasStav = (a) => {
+  if (a.stav) return a.stav();
   if (a.tu()) return ['Teď na útesu', 1];
   const od = typeof a.od == 'function' ? a.od() : a.od;
   if (od === null) return ['Jen na návštěvě', 0];
@@ -415,6 +417,6 @@ const ATLAS_HTML = () =>
     ([nazev, S]) =>
       `<h3>${nazev}</h3>${S.map(
         (a) =>
-          `<details name="atlas" id="a_${a.k}"><summary>${kresbaAtlas(a.k).replace('<svg ', '<svg aria-hidden="true" ')}<span><b>${a.n}</b><i>${a.la}</i></span><em></em></summary><div><p>${a.t}</p><dl><dt>Velikost</dt><dd>${a.cm}</dd><dt>Potrava</dt><dd>${a.ji}</dd></dl>${a.pri ? `<div class="dv"><button type="button" data-pri="${a.pri}" aria-label="${a.n}, přivolat">Přivolat</button></div>` : ''}</div></details>`,
+          `<details name="atlas" id="a_${a.k}"><summary>${kresbaAtlas(a.k).replace('<svg ', '<svg aria-hidden="true" ')}<span><b>${a.n}</b><i>${a.la}</i></span><em></em></summary><div><p>${a.t}</p><dl>${a.dl || `<dt>Velikost</dt><dd>${a.cm}</dd><dt>Potrava</dt><dd>${a.ji}</dd>`}</dl>${a.pri ? `<div class="dv"><button type="button" data-pri="${a.pri}" aria-label="${a.n}, přivolat">Přivolat</button></div>` : ''}</div></details>`,
       ).join('')}`,
   ).join('');

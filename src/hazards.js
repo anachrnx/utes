@@ -816,7 +816,7 @@ function novyKoral(N) {
 }
 // ---- kdy se něco stane: nejvýš jednou za dva až tři týdny a jen když se někdo dívá
 function neporNaplanuj() {
-  if (NAHLED || nepNacti || NEPO || DNU < 8 || UVOD || UKAZ || HOST) return;
+  if (NAHLED || nepNacti || NEPO || DNU < 8 || UVOD || UKAZ || HOST || VZAC) return;
   const n = denCislo();
   if (!ST.nep || ST.nep.den > n + 40) {
     ST.nep = { den: n + 5 + Math.floor(rn() * 8) };
