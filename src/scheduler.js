@@ -197,7 +197,11 @@ function odZacatku() {
 function pripravuj() {
   if (!stinyKrok(SVL)) return true;
   if (smiNa(kam.x, kam.y)) return false;
+  // novější podoba počká: prolnout ji umí až běžící smyčka, takže by se tu na ni čekalo donekonečna
+  const c = chci;
+  chci = null;
   pracuj();
+  chci = c;
   return true;
 }
 function pracujPohyb(dt) {
