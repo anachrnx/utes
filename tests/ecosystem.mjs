@@ -320,6 +320,8 @@ const DEN60 = 'stav=0&dni=60',
   `,
   zij = (kod, semeno = 1, adresa = DEN60) => spustVedle(adresa, `{${SPOLECNE}${kod}}`, { semeno }),
   SEMENA = [1, 2, 3],
+  // pro porovnání potřeb je potřeba víc semen: se třemi semeny (9 rybami) vyšlo v úsporném režimu náhodně 29 s proti 32 s, přestože průměr ze 60 ryb je 30 s proti 53 s
+  SEMENA_HLAD = Array.from({ length: 20 }, (_, i) => i + 1),
   prumer = (a) => a.reduce((x, y) => x + y, 0) / a.length;
 cast(async (over) => {
   const o = await zij(`krok(5);const spatne=[],druhy=new Set();
@@ -348,14 +350,14 @@ cast(async (over) => {
     );
   const h = [],
     s = [];
-  for (const [a, b] of await Promise.all(SEMENA.map((k) => Promise.all([doba(0.95, k), doba(0.25, k)])))) {
+  for (const [a, b] of await Promise.all(SEMENA_HLAD.map((k) => Promise.all([doba(0.95, k), doba(0.25, k)])))) {
     h.push(...a);
     s.push(...b);
   }
   over(
     'hladová ryba jde za potravou dřív než sytá',
     prumer(h) < prumer(s) * 0.8,
-    `${prumer(h).toFixed(0)} s proti ${prumer(s).toFixed(0)} s`,
+    `${prumer(h).toFixed(0)} s proti ${prumer(s).toFixed(0)} s (${h.length} ryb)`,
   );
 });
 cast(async (over) => {
