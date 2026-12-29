@@ -931,6 +931,20 @@ function zijHejno(h, dtH) {
     const pr = odchod(F, h),
       neob = LOV && LOV.K === F && LOV.uspech,
       bezSp = typeof FILM_BEZI != 'undefined' && FILM_BEZI && (h.filmBezSpanku || F.filmCil);
+    // filmový úkryt: ryba stojí na místě bokem ke kameře a jen se chvěje, neobjíždí skálu kolem dokola
+    if (typeof FILM_BEZI != 'undefined' && FILM_BEZI && F.filmUkryt && F.filmCil && !F.utek && vzdal(F.p, F.filmCil) < 4) {
+      const c = F.filmChveni || 0;
+      visi(
+        F,
+        [F.filmCil[0] + Math.sin(T * 1.1) * 0.25, F.filmCil[1] + Math.sin(T * 0.8 + 1) * 0.2, F.filmCil[2]],
+        0.35 + 0.05 * Math.sin(T * 17) * c,
+        dt,
+        2.5,
+        0.04 * Math.sin(T * 21) * c,
+      );
+      pohon(F, dt, 0.4 + 0.5 * c);
+      continue;
+    }
     const hn = !pr && !bezSp && !h.hlub && noc > 0.6 && !VOLA && hnizdo(h, F),
       kr = !pr && !hn && !VOLA && !neob && !F.filmCil && krytMisto(h, F);
     F.spi =

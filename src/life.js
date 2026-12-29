@@ -607,22 +607,24 @@ function zivotKresli(s) {
   const ZEL = HOST && HOST.kdo == 'zelva' ? HOST : null,
     hlo_ = (F) => Math.hypot(...F.p.map((v, i) => v - OKO[i]));
   let zelva = ZEL;
+  // ryba v tlamě murény se kreslí s ní do jednoho plátna, jinak by ji čelisti a hrdlo nikdy nezakryly
+  const sousto = LOV && LOV.D.had && LOV.K.chycen && !LOV.K.snedena ? LOV.K : null;
   const hej = [];
   for (const h of HEJNA) {
-    const v = h.F.slice(0, Math.round(h.F.length * NAS.ryby)).filter((F) => !F.mimo && Math.abs(F.p[1] - OKO[1]) < 34);
+    const v = h.F.slice(0, Math.round(h.F.length * NAS.ryby)).filter((F) => !F.mimo && F !== sousto && Math.abs(F.p[1] - OKO[1]) < 34);
     v.sort((a, b) => a.p[0] - b.p[0]);
     for (let i = 0; i < v.length; i += 7) hej.push(v.slice(i, i + 7));
   }
   const G = [
       ...hej,
       ...drobSeznam().map((F) => [F]),
-      ...hadSeznam().map((F) => [F]),
+      ...hadSeznam().map((F) => (sousto && F.had ? [F, sousto] : [F])),
       ...(() => {
         const sf = sasPriprav(),
           D = [],
           V = [];
         for (const F of RYBY.filter((F, i) => F.host || i < zobrazenych()))
-          if (!F.mimo) (sf && Math.hypot(...F.p.map((v, i) => v - sf.p[i])) < sf.rr + F.dl ? D : V).push(F);
+          if (!F.mimo && F !== sousto) (sf && Math.hypot(...F.p.map((v, i) => v - sf.p[i])) < sf.rr + F.dl ? D : V).push(F);
         return [...V.map((F) => [F]), ...(sf ? [[sf, ...D]] : [])];
       })(),
     ]

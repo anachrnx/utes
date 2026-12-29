@@ -595,7 +595,7 @@ function murKrok(dt) {
     }
     m.ST = murOblouk(m, D);
     murTelo(m, m.ST, m.zas);
-    murDrzi(m);
+    murDrzi(m, dt);
     return;
   }
   // volné plavání: hlava si hledá cestu těsně u skály, tělo jde přesně za ní
