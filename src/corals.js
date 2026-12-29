@@ -213,8 +213,9 @@ const POLY = { mozek: [1.25, 0.44], talir: [1.35, 0.34], vetev: [1.75, 0.24], ve
 const CELE = { k: null, u: null, nc: false };
 const bled = (c) => {
     const i = Math.max(0, Math.min(11, Math.floor((56 - c.p[1]) / 19))),
-      x = (0.8 - EKV.k + (c.b - 0.5) * 0.16 + Math.max(0, EKV.r[i] - 0.5) * 0.25) / 0.36;
-    return Math.max(0, Math.min(1, x), 1.5 * (EKV.sn[c.i] || 0), 0.9 * (EKV.st[c.i] || 0), 0.8 * olamani(EKV, c.i));
+      x = (0.8 - EKV.k + (c.b - 0.5) * 0.16 + Math.max(0, EKV.r[i] - 0.5) * 0.25) / 0.36,
+      tb = EKV.bel ? Math.min(1.55, EKV.bel * (1.42 + (c.b - 0.5) * 0.28)) : 0;
+    return Math.max(0, Math.min(1, x), tb, 1.5 * (EKV.sn[c.i] || 0), 0.9 * (EKV.st[c.i] || 0), 0.8 * olamani(EKV, c.i));
   },
   hliC = (c) => EKV.hl * (1 - (EKV.oc[c.i] || 0)); // každý korál bledne trochu jinak brzy; sežraný hvězdicí nebo zastíněný odpadem i sám za sebe
 let CAST = CELE; // kolikátá část korálů a skály se právě kreslí

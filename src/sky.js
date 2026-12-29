@@ -136,6 +136,7 @@ function podobaTed() {
     const r = 1 + 0.1 * rocni();
     l.uSig = l.uSig.map((v) => v * r);
   }
+  if (typeof zasahSvetlo == 'function') zasahSvetlo(l);
   l.jm = 'teď';
   return l;
 }

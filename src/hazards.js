@@ -761,6 +761,7 @@ function neporPryc() {
         r: 0.3 + rn() * 0.4,
       });
   else novyKoral(N);
+  if (typeof zasahOdstranen == 'function') zasahOdstranen(N.typ);
   if (!NAHLED) {
     ST.nep = { den: denCislo() + 14 + Math.floor(rn() * 8) };
     ST.rd = (ST.rd || 0) + 0.34;

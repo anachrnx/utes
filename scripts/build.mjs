@@ -30,6 +30,7 @@ const SOURCES = [
   'edge-color',
   'frame',
   'ecosystem',
+  'disturbances',
   'fish',
   'predator-species',
   'sky',

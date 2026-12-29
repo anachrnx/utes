@@ -492,7 +492,10 @@ function krokZivota(dt) {
   neporKrok(dt);
   ekoTik(dt);
   hostKrok(dt);
-  BOUR += (ss(0.12, 1, Math.max(0, POC.vitr - 14) / 45 + POC.dest / 6) - BOUR) * (1 - Math.exp(-dt * 0.4));
+  BOUR +=
+    (Math.max(ss(0.12, 1, Math.max(0, POC.vitr - 14) / 45 + POC.dest / 6), typeof zasahBoure == 'function' ? zasahBoure() : 0) -
+      BOUR) *
+    (1 - Math.exp(-dt * 0.4));
   dohled(dt);
   TRENI += ((jeTreni() ? 1 : 0) - TRENI) * (1 - Math.exp(-dt * 0.15));
 }

@@ -420,6 +420,7 @@ if (PANEL) {
       $('n' + i).textContent = p;
       $('m' + i).style.transform = `scaleX(${p ? mez(0, 1, EKO.n[k] / 1.4).toFixed(3) : 0})`;
     });
+    if (typeof zasahObnovUI == 'function') zasahObnovUI();
   };
   vybPri('p_ry', (v) => (ekoRych = +v));
   const tyden = (pece, dn = 7) => {
@@ -698,6 +699,7 @@ if (PANEL) {
     vybNa('p_mes', '');
     vybNa('p_poc', '');
     EKO = EKO0();
+    if (typeof zasahReset == 'function') zasahReset();
     ekoRych = 1;
     vybNa('p_ry', 1);
     ekoT = 0;
@@ -724,4 +726,5 @@ if (PANEL) {
     zahlavi();
   };
   pouzij();
+  if (typeof zasahPripojUI == 'function') zasahPripojUI();
 }
