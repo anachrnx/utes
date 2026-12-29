@@ -109,6 +109,7 @@ const zkus = async (dotaz, kopie) => {
     z,
   );
   over(dotaz + ' má průměr a počty změn', /Průměrný snímek: výpočet [\d.]+ ms, grafika [\d.]+ ms \| změn světla [1-9]/.test(z), z);
+  over(dotaz + ' popíše kameru', S.length > 0 && S.every((s) => /dílů \d+ \| kamera: pohyb [01], prstů \d, volná [01], čeká [01] \|/.test(s.text)), z);
   over(dotaz + ' bez chyb stránky', !ch.length, ch.join(' | '));
   await p.context().close();
 };

@@ -18,6 +18,7 @@ if (['roury', 'vykon'].some((k) => new URLSearchParams(location.search).has(k)))
     minT = 0,
     minMer = MERIT,
     minPl = '',
+    dilu = 0,
     stav = null;
   const mer = (k, f) =>
     function (...a) {
@@ -41,7 +42,10 @@ if (['roury', 'vykon'].some((k) => new URLSearchParams(location.search).has(k)))
       prace: prace ? (prace.klice ? 'light' : 'picture') : 'none',
       dil: prace && prace.K ? prace.k + 1 + '/' + prace.K.length : '-',
       prol: PROL ? 1 : 0,
-      pohyb: pohyb || dr ? 1 : 0,
+      pohyb: pohyb ? 1 : 0,
+      volna: VOLNA_VZ ? 1 : 0,
+      ceka: stoji ? 1 : 0,
+      prstu: prsty.size,
     };
     krok0(dt);
     if (gl.dokresleno) {
@@ -71,7 +75,11 @@ if (['roury', 'vykon'].some((k) => new URLSearchParams(location.search).has(k)))
     pocet.pocasi++;
     return pocasi0();
   });
-  pracuj = mer('pictures', pracuj);
+  const pracuj0 = pracuj;
+  pracuj = mer('pictures', () => {
+    dilu++;
+    return pracuj0();
+  });
   stinyKrok = mer('shadows', stinyKrok);
   stinRyby = mer('shadows', stinRyby);
   tvar = mer('shape', tvar);
@@ -110,6 +118,9 @@ if (['roury', 'vykon'].some((k) => new URLSearchParams(location.search).has(k)))
     const f0 = window[k].bind(window);
     window[k] = (f, ...a) => f0(typeof f == 'function' ? mer('timers', f) : f, ...a);
   }
+  const prsty = new Set();
+  for (const k of ['pointerdown', 'pointerup', 'pointercancel'])
+    addEventListener(k, (e) => (k == 'pointerdown' ? prsty.add(e.pointerId) : prsty.delete(e.pointerId)), true);
   document.addEventListener('visibilitychange', () => (skryto = true));
 
   const pred = (t) => (t == null ? '-' : ((ted() - t) / 1000).toFixed(1));
@@ -130,6 +141,10 @@ if (['roury', 'vykon'].some((k) => new URLSearchParams(location.search).has(k)))
         piece: s.stav.dil,
         fade: s.stav.prol,
         moving: s.stav.pohyb,
+        fingers: s.stav.prstu,
+        free: s.stav.volna,
+        waiting: s.stav.ceka,
+        pieces: s.dilu,
         quality: s.kvalita,
         canvas: s.platno,
       }),
@@ -177,12 +192,13 @@ if (['roury', 'vykon'].some((k) => new URLSearchParams(location.search).has(k)))
           svetlo: pred(log.svetlo),
           pocasi: pred(log.pocasi),
           stav,
+          dilu,
           kvalita: MERIT == minMer ? MERIT : minMer + '→' + MERIT,
           platno: pl == minPl ? pl : minPl + '→' + pl,
         });
     }
     for (const k in cas) delete cas[k];
-    gpuMax = tepMax = 0;
+    gpuMax = tepMax = dilu = 0;
     skryto = document.hidden;
     minT = n;
     minMer = MERIT;

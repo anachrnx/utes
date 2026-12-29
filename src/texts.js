@@ -214,7 +214,7 @@ const TEXTY = {
     'diag.longFrames': 'Dlouhé snímky (>50 ms):',
     'diag.longFrame': '  +{t}s: {ms} ms | roury sync {sync}, async {async} ({pms} ms), vynech {skipped} [{action}]',
     'diag.parts':
-      '      výpočet {js} ms ({parts}) | hlavní vlákno stálo {block} ms | grafika {gpu} ms | od světla {light} s, od počasí {weather} s | chystá se {work} {piece}, prolínání {fade}, pohyb {moving} | kvalita {quality}, plátno {canvas}',
+      '      výpočet {js} ms ({parts}) | hlavní vlákno stálo {block} ms | grafika {gpu} ms | od světla {light} s, od počasí {weather} s | chystá se {work} {piece}, prolínání {fade}, dílů {pieces} | kamera: pohyb {moving}, prstů {fingers}, volná {free}, čeká {waiting} | kvalita {quality}, plátno {canvas}',
     'diag.part.light': 'světlo',
     'diag.part.pictures': 'příprava obrazů',
     'diag.part.shadows': 'stíny',
@@ -733,7 +733,7 @@ const TEXTY = {
     'diag.longFrame':
       '  +{t}s: {ms} ms | pipelines sync {sync}, async {async} ({pms} ms), skipped {skipped} [{action}]',
     'diag.parts':
-      '      code {js} ms ({parts}) | main thread stopped {block} ms | GPU {gpu} ms | since light {light} s, since weather {weather} s | preparing {work} {piece}, fading {fade}, moving {moving} | quality {quality}, canvas {canvas}',
+      '      code {js} ms ({parts}) | main thread stopped {block} ms | GPU {gpu} ms | since light {light} s, since weather {weather} s | preparing {work} {piece}, fading {fade}, pieces {pieces} | camera: moving {moving}, fingers {fingers}, free {free}, waiting {waiting} | quality {quality}, canvas {canvas}',
     'diag.part.light': 'light',
     'diag.part.pictures': 'picture preparation',
     'diag.part.shadows': 'shadows',
