@@ -175,16 +175,24 @@ function volbaSmeru(F, g, opt) {
     if (Math.abs(a) < 1.2) zkus(F.yaw + a, gp > 0.1 ? gp - 0.35 : gp + 0.35);
   }
 }
+// o kolik je místo p za okrajem útesu, jako vektor zpátky dovnitř; kranas přilétá zleva z modré vody, tam pro něj okraj není
+const zaKrajem = (F, p) => [
+  p[0] > 30 ? 30 - p[0] : p[0] < -60 && F.n != 'kranas' ? -60 - p[0] : 0,
+  p[1] > 42 ? 42 - p[1] : p[1] < -140 ? -140 - p[1] : 0,
+  p[2] > 30 ? 30 - p[2] : p[2] < -44 ? -44 - p[2] : 0,
+];
+const bezOkraje = (F) => F.mimo || F.odch || (typeof FILM_BEZI != 'undefined' && FILM_BEZI && F.filmCil); // kam ryba vedená filmem smí, určuje scénář
 // měkká hranice útesu: ryba se nedostane hluboko za skálu ani nad hladinu
 function hranice(F, w) {
-  if (F.mimo || F.odch || (typeof FILM_BEZI != 'undefined' && FILM_BEZI && F.filmCil)) return; // kam ryba vedená filmem smí, určuje scénář
-  const p = F.p;
-  if (p[0] > 30) w[0] -= Math.min(5, (p[0] - 30) * 1.5);
-  else if (p[0] < -60 && F.n != 'kranas') w[0] += Math.min(5, (-60 - p[0]) * 1.5);
-  if (p[1] > 42) w[1] -= Math.min(5, (p[1] - 42) * 1.5);
-  else if (p[1] < -140) w[1] += Math.min(5, (-140 - p[1]) * 1.5);
-  if (p[2] > 30) w[2] -= Math.min(5, (p[2] - 30) * 1.5);
-  else if (p[2] < -44) w[2] += Math.min(5, (-44 - p[2]) * 1.5);
+  if (bezOkraje(F)) return;
+  zaKrajem(F, F.p).forEach((e, i) => (w[i] += mez(-5, 5, e * 1.5)));
+}
+// ryba, která letí za okraj útesu: jak moc (0 až 1) má brzdit a zatáčet a kterým směrem je to domů
+function venZUtesu(F) {
+  if (bezOkraje(F)) return null;
+  const e = zaKrajem(F, posun(F.p, F.f, F.v * 0.15)),
+    l = Math.hypot(...e);
+  return l > 0 && dot(e, F.f) < 0 ? { k: Math.min(1, l / 15), yaw: Math.atan2(e[2], e[0] || -F.f[0] * 0.01) } : null;
 }
 // ---------- zaseknutí u překážky: ryba, která se u skály nebo korálu skoro nehýbe, couvne a plynule se otočí jinam.
 // Vzorky polohy po 0,15 s pokryjí 0,6 s; kdo se mezi větvemi jen klepe z místa na místo, pozná se až podle 1,5 s.
@@ -354,10 +362,10 @@ function zasekPohyb(F, dt, rych, blizko) {
   return false;
 }
 // výpad nebo úprk už skončil, ale rychlost po něm zbyla: voda ji utlumí do dvou vteřin, stejně rychle jako úprk sám.
-// Běžné plavání ani leknutí (13 cm/s) nad tuhle mez nevyleze, to brzdí pluj() pozvolna.
+// Běžné plavání ani leknutí (13 cm/s) pod tuhle mez nespadá, to brzdí pluj() pozvolna.
 function dobeh(F, dt, rych) {
   const klid = Math.max(14, rych * 1.5);
-  if (F.v > klid) F.v = klid + (F.v - klid) * Math.exp(-dt * 2.6);
+  if (F.v > klid) F.v = klid + (F.v - klid) * Math.exp(-dt * (2.6 + 4 * (venZUtesu(F)?.k || 0)));
 }
 // jeden krok plavání k cíli; vrací vzdálenost
 function pluj(F, c, dt, rych, opt = {}) {
@@ -392,7 +400,7 @@ function pluj(F, c, dt, rych, opt = {}) {
     e = uhel(F.vy - F.yaw),
     bliz = F.dotekT !== undefined ? T - F.dotekT < 0.6 : false,
     blizO = F.odOd !== undefined && F.odOd < F.dl * 0.7 + 1.5,
-    omM = (opt.kUkolu ? 1.25 : 0.8) * mala * (F.ujizd ? 5.5 : (bliz || blizO) && Math.abs(e) > 0.5 ? 1.6 : 1),
+    omM = (opt.kUkolu ? 1.25 : 0.8) * mala * (1 + 1.5 * (venZUtesu(F)?.k || 0)) * (F.ujizd ? 5.5 : (bliz || blizO) && Math.abs(e) > 0.5 ? 1.6 : 1),
     cilO = mez(-omM, omM, e * 1.35);
   F.om += (cilO - F.om) * (1 - Math.exp(-dt * (F.ujizd ? 5 : 3)));
   F.yaw = uhel(F.yaw + F.om * dt);

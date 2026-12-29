@@ -582,8 +582,11 @@ function lovVed(F, dt) {
     return;
   }
   // po úderu dobíhá setrvačností a brzdí roztaženými ploutvemi
-  F.v += ((j == 'kranas' ? 15 : 2.2) - F.v) * (1 - Math.exp(-dt * (j == 'kranas' ? 2 : 5)));
-  F.om *= Math.exp(-dt * 5);
+  // koho výpad vynesl za okraj útesu, ten brzdí víc a obloukem se vrací
+  const ven = venZUtesu(F);
+  F.v += ((j == 'kranas' ? 15 : 2.2) - F.v) * (1 - Math.exp(-dt * (j == 'kranas' ? 2 + 4 * (ven ? ven.k : 0) : 5)));
+  F.om += ((ven ? mez(-3, 3, uhel(ven.yaw - F.yaw) * 2) * ven.k : 0) - F.om) * (1 - Math.exp(-dt * 5));
+  if (ven) F.yaw = F.vy = uhel(F.yaw + F.om * dt);
   if (odstup(...F.p) < F.dl * 0.6) F.p = posun(F.p, grad(...F.p), 5 * dt);
   F.p = posun(F.p, F.f, F.v * dt);
   F.pit *= Math.exp(-dt * 1.2);
