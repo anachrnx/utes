@@ -68,6 +68,18 @@ const Z = [
     },
   ],
   [
+    'plátno WebGPU vrací rozsypaný obraz',
+    '',
+    'WebGL2',
+    () => {
+      Object.defineProperty(Navigator.prototype, 'userAgent', { get: () => 'X11; Linux x86_64' });
+      const o = OffscreenCanvasRenderingContext2D.prototype.drawImage;
+      OffscreenCanvasRenderingContext2D.prototype.drawImage = function (z) {
+        return o.call(this, z, 16, 0);
+      };
+    },
+  ],
+  [
     'chyba v shaderu',
     '',
     'WebGL2',
