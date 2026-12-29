@@ -1574,6 +1574,7 @@ vec4 hotovo(vec3 c,float a){
 }
 uniform mat4 uVPc;
 void zakryt(){
+  if(celyMaska(P)>.15)discard;
   vec4 c=uVPc*vec4(P,1.);
   c.xyz=c.xyz/c.w*.5+.5;
   if(c.z>textureLod(uHl,c.xy,0.).r+3e-6)discard;
@@ -1681,7 +1682,9 @@ uniform float uBliz;
 uniform vec2 uRoz;
 uniform sampler2D uHl;
 flat out float J;
+flat out vec3 Pw;
 void main(){
+  Pw=uBod.xyz;
   vec4 p=uVP*vec4(uBod.xyz,1.),b=uVP*vec4(uBod.xyz+normalize(uOko-uBod.xyz)*uBliz,1.);
   gl_Position=vec4(p.xy/p.w,b.z/b.w,1.);
   float r=uBod.w*uRoz.y/p.w*3.917;
@@ -1693,9 +1696,11 @@ void main(){
 }`,
   HL +
     `flat in float J;
+flat in vec3 Pw;
 uniform float uOrg;
 out vec4 o;
 void main(){
+  if(celyMaska(Pw)>.15)discard;
   float r=length(gl_PointCoord*2.-1.);
   if(r>1.)discard;
   o=vec4(vec3(.42,.86,1.)*(exp(-r*r*7.)*(.22+.33*J)+exp(-r*r*70.)*J)*uOrg*(1.-r),0.);

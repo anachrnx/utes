@@ -363,6 +363,7 @@ void main(){
   vec4 z=uVPc*vec4(P,1.);
   z.xyz=z.xyz/z.w*.5+.5;
   if(z.z>textureLod(uHl,z.xy,0.).r+(uTyp==1?2e-5:8e-6))discard;
+  if(celyMaska(P)>.15)discard;
   vec3 n=normalize(N),v=normalize(uOko-P);
   if(dot(n,v)<0.)n=-n;
   vec3 a=vec3(.5);

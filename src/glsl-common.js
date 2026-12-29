@@ -4,7 +4,33 @@ precision highp float;
 precision highp int;
 precision highp sampler2DShadow;
 uniform vec3 uOko,uS,uSl,uNah,uHor,uDol,uSig,uZar,uOdr;
-uniform float uCas,uKau,uZK,uT,uHli,uSvi;
+uniform float uCas,uKau,uZK,uT,uHli,uSvi,uOddal;
+vec3 h33(vec3 p){
+  p=fract(p*vec3(.1031,.1030,.0973));
+  p+=dot(p,p.yxz+33.33);
+  return fract((p.xxy+p.yxx)*p.zyx);
+}
+float celySum(vec3 p){
+  vec3 i=floor(p),f=p-i;
+  f=f*f*(3.-2.*f);
+  float a=0.;
+  for(int k=0;k<8;k++){
+    vec3 o=vec3(k&1,k>>1&1,k>>2),w=mix(1.-f,f,o);
+    a+=h33(i+o).x*w.x*w.y*w.z;
+  }
+  return a;
+}
+// Při oddálení rozpouští okraje blízkého útesu a stěn do barvy vody podle šumu ve světové poloze.
+float celyMaska(vec3 p){
+  if(uOddal<=0.)return 0.;
+  float n=celySum(vec3(p.y*.075,3.7,8.3))*.55+
+    celySum(vec3(p.y*.170,9.1,2.6))*.30+
+    celySum(vec3(p.y*.370,1.3,5.9))*.15,
+    wig=clamp((n-.5)*5.5,-.8,.8),
+    l=(-p.x-20.)/12.+wig,
+    r=(p.x-40.)/12.+wig;
+  return clamp(max(l,r)*uOddal,0.,1.);
+}
 // jedno vlnění pro celý útes: řasy, vějíře, sasanka i drobný život berou pohyb odsud, ryby a částice z proud() níž. z = zpoždění konce za kořenem
 vec3 proud(vec3 p,float z){
   float a=uT*.95-z-p.x*.045-p.y*.03,b=uT*1.63-z*1.5-p.x*.10+p.z*.06,

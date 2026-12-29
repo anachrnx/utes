@@ -40,6 +40,7 @@ const hlo = () => Math.max(0, Math.min(1, -OKO[1] / 112)),
     uSat: l.uSat,
     uWB: l.uWB,
     uVin: 0.55,
+    uOddal: typeof oddalFaktor == 'function' ? oddalFaktor() : 0,
   });
 // mraky: na chvíli ztlumí slunce, čím víc je zataženo, tím častěji. V úplném zataženu ani v noci nejsou vidět
 let MRAK = 1,

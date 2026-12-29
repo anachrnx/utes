@@ -254,6 +254,7 @@ void main(){
   vec4 z=uVPc*vec4(P,1.);
   z.xyz=z.xyz/z.w*.5+.5;
   if(z.z>textureLod(uHl,z.xy,0.).r+(uTyp==6?1.2e-5:8e-6))discard;
+  if(celyMaska(P)>.15)discard;
   vec3 n=normalize(N),v=normalize(uOko-P);
   if(uTyp==6)n=normalize(cross(dFdx(P),dFdy(P)));
   if(dot(n,v)<0.)n=-n;

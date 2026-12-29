@@ -209,6 +209,7 @@ void main(){
   vec4 c4=uVPc*vec4(P,1.);
   c4.xyz=c4.xyz/c4.w*.5+.5;
   if(c4.z>textureLod(uHl,c4.xy,0.).r+3e-6)discard;
+  if(celyMaska(P)>.15)discard;
   vec3 n=normalize(N),v=normalize(uOko-P);
   if(dot(n,v)<0.)n=normalize(n-v*dot(n,v)*1.02);
   float a=abs(Q.z),br=smoothstep(.35,-.35,E.y),zr=fb(Q.xz*26.),w1=fb(Q.xz*7.+3.);
