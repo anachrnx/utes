@@ -12,9 +12,54 @@ const CREATURE_STATE = {
   needsSig: '',
   diarySig: '',
   editing: false,
+  cameraY: null,
 };
 const creatureEscape = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// krátká neutrální jména ryb, která fungují česky i anglicky
+const CREATURE_NAMES = [
+  'Mango', 'Koral', 'Luna', 'Nori', 'Pip', 'Riki', 'Mio', 'Zuri',
+  'Kito', 'Lumo', 'Tiko', 'Piko', 'Rumi', 'Fiki', 'Kiki', 'Lolo',
+  'Momo', 'Dodo', 'Bibo', 'Coco', 'Fifi', 'Gigi', 'Koko', 'Lulu',
+  'Mimi', 'Nana', 'Rara', 'Sasa', 'Toto', 'Vivi', 'Zaza', 'Yoyo',
+  'Aki', 'Emi', 'Ivi', 'Oli', 'Ula', 'Eli', 'Ari', 'Neri',
+  'Sol', 'Mar', 'Tali', 'Suni', 'Riva', 'Moka', 'Lomi', 'Kumi',
+];
+function creatureHash(s) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h;
+}
+function creatureUsedNames(F) {
+  const used = new Set();
+  const add = (G) => {
+    if (G && G !== F && typeof G.cardName == 'string' && G.cardName) used.add(G.cardName);
+  };
+  if (typeof RYBY != 'undefined') for (const G of RYBY) add(G);
+  if (typeof HEJNA != 'undefined') for (const h of HEJNA) for (const G of h.F) add(G);
+  if (typeof MUR != 'undefined' && MUR) add(MUR);
+  if (typeof HOST != 'undefined' && HOST) add(HOST);
+  return used;
+}
+function creaturePickName(F, key) {
+  const used = creatureUsedNames(F),
+    start = creatureHash(key) % CREATURE_NAMES.length;
+  for (let i = 0; i < CREATURE_NAMES.length; i++) {
+    const n = CREATURE_NAMES[(start + i) % CREATURE_NAMES.length];
+    if (!used.has(n)) return n;
+  }
+  let j = 2;
+  while (used.has(`${CREATURE_NAMES[start]} ${j}`)) j++;
+  return `${CREATURE_NAMES[start]} ${j}`;
+}
+function creatureStareJmeno(jm, base, idx) {
+  if (typeof jm != 'string' || !jm.trim()) return true;
+  for (const j of ['cs', 'en']) {
+    const sp = typeof TEXTY != 'undefined' && TEXTY[j] && TEXTY[j]['species.' + base];
+    if (typeof sp == 'string' && jm === `${sp} ${idx + 1}`) return true;
+  }
+  return false;
+}
 function creatureHasText(k) {
   return typeof TEXTY != 'undefined' && TEXTY[JAZYK] && typeof TEXTY[JAZYK][k] == 'string';
 }
@@ -23,6 +68,7 @@ function creatureText(k, fallback) {
 }
 function creatureSpeciesName(key) {
   if (!key) return tx('card.unnamed');
+  if (key == 'koral' && creatureHasText('card.coralName')) return tx('card.coralName');
   const k = 'species.' + key;
   return creatureHasText(k) ? tx(k) : String(key);
 }
@@ -48,7 +94,8 @@ const creatureAtlasKey = (x) => {
   if (F.typ == 'hvezda') return 'hvezda';
   return 'plankton';
 };
-const creatureAtlas = (k) => ATLAS_VSE.find((a) => a.k == k);
+const creatureAtlas = (k) =>
+  ATLAS_VSE.find((a) => a.k == k) || (k == 'anthiasM' ? ATLAS_VSE.find((a) => a.k == 'anthias') : null);
 // jména a identita zvířat: stejné klíče jako v dřívějších uloženích (druh:pořadí), takže stará jména platí dál
 function creatureStored() {
   if (typeof ST == 'undefined' || !ST || typeof ST != 'object') return null;
@@ -56,7 +103,23 @@ function creatureStored() {
   if (!ST.tvorove.ryby || typeof ST.tvorove.ryby != 'object' || Array.isArray(ST.tvorove.ryby)) ST.tvorove.ryby = {};
   return ST.tvorove.ryby;
 }
-function creatureAssign(F) {
+function creaturePrepsatHistorii(stare, nove) {
+  if (!stare || stare === nove) return;
+  const o = String(stare).slice(0, 24),
+    n = String(nove).slice(0, 24);
+  const prepsat = (arr) => {
+    if (!Array.isArray(arr)) return;
+    for (const u of arr) {
+      if (!Array.isArray(u)) continue;
+      if (String(u[2] ?? '') === o) u[2] = n;
+      if (String(u[3] ?? '') === o) u[3] = n;
+    }
+  };
+  if (typeof EKO_HIST != 'undefined') prepsat(EKO_HIST.u);
+  if (typeof ST != 'undefined' && ST && ST.ekoHistorie && ST.ekoHistorie !== EKO_HIST)
+    prepsat(ST.ekoHistorie.u);
+}
+function creatureAssign(F, mela) {
   if (!F || typeof F != 'object') return '';
   if (!F.cardId) {
     let key = '';
@@ -77,17 +140,54 @@ function creatureAssign(F) {
   }
   const ryby = creatureStored();
   if (!ryby) return F.cardName || '';
-  const base = F.had ? 'murena' : F.n || (F.kdo && !F.jm ? F.kdo : '');
-  const idx = +(String(F.cardId).split(':').pop()) || 0;
+  const base = F.had ? 'murena' : F.n || (F.kdo && !F.jm ? F.kdo : ''),
+    idx = +(String(F.cardId).split(':').pop()) || 0;
+  const znala =
+    mela !== undefined
+      ? !!mela
+      : !!(
+          typeof ST != 'undefined' &&
+          ST &&
+          ST.tvorove &&
+          ST.tvorove.ryby &&
+          typeof ST.tvorove.ryby == 'object' &&
+          !Array.isArray(ST.tvorove.ryby)
+        );
   let e = ryby[F.cardId];
   if (!e || typeof e != 'object' || Array.isArray(e)) {
-    e = ryby[F.cardId] = { jmeno: `${creatureSpeciesName(base)} ${idx + 1}`, od: DNU };
+    e = ryby[F.cardId] = { jmeno: creaturePickName(F, F.cardId) };
+    if (!NAHLED && znala) {
+      e.od = DNU;
+      e.odZnamy = true;
+    }
   } else {
-    if (typeof e.jmeno != 'string' || !e.jmeno.trim()) e.jmeno = `${creatureSpeciesName(base)} ${idx + 1}`;
-    if (!Number.isFinite(+e.od)) e.od = DNU;
+    if (creatureStareJmeno(e.jmeno, base, idx)) {
+      const stare = e.jmeno;
+      e.jmeno = creaturePickName(F, F.cardId);
+      creaturePrepsatHistorii(stare, e.jmeno);
+    }
+    if (e.odZnamy !== true || !Number.isFinite(+e.od)) {
+      delete e.od;
+      delete e.odZnamy;
+    }
   }
   F.cardName = e.jmeno;
   return F.cardName;
+}
+function creatureAssignAll() {
+  const mela = !!(
+    typeof ST != 'undefined' &&
+    ST &&
+    ST.tvorove &&
+    typeof ST.tvorove == 'object' &&
+    ST.tvorove.ryby &&
+    typeof ST.tvorove.ryby == 'object' &&
+    !Array.isArray(ST.tvorove.ryby)
+  );
+  if (typeof RYBY != 'undefined') for (const F of RYBY) creatureAssign(F, mela);
+  if (typeof HEJNA != 'undefined') for (const h of HEJNA) for (const F of h.F) creatureAssign(F, mela);
+  if (typeof MUR != 'undefined' && MUR) creatureAssign(MUR, mela);
+  if (typeof HOST != 'undefined' && HOST) creatureAssign(HOST, mela);
 }
 function creatureRef(x) {
   if (x == null) return '';
@@ -201,6 +301,19 @@ function creatureDiary(x) {
   }
   return out;
 }
+function creatureReefArrival(F, a) {
+  const id = F.cardId || F.osaId || '';
+  if (typeof OSA_RYBY_PLAN != 'undefined' && Array.isArray(OSA_RYBY_PLAN)) {
+    const p = OSA_RYBY_PLAN.find((q) => q.id === id || (F.osaId && q.id === F.osaId));
+    if (p && p.od !== null && Number.isFinite(+p.od)) return +p.od;
+  }
+  if (F.hejno && typeof OSA_HEJNA_PLAN != 'undefined' && Array.isArray(OSA_HEJNA_PLAN)) {
+    const p = OSA_HEJNA_PLAN.find((q) => q.j === F.hejno.j);
+    if (p && p.od !== null && Number.isFinite(+p.od)) return +p.od;
+  }
+  if (a && typeof a.od == 'number' && Number.isFinite(a.od)) return a.od;
+  return null;
+}
 function creatureWords(x) {
   const F = x.objekt,
     kind = creatureType(x),
@@ -211,7 +324,7 @@ function creatureWords(x) {
   if (kind == 'koral' || kind == 'sasanka') {
     const p = podminky(F),
       state = kind == 'sasanka' ? tx('card.state.sasanka') : tx('card.state.coral'),
-      age = tx('card.age.days', { n: Math.max(0, Math.round(DNU - (F.den || 0))) });
+      age = tx('card.age.onReef', { n: Math.max(0, Math.round(DNU - (F.den || 0))) });
     return {
       a,
       key,
@@ -241,11 +354,11 @@ function creatureWords(x) {
     const state = creatureText('card.state.' + stateKey, 'card.state.toulka'),
       reason = creatureText('card.reason.' + reasonKey, 'card.reason.pohoda'),
       editable = !!F.n,
-      name = editable || F.had || (F.kdo && !F.jm) ? creatureAssign(F) || species : species,
-      od = F.cardId && creatureStored()?.[F.cardId]?.od,
-      age = F.cardId
-        ? tx('card.age.inSave', { n: Math.max(0, Math.round(DNU - (Number.isFinite(+od) ? +od : DNU))) })
-        : '';
+      name = editable || F.had || (F.kdo && !F.jm) ? creatureAssign(F) || species : species;
+    const ulozeno = F.cardId ? creatureStored()?.[F.cardId] : null;
+    let od = ulozeno && ulozeno.odZnamy === true && Number.isFinite(+ulozeno.od) ? +ulozeno.od : null;
+    if (od === null) od = creatureReefArrival(F, a);
+    const age = od !== null && od <= DNU ? tx('card.age.onReef', { n: Math.max(0, Math.round(DNU - od)) }) : '';
     return {
       a,
       key,
@@ -255,7 +368,7 @@ function creatureWords(x) {
       age,
       state,
       reason,
-      stateLine: tx('card.doingLine', { state, reason }),
+      stateLine: stateKey == 'uloven' ? tx('card.caught') : tx('card.doingLine', { state, reason }),
       needs: Object.entries(P.potreby).map(([k, v]) => [
         creatureText('card.need.' + k, 'card.need.hlad'),
         v,
@@ -299,16 +412,17 @@ function creatureCreate() {
   e.hidden = true;
   e.innerHTML =
     '<button type="button" class="cc-close">×</button>' +
-    '<div class="cc-content">' +
+    '<div class="cc-scroll"><div class="cc-content">' +
     '<header><small class="cc-latin"></small><h2 class="cc-name"></h2><p class="cc-sub"><span class="cc-species"></span><span class="cc-age"></span></p></header>' +
     '<div class="cc-doing"><h3></h3><p class="cc-state"></p></div>' +
     '<div class="cc-needs-box"><h3></h3><div class="cc-needs"></div><svg class="cc-chart" viewBox="0 0 300 48" role="img"><g></g></svg></div>' +
     '<div class="cc-diary-box"><h3></h3><ol class="cc-diary"></ol></div>' +
     '<a class="cc-atlas" href="#atlas"></a>' +
-    '</div>';
+    '</div></div>';
   const stop = (ev) => ev.stopPropagation();
   for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel'])
     e.addEventListener(ev, stop);
+  e.querySelector('.cc-scroll').addEventListener('scroll', creatureScrollStav, { passive: true });
   e.addEventListener('keydown', creatureKeydown);
   e.querySelector('.cc-close').addEventListener('click', creatureClose);
   const link = e.querySelector('.cc-atlas');
@@ -363,6 +477,13 @@ function creatureKeydown(ev) {
   }
   ev.stopPropagation();
 }
+function creatureScrollStav() {
+  const e = CREATURE_STATE.element;
+  if (!e) return;
+  const sc = e.querySelector('.cc-scroll');
+  if (!sc) return;
+  e.dataset.vic = sc.scrollHeight - sc.clientHeight - sc.scrollTop > 4 ? 'true' : 'false';
+}
 function creaturePaint(x) {
   const e = CREATURE_STATE.element;
   if (!e) return;
@@ -400,7 +521,7 @@ function creaturePaint(x) {
   latin.textContent = q.latin || '';
   latin.hidden = !q.latin;
   e.querySelector('.cc-species').textContent = q.species || '';
-  e.querySelector('.cc-age').textContent = q.age ? ` · ${q.age}` : '';
+  e.querySelector('.cc-age').textContent = q.age || '';
   e.querySelector('.cc-state').textContent = q.stateLine || q.state || '';
   if (q.needs.length) {
     needsBox.hidden = false;
@@ -411,17 +532,26 @@ function creaturePaint(x) {
       ne.innerHTML = q.needs
         .map(
           ([n]) =>
-            `<label><span class="cc-need-name">${creatureEscape(n)}</span><meter min="0" max="1" step="0.01" value="0"></meter><span class="cc-need-val"></span></label>`,
+            `<label><span class="cc-need-name">${creatureEscape(n)}</span><span class="cc-bar" role="progressbar" aria-label="${creatureEscape(n)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b></b></span><span class="cc-need-val"></span></label>`,
         )
         .join('');
     }
-    const rows = [...ne.querySelectorAll('label')];
+    const rows = [...ne.querySelectorAll('label')],
+      vysoka = t == 'zvire';
     q.needs.forEach(([, v], i) => {
       const val = Math.max(0, Math.min(1, +v || 0)),
         row = rows[i];
       if (!row) return;
-      row.querySelector('meter').value = val;
-      row.querySelector('.cc-need-val').textContent = tx('value.percent', { n: Math.round(val * 100) });
+      const pct = Math.round(val * 100),
+        bar = row.querySelector('.cc-bar'),
+        fill = bar?.querySelector('b');
+      if (bar) {
+        bar.setAttribute('aria-valuenow', String(pct));
+        bar.setAttribute('aria-valuetext', tx('value.percent', { n: pct }));
+      }
+      if (fill) fill.style.transform = `scaleX(${val})`;
+      row.classList.toggle('cc-high', vysoka && val >= 0.7);
+      row.querySelector('.cc-need-val').textContent = tx('value.percent', { n: pct });
     });
     const g = chart.querySelector('g');
     g.innerHTML = CREATURE_STATE.chart.length && CREATURE_STATE.chart[0].length == q.needs.length ? creatureChart(q.needs.length) : '';
@@ -447,6 +577,7 @@ function creaturePaint(x) {
     link.removeAttribute('data-atlas');
     link.textContent = '';
   }
+  creatureScrollStav();
 }
 function creatureRenameFromInput() {
   const x = CREATURE_STATE.target,
@@ -464,22 +595,9 @@ function creatureRenameFromInput() {
   const old = String(F.cardName || '').slice(0, 24),
     neu = v.slice(0, 24),
     ryby = creatureStored();
-  if (ryby && F.cardId && ryby[F.cardId] && typeof ryby[F.cardId] == 'object') {
-    ryby[F.cardId].jmeno = v;
-    if (!Number.isFinite(+ryby[F.cardId].od)) ryby[F.cardId].od = DNU;
-  }
+  if (ryby && F.cardId && ryby[F.cardId] && typeof ryby[F.cardId] == 'object') ryby[F.cardId].jmeno = v;
   F.cardName = v;
-  const prepsat = (arr) => {
-    if (!Array.isArray(arr)) return;
-    for (const u of arr) {
-      if (!Array.isArray(u)) continue;
-      if (String(u[2] ?? '') === old) u[2] = neu;
-      if (String(u[3] ?? '') === old) u[3] = neu;
-    }
-  };
-  if (typeof EKO_HIST != 'undefined') prepsat(EKO_HIST.u);
-  if (typeof ST != 'undefined' && ST && ST.ekoHistorie && ST.ekoHistorie !== EKO_HIST)
-    prepsat(ST.ekoHistorie.u);
+  creaturePrepsatHistorii(old, neu);
   CREATURE_STATE.diarySig = '';
   if (typeof ekoUloz == 'function') ekoUloz();
   else if (typeof ulozST == 'function') ulozST();
@@ -534,6 +652,7 @@ function creatureOpen(x) {
   if (fresh) {
     CREATURE_STATE.opener =
       document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+    CREATURE_STATE.cameraY = kam.cy;
     e.hidden = false;
   }
   CREATURE_STATE.target = x;
@@ -545,6 +664,8 @@ function creatureOpen(x) {
     CREATURE_STATE.editing = false;
     const q = creatureWords(x);
     if (q.needs.length) CREATURE_STATE.chart.push(q.needs.map(([, v]) => Math.max(0, Math.min(1, +v || 0))));
+    const sc = e.querySelector('.cc-scroll');
+    if (sc) sc.scrollTop = 0;
   }
   creaturePlace(e);
   creaturePaint(x);
@@ -584,49 +705,57 @@ function creatureClose() {
   CREATURE_STATE.editing = false;
   CREATURE_STATE.diarySig = '';
   CREATURE_STATE.needsSig = '';
+  if (CREATURE_STATE.cameraY !== null) {
+    kam.cy = mez(DOLE, NAHORE, CREATURE_STATE.cameraY);
+    CREATURE_STATE.cameraY = null;
+  }
   clearInterval(CREATURE_STATE.follow);
   CREATURE_STATE.follow = 0;
 }
+function creatureFollowTick() {
+  const x = CREATURE_STATE.target,
+    e = CREATURE_STATE.element;
+  if (!x || !e || e.hidden) return;
+  const now = performance.now(),
+    gone = creatureIsGone(x);
+  if (gone && x.objekt && !x.objekt.snedena && !x.objekt.cardLeft) creatureLeave(x.objekt);
+  if (gone || now - CREATURE_STATE.updated > 400) {
+    CREATURE_STATE.updated = now;
+    creaturePaint(x);
+  }
+  if (!gone && now - CREATURE_STATE.sampled > 1800) {
+    CREATURE_STATE.sampled = now;
+    const q = creatureWords(x);
+    if (q.needs.length) {
+      CREATURE_STATE.chart.push(q.needs.map(([, v]) => Math.max(0, Math.min(1, +v || 0))));
+      if (CREATURE_STATE.chart.length > 24) CREATURE_STATE.chart.shift();
+      const svg = e.querySelector('.cc-chart');
+      if (svg && svg.querySelector('g')) svg.querySelector('g').innerHTML = creatureChart(q.needs.length);
+    }
+  }
+  if (gone) return;
+  const p = x.objekt.p || x.objekt.st || x.objekt.hl;
+  if (!p) return;
+  const q = naObr(p);
+  if (!q) return;
+  const box = e.getBoundingClientRect(),
+    embedded = e.dataset.embed == 'true',
+    top = 28,
+    bottom = embedded ? PL.vh - 24 : Math.max(top + 40, box.top - 36);
+  if (q[1] > bottom || q[1] < top) {
+    const target = q[1] > bottom ? bottom : top,
+      // o kolik pixelů se má tvor posunout zpět do volné části nad kartou
+      deltaPx = q[1] - target,
+      ppm = PL.h / Math.max(1, 2 * TGY * (OKO ? OKO[2] : 79));
+    // poloha kamery se počítá z toho, kde kamera skutečně stojí (kam.y), ne z cíle, který ještě nedojela,
+    // takže se nezapředení a nedojede až na doraz
+    kam.cy = mez(DOLE, NAHORE, kam.y - deltaPx / ppm);
+  }
+}
 function creatureFollow() {
   clearInterval(CREATURE_STATE.follow);
-  CREATURE_STATE.follow = setInterval(() => {
-    const x = CREATURE_STATE.target,
-      e = CREATURE_STATE.element;
-    if (!x || !e || e.hidden) return;
-    const now = performance.now(),
-      gone = creatureIsGone(x);
-    if (gone && x.objekt && !x.objekt.snedena && !x.objekt.cardLeft) creatureLeave(x.objekt);
-    if (gone || now - CREATURE_STATE.updated > 400) {
-      CREATURE_STATE.updated = now;
-      creaturePaint(x);
-    }
-    if (!gone && now - CREATURE_STATE.sampled > 1800) {
-      CREATURE_STATE.sampled = now;
-      const q = creatureWords(x);
-      if (q.needs.length) {
-        CREATURE_STATE.chart.push(q.needs.map(([, v]) => Math.max(0, Math.min(1, +v || 0))));
-        if (CREATURE_STATE.chart.length > 24) CREATURE_STATE.chart.shift();
-        const svg = e.querySelector('.cc-chart');
-        if (svg && svg.querySelector('g')) svg.querySelector('g').innerHTML = creatureChart(q.needs.length);
-      }
-    }
-    if (gone) return;
-    const p = x.objekt.p || x.objekt.st || x.objekt.hl;
-    if (!p) return;
-    const q = naObr(p);
-    if (!q) return;
-    const box = e.getBoundingClientRect(),
-      bottom = e.dataset.embed == 'true' ? PL.vh - 24 : Math.max(24, box.top - 16),
-      top = 24;
-    if (q[1] > bottom || q[1] < top) {
-      const target = q[1] > bottom ? bottom : top;
-      kam.cy = mez(
-        DOLE,
-        NAHORE,
-        kam.cy + (q[1] > bottom ? 1 : -1) * Math.min(8, Math.max(2.5, Math.abs(q[1] - target) * 0.045)),
-      );
-    }
-  }, 140);
+  creatureFollowTick();
+  CREATURE_STATE.follow = setInterval(creatureFollowTick, 140);
 }
 function creatureCardInit() {
   if (document.getElementById('creature-card-style')) return;
@@ -637,23 +766,31 @@ function creatureCardInit() {
   const s = document.createElement('style');
   s.id = 'creature-card-style';
   s.textContent =
-    '#creature-card{--pena:#eef8fa;--tlum:rgba(226,243,247,.78);--zluta:#ffd23f;--plo:rgba(214,240,247,.12);--klid:cubic-bezier(.22,.9,.24,1);box-sizing:border-box;position:fixed;z-index:8;left:max(12px,env(safe-area-inset-left));bottom:max(72px,env(safe-area-inset-bottom));right:auto;width:min(360px,calc(100vw - 24px));max-height:50vh;max-height:50dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:18px 20px 20px;border-radius:28px;color:var(--pena);background:rgba(7,48,67,.88);-webkit-backdrop-filter:blur(22px) saturate(1.35);backdrop-filter:blur(22px) saturate(1.35);box-shadow:0 18px 50px rgba(1,16,28,.42),inset 0 0 0 1px rgba(214,242,248,.16),inset 0 1px 0 rgba(240,252,255,.28);font:15px/20px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-text-size-adjust:100%}' +
+    '#creature-card{--pena:#eef8fa;--tlum:rgba(226,243,247,.78);--zluta:#ffd23f;--plo:rgba(214,240,247,.12);--klid:cubic-bezier(.22,.9,.24,1);box-sizing:border-box;position:fixed;z-index:8;left:max(12px,env(safe-area-inset-left));bottom:max(72px,env(safe-area-inset-bottom));right:auto;width:min(360px,calc(100vw - 24px));max-height:50vh;max-height:50dvh;display:flex;flex-direction:column;overflow:hidden;border-radius:28px;color:var(--pena);background:rgba(7,48,67,.88);-webkit-backdrop-filter:blur(22px) saturate(1.35);backdrop-filter:blur(22px) saturate(1.35);box-shadow:0 18px 50px rgba(1,16,28,.42),inset 0 0 0 1px rgba(214,242,248,.16),inset 0 1px 0 rgba(240,252,255,.28);font:15px/20px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;-webkit-text-size-adjust:100%}' +
     '#creature-card[hidden]{display:none!important}#creature-card *{box-sizing:border-box}#creature-card button{font:inherit;color:inherit;margin:0;border:0;background:none;cursor:pointer;touch-action:manipulation}' +
     '#creature-card :focus-visible{outline:2px solid var(--zluta);outline-offset:2px}' +
-    '#creature-card .cc-close{position:absolute;right:12px;top:10px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--plo);font-size:26px;line-height:1}' +
+    '#creature-card .cc-close{position:absolute;z-index:2;right:12px;top:10px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--plo);font-size:26px;line-height:1}' +
     '#creature-card .cc-close:active{background:rgba(214,240,247,.24)}' +
+    '#creature-card .cc-scroll{position:relative;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:18px 20px 22px;touch-action:pan-y;scrollbar-width:none}' +
+    '#creature-card .cc-scroll::-webkit-scrollbar{display:none}' +
+    '#creature-card[data-vic=true] .cc-scroll{-webkit-mask-image:linear-gradient(#000 calc(100% - 44px),transparent);mask-image:linear-gradient(#000 calc(100% - 44px),transparent)}' +
+    '#creature-card[data-vic=true]::after{content:"";position:absolute;z-index:2;left:50%;bottom:10px;width:9px;height:9px;margin-left:-4.5px;border-right:1.8px solid rgba(238,248,250,.78);border-bottom:1.8px solid rgba(238,248,250,.78);transform:rotate(45deg);pointer-events:none}' +
     '#creature-card .cc-content{min-width:0}' +
     '#creature-card .cc-latin{display:block;font-size:12px;line-height:16px;color:var(--tlum);font-style:italic;letter-spacing:.01em}' +
     '#creature-card h2{margin:2px 48px 0 0;font-size:24px;line-height:29px;font-weight:650;letter-spacing:-.01em;overflow-wrap:anywhere}' +
     '#creature-card h2[contenteditable=true]{outline:none;border-bottom:1px dashed #8ad5e2;padding-bottom:2px;user-select:text;-webkit-user-select:text}' +
     '#creature-card .cc-sub{margin:4px 0 0;font-size:13px;line-height:18px;color:var(--tlum)}' +
+    '#creature-card .cc-age:not(:empty)::before{content:" · "}' +
     '#creature-card h3{margin:16px 0 5px;font-size:13px;line-height:18px;font-weight:400;color:var(--tlum)}' +
     '#creature-card p{margin:3px 0}' +
     '#creature-card .cc-state{margin:0;font-size:15px;line-height:21px}' +
     '#creature-card .cc-needs label{display:grid;grid-template-columns:84px minmax(0,1fr) 42px;gap:8px;align-items:center;margin:6px 0;font-size:13px;line-height:18px}' +
     '#creature-card .cc-need-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
     '#creature-card .cc-need-val{text-align:right;font-variant-numeric:tabular-nums;color:var(--tlum);font-size:12px}' +
-    '#creature-card meter{width:100%;height:8px;accent-color:#8fe0d2}' +
+    '#creature-card .cc-bar{display:block;height:6px;border-radius:3px;background:rgba(214,240,247,.18);overflow:hidden}' +
+    '#creature-card .cc-bar b{display:block;width:100%;height:100%;border-radius:3px;background:#8fe0d2;transform-origin:0 50%;transform:scaleX(0);transition:transform .5s var(--klid),background-color .25s}' +
+    '#creature-card .cc-needs label.cc-high .cc-bar b{background:#ff9a62}' +
+    '#creature-card .cc-needs label.cc-high .cc-need-val{color:#ffb086}' +
     '#creature-card .cc-chart{display:block;width:100%;height:42px;margin-top:8px;overflow:visible}' +
     '#creature-card .cc-chart path{fill:none;stroke:#8fe0d2;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
     '#creature-card .cc-diary{margin:4px 0 0;padding:0;list-style:none;display:grid;gap:5px;font-size:13.5px;line-height:19px}' +
@@ -661,9 +798,11 @@ function creatureCardInit() {
     '#creature-card .cc-empty{color:var(--tlum)}' +
     '#creature-card .cc-atlas{display:inline-block;margin-top:14px;color:#9be5df;text-decoration:underline;text-underline-offset:2px;font-size:13.5px;line-height:19px}' +
     '#creature-card .cc-atlas[hidden]{display:none}' +
-    '#creature-card[data-embed=true]{position:relative;inset:auto;left:auto;right:auto;top:auto;bottom:auto;width:auto;max-height:none;margin:0 0 12px;overflow:visible;background:rgba(6,38,54,.42);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}' +
+    '#creature-card[data-embed=true]{display:block;position:relative;inset:auto;left:auto;right:auto;top:auto;bottom:auto;width:auto;max-height:none;margin:0 0 12px;overflow:visible;background:rgba(6,38,54,.42);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}' +
+    '#creature-card[data-embed=true] .cc-scroll{overflow:visible;padding:18px 20px 20px;-webkit-mask-image:none;mask-image:none}' +
+    '#creature-card[data-embed=true]::after{display:none}' +
     '.duo #creature-card:not([data-embed=true]){position:absolute;left:max(12px,env(safe-area-inset-left));bottom:max(72px,env(safe-area-inset-bottom));width:min(360px,calc(var(--vw) - 24px));max-width:calc(var(--vw) - 24px);max-height:calc(var(--vh) * .5)}' +
-    '@media(prefers-reduced-motion:reduce){#creature-card{scroll-behavior:auto}}' +
+    '@media(prefers-reduced-motion:reduce){#creature-card{scroll-behavior:auto}#creature-card .cc-bar b{transition:none}}' +
     '@media(prefers-reduced-transparency:reduce){#creature-card:not([data-embed=true]){background:#0a3a50;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 18px 50px rgba(1,16,28,.42),inset 0 0 0 1px rgba(226,248,252,.45)}}';
   document.head.append(s);
   addEventListener('keydown', (ev) => {
@@ -694,4 +833,5 @@ function creatureCardInit() {
   addEventListener('resize', prekresli);
   addEventListener('orientationchange', prekresli);
 }
+creatureAssignAll();
 creatureCardInit();

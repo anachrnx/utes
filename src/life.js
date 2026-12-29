@@ -135,7 +135,6 @@ const nova = (n, o) => {
       ...o,
     };
   F.dl = 6.6 * d.vel * F.k;
-  if (typeof creatureAssign == 'function') creatureAssign(F);
   return F;
 };
 const RYBY = [],

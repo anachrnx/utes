@@ -113,9 +113,66 @@ window.__cardTest = {
       diary: e ? [...e.querySelectorAll('.cc-diary li')].map((x) => x.textContent) : [],
       name: e ? e.querySelector('.cc-name')?.textContent || '' : '',
       species: e ? e.querySelector('.cc-species')?.textContent || '' : '',
+      age: e ? (e.querySelector('.cc-age')?.textContent || '').replace(/^\s*·\s*/, '') : '',
       stateText: e ? e.querySelector('.cc-state')?.textContent || '' : '',
       id: e ? e.dataset.creature || '' : '',
+      scroll: e
+        ? (() => {
+            const sc = e.querySelector('.cc-scroll');
+            return sc ? { sh: sc.scrollHeight, ch: sc.clientHeight, st: sc.scrollTop, vic: e.dataset.vic || '' } : null;
+          })()
+        : null,
+      hasMeter: e ? !!e.querySelector('meter') : false,
+      bars: e
+        ? [...e.querySelectorAll('.cc-bar')].map((b) => {
+            const r = b.getBoundingClientRect(),
+              fill = b.querySelector('b');
+            return {
+              h: Math.round(r.height * 10) / 10,
+              fill: fill ? fill.style.transform : '',
+              color: fill ? getComputedStyle(fill).backgroundColor : '',
+              high: !!b.closest('label')?.classList.contains('cc-high'),
+            };
+          })
+        : [],
+      hasChart: e ? !!e.querySelector('.cc-chart') : false,
+      hasDiary: e ? !!e.querySelector('.cc-diary') : false,
+      hasAtlas: e ? !!e.querySelector('.cc-atlas:not([hidden])') : false,
     };
+  },
+  follow() {
+    const x = CREATURE_STATE.target,
+      e = document.getElementById('creature-card');
+    if (!x || !e || !x.objekt) return null;
+    const p = x.objekt.p || x.objekt.st || x.objekt.hl,
+      q = p ? naObr(p) : null,
+      r = e.getBoundingClientRect();
+    return {
+      q: q ? [q[0], q[1]] : null,
+      y: q ? q[1] : null,
+      cardTop: r.top,
+      kamCy: kam.cy,
+      kamY: kam.y,
+      dole: DOLE,
+      nahore: NAHORE,
+      above: !!(q && q[1] < r.top && q[1] >= 0),
+      atLimit: !!(q && q[1] >= r.top && kam.cy <= DOLE + 0.5),
+    };
+  },
+  namesInfo() {
+    const all = [];
+    const add = (G) => {
+      if (!G) return;
+      if (!G.cardId || !G.cardName) creatureAssign(G);
+      all.push(String(G.cardName || ''));
+    };
+    for (const G of RYBY) if (!G.mimo) add(G);
+    for (const h of HEJNA) for (const G of h.F) if (!G.mimo) add(G);
+    if (MUR) add(MUR);
+    if (HOST) add(HOST);
+    const dup = [...new Set(all.filter((n, i) => all.indexOf(n) !== i))],
+      stare = all.filter((n) => /^.* \d+$/.test(n));
+    return { count: all.length, empty: all.filter((n) => !n).length, dup, stare, names: all };
   },
   placeFishCenter() {
     const F = RYBY.find((f) => f.n && !f.mimo) || RYBY[0];
@@ -226,13 +283,24 @@ const vyber = async (p, pouzite = new Set(), zvirata = true) => {
 };
 
 try {
-  // 1. Dlouhé stisky na viditelné tvory na telefonu 430×620
+  // 1. Dlouhé stisky, sledování tvora nad kartou, jména, věty, pruhy a náznak posouvání
   {
     const c = await b.newContext({ locale: 'cs-CZ', viewport: { width: 430, height: 620 }, reducedMotion: 'reduce' });
     const { p, ch } = await stranka(c, `/?webgl#${DEN}&dni=60&panel=1`);
-    let trefy = 0;
+    const jmena = await p.evaluate(() => __cardTest.namesInfo());
+    over(
+      'živé ryby mají krátká jména bez opakování',
+      jmena.count > 0 && !jmena.empty && !jmena.dup.length && !jmena.stare.length,
+      `${jmena.count} ryb, opakování ${jmena.dup.slice(0, 3).join(',') || 0}, stará jména ${jmena.stare.slice(0, 3).join(',') || 0}`,
+    );
+    let trefy = 0,
+      nad = 0,
+      limitu = 0,
+      jinde = 0;
     const pouzite = new Set(),
-      selhani = [];
+      selhani = [],
+      sledovani = [];
+    let prvni = null;
     for (let i = 0; i < 20; i++) {
       let t = await vyber(p, pouzite, true);
       if (!t || pouzite.size >= 6) {
@@ -249,26 +317,50 @@ try {
       const s = await p.evaluate(() => __cardTest.state());
       if (s.visible && s.id === t.id) trefy++;
       else selhani.push(`${i}: cíl ${t.kind} ${t.id} na ${t.x},${t.y} -> ${s.visible ? 'karta ' + s.id : 'zavřeno'}`);
-      if (s.visible) await zavri(p);
+      if (s.visible) {
+        if (!prvni) prvni = s;
+        await p.waitForTimeout(3000);
+        const f = await p.evaluate(() => __cardTest.follow());
+        if (f && f.above) nad++;
+        else if (f && f.atLimit) limitu++;
+        else {
+          jinde++;
+          sledovani.push(`${i}: y=${f && f.y ? f.y.toFixed(0) : '?'} top=${f ? f.cardTop.toFixed(0) : '?'} cy=${f ? f.kamCy.toFixed(1) : '?'}`);
+        }
+        await zavri(p);
+      }
       await p.waitForTimeout(120);
     }
     over('20 dlouhých stisků otevře správnou kartu aspoň 18krát', trefy >= 18, `${trefy}/20${selhani.length ? ', ' + selhani.slice(0, 4).join(' | ') : ''}`);
-    const s = await p.evaluate(() => {
-      const t = __cardTest.targets()[0];
-      return { t, vh: innerHeight, vw: innerWidth };
-    });
-    if (s.t) {
-      await dlouhy(p, s.t);
-      const st = await p.evaluate(() => __cardTest.state());
-      const r = st.rect;
+    over(
+      '3 s po otevření je tvor nad horní hranou karty aspoň 18krát (mimo limit kamery)',
+      jinde === 0 && nad >= Math.min(18, 20 - limitu),
+      `${nad}/20 nad kartou, ${limitu} na limitu kamery, ${jinde} jinde${sledovani.length ? ': ' + sledovani.slice(0, 3).join(' | ') : ''}`,
+    );
+    if (prvni) {
+      const r = prvni.rect;
       over(
         'karta na telefonu je nejvýš v polovině výšky a celá v okně',
-        st.visible && r.height <= s.vh / 2 + 1 && r.left >= -1 && r.right <= s.vw + 1 && r.top >= -1 && r.bottom <= s.vh + 1,
-        r ? `${Math.round(r.width)}×${Math.round(r.height)} z ${s.vw}×${s.vh}` : 'neviditelná',
+        prvni.visible && r.height <= 310.5 && r.left >= -1 && r.right <= 431 && r.top >= -1 && r.bottom <= 621,
+        r ? `${Math.round(r.width)}×${Math.round(r.height)} z 430×620` : 'neviditelná',
       );
-      over('po otevření má fokus uvnitř karty', st.inCard && st.active.includes('cc-close'), st.active);
-      over('karta je na spodním rozložení mimo boční panel', st.roz === 'spodek');
-      await zavri(p);
+      over('po otevření má fokus uvnitř karty', prvni.inCard && prvni.active.includes('cc-close'), prvni.active);
+      over('karta je na spodním rozložení mimo boční panel', prvni.roz === 'spodek');
+      over(
+        'věta stavu je celá a věk mluví o útesu',
+        /\.$/.test(prvni.stateText) && !/běžné chování|kvůli/.test(prvni.stateText) && !/v této záloze/.test(prvni.age) && (!prvni.age || /^Na útesu \d+ (den|dny|dní)$/.test(prvni.age)),
+        `${prvni.stateText} | ${prvni.age}`,
+      );
+      over(
+        'pruhy potřeb nejsou výchozí meter, mají 6 px a číslo',
+        !prvni.hasMeter && prvni.bars.length > 0 && prvni.bars.every((b) => b.h >= 5.5 && b.h <= 6.5 && b.fill.startsWith('scaleX')),
+        `${prvni.bars.length} pruhů, výška ${prvni.bars.map((b) => b.h).join('/')}`,
+      );
+      over(
+        'karta naznačuje posouvání a má graf, deník i odkaz do Atlasu',
+        prvni.hasChart && prvni.hasDiary && prvni.hasAtlas && prvni.scroll && prvni.scroll.vic === 'true' && prvni.scroll.sh > prvni.scroll.ch,
+        prvni.scroll ? `obsah ${prvni.scroll.sh}px, okno ${prvni.scroll.ch}px, fade ${prvni.scroll.vic}` : 'bez posouvání',
+      );
     } else over('karta na telefonu je nejvýš v polovině výšky a celá v okně', false, 'žádný cíl');
     over('bez chyb stránky při dlouhých stiscích', !ch.length, ch.slice(0, 3).join(' | '));
     await c.close();
@@ -461,13 +553,17 @@ try {
   // Volitelně dva snímky karty na telefonu 430×620 (den a noc) pro ruční kontrolu
   if (process.env.CARD_SHOTS) {
     fs.mkdirSync(process.env.CARD_SHOTS, { recursive: true });
-    for (const [jm, adresa] of [
-      ['card-day', `/?webgl#${DEN}&dni=60&panel=1`],
-      ['card-night', `/?webgl#${NOC}&dni=60&panel=1`],
+    for (const [jm, adresa, druh] of [
+      ['card-day', `/?webgl#${DEN}&dni=60&panel=1`, 'zvire'],
+      ['card-night', `/?webgl#${NOC}&dni=60&panel=1`, 'zvire'],
+      ['card-coral', `/?webgl#${DEN}&dni=60&panel=1`, 'koral'],
     ]) {
       const c = await b.newContext({ locale: 'cs-CZ', viewport: { width: 430, height: 620 }, reducedMotion: 'reduce' });
       const { p } = await stranka(c, adresa);
-      const t = await vyber(p, new Set(), true);
+      const t =
+        druh == 'koral'
+          ? (await p.evaluate(() => __cardTest.targets())).find((x) => x.kind == 'koral' || x.kind == 'sasanka')
+          : await vyber(p, new Set(), true);
       if (t) {
         await dlouhy(p, t);
         await p.waitForTimeout(350);
