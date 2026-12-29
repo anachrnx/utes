@@ -326,12 +326,37 @@
   const prsty = new Map(),
     nadOverlay = (e) =>
       e.target instanceof Node &&
-      (overlay.contains(e.target) ||
-        Boolean(e.target.closest && e.target.closest('#pn,#vyzkum-osa,#osa_pos')));
+      e.target !== cv &&
+      e.target !== document.body &&
+      e.target !== document.documentElement;
+  // Dokud stačí původní kamera, patří jí jeden prst celý: tažení, klepnutí i podržení (src/life.js).
+  // Volná ho převezme, až když tah pokračuje za kraj původní kamery, nebo když přibude druhý prst.
+  const prevezmi = () => {
+    if (dr) clearTimeout(dr.c);
+    dr = null;
+    setr = [0, 0];
+    aktivuj();
+  };
+  const zaKrajem = (dx, dy) =>
+    (dy > 0 && Math.abs(dy) >= Math.abs(dx) && kam.cy >= NAHORE && kam.y > NAHORE - 1) ||
+    (Math.abs(dx) > Math.abs(dy) && kam.cx * -dx > 0 && Math.abs(kam.cx) >= 1 && Math.abs(kam.x) > 0.96);
+  let podrz = 0
   const gesto = (typ, e) => {
     if (nadOverlay(e) || jeFilm() || jeTah()) return;
     if (typ == 'pointerdown') {
-      prsty.set(e.pointerId, [e.clientX, e.clientY, e.clientX, e.clientY]);
+      const p = [e.clientX, e.clientY, e.clientX, e.clientY, false];
+      prsty.set(e.pointerId, p);
+      clearTimeout(podrz);
+      if (prsty.size == 1) {
+        if (!AKTIVNI) return;
+        const x = najdiPodPrstem(p[0], p[1]);
+        podrz = setTimeout(() => {
+          if (!x || prsty.size != 1 || prsty.get(e.pointerId)?.[4] !== false) return;
+          prsty.get(e.pointerId)[4] = 'karta';
+          creatureCardInit();
+          creatureOpen(x);
+        }, 480);
+      } else prevezmi();
       e.stopImmediatePropagation();
       return;
     }
@@ -339,7 +364,9 @@
     if (!p) return;
     if (typ != 'pointermove') {
       prsty.delete(e.pointerId);
-      if (typ == 'pointerup' && Math.hypot(e.clientX - p[2], e.clientY - p[3]) < 12 && !prsty.size)
+      clearTimeout(podrz);
+      if (!AKTIVNI) return;
+      if (typ == 'pointerup' && !p[4] && !prsty.size)
         tukni(p[2], p[3]) || krm(p[2], p[3]);
       e.stopImmediatePropagation();
       return;
@@ -356,7 +383,12 @@
     }
     const dx = e.clientX - p[0],
       dy = e.clientY - p[1];
-    prsty.set(e.pointerId, [e.clientX, e.clientY, p[2], p[3]]);
+    const tah = p[4] || Math.hypot(e.clientX - p[2], e.clientY - p[3]) > 12;
+    prsty.set(e.pointerId, [e.clientX, e.clientY, p[2], p[3], tah || prsty.size > 1]);
+    if (!AKTIVNI) {
+      if (!dr || dr.vola || !tah || !zaKrajem(dx, dy)) return;
+      prevezmi();
+    }
     if (prsty.size == 2) {
       if (stare !== nove) aktivuj();
       const d0 = cil.d;
@@ -365,7 +397,7 @@
         aktivuj();
         cil = omezPoza(cil);
       }
-    } else if (prsty.size == 1 && (dx || dy)) {
+    } else if (prsty.size == 1 && tah && tah != 'karta' && (dx || dy)) {
       aktivuj();
       cil.a = mez(-Math.PI / 4, Math.PI / 4, cil.a - (dx / Math.max(1, PL.w)) * 1.8);
       svisle((dy / Math.max(1, PL.h)) * 2 * TGY * cil.d);
@@ -421,6 +453,15 @@
     },
     true,
   );
+
+  // karta živočicha si kamerou přidržuje tvora nad sebou
+  VOLNA_POSUN = (dy) => {
+    if (!AKTIVNI) return false;
+    cil.c[1] = POZ.c[1];
+    svisle(dy);
+    cil = omezPoza(cil);
+    return true;
+  };
 
   // ---- napojení na sdílené funkce: bez aktivace a během filmu jdou původní cestou
   kamera = function (...args) {

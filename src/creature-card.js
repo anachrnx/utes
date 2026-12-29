@@ -749,7 +749,7 @@ function creatureFollowTick() {
       ppm = PL.h / Math.max(1, 2 * TGY * (OKO ? OKO[2] : 79));
     // poloha kamery se počítá z toho, kde kamera skutečně stojí (kam.y), ne z cíle, který ještě nedojela,
     // takže se nezapředení a nedojede až na doraz
-    kam.cy = mez(DOLE, NAHORE, kam.y - deltaPx / ppm);
+    if (!VOLNA_POSUN || !VOLNA_POSUN(-deltaPx / ppm)) kam.cy = mez(DOLE, NAHORE, kam.y - deltaPx / ppm);
   }
 }
 function creatureFollow() {

@@ -9,6 +9,8 @@ const ODDAL_PARAM = H.has('oddal') ? +H.get('oddal') : 0;
 // Vzdálenost volné kamery pro účely ostrosti, oparu a dosahu živočichů (#52).
 // 0 znamená výchozí kameru a původní OKO[2], takže se výchozí pohled nemění.
 let VOLNA_VZ = 0;
+// Svislý posun volné kamery (nastaví src/free-camera.js); vrací false, když právě kreslí původní kamera
+let VOLNA_POSUN = null;
 const vzdalCely = (z) =>
   z !== undefined ? z : VOLNA_VZ > 0 ? VOLNA_VZ : OKO ? OKO[2] : VYCHOZI_Z;
 
