@@ -171,6 +171,14 @@ const FILM_KRIVKY = {
   sinus: (t) => 0.5 - 0.5 * Math.cos(Math.PI * t),
   staticky: () => 0,
 };
+// Okraje záběru musí mít nulovou rychlost i zrychlení. Křivky, které to samy nesplňují
+// (lineární, rozjezd, dojezd), se proto změkčí; uprostřed zůstane jejich tvar.
+const filmHladce = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * t * (t * (t * 6 - 15) + 10));
+const filmKameraKrivka = (krivka, t) => {
+  if (krivka === FILM_KRIVKY.linearni || krivka === FILM_KRIVKY.rozjezd) return filmHladce(t);
+  if (krivka === FILM_KRIVKY.dojezd) return krivka(t) * filmHladce(t);
+  return krivka(t);
+};
 const FILM_KRIVKY_ALIAS = {
   linear: 'linearni',
   smooth: 'hladka',
@@ -782,7 +790,7 @@ function filmOstreni(spec, cas, delka, dCil, dSubjekt, kontext) {
   const doC = spec.doCas !== undefined ? spec.doCas : spec.end !== undefined ? spec.end : vSec ? delka : 1;
   const t = vSec ? cas : delka > 0 ? cas / delka : 0;
   const q = doC > odC ? filmOmez(0, 1, (t - odC) / (doC - odC)) : t >= odC ? 1 : 0;
-  const u = filmKrivka(spec.krivka || spec.easing || 'plynula')(q);
+  const u = filmKameraKrivka(filmKrivka(spec.krivka || spec.easing || 'plynula'), q);
   const d0 = filmHodnotaOstreni(od, dCil, dSubjekt, kontext);
   const d1 = filmHodnotaOstreni(kam, dCil, dSubjekt, kontext);
   // Převrácená vzdálenost (dioptrie) dává plynulé optické přeostření jako na objektivu
@@ -908,7 +916,7 @@ function filmZaber(zaber, cas, kontext, cil) {
   const krivka = filmKrivka((orient && (orient.krivka || orient.easing)) || z.krivka || z.easing || 'plynula');
   const velKlic = (orient && (orient.velikost || orient.size)) || z.velikost || z.size || null;
   const vel = filmVel(velKlic);
-  const u = krivka(t);
+  const u = filmKameraKrivka(krivka, t);
 
   const prechodSpec = z.prechod || z.transition;
   const rychlostSpec = z.rychlostCasu !== undefined ? z.rychlostCasu : z.timeSpeed;
@@ -1042,13 +1050,15 @@ function filmZaber(zaber, cas, kontext, cil) {
     out.posunTretin[1] = 0;
   }
 
-  // Jemné chvění (např. záběr 28 — vyděšený hrdina); při klidném režimu zcela vypnuto
+  // Jemné chvění (např. záběr 28 — vyděšený hrdina); při klidném režimu zcela vypnuto.
+  // Okrajová obálka drží na začátku a na konci záběru nulovou polohu i rychlost.
   let chveniVel = 0;
   const chv = z.chveni || z.shake;
   if (!klidne && chv && chv.sila > 0) {
-    const fr = chv.frekvence || 11;
+    const fr = chv.frekvence || 4.5;
     const utlum = chv.utlum !== undefined ? Math.exp(-chv.utlum * t) : 1;
-    chveniVel = chv.sila * utlum;
+    const okraj = Math.min(1, Math.min(t, 1 - t) / 0.12);
+    chveniVel = chv.sila * utlum * okraj * okraj * (3 - 2 * okraj);
     FILM_TMP_OKO[0] += Math.sin(c * fr * 1.13) * chveniVel;
     FILM_TMP_OKO[1] += Math.sin(c * fr * 1.71 + 1.3) * chveniVel * 0.7;
   }
