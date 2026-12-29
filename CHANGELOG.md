@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.9.0](https://github.com/michtesar/utes/compare/v0.8.0...v0.9.0) (2026-12-29)
+
+
+### Features
+
+* a film about one day on the reef plays from the Menu ([#102](https://github.com/michtesar/utes/issues/102)) ([74fc57b](https://github.com/michtesar/utes/commit/74fc57b35367a331ffa2c95751d7eb8fe73c60c3))
+* a narrator reads the film's subtitles in Czech and English ([#116](https://github.com/michtesar/utes/issues/116)) ([ce85680](https://github.com/michtesar/utes/commit/ce856805ef1ed1b05a82629b5e63fb4749f27500))
+* film controls stay hidden until you tap ([c3e24fa](https://github.com/michtesar/utes/commit/c3e24fa8823175805fe62e82505c0f67afbf0847))
+* the film opens above the sea and shows the reef waking up ([c3e24fa](https://github.com/michtesar/utes/commit/c3e24fa8823175805fe62e82505c0f67afbf0847))
+* the film plays to the end with sound and returns to your own reef ([7bbf6b9](https://github.com/michtesar/utes/commit/7bbf6b96f6efe2d9fb4ab92e409f54b5e4a982bd))
+
+
+### Fixes
+
+* cards of snails, tube worms and jellyfish show their real name ([7724d99](https://github.com/michtesar/utes/commit/7724d999276b829cdc9ec18785f1468f708832d4))
+* film fades cover the whole screen on iPhone Duo ([7bbf6b9](https://github.com/michtesar/utes/commit/7bbf6b96f6efe2d9fb4ab92e409f54b5e4a982bd))
+* fish no longer stay stuck between coral branches ([#108](https://github.com/michtesar/utes/issues/108)) ([a1faffb](https://github.com/michtesar/utes/commit/a1faffb601c1873a8d808cbc54decc3b171dfdc3))
+* fish swim out of the way of a passing manta ray ([7bbf6b9](https://github.com/michtesar/utes/commit/7bbf6b96f6efe2d9fb4ab92e409f54b5e4a982bd))
+* large fish up close are no longer cut in half on sharp displays ([7bbf6b9](https://github.com/michtesar/utes/commit/7bbf6b96f6efe2d9fb4ab92e409f54b5e4a982bd))
+* press and hold on open water no longer drops food ([#109](https://github.com/michtesar/utes/issues/109)) ([c0dc785](https://github.com/michtesar/utes/commit/c0dc785e0454e22a6d8bf54d08f4ca8b49fd5953))
+* the picture is no longer scrambled on Linux with new Intel graphics ([#106](https://github.com/michtesar/utes/issues/106)) ([57cc41f](https://github.com/michtesar/utes/commit/57cc41f8578006ac547817cb3f2e9b02b3c7549d))
+* the reef no longer shrinks and leaves empty bands on iPhone Duo ([7724d99](https://github.com/michtesar/utes/commit/7724d999276b829cdc9ec18785f1468f708832d4))
+* zooming with two fingers while scrolling no longer slows the picture down ([#105](https://github.com/michtesar/utes/issues/105)) ([a3a61a4](https://github.com/michtesar/utes/commit/a3a61a403d563dc97d4421a2172c9dbc0bd7df2e))
+
 ## [0.8.0](https://github.com/michtesar/utes/compare/v0.7.0...v0.8.0) (2026-12-29)
 
 
