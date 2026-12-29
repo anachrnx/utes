@@ -1,6 +1,7 @@
 // Ověří, že hudba i efekty opravdu jdou na výstup: node tests/sound.mjs (po npm run build)
 // Část názvu scénáře jako parametr spustí jen ten: node tests/sound.mjs hudba
 // iPhone se jen napodobuje: zvuk smí pustit klepnutí, ne tah, a bez režimu „playback“ ho umlčí tichý režim.
+import { PREP } from './compare-renderers.mjs';
 import { createRequire } from 'module';
 import { execSync } from 'child_process';
 import http from 'http';
@@ -124,7 +125,7 @@ const Z = [
 ];
 let zle = 0;
 const b = await chromium.launch({
-  args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'],
+  args: PREP,
 });
 for (const [jm, o, f] of Z.filter(([n]) => !process.argv[2] || n.includes(process.argv[2]))) {
   const c = await b.newContext({ viewport: { width: 390, height: 700 }, hasTouch: true }),
