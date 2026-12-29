@@ -704,7 +704,8 @@ function zijZasah(F, dt) {
     F.yaw = uhel(F.yaw + F.om * dt);
     F.chce = tr > 0.1 ? 0 : mez(-1.4, 1.4, e);
     F.pit += (mez(-0.35, 0.35, Q.n[1] * 0.5) - F.pit) * (1 - Math.exp(-dt * 2.5));
-    const v = (Q.kdo ? 4 + Q.s * 0.7 : 1.5 + 4 * ss(0.4, 1.1, t)) * kl * mez(0.15, 1, Math.cos(e) + 0.45);
+    // do koho narazil dravec ve výpadu (přes 100 cm/s), ten uskočí, ale nepřevezme jeho rychlost
+    const v = (Q.kdo ? 4 + Math.min(Q.s, 20) * 0.7 : 1.5 + 4 * ss(0.4, 1.1, t)) * kl * mez(0.15, 1, Math.cos(e) + 0.45);
     F.v += (v - F.v) * (1 - Math.exp(-dt * (Q.kdo ? 5 : 2.5)));
     zabirej(F, Q.kdo || t > 0.6 ? 0.85 : 0.25, dt);
     if (Q.kdo) {

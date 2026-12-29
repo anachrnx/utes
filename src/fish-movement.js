@@ -25,7 +25,8 @@ const odchod = (F, h) =>
               ? T > F.host
               : RYBY.indexOf(F) == 0
                 ? EKO.zp > 0.85 && EKO.pe < 0.1
-                : EKO.h <
+                : EKO.n.b < 0.35 + (F.odch ? 0.1 : 0) || // vylovení býložravci chybí i v obraze, první bodlok zůstane
+                  EKO.h <
                   0.36 +
                     (0.52 * RYBY.indexOf(F)) / Math.max(1, RYBY.filter((G) => !G.drav && !G.host).length - 1) -
                     (F.odch ? 0 : 0.05);
@@ -354,6 +355,12 @@ function zasekPohyb(F, dt, rych, blizko) {
   F.pN = n + 1;
   return false;
 }
+// výpad nebo úprk už skončil, ale rychlost po něm zbyla: voda ji utlumí do dvou vteřin, stejně rychle jako úprk sám.
+// Běžné plavání ani leknutí (13 cm/s) nad tuhle mez nevyleze, to brzdí pluj() pozvolna.
+function dobeh(F, dt, rych) {
+  const klid = Math.max(14, rych * 1.5);
+  if (F.v > klid) F.v = klid + (F.v - klid) * Math.exp(-dt * 2.6);
+}
 // jeden krok plavání k cíli; vrací vzdálenost
 function pluj(F, c, dt, rych, opt = {}) {
   priprav(F);
@@ -400,6 +407,7 @@ function pluj(F, c, dt, rych, opt = {}) {
   if (F.ujizd) vz *= mez(0.08, 1, 0.15 + 0.85 * Math.max(0, Math.cos(e)));
   const vd = vz * zaber(F, dt, vz, e);
   F.chce = e;
+  dobeh(F, dt, rych);
   F.v += mez(-4.5 * dt, 3.6 * dt, (vd - F.v) * (1 - Math.exp(-dt * (F.zb > 0 ? 2.6 : 0.9))));
   dokonciPohyb(F, dt);
   return l;

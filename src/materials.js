@@ -399,12 +399,14 @@ void main(){
     m2=smoothstep(.46,.66,E.y+(bb.y-.5)*.8+(h2-.4)*.5+(ra-.32)*1.05),m3=smoothstep(.70,.80,E.z+(bb.x-.5)*.5);
   vec3 rus=mix(vec3(.30,.095,.135),vec3(.50,.26,.29),smoothstep(.3,.8,bb.y+h2*.4)),
     tur=mix(vec3(.050,.046,.020),vec3(.15,.125,.055),bb.y),vap=mix(vec3(.20,.165,.115),vec3(.42,.37,.28),h2);
-  tur=mix(tur,tur*vec3(.85,1.45,.60),smoothstep(.40,.85,ra));
+  tur=mix(tur,tur*vec3(.85,1.45,.60),smoothstep(.40,.65,ra));
   vec3 alb=mix(vap,rus,m1);
   alb=mix(alb,tur,m2*mix(.55,.95,nah));
   alb=mix(alb,mix(vec3(.13,.03,.055),vec3(.23,.07,.11),bb.y),m3*(1.-nah)*.9);
   float hou=smoothstep(.80,.86,E.w+(bb.y-.5)*.12)*smoothstep(.35,.1,nah)*step(.55,E.z);
   alb=mix(alb,vec3(.50,.13,.022)*(.6+h2*.8),hou);
+  // bez okusování skálu potáhne souvislý zelený povlak; zdravý útes (.32) se nemění
+  alb=mix(alb,mix(vec3(.050,.085,.022),vec3(.125,.180,.050),bb.y),smoothstep(.40,.62,ra)*(.45+.40*nah));
   alb*=mix(.7,1.2,bb.z*.6+hv*.4);
   alb=mix(alb,alb*vec3(.52,.55,.6),smoothstep(.55,.15,hv)*.6);
   alb*=mix(.72,1.20,smoothstep(.22,.66,h3));
@@ -490,7 +492,7 @@ centroid out float O;
 void main(){
   vec3 n=normalize(i2.xyz+vec3(0,.35,0));
   vec3 t=normalize(cross(n,abs(n.y)<.9?vec3(0,1,0):vec3(1,0,0))),b=cross(n,t);
-  float f=a.x+i3.x,h=a.z,s=i2.w*(.30+1.70*pow(ras(i1.xyz),.78));
+  float f=a.x+i3.x,h=a.z,rs=ras(i1.xyz),s=i2.w*(.30+1.70*pow(rs,.78))*(1.+.7*smoothstep(.40,.62,rs));
   vec3 r=t*cos(f)+b*sin(f),q0=normalize(cross(r,n));
   vec3 p=n*h*(1.-.35*h*a.y)+r*(a.y*(.20+h*h*1.05))+q0*(sin(h*3.+f*5.)*.07*h);
   float vl=sin(i1.x*.09+i1.y*.05)*.3+sin(i1.z*.11+f)*.35;

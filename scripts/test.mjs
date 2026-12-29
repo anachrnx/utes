@@ -52,6 +52,7 @@ export const TESTY = {
   'still-after-scroll': T('web', 4, ['render', 'camera']),
   'under-surface': T('web', 3, ['render']),
   'free-camera': T('web', 55, ['camera']),
+  'camera-angles': T('web', 60, ['camera', 'render']),
   picking: T('web', 17, ['camera']),
   'film-frame': T('web', 45, ['film']),
   'film-hard-cut': T('web', 194, ['film']),
@@ -60,6 +61,7 @@ export const TESTY = {
   sound: T('web', 23, ['ui']),
   'webkit-viewports': T('web', 3, ['ui']),
   'lab-browser': T('web', 17, ['life', 'perf']),
+  'history-cost': T('web', 200, ['perf', 'life']), // měření ceny historie, na kontrolu pohledem
   'frame-parts': T('web', 62, ['perf']),
 };
 // nové soubory v tests/ se spustí i bez zápisu sem, jen až ve stupni 2

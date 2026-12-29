@@ -1,5 +1,6 @@
-// Ověří, že na WebGPU se po dokončení načítání nevytvoří žádná synchronní render pipeline (ani líné mipmapové).
-// Přivolá každého hosta, dravce a událost, projde noc, bouři, změnu rozlišení i růst z prvního dne.
+// Ověří, že na WebGPU po dokončení načítání nevznikne žádná render pipeline, ani souběžně: na telefonu trvá překlad stovky ms
+// a kreslení, které na ni čeká, se zatím vynechá (ryba není vidět).
+// Přivolá každého hosta, dravce a událost, projde čočky, hladinu, noc, bouři, změnu rozlišení, růst z prvního dne i film.
 // Potřebuje Playwright s Chromem a sestavený utes-web.html (npm run build): node tests/webgpu-pipelines.mjs
 import { chromium } from './browser-pool.mjs';
 import http from 'http';
@@ -27,6 +28,7 @@ const stranka = () => {
         `silaNoc:()=>{ROZD+=12*3600e3;SVIT=1;noveSvetlo(0.2);zadej(Ld,0.2);},` +
         `skokKam:(x,y)=>{kam.x=kam.cx=x;kam.y=kam.cy=y;kamera();},` +
         `zalom:()=>{const c=KOR.find(q=>q.v&&KREHKE[q.jm]&&Math.abs(q.p[1]-OKO[1])<30)||KOR.find(q=>q.v&&KREHKE[q.jm]);if(c)ulom(c,posun(c.p,c.u,c.r*0.5),[0,0,1],14,RYBY[0]);},` +
+        `cocka:(id)=>cockyNastav(id),` +
         `treni:()=>{TRENI=1;},` +
         `vymazCache:()=>{pSkala.p.cache.clear();pStin.p.cache.clear();pTvar.p.cache.clear();tvarK='';stinK='';zadej(Ld,0.1);},` +
         `hotove:()=>({tvar:!!tvarK,stin:!!stinK,obrazy:OBRAZY.filter(m=>m.hot).length,prol:!!PROL,prace:!!prace})};` +
@@ -156,6 +158,16 @@ async function behPlny(port) {
     });
     await cekejSnimky(p, 6);
 
+    // čočky přes útes a pohled nad hladinu
+    await krok(p, 'cocky');
+    for (const id of ['zdravi', 'rasy', '']) {
+      await p.evaluate((id) => __test.cocka(id), id);
+      await cekejSnimky(p, 4);
+    }
+    await krok(p, 'hladina');
+    await p.evaluate(() => __test.skokKam(0, 36));
+    await cekejSnimky(p, 8);
+
     // 6. Noc, hloubka (svítící ryby pZar, medúzy pMed, polypy, tření) a bouře
     await krok(p, 'noc-hloubka-boure');
     await p.evaluate(() => {
@@ -213,6 +225,39 @@ async function behPrvniDen(port) {
   }
 }
 
+// film staví vlastní útes: na prvním dni v něm přibudou všechny druhy naráz
+const behFilm = (dni) => async (port) => {
+  const b = await chromium.launch({ args: PREP });
+  try {
+    const p = await b.newPage({ viewport: { width: 320, height: 200 } }),
+      ch = [];
+    p.setDefaultTimeout(180000);
+    p.on('pageerror', (e) => ch.push(e.message));
+    p.on('console', (m) => {
+      if (m.type() == 'error' && !/404/.test(m.text())) ch.push(m.text().slice(0, 240));
+    });
+    await p.addInitScript(HAK);
+    await p.goto(`http://localhost:${port}/#stav=0&dni=${dni}&panel=1`);
+    await p.waitForFunction(() => window.__nacteno && __test.stav().sn >= 4, null, { polling: 100 });
+    await krok(p, 'film');
+    await p.evaluate(() => REZISER.spust());
+    await cekejSnimky(p, 20);
+    for (let i = 2; i <= 7; i++) {
+      await krok(p, 'film-scena-' + i);
+      const bezel = await p.evaluate(() => REZISER.stav().bezi && (REZISER.preskocScenu(), true));
+      if (!bezel) ch.push('film skončil před scénou ' + i);
+      await cekejSnimky(p, 10);
+    }
+    await krok(p, 'po-filmu');
+    await p.evaluate(() => REZISER.ukonci());
+    await cekejSnimky(p, 10);
+    const r = await p.evaluate(() => ({ ...__roury, stav: __test.stav() }));
+    return { jmeno: 'film-den' + dni, r, ch };
+  } finally {
+    await b.close();
+  }
+};
+
 async function behZaloha(port) {
   const b = await chromium.launch({ args: PREP });
   try {
@@ -255,10 +300,10 @@ await new Promise((r) => srv.listen(0, r));
 const port = srv.address().port;
 
 let zle = 0;
-for (const beh of [behPlny, behPrvniDen, behZaloha]) {
+for (const beh of [behPlny, behPrvniDen, behFilm(0), behFilm(60), behZaloha]) {
   try {
     const { jmeno, r, ch } = await beh(port),
-      ok = !r.syncPo.length && !ch.length;
+      ok = !r.syncPo.length && !ch.length && (beh == behZaloha || (!r.asyncPo.length && !r.stav.vynech));
     if (!ok) zle++;
     console.log(
       ok ? 'OK   ' : 'CHYBA',

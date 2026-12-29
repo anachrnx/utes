@@ -20,9 +20,9 @@ export const SCENY = {
   den: { jm: 'Poledne', h: 't=20&' + D },
   cely: { jm: 'Celý útes, široký displej (#cely)', h: 't=20&' + D + '&oddal=1', okno: [960, 600] },
   celyVysoky: { jm: 'Celý útes, vysoký displej (#cely)', h: 't=20&' + D + '&oddal=1', okno: [430, 620] },
-  kameraVlevo: { jm: 'Volná kamera, −45°', h: 't=20&' + D, n: 40, co: { 2: { tazeni: [0.7, 0.5, 0.2, 0.5] } } },
-  kameraVpravo: { jm: 'Volná kamera, +45°', h: 't=20&' + D, n: 40, co: { 2: { tazeni: [0.2, 0.5, 0.7, 0.5] } } },
-  kameraBlizko: { jm: 'Volná kamera, detail', h: 't=20&' + D, n: 40, co: { 2: { kolecko: -650 } } },
+  kameraVlevo: { jm: 'Volná kamera, −45°', h: 't=20&' + D, n: 90, co: { 2: { klavesa: ['ArrowLeft', 23] } } },
+  kameraVpravo: { jm: 'Volná kamera, +45°', h: 't=20&' + D, n: 90, co: { 2: { klavesa: ['ArrowRight', 23] } } },
+  kameraBlizko: { jm: 'Volná kamera, detail', h: 't=20&' + D, n: 90, co: { 2: { kolecko: -70, ctrl: true } } },
   zatazeno: { jm: 'Zataženo', h: 't=20&stav=1&dni=60' },
   zapad: { jm: 'Západ slunce', h: 't=20&stav=2&dni=60' },
   mesic: { jm: 'Úplněk, vysunuté polypy', h: 't=20&stav=3&dni=60&kam=0,-30' },
@@ -38,6 +38,11 @@ export const SCENY = {
   prvni: { jm: 'První den, nový útes', h: 't=20&stav=0&dni=0&uvod=1' },
   zelva: { jm: 'Kareta', h: 'stav=0&dni=190&zelva=.01&host=16.5', n: 40 },
   manta: { jm: 'Manta', h: 'cas=2026-12-26T11:30:00&mraky=0&dni=60&manta=.01', n: 40, co: { 10: { manta: 0.55 } } },
+  beleni: {
+    jm: 'Devátý den silného oteplení, vybělené korály',
+    h: 'cas=2026-12-26T11:30:00&mraky=0&dni=60&zasah=otepleni&sila=1&zasdny=9',
+    n: 60, // zásah se spustí až po načtení a obraz i světlo se půl vteřiny prolínají
+  },
   hvezda: { jm: 'Trnová koruna', h: 'cas=2026-12-26T11:30:00&mraky=0&dni=60&nep=hvezda&kam=0,-30', n: 20 },
   sit: { jm: 'Rybářská síť', h: 'cas=2026-12-26T11:30:00&mraky=0&dni=60&nep=sit', n: 20 },
   lahev: { jm: 'Lahev', h: 'cas=2026-12-26T11:30:00&mraky=0&dni=60&nep=lahev', n: 20 },
@@ -74,6 +79,27 @@ export const SCENY = {
   podhladinou: { jm: 'Těsně pod hladinou', h: 't=20&' + D + '&nad=-1.8' },
 };
 export const SMOKE = ['den', 'mesic', 'boure', 'cely', 'kameraBlizko', 'manta', 'kryt', 'nad'];
+// volná kamera na ±45° v jiných hloubkách a vzdálenostech (#52); že v obraze není díra, hlídá tests/camera-angles.mjs
+Object.assign(SCENY, {
+  kameraVlevoDole: {
+    jm: 'Volná kamera, −45° u dna',
+    h: 't=20&' + D + '&kam=0,-108',
+    n: 90,
+    co: { 2: { klavesa: ['ArrowLeft', 23] } },
+  },
+  kameraVlevoCely: {
+    jm: 'Volná kamera, −45°, celý útes',
+    h: 't=20&' + D,
+    n: 240,
+    co: { 2: { klavesa: ['ArrowLeft', 23] }, 4: { kolecko: 300, ctrl: true } },
+  },
+  kameraVpravoCely: {
+    jm: 'Volná kamera, +45°, celý útes',
+    h: 't=20&' + D,
+    n: 240,
+    co: { 2: { klavesa: ['ArrowRight', 23] }, 4: { kolecko: 300, ctrl: true } },
+  },
+});
 // USPORA=1 (0, auto) před příkazem pustí zkoušku v daném režimu; jinak platí režim podle zařízení, na počítači plná kvalita
 export const REZIM = process.env.USPORA ? 'uspora=' + process.env.USPORA : '';
 export const ZAC = () => {
@@ -172,16 +198,11 @@ async function jedno(jmeno, jadro, port) {
         async ([c, f]) => {
           if (c?.manta) __manta(c.manta);
           if (c?.kolo) dispatchEvent(new WheelEvent('wheel', { deltaY: c.kolo }));
-          if (c?.kolecko) dispatchEvent(new WheelEvent('wheel', { deltaY: c.kolecko, cancelable: true }));
-          if (c?.tazeni) {
-            const [a, b, d, e] = c.tazeni,
-              x = a * innerWidth,
-              y = b * innerHeight,
-              q = { bubbles: true, cancelable: true, isPrimary: true, pointerId: 1, pointerType: 'mouse' };
-            dispatchEvent(new PointerEvent('pointerdown', { ...q, clientX: x, clientY: y }));
-            dispatchEvent(new PointerEvent('pointermove', { ...q, clientX: d * innerWidth, clientY: e * innerHeight }));
-            dispatchEvent(new PointerEvent('pointerup', { ...q, clientX: d * innerWidth, clientY: e * innerHeight }));
-          }
+          if (c?.kolecko) 
+            dispatchEvent(new WheelEvent('wheel', { deltaY: c.kolecko, ctrlKey: !!c.ctrl, cancelable: true }));
+          // jeden tah prstem patří původní kameře a otočí ji jen o pár stupňů, na ±45° vedou šipky
+          for (let i = 0; i < (c?.klavesa?.[1] || 0); i++)
+            dispatchEvent(new KeyboardEvent('keydown', { key: c.klavesa[0], cancelable: true }));
           if (c?.tuk) {
             const o = {
               clientX: c.tuk[0] * innerWidth,

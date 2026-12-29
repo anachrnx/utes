@@ -43,7 +43,8 @@
     if (p.c[1] < VOLNA_DOLE) p.c[1] = VOLNA_DOLE;
     return volnaOmezVysku(p);
   };
-  const vzhled = (p) => volnaVzhled(p, zakladD);
+  // primo: obraz s vlastním středem záběru, který se podle dálky už neposouvá
+  const vzhled = (p) => (p.primo ? p : volnaVzhled(p, zakladD));
   // svislý posun: nad hladinou se zastaví s obzorem v záběru, sklon pohledu nemění
   // Při oddálení se střed záběru stejně drží uprostřed útesu, posun proto slábne spolu s ním; jinak by se
   // neviditelně nasčítal a po přiblížení by kamera skočila jinam. Ven z vody smí jen tah, který začal těsně pod hladinou.
@@ -202,7 +203,7 @@
         jz: svetlo ? svetlo.jz : JIZVY,
         svetlo,
         m,
-        poza: kopie(poza),
+        poza: { ...kopie(poza), primo: poza.primo },
         pohled: null,
         K: DILY(2),
         k: 0,
@@ -253,10 +254,11 @@
     if (PROL) return true;
     if (prol < 1) return true;
     // rozdělaný obraz zblízka je při oddalování k ničemu, začne se rovnou z větší dálky
-    if (dela && !dela.svetlo && cil.d > POZ.d * 1.15 && dela.poza.d < Math.min(cil.d, POZ.d * 1.5)) dela = null;
+    if (dela && !dela.svetlo && !dela.ven && cil.d > POZ.d * 1.15 && dela.poza.d < Math.min(cil.d, POZ.d * 1.5)) dela = null;
     if (!dela && !nova && akt && !ruzne(akt.poza || POZ, POZ)) return true;
     if (!dela) {
-      const q = kopie(POZ);
+      const q = kopie(POZ),
+        ven = cil.d > POZ.d * 1.02;
       if (!nova) {
         const k = 0.18 / Math.max(dt, 0.008);
         q.a += mez(-0.12, 0.12, (POZ.a - minP.a) * k);
@@ -265,13 +267,23 @@
         q.c = q.c.map((v, i) => v + mez(-6, 6, (POZ.c[i] - minP.c[i]) * k));
       }
       // při oddalování se kreslí rovnou obraz z větší dálky, ať má kamera kam couvat
-      if (cil.d > POZ.d * 1.02) {
+      if (ven) {
         q.d = Math.min(cil.d * 1.02, POZ.d * 2.2);
         q.c = kopie(cil).c;
         q.a = cil.a;
         q.e = cil.e;
+        // Z dálky se střed záběru posouvá k prostředku útesu. Obraz, který by nekryl ani dnešní záběr, by kameru nepustil
+        // dál a kreslil by se pořád dokola; jeho střed se proto posune jen o tolik, aby dnešní záběr ještě kryl.
+        if (!pokryje(q, POZ)) {
+          const y = vzhled(POZ).c[1],
+            ty = Math.tan(uhel() / 2),
+            r = Math.max(0, ((q.d * ty) / PRESAH[1]) * 0.96 - POZ.d * ty);
+          q.c[1] = mez(y - r, y + r, vzhled(q).c[1]);
+          q.primo = true;
+        }
       }
       dela = zacniObraz(q);
+      if (dela) dela.ven = ven;
     }
     if (dela) {
       if (!dela.st) {

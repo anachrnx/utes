@@ -112,6 +112,33 @@ const HOTOVE = {},
   druhR = (n) => HOTOVE[n] || (HOTOVE[n] = druh(DR[n])),
   SAS = KOR.find((c) => c.jm == 'sasanka');
 let rybCislo = 0; // pořadí, v jakém ryby vznikly: se stejným semenem má stejná ryba vždy stejné (#sleduj=)
+// Druhy, které na útesu zatím nejsou (vzácní hosté, útes z prvních dnů, film): na WebGPU se jejich roury kůže přeloží
+// už při načítání. Jinak by se překládaly až s příchodem ryby a ta by do té doby nebyla vidět.
+{
+  const ukol = () => {};
+  ukol.zaznam = () => {
+    const chybi = Object.keys(DR).filter((n) => !HOTOVE[n]);
+    if (!chybi.length) return;
+    const prof = tex(1, 1, gl.RGBA32F),
+      cile = [gl.RGBA8, gl.SRGB8_ALPHA8].map((f) => tex(1, 1, f)),
+      ramce = cile.map((t) => fbo(t));
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.CULL_FACE);
+    gl.disable(gl.BLEND);
+    gl.viewport(0, 0, 1, 1);
+    for (const n of chybi) {
+      jed(kuzePrg(DR[n]));
+      ramce.forEach((f, c) => {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+        un({ uCo: c, uPr: prof });
+        plocha();
+      });
+    }
+    ramce.forEach((f) => gl.deleteFramebuffer(f));
+    [prof, ...cile].forEach((t) => gl.deleteTexture(t));
+  };
+  KUZE_POZDEJI.push(ukol);
+}
 const nova = (n, o) => {
   const d = druhR(n),
     F = {
