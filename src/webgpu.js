@@ -1079,6 +1079,14 @@ const jadroWebGPU = async (cv) => {
     },
     generateMipmap: () => mipy(akt()),
     deleteTexture: smaz,
+    // paměť zmizelého úlomku korálu; příkazy, které ji ještě čtou, se nejdřív odešlou
+    deleteBuffer: (b) => {
+      if (!b || !b.g) return;
+      odesli();
+      b.g.destroy();
+      b.g = null;
+    },
+    deleteVertexArray: () => {},
     deleteRenderbuffer: smaz,
     deleteFramebuffer: nic,
     bindRenderbuffer: (k, r) => {
