@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.10.0](https://github.com/michtesar/utes/compare/v0.9.0...v0.10.0) (2026-12-29)
+
+
+### Features
+
+* fishing out grazers or predators now visibly changes the reef ([#124](https://github.com/michtesar/utes/issues/124)) ([04ccd9c](https://github.com/michtesar/utes/commit/04ccd9ccc495175a3211c5451433213c0c90b709))
+
+
+### Fixes
+
+* fish slow down within two seconds after a chase or a strike ([#119](https://github.com/michtesar/utes/issues/119)) ([7a1d35d](https://github.com/michtesar/utes/commit/7a1d35d61f473c9267e31371b86553d6d1e1b8d0))
+* new fish appear at once instead of a moment late ([#120](https://github.com/michtesar/utes/issues/120)) ([7791a6d](https://github.com/michtesar/utes/commit/7791a6d293970406a0c3db151dbecdf4c5d13ae8))
+* the whole reef seen from the side has no holes or missing corals ([51346e9](https://github.com/michtesar/utes/commit/51346e97074d908dbafb7c1092b752957ad011dd))
+* zooming out no longer gets stuck on a grey, unfinished reef ([51346e9](https://github.com/michtesar/utes/commit/51346e97074d908dbafb7c1092b752957ad011dd))
+
 ## [0.9.0](https://github.com/michtesar/utes/compare/v0.8.0...v0.9.0) (2026-12-29)
 
 
