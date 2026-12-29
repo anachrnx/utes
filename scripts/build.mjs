@@ -50,6 +50,7 @@ const SOURCES = [
   'manta',
   'atlas',
   'collisions',
+  'layout',
   'menu',
   'panel',
   'pipeline-diag',

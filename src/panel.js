@@ -79,6 +79,7 @@ if (PANEL) {
       $('pb').setAttribute('aria-expanded', false);
       if (p.contains(document.activeElement)) document.activeElement.blur();
       if (kl) $('pb').focus();
+      if (typeof bokMenuStav == 'function') bokMenuStav(false);
       odplav();
     },
     odplav = (ms = TAJNE ? 6000 : 3000) => {
@@ -102,6 +103,7 @@ if (PANEL) {
       p.dataset.z = 0;
       KOREN.classList.add('menu');
       $('pb').setAttribute('aria-expanded', true);
+      if (typeof bokMenuStav == 'function') bokMenuStav(true);
       ukaz();
       dal();
       ((e && e.key) || (e && e.detail === 0) ? $('z_' + tab.dataset.s) || $('p_zpet') : tab).focus({
@@ -191,7 +193,7 @@ if (PANEL) {
     OBS.scrollTop = 0;
     ukaz();
     dal();
-    if (!KLIDNE.matches)
+    if (!KLIDNE.matches && PL.roz != 'bok')
       roste = tab.animate([{ height: a + 'px' }, { height: tab.offsetHeight + 'px' }], {
         duration: 320,
         easing: 'cubic-bezier(.22,.9,.24,1)',
@@ -208,7 +210,7 @@ if (PANEL) {
   });
   // na telefonu se tabule dá stáhnout dolů za úchyt nebo za záhlaví
   const stahZac = (e) => {
-      if (innerWidth > 599 || stah) return;
+      if (PL.roz != 'spodek' || stah) return;
       stah = { y: e.clientY, t: e.timeStamp, id: e.pointerId };
       tab.classList.add('tahne');
     },
@@ -554,7 +556,7 @@ if (PANEL) {
       if (!t.j) {
         const x = Math.abs(e.clientX - t.x),
           y = e.clientY - t.y;
-        if (y > 8 && y > x * 1.5 && innerWidth < 600) {
+        if (y > 8 && y > x * 1.5 && PL.roz == 'spodek') {
           t.s = true;
           return stahZac(e);
         }
@@ -708,7 +710,19 @@ if (PANEL) {
     uloz();
     svetlo();
   };
+  let poslRoz = PL.roz;
   addEventListener('resize', () => {
+    if (PL.roz != poslRoz) {
+      poslRoz = PL.roz;
+      if (roste) {
+        roste.cancel();
+        roste = null;
+      }
+      stah = null;
+      tab.classList.remove('tahne');
+      tab.style.transform = '';
+      if (typeof bokObnov == 'function') bokObnov();
+    }
     if (otevreno()) {
       obloha();
       dal();
