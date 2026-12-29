@@ -24,6 +24,7 @@ export const PRESETS = {
     perutyn: DEN + PANEL + '&lov=perutyn',
     kranas: DEN + PANEL + '&lov=kranas',
     naraz: DEN + PANEL + '&uskaly=naraz',
+    vztahy: DEN + PANEL + '&vztahy=1',
     slaby: DEN + PANEL + '&pust=60',
     cisto: DEN,
     zapad: 'cas=2026-12-26T18:00:00&mraky=.1&dni=60',
