@@ -106,6 +106,43 @@ When you ask the owner to try or measure something on a real device, the page mu
 - `navigator.clipboard` works only over `https` or on `localhost`. Add a fallback with a selected text field and `document.execCommand('copy')`.
 - Show errors on the page and include them in the copied text, a black screen tells nobody anything.
 
+## Working efficiently
+
+Agreed with the owner on 2026-12-29, after a day in which most of the cost was re-reading one long thread and most of the lost time was repeated tests and rework.
+
+### Threads
+
+- One topic, one thread: a feature or a checkpoint starts in a new thread and ends when it is merged.
+- Aim to finish a thread below about 100k tokens of context. At a natural break, start a new thread with a short handoff; compact only when stopping in the middle would lose work.
+- A handoff fits on one page: goal, branch and commit, what is done, what is left, decisions already made, how to check it.
+- Keep tool output short: print results and failures, not whole logs or files. Do not poll; wait for the notification.
+
+### Delegating
+
+- One task, one change, with acceptance criteria and the test that proves it. The agent returns a short report: what changed, the test result, what is not done.
+- On OpenRouter use only DeepSeek 4.1 Flash. Any other model needs the owner's approval first, with the task and an estimated price.
+- DeepSeek does not make models, effects or anything judged by eye. Claude does.
+
+### Tests
+
+- While working, run only the tests the change touches. A bug fix comes with a test that fails without it.
+- Run the full suite once per checkpoint, on the finished branch just before the merge. After a later fix, repeat only the affected tests, unless the fix touches shared code such as rendering or the main loop.
+- Delegated agents run the tests of their own change, not the full suite.
+
+### Before a merge
+
+- Check the acceptance criteria of the issue before the merge, not after it.
+- Look at pictures of anything that changes the look, and try real gestures for anything that changes controls.
+
+### Feedback
+
+- With each staging build the owner gets a short list of what to try and sends all comments in one round. Only a serious bug interrupts work in progress.
+- After each merge write what is done, what is left and what is needed from the owner.
+
+### When a request conflicts with these rules
+
+If a request, or the agent's own plan, goes against this file or wastes noticeable time or tokens, say so before starting: name the rule, the cost and a better way. The owner then decides.
+
 ## Build
 
 `npm run build` builds the site into `web/` and checks it. After a change to rendering or shaders also run `npm run test:renderers`, `npm run test:fallback`, `npm run test:still` and `npm run test:pipelines`. The picture may depend only on where the camera is, never on whether it is moving. `scripts/about.mjs` puts the version, changelog, licence and terms into the Menu.
