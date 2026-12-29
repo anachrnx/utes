@@ -210,6 +210,9 @@ async function pripravRouryWebGPU() {
       podil(0.3 + 0.3 * (1 - KUZE.length / nk));
       await nadech();
     }
+    // co se změnilo, než se přeložily roury, je v prvním obraze rovnou; vydání se číslují znovu, stejně jako na WebGL2
+    vydN = 0;
+    odZacatku();
   } else {
     for (const [i, p] of P.entries()) {
       while (PKO && !document.hidden && !gl.getProgramParameter(p.p, PKO.COMPLETION_STATUS_KHR))
