@@ -53,6 +53,7 @@ const SOURCES = [
   'menu',
   'panel',
   'pipeline-diag',
+  'performance-overlay',
   'loading-screen',
 ];
 const REEF_PARTS = [0, 1, 2, 3, 4, 5];
