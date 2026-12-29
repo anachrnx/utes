@@ -1,6 +1,7 @@
 // ---------- plocha: jak velké je plátno (w,h) a kolik z něj je okno stránky (vw,vh), v bodech CSS
 // Běží v hlavičce stránky před prvním vykreslením (vkládá ho scripts/build.mjs), takže tu ještě není body ani plátno: velikosti dává přes třídu duo a proměnné na <html>, styly jsou v sestavení.
 // Vnější displej iPhonu Duo: Safari dá stránce jen část obrazovky, vpravo a dole má ovládání. Pod něj pustí obsah, jen když je dokument větší než okno, takže plátno přesahuje až k okraji skla.
+// Stránka má proto minimum-scale=1 (scripts/build.mjs): jinak ji gesto prstů zmenší, aby se přesah vešel do okna, a kolem útesu zůstanou prázdné pruhy.
 // Okno se měří přes clientWidth, innerWidth by se přesahem mohlo zvětšit. Poměr stran obrazovky odliší Duo od jiných iPhonů se zvětšenou stránkou; po rozevření je okno širší než screen.width a přesah zmizí
 const PL = {
     w: innerWidth,

@@ -86,7 +86,9 @@ const creatureAtlasKey = (x) => {
   if (x.druh == 'sasanka') return 'sasanka';
   if (F == MUR || F?.had) return 'murena';
   if (F == HOST || (F?.kdo && !F.n && !F.jm)) return F.kdo || 'zelva';
-  if (F.n) return F.n;
+  if (typeof F.n == 'string') return F.n; // drobní tvorové mají v n směr povrchu, na kterém sedí
+  if (SMECKY.some((h) => h.M.includes(F))) return 'meduza';
+  if (CERVI.some((g) => g.w.includes(F))) return 'cerv';
   if (JEZCI.includes(F)) return 'jezek';
   if (PLZI.includes(F)) return 'plz';
   if (KREV.includes(F)) return 'kreveta';
