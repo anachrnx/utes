@@ -1163,6 +1163,30 @@ const organSviti = (F) => {
 
 const KUZE = [], // kůže čekající na vykreslení; shadery se zatím překládají
   KUZE_POZDEJI = []; // dravci a anthias: jedna za snímek, až když útes stojí, ať nezdrží start
+// program kůže druhu. Bez sítě a textur druhu, aby šla jeho roura na WebGPU připravit už při načítání
+const KUZE_PRG = new Map();
+function kuzePrg(D) {
+  let p = KUZE_PRG.get(D);
+  if (p) return p;
+  p = prog(
+    VQ,
+    HL +
+      SUMG +
+      ORGAN +
+      `in vec2 q;out vec4 o;uniform int uCo;uniform sampler2D uPr;
+vec3 pf(float x){return texture(uPr,vec2((x-270.)/640.,.5)).xyz;}
+// překrývající se šupiny: přední překrývá zadní, volný okraj míří k ocasu. Vrací výšku, vzdálenost od okraje a číslo šupiny
+vec3 sup(vec2 p,float s){vec2 q=p/vec2(s*.62,s);float x0=floor(q.x);vec3 o=vec3(0.,1.,.5);for(int i=-1;i<2;i++){float cx=x0+float(i),of=mod(cx,2.)*.5,cy=floor(q.y-of+.5)+of;vec2 d=vec2((q.x-cx)*.62,q.y-cy);float r=length(d);if(d.x>-.0&&r<.64){float id=fract(sin(dot(vec2(cx,cy),vec2(12.9898,78.233)))*43758.5453);o=vec3(r/.64,.64-r,id);break;}}return o;}
+float us(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.));}
+float bz(vec2 p,vec2 a,vec2 b,vec2 c){float m=1e9;vec2 l=a;for(int i=1;i<=14;i++){float t=float(i)/14.;vec2 n=mix(mix(a,b,t),mix(b,c,t),t);m=min(m,us(p,l,n));l=n;}return m;}
+const float SUPR=${(D.vy.match(/gn\(u,9,3\)\*5\.,([\d.]+)\)/) || [0, '6.0'])[1]};${D.vy}void main(){vec2 p=vec2(270.,160.)+q*vec2(800.,480.);vec3 f=pf(p.x);
+if(uCo==0){float e=.55,h=vy(p);vec2 g=vec2(vy(p+vec2(e,0))-h,vy(p+vec2(0,e))-h)/e;float cav=0.;${D.cav || ''}o=vec4(clamp(g*.32+.5,0.,1.),cav,mix(.5,sup(p+gn(p/800.,9,3)*5.,SUPR).z,smoothstep(430.,500.,p.x)));return;}
+${D.barva}o=vec4(c,pas);}`,
+    'kůže',
+  );
+  KUZE_PRG.set(D, p);
+  return p;
+}
 function druh(D) {
   const { HOR, DOL, SIR, HRB, RIT, OCA } = D;
   const RV = [],
@@ -1372,22 +1396,7 @@ function druh(D) {
     T_KU = tex(TW, TH, gl.RGBA8, 0, 0, { mip: 1, an: 4 }),
     T_KC = tex(TW, TH, gl.SRGB8_ALPHA8, 0, 0, { mip: 1, an: 4 });
   {
-    const p = prog(
-      VQ,
-      HL +
-        SUMG +
-        ORGAN +
-        `in vec2 q;out vec4 o;uniform int uCo;uniform sampler2D uPr;
-vec3 pf(float x){return texture(uPr,vec2((x-270.)/640.,.5)).xyz;}
-// překrývající se šupiny: přední překrývá zadní, volný okraj míří k ocasu. Vrací výšku, vzdálenost od okraje a číslo šupiny
-vec3 sup(vec2 p,float s){vec2 q=p/vec2(s*.62,s);float x0=floor(q.x);vec3 o=vec3(0.,1.,.5);for(int i=-1;i<2;i++){float cx=x0+float(i),of=mod(cx,2.)*.5,cy=floor(q.y-of+.5)+of;vec2 d=vec2((q.x-cx)*.62,q.y-cy);float r=length(d);if(d.x>-.0&&r<.64){float id=fract(sin(dot(vec2(cx,cy),vec2(12.9898,78.233)))*43758.5453);o=vec3(r/.64,.64-r,id);break;}}return o;}
-float us(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.));}
-float bz(vec2 p,vec2 a,vec2 b,vec2 c){float m=1e9;vec2 l=a;for(int i=1;i<=14;i++){float t=float(i)/14.;vec2 n=mix(mix(a,b,t),mix(b,c,t),t);m=min(m,us(p,l,n));l=n;}return m;}
-const float SUPR=${(D.vy.match(/gn\(u,9,3\)\*5\.,([\d.]+)\)/) || [0, '6.0'])[1]};${D.vy}void main(){vec2 p=vec2(270.,160.)+q*vec2(800.,480.);vec3 f=pf(p.x);
-if(uCo==0){float e=.55,h=vy(p);vec2 g=vec2(vy(p+vec2(e,0))-h,vy(p+vec2(0,e))-h)/e;float cav=0.;${D.cav || ''}o=vec4(clamp(g*.32+.5,0.,1.),cav,mix(.5,sup(p+gn(p/800.,9,3)*5.,SUPR).z,smoothstep(430.,500.,p.x)));return;}
-${D.barva}o=vec4(c,pas);}`,
-      'kůže',
-    );
+    const p = kuzePrg(D);
     const nakresli = (jenZaznam) => {
         const v0 = gl.vynechane || 0;
         gl.disable(gl.DEPTH_TEST);
@@ -1411,6 +1420,7 @@ ${D.barva}o=vec4(c,pas);}`,
         if ((gl.vynechane || 0) != v0) return false;
         gl.deleteTexture(T_PROF);
         gl.deleteProgram(p.p);
+        KUZE_PRG.delete(D);
         V.kuze = true;
         return true;
       },
