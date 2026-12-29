@@ -12,7 +12,7 @@ The source code is under the MIT licence (file LICENSE). Models by other authors
 
 Útes has no accounts, ads, cookies or visitor tracking.
 
-Game progress, settings from the Menu, the picture quality your device can keep up with, the names of the fish and a limited history of the reef are stored only in your browser. The history holds events on the reef and the course of the ecosystem values; older samples are sparser and the number of records is limited. Demo addresses keep the history in memory only. The browser also keeps downloaded models and images so it does not download them again next time. You can delete everything by clearing the site data.
+Game progress, settings from the Menu, the picture quality your device can keep up with, the names of the fish and a limited history of the reef are stored only in your browser. The history holds events on the reef and the course of the ecosystem values; older samples are sparser and the number of records is limited. Demo addresses keep the history in memory only. The browser also keeps downloaded models, images and narrator recordings so it does not download them again next time. You can delete everything by clearing the site data.
 
 The website is hosted by Cloudflare Pages. When you visit, Cloudflare processes technical data including your IP address under its own policies.
 

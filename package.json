@@ -15,6 +15,7 @@
     "test:texts": "node tests/texts.mjs",
     "test:narace": "node tests/narace.mjs",
     "test:sound": "node tests/sound.mjs",
+    "test:narrator": "node tests/narrator.mjs",
     "test:english": "node tests/english.mjs",
     "test:card": "node tests/creature-card.mjs",
     "test:still": "node tests/still-after-scroll.mjs",

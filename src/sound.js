@@ -1,4 +1,4 @@
-// ---------- zvuk: všechno se počítá, nic se nestahuje; ve výchozím stavu ticho
+// ---------- zvuk: všechno se počítá, nic se nestahuje (jen vypravěč filmu, narrator.js, má nahrávky); ve výchozím stavu ticho
 // hlasC hlasitost útesu a efektů, hudC hlasitost hudby; zvukUkaz dá panelu vědět, že je přepnula klávesa m
 let AU = null,
   AKON = null,
@@ -111,6 +111,7 @@ document.addEventListener('visibilitychange', () =>
 );
 function zvukKrok(dt) {
   if (!AU) return;
+  VYPRAVEC.sleduj(REZISER.hlas ? REZISER.hlas() : null);
   hudbaKrok(dt);
   vzacZvukKrok(dt);
   // po ztlumení nechá doznít ozvěnu a pak zvuk uvolní ostatním aplikacím
@@ -123,7 +124,7 @@ function zvukKrok(dt) {
     t = a.currentTime,
     n = (p, v, c = 0.6) => p.setTargetAtTime(v, t, c),
     h = hlo();
-  n(g.gain, document.hidden ? 0 : hlasC * 2.2, 0.8);
+  n(g.gain, document.hidden ? 0 : hlasC * 2.2 * VYPRAVEC.ztlum(0.6), 0.8);
   n(AU.hl.frequency, 620 - 470 * h);
   n(AU.hlg.gain, 0.42 + 0.3 * h);
   const w = Math.min(1, POC.vitr / 45);

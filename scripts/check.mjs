@@ -56,6 +56,8 @@ if (!html.includes('const FILM_SCENARE=')) throw Error('ve webu chybí filmové 
 const naraceDir = path.join(dir, 'assets/narace');
 const seznamy = fs.readdirSync(naraceDir).filter((f) => /^narace\.[0-9a-f]{10}\.json$/.test(f));
 if (seznamy.length != 1) throw Error('ve webu má být jeden seznam namluvení filmu, je jich ' + seznamy.length);
+if (!html.includes(`const NARACE_SEZNAM="assets/narace/${seznamy[0]}";`))
+  throw Error('stránka neodkazuje na seznam namluvení');
 const naraceWeb = JSON.parse(fs.readFileSync(path.join(naraceDir, seznamy[0]), 'utf8'));
 const naseSoubory = new Set();
 for (const r of naraceWeb.radky)

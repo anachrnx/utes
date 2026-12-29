@@ -71,6 +71,17 @@ const MENU_HTML =
       '',
     ),
   )}${tahlo('p_zv', 'o_zv', tx('sound.effects'), 0, 100, 5)}${tahlo('p_hu', 'o_hu', tx('sound.music'), 0, 100, 5)}${radek(
+    tx('sound.narrator'),
+    vyber(
+      'p_vy',
+      tx('sound.narrator'),
+      [
+        ['0', tx('sound.narrator.off')],
+        ['1', tx('sound.narrator.on')],
+      ],
+      '1',
+    ),
+  )}${radek(
     tx('language.label'),
     vyber(
       'p_jaz',

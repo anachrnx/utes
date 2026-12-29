@@ -266,8 +266,9 @@ function hudbaKrok(dt) {
     n = (p, v, c = 0.8) => p.setTargetAtTime(v, t, c),
     h = hlo();
   const fSila = typeof FILM_HUDBA == 'object' && FILM_HUDBA ? FILM_HUDBA.sila : 1;
-  n(HU.hu.gain, hudC * 2 * fSila);
-  n(HU.ef.gain, hlasC * 5, 0.1);
+  const rec = VYPRAVEC.ztlum(0.4); // pod hlasem vypravěče hudba ustoupí rychle, vrací se pomalu
+  n(HU.hu.gain, hudC * 2 * fSila * rec, rec < 1 ? 0.3 : 0.8);
+  n(HU.ef.gain, hlasC * 5 * VYPRAVEC.ztlum(0.6), 0.1);
   n(HU.hf.frequency, (2900 - 1700 * h) * (1 - 0.45 * Math.min(1, BOUR)));
   n(HU.ef_.frequency, 6500 - 4200 * h);
   if (a.state != 'running') return;
