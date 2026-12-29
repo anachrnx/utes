@@ -115,6 +115,7 @@ Agreed with the owner on 2026-12-29, after a day in which most of the cost was r
 - One topic, one thread: a feature or a checkpoint starts in a new thread and ends when it is merged.
 - Aim to finish a thread below about 100k tokens of context. At a natural break, start a new thread with a short handoff; compact only when stopping in the middle would lose work.
 - A handoff fits on one page: goal, branch and commit, what is done, what is left, decisions already made, how to check it.
+- When a new topic has to wait for another thread, do not keep a long thread open for it. Write the handoff to a file and start a small waiting thread on the cheapest Claude model (Haiku). It watches the other thread's PR and ends its turn, so the merge wakes it and nothing polls. Then it starts the new thread on the full model with the handoff and closes itself. It never edits code, and if the PR is closed without a merge, it tells the owner instead of starting the next thread.
 - Keep tool output short: print results and failures, not whole logs or files. Do not poll; wait for the notification.
 
 ### Delegating
