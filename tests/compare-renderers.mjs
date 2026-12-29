@@ -72,6 +72,8 @@ export const SCENY = {
   okno: { jm: 'Po změně velikosti okna', h: 't=20&' + D, n: 4, co: { 2: { okno: [700, 520] } } },
   navsteva: { jm: 'Ryby na přivolání', h: 't=20&' + D + '&prehlidka=pomec,beloprsy,ploskozubec' },
   retina: { jm: 'Retina displej (2×)', h: 't=20&' + D, okno: [480, 300], dpr: 2 },
+  cockaZdravi: { jm: 'Čočka zdraví korálů', h: 't=20&' + D + '&zdravi=1' },
+  cockaRasy: { jm: 'Čočka řas', h: 't=20&' + D + '&rasy=1' },
   nad: { jm: 'Nad hladinou v poledne', h: 't=20&' + D + '&nad=6' },
   rez: { jm: 'Kamera přesně na hladině', h: 't=20&' + D + '&nad=0' },
   podhladinou: { jm: 'Těsně pod hladinou', h: 't=20&' + D + '&nad=-1.8' },
