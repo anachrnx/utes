@@ -83,7 +83,7 @@ function ekoPriciny(e, v = { sv: 0.8, bour: 0, klaun: true }) {
     hlina: 1 - 0.4 * e.hl * (1 - e.oc.reduce((a, b) => a + (b || 0), 0) / 50),
     plankton: 1 - 0.22 * eS(0.6, 0.95, e.p),
     jizvy: 1 - 0.018 * e.jz.reduce((a, q) => a + q[9], 0),
-  }, koralRust = Object.values(koralFaktory).reduce((a, b) => a * b, 0), koralCil = koralZaklad + 0.75 * koralRust;
+  }, koralRust = Object.values(koralFaktory).reduce((a, b) => a * b, 1), koralCil = koralZaklad + 0.75 * koralRust;
   const up = (x) => (1.36 * x * x) / (0.36 + x * x), ko = e01(e.k / 0.9, 0.2), pl = e01(0.55 + (0.45 * e.p) / 0.4, 0.5, 1.2), capacity = { c: 1.35 * pl * (0.4 + 0.6 * ko) * (1 - 0.6 * zp), a: 1.35 * pl * (0.4 + 0.6 * ko) * (1 - 0.6 * zp), h: 1.35 * pl * (1 - 0.6 * zp), b: 1.35 * e01(0.6 + (0.4 * R) / 0.3, 0.6, 1.2) * (0.6 + 0.4 * ko) * (1 - 0.6 * zp) };
   const druhy = {};
   for (const q of KORIST) {

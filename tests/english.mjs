@@ -6,6 +6,7 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { PREP } from './compare-renderers.mjs';
 const req = createRequire(import.meta.url);
 let chromium;
 try {
@@ -73,7 +74,7 @@ const uriznute = () => {
 };
 
 const b = await chromium.launch({
-  args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'],
+  args: PREP,
 });
 let zle = 0;
 const over = (jm, chyby) => {
