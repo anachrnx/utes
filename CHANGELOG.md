@@ -1,5 +1,46 @@
 # Changelog
 
+## [0.8.0](https://github.com/michtesar/utes/compare/v0.7.0...v0.8.0) (2026-12-29)
+
+
+### Features
+
+* a distant atoll, terns and leaping fish above the surface ([f7676a0](https://github.com/michtesar/utes/commit/f7676a0a4a4a85e0562d91dfce93e4e3498d5954))
+* a health lens colours corals from weak to healthy in Research mode ([83d2ebf](https://github.com/michtesar/utes/commit/83d2ebfb73ee08a1f34a332d26e16f8407e355e4))
+* an algae lens shows where algae grow and which fish are grazing ([83d2ebf](https://github.com/michtesar/utes/commit/83d2ebfb73ee08a1f34a332d26e16f8407e355e4))
+* disturb the reef yourself and watch what follows over the next days ([e89a7d3](https://github.com/michtesar/utes/commit/e89a7d3785b962fac7f5fbc335463784cb143355))
+* hunger, fear, tiredness and itching decide what each animal does ([#78](https://github.com/michtesar/utes/issues/78)) ([1054c27](https://github.com/michtesar/utes/commit/1054c27fd62d7839c5ee991984953778f744126f))
+* lines in Research mode show who hunts, cleans and hides from whom ([e89a7d3](https://github.com/michtesar/utes/commit/e89a7d3785b962fac7f5fbc335463784cb143355))
+* on wide displays the Menu stands next to the reef and does not cover it ([e89a7d3](https://github.com/michtesar/utes/commit/e89a7d3785b962fac7f5fbc335463784cb143355))
+* phones that lag lower the picture smoothly, and the Menu has a saving mode ([e89a7d3](https://github.com/michtesar/utes/commit/e89a7d3785b962fac7f5fbc335463784cb143355))
+* pinch to zoom from a close-up out to the whole reef ([93bff6b](https://github.com/michtesar/utes/commit/93bff6bc0e1bb89fa6aaf6ca54641828d1e4381b))
+* play the life of the reef from the first coral to an old reef ([e89a7d3](https://github.com/michtesar/utes/commit/e89a7d3785b962fac7f5fbc335463784cb143355))
+* press and hold a creature to open its card with needs and a diary ([#86](https://github.com/michtesar/utes/issues/86)) ([21c105d](https://github.com/michtesar/utes/commit/21c105dabdbb45d67c4a2875750f22f3067385cf))
+* rare events: coral spawning, glowing plankton and a distant whale ([e89a7d3](https://github.com/michtesar/utes/commit/e89a7d3785b962fac7f5fbc335463784cb143355))
+* Research mode shows how the reef is doing and what its animals need ([e89a7d3](https://github.com/michtesar/utes/commit/e89a7d3785b962fac7f5fbc335463784cb143355))
+* scroll up past the reef to rise above the surface ([93bff6b](https://github.com/michtesar/utes/commit/93bff6bc0e1bb89fa6aaf6ca54641828d1e4381b))
+* the Atlas describes anthias, lionfish, grouper and moray ([e89a7d3](https://github.com/michtesar/utes/commit/e89a7d3785b962fac7f5fbc335463784cb143355))
+* the moray shakes its prey and swallows it in gulps ([6d1486e](https://github.com/michtesar/utes/commit/6d1486e06d0b399201719a5860cb9df0baf6e739))
+* the moray's den is a real hole in the rock with a clear edge ([#100](https://github.com/michtesar/utes/issues/100)) ([935e7ef](https://github.com/michtesar/utes/commit/935e7ef9ec92f464bf3daafc0a9e4b51fa51c98a))
+* the reef speaks English, with a language switch in the Menu ([e89a7d3](https://github.com/michtesar/utes/commit/e89a7d3785b962fac7f5fbc335463784cb143355))
+* water runs off the lens when you surface and bubbles rush past when you dive ([93bff6b](https://github.com/michtesar/utes/commit/93bff6bc0e1bb89fa6aaf6ca54641828d1e4381b))
+
+
+### Fixes
+
+* animals no longer freeze after a broken piece of coral disappears ([33f0db1](https://github.com/michtesar/utes/commit/33f0db120499d2dbde658a8e3037b461ca7416d3))
+* coral spawning is a drifting cloud of tiny eggs ([93bff6b](https://github.com/michtesar/utes/commit/93bff6bc0e1bb89fa6aaf6ca54641828d1e4381b))
+* explanations and timeline marks name warming and other disturbances ([83d2ebf](https://github.com/michtesar/utes/commit/83d2ebfb73ee08a1f34a332d26e16f8407e355e4))
+* film scenes change smoothly and the reef no longer turns black ([6d1486e](https://github.com/michtesar/utes/commit/6d1486e06d0b399201719a5860cb9df0baf6e739))
+* fish no longer get stuck against corals ([#91](https://github.com/michtesar/utes/issues/91)) ([d8ac91f](https://github.com/michtesar/utes/commit/d8ac91f105eb5d41a787f917d282e1f4c248f1f3))
+* no more dark jagged wedge in the water just below the surface ([f7676a0](https://github.com/michtesar/utes/commit/f7676a0a4a4a85e0562d91dfce93e4e3498d5954))
+* one tap on Now returns from any day on the timeline to the present ([83d2ebf](https://github.com/michtesar/utes/commit/83d2ebfb73ee08a1f34a332d26e16f8407e355e4))
+* the glowing night is calmer and no light follows the cursor ([93bff6b](https://github.com/michtesar/utes/commit/93bff6bc0e1bb89fa6aaf6ca54641828d1e4381b))
+* the whale is only heard, its poor silhouette is gone ([93bff6b](https://github.com/michtesar/utes/commit/93bff6bc0e1bb89fa6aaf6ca54641828d1e4381b))
+* turning or zooming no longer throws the camera above the surface ([33f0db1](https://github.com/michtesar/utes/commit/33f0db120499d2dbde658a8e3037b461ca7416d3))
+* values and charts in Research mode match the day on the timeline ([83d2ebf](https://github.com/michtesar/utes/commit/83d2ebfb73ee08a1f34a332d26e16f8407e355e4))
+* zooming out no longer shows unfinished parts of the reef ([33f0db1](https://github.com/michtesar/utes/commit/33f0db120499d2dbde658a8e3037b461ca7416d3))
+
 ## [0.7.0](https://github.com/michtesar/utes/compare/v0.6.1...v0.7.0) (2026-12-28)
 
 
