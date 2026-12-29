@@ -28,9 +28,11 @@ const ICONS = [
 for (const f of ICONS) {
   if (fs.statSync(path.join(dir, f)).size < 100) throw Error('chybí nebo je prázdná ikona: ' + f);
 }
-const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.webmanifest'), 'utf8'));
-for (const i of manifest.icons || []) {
-  if (!fs.existsSync(path.join(dir, i.src))) throw Error('v manifestu chybí ikona: ' + i.src);
+for (const f of ['manifest.webmanifest', 'manifest.en.webmanifest']) {
+  const manifest = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+  for (const i of manifest.icons || []) {
+    if (!fs.existsSync(path.join(dir, i.src))) throw Error('v manifestu chybí ikona: ' + i.src);
+  }
 }
 for (const ref of ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'manifest.webmanifest', 'social.png']) {
   if (!html.includes(ref)) throw Error('v index.html chybí odkaz na ' + ref);

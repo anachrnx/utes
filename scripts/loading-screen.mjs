@@ -3,6 +3,8 @@
 // Voda se prosvětluje sama časem a k tomu podle dvou proměnných na <html> (0 až 1): --nacteno je podíl staženého (src/loader.js), --pripraveno podíl připravené scény.
 // Když se stahování nepovede, loader přidá třídu nestazeno: bubliny a paprsky zmizí a objeví se zpráva.
 
+import { TEXTY } from './texts.mjs';
+
 // [vodorovně od středu v px, průměr v px, posun v čase v s, doba výstupu v s]; záporný posun: první bubliny stoupají hned
 const BUBBLES = [
   [-8, 13, -1.6, 6],
@@ -21,13 +23,13 @@ const RAYS = [
   [74, 19, -13, -4, 8],
 ];
 
-export const LOADING_HTML = `<div id="nacitani" role="status" aria-label="Útes se načítá">${RAYS.map(
+export const LOADING_HTML = `<div id="nacitani" role="status" aria-label="${TEXTY.cs['loading.label']}">${RAYS.map(
   ([x, w, angle, delay, time]) =>
     `<u style="left:${x}%;width:${w}%;rotate:${angle}deg;animation-delay:${delay}s;animation-duration:${time}s"></u>`,
 ).join('')}${BUBBLES.map(
   ([x, size, delay, time]) =>
     `<i style="--x:${x}px;--r:${size}px;animation-delay:${delay}s;animation-duration:${time}s"><b></b></i>`,
-).join('')}<p role="alert">Útes se nepodařilo stáhnout.<br>Zkontroluj připojení a obnov stránku.</p></div>`;
+).join('')}<p role="alert">${TEXTY.cs['loading.failed']}<br>${TEXTY.cs['loading.retry']}</p></div>`;
 
 const LIGHT =
   'content:"";position:absolute;inset:0;background:radial-gradient(max(110vw,640px) 80vh at 50% 0,rgba(122,205,224,.55),rgba(64,150,178,.24) 40%,rgba(20,80,108,0));';

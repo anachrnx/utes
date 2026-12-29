@@ -4,6 +4,13 @@
 // SOUBORY vkládá sestavení: jméno → [adresa, velikost], v jednom souboru (utes-web.html) rovnou data v base64.
 
 // Pro načítací obrazovku dává na <html> proměnnou --nacteno (0 až 1 podle stažených bajtů) a třídu nestazeno, když se stahovat nedaří.
+// načítací obrazovku sestavení napsalo česky
+{
+  const e = document.getElementById('nacitani');
+  e.setAttribute('aria-label', tx('loading.label'));
+  e.querySelector('p').innerHTML = `${tx('loading.failed')}<br>${tx('loading.retry')}`;
+}
+
 const STAZENO = (() => {
   const SKLAD = 'utes-data',
     webove = Object.values(SOUBORY).filter(Array.isArray),

@@ -1,5 +1,6 @@
 // Co o sobě útes říká v Menu: verze, commit sestavení, seznam změn, licence a podmínky.
-// Všechno se bere z package.json, CHANGELOG.md, LICENSE a PODMINKY.md, nic se tu nepíše ručně.
+// Všechno se bere z package.json, CHANGELOG.md, LICENSE, PODMINKY.md a PODMINKY.en.md, nic se tu nepíše ručně.
+// Jména tlačítek a obrazovek jsou v src/texts.js.
 import fs from 'fs';
 import { execSync } from 'child_process';
 
@@ -24,6 +25,7 @@ function toHtml(markdown) {
     .replace(/ \(\[(?:[0-9a-f]{7,}|#\d+)\]\([^)]*\)\)/g, '') // odkazy na commity a PR hráče nezajímají
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/[*_`]{2}|`/g, '')
+    .replace(/^\*(.+)\*$/gm, '$1') // celý odstavec kurzívou
     .split(/\n{2,}|\n(?=#|[*-] )/)
     .map((b) => b.trim())
     .filter((b) => b && !b.startsWith('# '));
@@ -41,8 +43,8 @@ export const ABOUT = {
   verze: JSON.parse(read('package.json')).version,
   commit: buildCommit(),
   stranky: [
-    { k: 'novinky', tlacitko: 'Novinky', nazev: 'Co je nového', html: toHtml(read('CHANGELOG.md')) },
-    { k: 'licence', tlacitko: 'Licence', nazev: 'Licence', html: toHtml(read('LICENSE')) },
-    { k: 'podminky', tlacitko: 'Podmínky', nazev: 'Podmínky a soukromí', html: toHtml(read('PODMINKY.md')) },
+    { k: 'novinky', html: toHtml(read('CHANGELOG.md')) },
+    { k: 'licence', html: toHtml(read('LICENSE')) },
+    { k: 'podminky', html: toHtml(read('PODMINKY.md')), en: toHtml(read('PODMINKY.en.md')) },
   ],
 };

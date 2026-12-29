@@ -39,8 +39,7 @@ if (new URLSearchParams(location.search).has('vykon')) {
 
   const box = document.createElement('div');
   box.id = 'vykon-m';
-  box.innerHTML =
-    '<pre id="vykon-t">Připraveno. Klepni na Měřit — měří se 60 s, z toho 10 s se kamera plynule posune dolů a zpět.</pre><div class="b"><button id="vykon-b">Měřit</button><button id="vykon-k" class="v">Kopírovat</button></div>';
+  box.innerHTML = `<pre id="vykon-t">${tx('perf.ready')}</pre><div class="b"><button id="vykon-b">${tx('perf.measure')}</button><button id="vykon-k" class="v">${tx('diag.copy')}</button></div>`;
   document.body.append(box);
   for (const e of ['pointerdown', 'pointermove', 'pointerup', 'wheel'])
     box.addEventListener(e, (x) => x.stopPropagation());
@@ -75,36 +74,48 @@ if (new URLSearchParams(location.search).has('vykon')) {
   const ms = (x) => x.toFixed(1) + ' ms';
   const radekSouhrnu = (s) =>
     s
-      ? `${s.fps.toFixed(1)} fps | medián ${ms(s.med)} | p95 ${ms(s.p95)} | p99 ${ms(s.p99)} | nejdelší ${ms(s.max)} | >25 ms ${s.nad25.toFixed(1)} % | >50 ms ${s.nad50.toFixed(1)} %`
-      : 'žádné snímky';
+      ? tx('perf.summary', {
+          fps: s.fps.toFixed(1),
+          med: ms(s.med),
+          p95: ms(s.p95),
+          p99: ms(s.p99),
+          max: ms(s.max),
+          over25: s.nad25.toFixed(1),
+          over50: s.nad50.toFixed(1),
+        })
+      : tx('perf.noFrames');
 
   let M = null;
 
   const zprava = () => {
     if (!M || !M.hotovo) {
-      return M && M.bezi ? `Měřím… ${(M.ted / 1000).toFixed(1)} / 60 s` : 'Nejdřív klepni na Měřit.';
+      return M && M.bezi ? tx('perf.progress', { s: (M.ted / 1000).toFixed(1) }) : tx('perf.first');
     }
     const radky = [
-      'Útes — měření výkonu (?vykon)',
-      `Sestavení: ${O_APLIKACI.verze}${O_APLIKACI.commit ? ' (' + O_APLIKACI.commit + ')' : ''}`,
-      `Adresa: ${location.pathname + location.search + location.hash}`,
-      `Zařízení: ${navigator.userAgent}`,
-      `Plátno: ${cv.width}×${cv.height} px | CSS: ${PL.w}×${PL.h} px | DPR: ${devicePixelRatio}`,
-      `Vykreslování: ${gl.jadro || 'WebGL2'}`,
+      tx('perf.title'),
+      tx('diag.build', { build: O_APLIKACI.verze + (O_APLIKACI.commit ? ` (${O_APLIKACI.commit})` : '') }),
+      tx('diag.address', { address: location.pathname + location.search + location.hash }),
+      tx('diag.device', { device: navigator.userAgent }),
+      tx('perf.canvas', { width: cv.width, height: cv.height, cssW: PL.w, cssH: PL.h, dpr: devicePixelRatio }),
+      tx('diag.renderer', { renderer: gl.jadro || 'WebGL2' }),
       `MERIT: ${M.merit0} → ${MERIT}`,
-      `Věk útesu (DNU): ${DNU}`,
-      `Úspora (uspora): ${Q.get('uspora')}`,
-      `Chyby: ${CH.length ? '\n  ' + CH.join('\n  ') : 'žádné'}`,
+      tx('perf.age', { n: DNU }),
+      tx('perf.saving', { value: Q.get('uspora') }),
+      tx('diag.errors', { list: CH.length ? '\n  ' + CH.join('\n  ') : tx('diag.none') }),
       '',
-      `Celkem (${(M.doba / 1000).toFixed(1)} s, ${M.vse.length} snímků): ${radekSouhrnu(souhrn(M.vse))}`,
+      tx('perf.total', { s: (M.doba / 1000).toFixed(1), n: M.vse.length, summary: radekSouhrnu(souhrn(M.vse)) }),
     ];
     for (let i = 0; i < 4; i++)
       radky.push(
-        `Čtvrtina ${i + 1} (${i ? i * 15 : POSUN_MS / 1000}–${(i + 1) * 15} s, ${M.ctvrtiny[i].length} snímků): ${radekSouhrnu(souhrn(M.ctvrtiny[i]))}`,
+        tx('perf.quarter', {
+          i: i + 1,
+          from: i ? i * 15 : POSUN_MS / 1000,
+          to: (i + 1) * 15,
+          n: M.ctvrtiny[i].length,
+          summary: radekSouhrnu(souhrn(M.ctvrtiny[i])),
+        }),
       );
-    radky.push(
-      `Posouvání (${POSUN_MS / 1000} s, ${M.posun.length} snímků): ${radekSouhrnu(souhrn(M.posun))}`,
-    );
+    radky.push(tx('perf.scroll', { s: POSUN_MS / 1000, n: M.posun.length, summary: radekSouhrnu(souhrn(M.posun)) }));
     return radky.join('\n');
   };
 
@@ -124,17 +135,17 @@ if (new URLSearchParams(location.search).has('vykon')) {
       ok = document.execCommand('copy');
       t.remove();
     }
-    btnK.textContent = ok ? 'Zkopírováno' : 'Nejde to, pošli snímek';
-    setTimeout(() => (btnK.textContent = 'Kopírovat'), 2500);
+    btnK.textContent = tx(ok ? 'diag.copied' : 'diag.copyFailed');
+    setTimeout(() => (btnK.textContent = tx('diag.copy')), 2500);
   };
   btnK.onclick = () => kopiruj(zprava());
 
   const vykresli = () => {
     if (M && M.bezi)
       pre.textContent = [
-        `Měřím… ${(M.ted / 1000).toFixed(1)} / 60 s`,
-        `Snímky: ${M.vse.length}`,
-        M.ted < POSUN_MS ? 'Kamera se posouvá dolů a zpět.' : 'Kamera stojí.',
+        tx('perf.progress', { s: (M.ted / 1000).toFixed(1) }),
+        tx('perf.frames', { n: M.vse.length }),
+        tx(M.ted < POSUN_MS ? 'perf.moving' : 'perf.still'),
         `MERIT: ${M.merit0} → ${MERIT}`,
       ].join('\n');
     else if (M && M.hotovo) pre.textContent = zprava();
@@ -162,8 +173,8 @@ if (new URLSearchParams(location.search).has('vykon')) {
       posun: [],
     };
     btnM.disabled = true;
-    btnM.textContent = 'Měřím…';
-    pre.textContent = 'Měřím… 0.0 / 60 s';
+    btnM.textContent = tx('perf.measuring');
+    pre.textContent = tx('perf.progress', { s: '0.0' });
   };
 
   const tik = (t) => {
@@ -198,7 +209,7 @@ if (new URLSearchParams(location.search).has('vykon')) {
       M.hotovo = true;
       M.doba = el;
       btnM.disabled = false;
-      btnM.textContent = 'Měřit znovu';
+      btnM.textContent = tx('perf.again');
       vykresli();
       return;
     }

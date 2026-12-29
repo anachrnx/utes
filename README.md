@@ -2,7 +2,7 @@
 
 # Útes
 
-A patch of coral sea that lives in your browser. Fish nibble at the corals and hide among the branches, jellyfish glow after dark and day slowly turns into night. *Útes* is Czech for reef, and the app itself speaks Czech.
+A patch of coral sea that lives in your browser. Fish nibble at the corals and hide among the branches, jellyfish glow after dark and day slowly turns into night. *Útes* is Czech for reef. The app speaks Czech and English: it follows your browser's language, and you can switch in the Menu.
 
 **[Dive in →](https://utes.mtesar.com/)**
 
@@ -128,7 +128,7 @@ The version of the running page, the list of changes, the licence and the terms 
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). [Terms and privacy](PODMINKY.md) (in Czech).
+The code is under the [MIT licence](LICENSE). [Terms and privacy](PODMINKY.en.md), also [in Czech](PODMINKY.md), which is the version that applies.
 
 ## Models used
 
