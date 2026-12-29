@@ -33,7 +33,7 @@ const SPOLECNE = `
 const detailKod = `
   const dt = 1 / 60;
   // Odposlech titulků v atrapě DOM: režisér vytváří vlastní #film-tit a řídí jeho opacity.
-  const titEl = { textContent: '', style: {}, dataset: {}, setAttribute() {}, addEventListener() {} };
+  const titEl = { textContent: '', style: {}, dataset: {}, classList: { toggle() {} }, setAttribute() {}, addEventListener() {} };
   const qmap = new Map();
   const origCreate = document.createElement;
   document.createElement = function (tag) {
@@ -129,7 +129,7 @@ const detailKod = `
     clonaPred = clona;
     frames.push({
       tma,
-      mrizka: typeof smiNa == 'function' ? smiNa(kam.x, kam.y) : true,
+      pozadi: vrstvy().length > 0,
       t: st.celkemT,
       sc: st.scenaId,
       zb: st.zaberId,
@@ -146,7 +146,7 @@ const detailKod = `
       tit: titEl.textContent,
       titOp,
       hudba: FILM_HUDBA && typeof FILM_HUDBA == 'object' ? FILM_HUDBA.sila : null,
-      obraz: st.obrazPripraven !== undefined ? st.obrazPripraven : typeof smiNa == 'function' ? smiNa(kam.x, kam.y) : true,
+      obraz: st.obrazPripraven,
     });
     // Všechna viditelná zvířata: role, muréna, host a hejna.
     const ted = new Map();
@@ -479,7 +479,7 @@ over(
   cutFrames.every((f) => f.obraz === true),
   `na střihu připraveno ${cutFrames.filter((f) => f.obraz === true).length}/${cutFrames.length}`,
 );
-const bezPozadi = F.filter((f) => !f.mrizka);
+const bezPozadi = F.filter((f) => !f.pozadi);
 over(
   'pozadí útesu je hotové v každém snímku, i když kamera jede',
   bezPozadi.length === 0,

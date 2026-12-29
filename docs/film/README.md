@@ -18,3 +18,12 @@ Approved together with the storyboard. They apply in the film only, the reef out
 - **Hero:** a smaller female anthias with a white dot near the tail.
 - **Manta:** gets its own path over the reef instead of passing beyond its edge. Camera positions of shots 18 to 21 in `shots.json` were made for the old path and need adjusting.
 - **Night:** shots 25 to 32 are slightly brighter than the reef's own night, so that the hero can be seen in shelter.
+
+## Jak film drží obraz
+
+- **Obloha je pro všechny stejná.** Scéna s číselnou `doba` běží na místě `poloha` (jinak 50° s. š., 15° v. d.) 24. prosince. Místo, datum ani pevně zvolené světlo hráče ji nemění. `doba: "skutecna"` vrátí oblohu hráče.
+- **Útes se kreslí z místa filmové kamery** (`src/film-picture.js`), ne z mřížky hry. Záběr smí být blízko, daleko i ze strany. Před střihem se obraz dokreslí celý.
+- `kamera.navazuje` spojí záběr s předchozím do jedné jízdy bez zastavení. Musí začínat přesně tam, kde předchozí končí.
+- `nazevFilmu` a `titulekOd`/`titulekDo` řídí velký název a čas titulku.
+- Akce `pozice` a `hejno` s `hned` při střihu ryby přemístí a `smer` je natočí. `naved` s `plynule` drží danou rychlost. `paseni` vede rybu po místech, kam se vejde.
+- Z výšky nad útesem je v zadní stěně vidět díra (kolem x −8, z −90). Sestup proto vede zprava.

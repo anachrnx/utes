@@ -75,6 +75,7 @@ const SOURCES = [
   'above-water',
   'director',
   'free-camera',
+  'film-picture',
   'frame-parts',
   'pipeline-diag',
   'performance-overlay',

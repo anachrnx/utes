@@ -62,6 +62,23 @@ let videt = (y0, y1, z = 0, dz = 14, x0 = -1e9, x1 = 1e9) => {
   }
   return y1 > a - 2 && y0 < b + 2 && x1 > c - 2 && x0 < d + 2;
 }; // patro v záběru
+// totéž pro kameru, která se dívá odkudkoli a jakkoli (volná kamera, film): podle skutečného promítání
+const videtZPohledu = (y0, y1, z = 0, dz = 14, x0 = -1e9, x1 = 1e9) => {
+  let mimo = [0, 0, 0, 0, 0];
+  for (const x of [Math.max(-160, x0), Math.min(175, x1)])
+    for (const y of [y0 - 2, y1 + 2])
+      for (const k of [z - dz - 6, z + dz + 6]) {
+        const w = VP[3] * x + VP[7] * y + VP[11] * k + VP[15],
+          h = VP[0] * x + VP[4] * y + VP[8] * k + VP[12],
+          v = VP[1] * x + VP[5] * y + VP[9] * k + VP[13];
+        if (h < VYR[0] * w) mimo[0]++;
+        if (h > VYR[1] * w) mimo[1]++;
+        if (v < VYR[2] * w) mimo[2]++;
+        if (v > VYR[3] * w) mimo[3]++;
+        if (w < 0) mimo[4]++;
+      }
+  return mimo.every((n) => n < 8);
+};
 function inv(m) {
   const r = new Float32Array(16),
     a = [...m];

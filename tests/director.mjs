@@ -64,6 +64,17 @@ const over = (jm, ok, co) => {
         };
       },
     ],
+    ['pastva bez míst', (s) => s.sceny[0].zabery[0].akce.push({ v: 0, typ: 'paseni', role: 'hrdina', body: [] })],
+    ['směr, který není směr', (s) => s.sceny[0].zabery[0].akce.push({ v: 0, typ: 'pozice', role: 'hrdina', bod: [0, 0, 20], smer: 'vpravo' })],
+    ['poloha mimo zeměkouli', (s) => (s.sceny[0].poloha = [120, 0])],
+    [
+      'navazující záběr, který začíná jinde',
+      (s) => {
+        const [a, b] = s.sceny[0].zabery;
+        b.kamera.navazuje = true;
+        b.kamera.od = { ...a.kamera.do, azimut: a.kamera.do.azimut + 0.2 };
+      },
+    ],
     ['zakázaný klíč misto', (s) => (s.sceny[0].zabery[0].misto = [0, 0, 0])],
     ['neznámá hudební nálada', (s) => (s.sceny[0].zabery[0].hudba = 'techno')],
     [
@@ -366,8 +377,7 @@ const testCelyFilmAKameraAdapter = spust(`
   const zdrojPripojen = REZISER.kameraAdapter.zdroj();
   REZISER.spust('jeden-den');
   // Přeskočíme na scénu Návštěvník (manta nad útesem) a ověříme mantu v záběru
-  REZISER.preskocScenu(); // Čisticí stanice
-  REZISER.preskocScenu(); // Návštěvník
+  while (FILM_BEZI && REZISER.stav().scenaId != 'navstevnik') REZISER.preskocScenu();
   sim(16);
   const mantaV = !!REZISER.stav().vZaberuBylo.manta;
   const mantaZ = HOST ? HOST.p[2] : null;
@@ -388,7 +398,36 @@ const testCelyFilmAKameraAdapter = spust(`
   };
 `);
 
-const [piloti, nesmrtelny, zaloha, ovladani, odlozeni, cely] = await Promise.all([
+// Úvod filmu: jízda ze vzduchu pod hladinu bez zastavení, světlo nezávislé na místě hráče, ryby tam, kde mají být
+const testUvod = (misto) =>
+  spust(`
+  if (${JSON.stringify(misto)}) MISTO = ${JSON.stringify(misto)};
+  const mistoPred = JSON.stringify(MISTO);
+  const film = structuredClone(FILM_SCENARE.scenare.find((s) => s.id == 'jeden-den'));
+  film.sceny = film.sceny.slice(0, 3);
+  REZISER.spust(film);
+  const slunce = {}, jizda = [], mimo = {}, zady = [0, 0];
+  let dal = 0;
+  sim(200, () => {
+    if (!FILM_BEZI) return false;
+    const s = REZISER.stav(), z = s.zaberId;
+    if (!slunce[z]) slunce[z] = [...L.S, L.uExp].map((v) => v.toFixed(3)).join();
+    if (s.scenaId == 'nad-hladinou') jizda.push([s.celkemT, ...REZISER.okoPozy(s.poza)]);
+    const kdo = { z08: 'hrdina', z11: 'bodlok', z12: 'zobec', z13: 'hrdina' }[z];
+    if (kdo && s.zaberT > 1.5) {
+      const F = REZISER.role(kdo), m = (mimo[z] = mimo[z] || [0, 0]);
+      m[1]++;
+      if (!vObraze(F.p, 1)) m[0]++;
+      if (z == 'z08') { zady[1]++; if (F.f[0] < 0.5) zady[0]++; }
+    }
+  });
+  if (FILM_BEZI) REZISER.zastav();
+  window.VEN = { slunce, jizda, mimo, zady, mistoZpet: JSON.stringify(MISTO) == mistoPred && !FILM_MISTO };
+`);
+
+const [uvod, uvodJinde, piloti, nesmrtelny, zaloha, ovladani, odlozeni, cely] = await Promise.all([
+  testUvod(null),
+  testUvod([-33.9, 151.2]),
   pilotBehy,
   testHrdinaNesmrtelny,
   testZalohaAData,
@@ -396,6 +435,18 @@ const [piloti, nesmrtelny, zaloha, ovladani, odlozeni, cely] = await Promise.all
   testOdlozeniUtesu,
   testCelyFilmAKameraAdapter,
 ]);
+
+{
+  const { jizda, mimo, zady } = uvod,
+    v = jizda.slice(1).map((b, i) => Math.hypot(b[1] - jizda[i][1], b[2] - jizda[i][2], b[3] - jizda[i][3]) / Math.max(1e-3, b[0] - jizda[i][0])),
+    stred = v.slice(120, -120),
+    skok = Math.max(...stred.slice(1).map((x, i) => Math.abs(x - stred[i])));
+  over('úvodní jízda se ve spojích nezastaví ani neškubne', Math.min(...stred) > 1 && skok < 1, `nejpomaleji ${Math.min(...stred).toFixed(1)}/s, největší změna ${skok.toFixed(2)}`);
+  over('světlo filmu nezávisí na místě hráče a po filmu se jeho místo vrátí', JSON.stringify(uvod.slunce) == JSON.stringify(uvodJinde.slunce) && uvod.mistoZpet && uvodJinde.mistoZpet, [Object.values(uvod.slunce)[0], Object.values(uvodJinde.slunce)[0]]);
+  for (const [i, u] of [uvod, uvodJinde].entries())
+    over(`sledované ryby zůstávají v záběru (${i + 1})`, Object.keys(u.mimo).length == 4 && Object.values(u.mimo).every(([a, b]) => a / b < 0.15), JSON.stringify(u.mimo));
+  over('hrdinka pluje v detailu z boku', zady[1] > 300 && zady[0] / zady[1] < 0.1, zady);
+}
 
 // Vyhodnocení 20 běhů pilotní scény
 const dok = piloti.filter((p) => p.dokonceno && !p.bezi).length;
