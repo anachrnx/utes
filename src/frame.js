@@ -168,5 +168,6 @@ function snimek(dt = 0) {
   SNIM++;
   if (window.rybaVrstva && !X('ryba0') && !nadSkryjZivot())
     zivotKresli({ ...s, uVPc: HL_.VP, uIVPc: HL_.IVP, uHl: HL_.d, uPa: R.p1 });
+  nadPrechodKresli(s);
   okraj();
 }

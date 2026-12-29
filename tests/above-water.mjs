@@ -213,10 +213,10 @@ console.log('OK    všechny světelné stavy: východ, poledne, západ, úplněk
   a.setOko(76);
   const u0 = a.nadKrok(0.016);
   assert.strictEqual(u0.uFilm[0], 1, 'po vynoření musí film začít na 1');
-  const u1 = a.nadKrok(1.3);
+  const u1 = a.nadKrok(3);
   assert.ok(u1.uFilm[0] > 0.4 && u1.uFilm[0] < 0.6, 'v půlce má film stékat');
-  const u2 = a.nadKrok(2.0);
-  assert.strictEqual(u2.uFilm[0], 0, 'po ~2.6 s film úplně oschne');
+  const u2 = a.nadKrok(3.2);
+  assert.strictEqual(u2.uFilm[0], 0, 'po ~6 s film úplně oschne');
   // návrat pod vodu vrátí nadKrok zpět na null
   a.setOko(41.5);
   assert.strictEqual(a.nadKrok(0.016), null, 'návrat do hloubky vrátí pFin');
