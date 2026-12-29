@@ -113,7 +113,8 @@ export const ZAC = () => {
     };
   }
 };
-export const PREP = [
+// Kreslení procesorem: všude stejné, ale pomalé.
+const PREP_SW = [
   '--enable-unsafe-webgpu',
   '--use-webgpu-adapter=swiftshader',
   '--use-angle=swiftshader',
@@ -123,6 +124,12 @@ export const PREP = [
   '--ignore-gpu-blocklist',
   '--disable-gpu-watchdog',
 ];
+// Na Macu kreslí testy skutečná grafika (Metal), je to mnohem rychlejší.
+// UTES_SOFTWARE=1 vynutí procesor, jinde než na Macu platí vždy.
+export const PREP =
+  process.platform == 'darwin' && !process.env.UTES_SOFTWARE
+    ? ['--enable-unsafe-webgpu', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-gpu-watchdog']
+    : PREP_SW;
 export const stranka = () => {
   let s = fs.readFileSync(TADY + '/../utes-web.html', 'utf8');
   const k = 'requestAnimationFrame(smycka)})</script>';
@@ -137,7 +144,8 @@ export const stranka = () => {
 };
 async function jedno(jmeno, jadro, port) {
   const S = SCENY[jmeno],
-    b = await chromium.launch({ args: PREP }),
+    // Při dvojnásobném rozlišení se jádra na Metalu liší víc, než mez dovoluje: zatím procesorem.
+    b = await chromium.launch({ args: S.dpr ? PREP_SW : PREP }),
     ch = [];
   try {
     const okno = S.okno || [960, 600],
