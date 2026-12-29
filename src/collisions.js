@@ -506,9 +506,9 @@ function rozestup(dtK) {
       const bl = Math.min(1, (nej + rez) / rez),
         va = dot(A.f, n),
         vb = dot(B.f, n);
-      // kdo má druhého v dohledu, přibrzdí; při honičce a po leknutí na to není čas
-      if (va < 0 && !A.hon && !A.zas) A.brzdi = Math.max(A.brzdi, -va * bl);
-      if (vb > 0 && !B.hon && !B.zas) B.brzdi = Math.max(B.brzdi, vb * bl);
+      // kdo má druhého v dohledu, přibrzdí; při honičce, po leknutí a při ústupu z překážky na to není čas
+      if (va < 0 && !A.hon && !A.zas && !A.ujizd) A.brzdi = Math.max(A.brzdi, -va * bl);
+      if (vb > 0 && !B.hon && !B.zas && !B.ujizd) B.brzdi = Math.max(B.brzdi, vb * bl);
       if (nej <= 0) continue;
       if (nej > 0.6 && !sp) {
         // zaklesly se do sebe při otáčení: nejkratší cesta ven se přepíná, směr od středu ke středu ne
@@ -563,6 +563,7 @@ function rozestup(dtK) {
     if (!pocka && !(AKCE && AKCE.F === F && AKCE.tam && AKCE.typ == 'drbani'))
       for (let o = 0, zb = 40 * dt; o < 4 && zb > 0 && dotykU(F, F.maly ? 0.05 : 0.12); o++) {
         F.dotkla = true;
+        F.dotekT = T;
         const n = [...DOU.n],
           p = [...DOU.p],
           c = DOU.c,
@@ -589,15 +590,10 @@ function rozestup(dtK) {
       F.p = posun(F.p, s, 16 * dt);
     }
     for (let i = 0; i < 3; i++) F.MF[12 + i] = F.p[i];
-    // dře se o skálu a nemůže dál: otočí se od ní a najde si jinou cestu
-    if (!F.maly && F.kon > 0.9 && F.konN && !F.usk && !F.zas) {
+    // dře se o skálu a nemůže dál: pastva se pustí do okusu, ostatní řeší zasekPohyb() v plavání
+    if (F.kon > 0.9 && F.konN) {
       F.kon = 0;
-      if (F.pase && !F.jite) F.jite = 0.01;
-      else if (!F.jite) {
-        F.vy = Math.atan2(F.konN[2], F.konN[0] + 1e-6);
-        F.roz = 0.5;
-        if (!F.ukr && F.cil) F.lhuta = Math.min(F.lhuta || 0, 0.6);
-      }
+      if (F.pase && !F.jite && !F.usk && !F.zas) F.jite = 0.01;
     }
   }
 }

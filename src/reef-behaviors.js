@@ -668,15 +668,39 @@ function krytZacni(h) {
   h.t = 14;
   return true;
 }
+// vzdálenost bodu od skutečného povrchu korálu (kladná ven, záporná uvnitř)
+const vzdalKoralu = (c, p) => {
+  const M = c.M,
+    k = Math.hypot(M[0], M[1], M[2]) || 1,
+    X = p[0] - M[12],
+    Y = p[1] - M[13],
+    Z = p[2] - M[14],
+    kk = 1 / (k * k),
+    u = (X * M[0] + Y * M[1] + Z * M[2]) * kk,
+    v = (X * M[4] + Y * M[5] + Z * M[6]) * kk,
+    w = (X * M[8] + Y * M[9] + Z * M[10]) * kk,
+    q = poleV(poleKoralu(c.jm), u, v, w);
+  return q ? q[0] * k : 99;
+};
 function krytMisto(h, F) {
   const k = h.kryt;
   if (!k) return null;
   const z = (F.fz % 1) * 0.35,
-    ven = k.do + ((F.fz * 2.71) % 1) * 4;
-  if (k.t < z || k.t > ven) return null;
+    ven = k.do + ((F.fz * 2.71) % 1) * 2.4;
+  // z úkrytu vyplouvají s předstihem, aby byly venku dřív, než hejno úkryt opustí
+  if (k.t < z || k.t > ven - 0.8) return null;
   const i = (h.od || 0) + h.F.indexOf(F),
-    p = vVetvich(k.K, i),
-    c = k.K[0],
-    v = ss(ven - 2.2, ven - 0.6, k.t) * 2.2 + Math.max(0, Math.sin(k.t * 1.9 + F.fz * 4)) * 0.5;
-  return posun(p, norm(p.map((x, j) => x - c.p[j])), v);
+    c = k.K[0];
+  let p = vVetvich(k.K, i);
+  // místo uvnitř větví najdi nejbližší volné místo u korálu, kde se tělo vejde
+  if (!F.krB || F.krB.i !== c.i || !F.krB.p) {
+    const r = norm(p.map((x, j) => x - c.p[j])),
+      need = F.dl * 0.45 + 0.25;
+    let b = [...p];
+    for (let s = 0; s < 14 && vzdalKoralu(c, b) < need; s++) b = posun(b, r, 0.45);
+    F.krB = { i: c.i, p: b, r };
+  }
+  const r = F.krB.r,
+    v = ss(ven - 2.2, ven - 0.6, k.t) * 3.8 + Math.max(0, Math.sin(k.t * 1.9 + F.fz * 4)) * 0.5;
+  return posun(F.krB.p, r, v);
 }

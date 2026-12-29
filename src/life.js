@@ -29,7 +29,7 @@ const KOUL = () =>
   KOR.filter((c) => c.v && c.jm != 'sasanka').map((c) =>
     c.hl
       ? [0, 4.5, 0, 9.5]
-      : [...c.p.map((v, i) => v + c.u[i] * c.k * c.v * (c.jm == 'vejir' ? 9 : 4)), c.r * c.v * 0.82],
+      : [...c.p.map((v, i) => v + c.u[i] * c.k * c.v * (c.jm == 'vejir' ? 9 : 4)), c.r * c.v * (c.jm == 'talir' || c.jm == 'klobouk' ? 1 : 0.9)],
   );
 let KUL = KOUL();
 let CIZI = false; // sasanka je překážka pro všechny kromě klaunů, kteří v ní bydlí
