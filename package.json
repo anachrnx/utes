@@ -19,6 +19,7 @@
     "test:still": "node tests/still-after-scroll.mjs",
     "test:webgpu-methods": "node tests/webgpu-methods.mjs",
     "test:under-surface": "node tests/under-surface.mjs",
+    "test:frame-parts": "node tests/frame-parts.mjs",
     "test:free-camera": "node tests/free-camera.mjs"
   }
 }
