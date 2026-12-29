@@ -54,6 +54,7 @@ const SOURCES = [
   'collisions',
   'menu',
   'panel',
+  'lenses',
   'pipeline-diag',
   'performance-overlay',
   'loading-screen',

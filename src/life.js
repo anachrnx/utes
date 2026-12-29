@@ -927,6 +927,7 @@ function krok(dt) {
   }
   if (hostKdy > 1e8 && !HOST && H.has('stav') && (H.has('zelva') || H.has('manta'))) hostNaplanuj();
   snimek(dt);
+  cockyKrok(dt);
   zvukKrok(dt);
 }
 if (!H.has('stav')) {
