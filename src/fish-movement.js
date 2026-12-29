@@ -177,7 +177,7 @@ function volbaSmeru(F, g, opt) {
 }
 // měkká hranice útesu: ryba se nedostane hluboko za skálu ani nad hladinu
 function hranice(F, w) {
-  if (F.mimo || F.odch) return;
+  if (F.mimo || F.odch || (typeof FILM_BEZI != 'undefined' && FILM_BEZI && F.filmCil)) return; // kam ryba vedená filmem smí, určuje scénář
   const p = F.p;
   if (p[0] > 30) w[0] -= Math.min(5, (p[0] - 30) * 1.5);
   else if (p[0] < -60 && F.n != 'kranas') w[0] += Math.min(5, (-60 - p[0]) * 1.5);

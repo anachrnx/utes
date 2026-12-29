@@ -381,11 +381,9 @@ const testCelyFilmAKameraAdapter = spust(`
   sim(16);
   const mantaV = !!REZISER.stav().vZaberuBylo.manta;
   const mantaZ = HOST ? HOST.p[2] : null;
-  // Dokončíme přes ostatní scény
-  REZISER.preskocScenu(); // Drama
-  REZISER.preskocScenu(); // Ticho
-  REZISER.preskocScenu(); // Úsvit a tvůj útes
-  sim(28, () => (FILM_BEZI ? true : false));
+  // Ostatní scény přeskočíme a poslední necháme dojet do hry
+  while (FILM_BEZI && REZISER.stav().scenaId != 'tvuj-utes') REZISER.preskocScenu();
+  sim(28, () => FILM_BEZI);
   const konec = REZISER.stav();
   delete window.FILM_KAMERA;
   window.VEN = {

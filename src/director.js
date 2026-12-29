@@ -347,7 +347,8 @@ const REZISER = (() => {
   }
 
   // ---- odložení a návrat hráčova útesu (nikdy nesahá do localStorage)
-  let odlozeno = null;
+  let odlozeno = null,
+    vymeneno = false; // film už hraje na hráčově útesu (závěr), hráčův život proto běží dál a nevrací se zpátky v čase
 
   function klon(o) {
     return JSON.parse(JSON.stringify(o));
@@ -420,7 +421,8 @@ const REZISER = (() => {
     };
   }
 
-  function obnovStavUtesu(s, iKam = true) {
+  // to, co se ukládá: po filmu se musí do posledního čísla rovnat stavu před ním
+  function obnovPostup(s) {
     for (const k in ST) delete ST[k];
     Object.assign(ST, klon(s.ST));
     DNU = s.DNU;
@@ -437,6 +439,10 @@ const REZISER = (() => {
       jz: s.EKV.jz.map((q) => [...q]),
     };
     ekoRych = s.ekoRych;
+  }
+
+  function obnovStavUtesu(s) {
+    obnovPostup(s);
     ROZD = s.ROZD;
     POC = { ...s.POC };
     BOUR = s.BOUR;
@@ -484,19 +490,45 @@ const REZISER = (() => {
     Object.assign(NAS, s.NAS);
     svT = s.svT;
     poT = s.poT;
-    if (iKam) {
-      Object.assign(kam, s.kam);
-      setr = [...s.setr];
-      T = s.T;
-      TK = s.TK;
-      sR = s.sR;
-    }
+    obnovKameru(s);
+    T = s.T;
+    TK = s.TK;
+    sR = s.sR;
+  }
+
+  function obnovKameru(s) {
+    Object.assign(kam, s.kam);
+    setr = [...s.setr];
+  }
+
+  // Závěr filmu se odehrává už na hráčově útesu. Vymění se na střihu, který schová třpyt hladiny.
+  function vymenUtes() {
+    if (vymeneno || !odlozeno) return;
+    vymeneno = true;
+    role.clear();
+    hrdina = null;
+    obnovStavUtesu(odlozeno);
+    udalosti.push({ typ: 'utes_vymenen', cas: celkemT });
+  }
+
+  // Póza, ve které hra ukazuje útes v místě, kde ho hráč před filmem opustil: poslední záběr do ní dojede a hra naváže
+  function pozaHry() {
+    const o = [OKO, VP, IVP, TGX, TGY],
+      k = odlozeno ? odlozeno.kam : kam;
+    kamera(k.x, k.y);
+    const oko = OKO,
+      cil = [-5.5 + k.x * 2.5, oko[1] - 2.5, 0],
+      d = vzdal(oko, cil);
+    [OKO, VP, IVP, TGX, TGY] = o;
+    return { cil, azimut: Math.atan2(oko[0] - cil[0], oko[2] - cil[2]), vyska: Math.asin(2.5 / d), vzdalenost: d };
   }
 
   function vratUtes() {
     if (!odlozeno) return;
     const s = odlozeno;
     odlozeno = null;
+    const jenKamera = vymeneno;
+    vymeneno = false;
     FILM_JAS = 1;
     FILM_MISTO = null;
     FILM_HUDBA = null;
@@ -508,7 +540,10 @@ const REZISER = (() => {
     hudbaAkt = hudbaCil = null;
     hudbaHlas = hudbaZaklad = 1;
     hudbaFaze = 'drzi';
-    obnovStavUtesu(s, true);
+    if (jenKamera) {
+      obnovPostup(s);
+      obnovKameru(s);
+    } else obnovStavUtesu(s);
     if (typeof odZacatku == 'function') odZacatku();
     kamera();
     // hráčův útes musí být na první pohled celý
@@ -592,6 +627,10 @@ const REZISER = (() => {
     rust();
     KUL = KOUL();
     osazeni();
+    if (MUR) {
+      MUR.filmSkryta = true;
+      MUR.zas = 40;
+    }
     pripravHrdinuDruh();
     role.clear();
     hrdina = null;
@@ -861,6 +900,20 @@ const REZISER = (() => {
     }
   }
 
+  // Uvidí současný záběr rybu v bodě p na začátku nebo na konci své jízdy?
+  function videtVJizde(p, dl) {
+    const k = zaberPuvodni.kamera,
+      ted = aktivniPoza;
+    const vidi = [k.od, k.do].some((q) => {
+      if (!q || q == 'hra') return false;
+      postavKameru(q);
+      const l = vzdal(OKO, p);
+      return l < dl * 2 || vidiSe({ p, dl }) || vObraze(p, 1 + dl / l / TGY);
+    });
+    postavKameru(ted);
+    return vidi;
+  }
+
   // Záběr s volno: true chce před kamerou jen své herce: ostatní velké ryby odplavou stranou, dokud takové záběry trvají.
   // Přesune se na střihu, kdy to není vidět; kdyby odplouvala, protáhla by se nejdřív celým obrazem.
   function uvolniVyhled(volno) {
@@ -872,9 +925,14 @@ const REZISER = (() => {
         if (F.filmPryc) F.filmPryc = F.filmCil = null;
         continue;
       }
-      if (herci.has(F) || F.filmPase || F.doma || F.mimo || F.filmPryc || F.filmCil) continue;
+      if (herci.has(F) || F.filmPase || F.doma || F.cist || F.mimo) continue;
+      // odklizená z minulého záběru zůstane, kde je, jen když nestojí před tou novou kamerou
+      if (F.filmPryc ? !videtVJizde(F.p, F.dl) : F.filmCil) continue;
       const strana = F.p[0] < c[0] + 4 ? -1 : 1,
-        cil = najdiVolno([c[0] + strana * (38 + (i % 4) * 5), c[1] + ((i % 3) - 1) * 12, 26 - (i % 2) * 8], F.dl);
+        misto = (s, d) =>
+          najdiVolno([c[0] + s * (38 + (i % 4) * 5 + d), c[1] + ((i % 3) - 1) * 12, 26 - (i % 2) * 8], F.dl),
+        kam = [misto(strana, 0), misto(-strana, 0), misto(strana, 40), misto(-strana, 40)],
+        cil = kam.find((p) => !videtVJizde(p, F.dl)) || kam[0];
       i++;
       F.filmPryc = true;
       F.filmCil = cil;
@@ -1035,6 +1093,7 @@ const REZISER = (() => {
       MUR.zas = 0;
       MUR.klid = 0;
       MUR.mt = 999;
+      MUR.filmSkryta = false;
       role.set(spec.role, MUR);
       return MUR;
     }
@@ -1068,6 +1127,20 @@ const REZISER = (() => {
     }
     role.set(spec.role, F);
     return F;
+  }
+
+  // Kdo v nové scéně nehraje, přestane plnit úkoly z té předchozí, jinak by bodlok pásl skálu dál před kamerou i v dramatu
+  function propustObsazeni(sc) {
+    if (HOST && HOST.draha) HOST = null; // manta doplula se svou scénou, do další už nepatří
+    const hraje = new Set([sc, ...sc.zabery].flatMap((x) => (x.obsazeni || []).map((o) => o.role)));
+    for (const [r, F] of [...role]) {
+      if (r == 'hrdina' || hraje.has(r)) continue;
+      role.delete(r);
+      if (F && !F.had) {
+        F.filmCil = F.filmDo = F.filmPase = null;
+        F.filmUkryt = false;
+      }
+    }
   }
 
   function umistiObsazeni(seznam) {
@@ -1286,6 +1359,22 @@ const REZISER = (() => {
     }
     if (a.typ == 'cisteni') {
       const F = a.klient ? najdiRoli(a.klient) : null;
+      if (F && a.kde) {
+        // čištění podle scénáře; hned = klient už při střihu stojí u stanice
+        F.filmCil = F.filmDo = null;
+        if (!KLI || KLI.F !== F) cisteniZacni(F, 600);
+        KLI.yaw = a.yaw ?? KLI.yaw;
+        if (a.hned && priCut) {
+          F.p = kStanici(F);
+          natoc(F, [Math.cos(KLI.yaw), 0.08, Math.sin(KLI.yaw)]);
+          F.dr = [0, 0, 0];
+          F.v = 0.3;
+          matice(F);
+          KLI.tam = true;
+        }
+        cisteniFilm(a.kde);
+        return;
+      }
       if (F && typeof cisteniZacni == 'function') {
         if (STAN && vzdal(F.p, STAN.p) > 45) {
           const c = najdiVolno(posun(STAN.p, STAN.n, 16), F.dl * 0.6);
@@ -1301,21 +1390,17 @@ const REZISER = (() => {
     }
     if (a.typ == 'host') {
       if (typeof hostZacni == 'function') {
-        hostZacni(a.kdo, { draha: a.draha, doba: a.doba });
+        hostZacni(a.kdo, { draha: a.draha, doba: a.doba, tise: a.tise });
         udalosti.push({ typ: 'host_start', kdo: a.kdo, cas: celkemT });
       }
       return;
     }
-    if (a.typ == 'mrak') {
-      mrakOd = T;
+    if (a.typ == 'zalez') {
+      const F = najdiRoli(a.role);
+      if (F && F.had) F.filmSkryta = true;
       return;
     }
-    if (a.typ == 'vratUtes') {
-      if (odlozeno) {
-        obnovStavUtesu(odlozeno, false);
-        udalosti.push({ typ: 'utes_vymenen', cas: celkemT });
-      }
-    }
+    if (a.typ == 'mrak') mrakOd = T;
   }
 
   // ---- vyhodnocení podmínky čekání s limitem
@@ -1370,7 +1455,18 @@ const REZISER = (() => {
     if (!scenar || index >= scenar.sceny.length) return dokonciFilm();
     if (LOV) lovKonec(0);
     scenaI = index;
-    const sc = scenar.sceny[scenaI];
+    if (KLI && KLI.film) {
+      KLI.F.klient = false;
+      KLI = null;
+    }
+    let sc = scenar.sceny[scenaI];
+    if (sc.tvujUtes) {
+      vymenUtes();
+      const hra = pozaHry();
+      sc = klon(sc);
+      for (const z of sc.zabery) for (const q of ['od', 'do']) if (z.kamera[q] == 'hra') z.kamera[q] = hra;
+      scenar.sceny[scenaI] = sc;
+    }
     FILM_JAS = sc.jasNoci ?? 1;
     filmPoloha = FILM_POLOHA;
     aplikujSvetlo(sc);
@@ -1381,6 +1477,7 @@ const REZISER = (() => {
       aktivniPoza = prvni.kamera.od;
       aplikujPozuNaKameru(aktivniPoza);
     }
+    propustObsazeni(sc);
     umistiObsazeni(sc.obsazeni);
     spustZaber(0);
   }
@@ -1562,6 +1659,9 @@ html[data-rezim=film] :is(#volna-kamera,#bok-skr,#vyzkum-panel,#vyzkum-osa,#crea
 #film-clona[data-barva="bila"]{background:#eef7fb}
 #film-tit{position:absolute;left:max(20px,env(safe-area-inset-left));right:max(20px,env(safe-area-inset-right));bottom:max(82px,calc(env(safe-area-inset-bottom) + 74px));text-align:center;font-size:clamp(16px,2.4vw,22px);line-height:1.38;font-weight:500;text-shadow:0 2px 12px rgba(0,8,16,.92),0 1px 3px rgba(0,0,0,.95);white-space:pre-line;pointer-events:none}
 #film-tit:empty{display:none}
+#film-zpet{position:fixed;inset:0;z-index:10;background:#cfe6ee;pointer-events:none;animation:film-zpet .26s ease-in both}
+#film-zpet.pryc{opacity:0;animation:none;transition:opacity 1s ease-out}
+@keyframes film-zpet{from{opacity:0}}
 #film-ovl{position:absolute;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:8px;pointer-events:none}
 #film-tit.nazev{bottom:auto;top:26%;font-size:clamp(30px,6.4vw,58px);line-height:1.12;font-weight:600;letter-spacing:.01em;text-shadow:0 2px 26px rgba(20,8,0,.5),0 1px 4px rgba(20,8,0,.45)}
 #film-pruh{transition:opacity .25s linear,visibility 0s}
@@ -1575,7 +1675,7 @@ html[data-rezim=film] :is(#volna-kamera,#bok-skr,#vyzkum-panel,#vyzkum-osa,#crea
 #film-pruh svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #film-scena{padding:0 8px;font-size:12.5px;color:rgba(226,243,247,.78);white-space:nowrap}
 @media(max-width:480px){#film-pruh button span{display:none}#film-pruh button{padding:0 12px}}
-@media(prefers-reduced-motion:reduce){#film-ui *,#film-clona{transition-duration:.01s!important}}`;
+@media(prefers-reduced-motion:reduce){#film-ui *,#film-clona,#film-zpet{transition-duration:.01s!important;animation-duration:.01s!important}}`;
 
   const IKONY = {
     pauza: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>',
@@ -1610,7 +1710,7 @@ html[data-rezim=film] :is(#volna-kamera,#bok-skr,#vyzkum-panel,#vyzkum-osa,#crea
       bK = el.querySelector('#film-konec');
     if (bP) bP.onclick = () => prepniPauzu();
     if (bD) bD.onclick = () => preskocScenu();
-    if (bK) bK.onclick = () => ukonci();
+    if (bK) bK.onclick = () => odejdi();
     for (const ev of ['pointerdown', 'pointerup', 'wheel'])
       el.addEventListener(ev, (e) => e.stopPropagation());
     ui = {
@@ -1737,7 +1837,7 @@ html[data-rezim=film] :is(#volna-kamera,#bok-skr,#vyzkum-panel,#vyzkum-osa,#crea
       } else if (e.key == 'Escape' || e.key == 'q') {
         e.preventDefault();
         e.stopImmediatePropagation();
-        ukonci();
+        odejdi();
       }
     },
     true,
@@ -1786,7 +1886,7 @@ html[data-rezim=film] :is(#volna-kamera,#bok-skr,#vyzkum-panel,#vyzkum-osa,#crea
     vyzkumFilmZacal();
     odlozUtes();
     FILM_BEZI = true;
-    scenar = s;
+    scenar = { ...s, sceny: [...s.sceny] };
     scenaI = -1;
     zaberI = -1;
     zaberAktivni = null;
@@ -1876,6 +1976,27 @@ html[data-rezim=film] :is(#volna-kamera,#bok-skr,#vyzkum-panel,#vyzkum-osa,#crea
     pauza = false;
     vyzkumFilmSkoncil();
     hlidejDisplej();
+  }
+
+  // Hráč film opouští: vrátí se stejnou cestou jako na konci filmu, třpytem hladiny, jen za okamžik
+  let odchazi = 0;
+  function odejdi() {
+    if (!FILM_BEZI || odchazi) return;
+    const el = document.createElement('div');
+    el.id = 'film-zpet';
+    document.body.append(el);
+    const S = jeKlidne() ? 0 : 280;
+    odchazi = setTimeout(() => {
+      odchazi = 0;
+      ukonci();
+      // nejdřív se nakreslí hráčův útes, teprve pak se třpyt rozplyne
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          el.classList.add('pryc');
+          setTimeout(() => el.remove(), 1100);
+        }),
+      );
+    }, S);
   }
 
   function kameraAplikuj() {

@@ -190,6 +190,7 @@ const KRC = [
 ];
 function zijKranas(F, dt) {
   if (F.mimo) {
+    if (typeof FILM_BEZI != 'undefined' && FILM_BEZI) return; // do filmu nepozvaný nevpluje
     F.pt -= dt;
     if (F.pt > 0 || vNoci() || UVOD) return;
     const V = RYBY.find((G) => G.n == 'kranas' && G !== F && !G.mimo);

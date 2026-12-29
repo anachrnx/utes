@@ -116,7 +116,9 @@ try {
     over(`${jm}: Pokračovat film rozjede a displej zase drží`, !s.pauza && s.t > s2.t && s.drzi == 1, s);
 
     await p.click('#film-konec');
-    await p.waitForTimeout(500);
+    await p.waitForTimeout(100);
+    over(`${jm}: odchod nejdřív zakryje třpyt, film ještě běží`, (await p.stav()).bezi && (await p.isVisible('#film-zpet')));
+    await p.waitForTimeout(600);
     s = await p.stav();
     const po = await p.evaluate(() => [
       document.documentElement.dataset.rezim,
@@ -128,6 +130,8 @@ try {
     const videtPo = await videt(p);
     over(`${jm}: po filmu je vidět totéž co před ním`, videtPo.join() == videtPred.join(), [videtPred, videtPo]);
     over(`${jm}: uložený postup a nastavení se nezměnily`, (await uloz(p)) == ulozPred);
+    await p.waitForTimeout(1500);
+    over(`${jm}: třpyt po odchodu zmizí`, (await p.locator('#film-zpet').count()) == 0);
     over(`${jm}: bez chyb`, !p.chyby.length, p.chyby);
     await p.context().close();
   }
@@ -146,7 +150,7 @@ try {
     await p.waitForTimeout(700);
     const bezi = (await p.stav()).bezi;
     await p.keyboard.press('Escape');
-    await p.waitForTimeout(300);
+    await p.waitForTimeout(700);
     const po = [pred, bezi, await zpet(), await p.evaluate(() => document.getElementById('osa_pos').value)];
     over('film z prohlížené historie vrátí živý útes', po.join() == '1,true,0,60' && !p.chyby.length, [po, p.chyby]);
     await p.context().close();
@@ -164,6 +168,7 @@ try {
     const sc = await p.evaluate(() => [REZISER.stav().bezi, REZISER.stav().scenaIndex]);
     over('šipka v přepínači spustí film od začátku', sc.join() == 'true,0', sc);
     await p.keyboard.press('Escape');
+    await p.waitForTimeout(700);
     over('Esc film ukončí', !(await p.stav()).bezi);
     await p.context().close();
   }
@@ -200,6 +205,7 @@ try {
     await p.waitForTimeout(300);
     over('mezerník film zase rozjede', !(await p.stav()).pauza);
     await p.keyboard.press('Escape');
+    await p.waitForTimeout(700);
     over('Esc ukončí film i s lištou', !(await p.stav()).bezi && !(await p.lista()));
     over('lišta: bez chyb', !p.chyby.length, p.chyby);
     await p.context().close();
@@ -215,6 +221,28 @@ try {
     s = await p.stav();
     over('první klepnutí displej podrží', s.bezi && s.drzi == 1, s);
     over('#film: bez chyb', !p.chyby.length, p.chyby);
+    await p.context().close();
+  }
+  // Závěr: útes se vymění pod bílou, film sám skončí ve hře bez třpytu a bez skoku obrazu
+  {
+    const p = await otevri('stav=0&dni=60&panel=1&film=jeden-den', { width: 951, height: 537 });
+    const bila = await p.evaluate(async () => {
+      while (REZISER.stav().scenaId != 'navrat') REZISER.preskocScenu();
+      let kryt = -1;
+      while (REZISER.stav().scenaId == 'navrat') {
+        const c = document.querySelector('#film-clona');
+        kryt = +getComputedStyle(c).opacity;
+        await new Promise(requestAnimationFrame);
+      }
+      return kryt;
+    });
+    over('útes se vymění pod bílou', bila > 0.9, bila);
+    await p.waitForFunction(() => !REZISER.stav().bezi, null, { polling: 50, timeout: 40000 });
+    await p.waitForTimeout(800);
+    const s = await p.stav();
+    over('film skončí sám ve hře', !s.bezi && s.drzi == 0 && !(await p.lista()) && (await p.locator('#film-zpet').count()) == 0, s);
+    over('závěr: bez chyb', !p.chyby.length, p.chyby);
+    await p.foto('po-filmu');
     await p.context().close();
   }
 } finally {

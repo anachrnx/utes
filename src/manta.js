@@ -265,7 +265,8 @@ void main(){
 PREDEM.push(pMa2, pZel);
 function mantaKresli(s, F) {
   jed(pMa2);
-  un({ ...s, uMF: F.MF, uF: F.fl, uZb: F.zb === undefined ? 1 : F.zb });
+  // na dráze z filmu pluje i daleko od útesu, kde maska oddáleného pohledu jinak zvířata schovává
+  un({ ...s, uMF: F.MF, uF: F.fl, uZb: F.zb === undefined ? 1 : F.zb, ...(F.draha && { uOddal: 0 }) });
   gl.disable(gl.BLEND);
   kresli(MANTA);
 }
@@ -309,7 +310,8 @@ function mantaPlave(m, dt) {
   const c = (m.jde ?? true) ? 1 : 0.12;
   m.zb = (m.zb ?? 1) + (c - (m.zb ?? 1)) * (1 - Math.exp(-dt * 1.1));
   m.fl += dt * (0.75 + 0.95 * m.zb);
-  m.u = (m.u || 0) + (dt / (m.doba || 34)) * (0.86 + 0.22 * m.zb);
+  // po dráze z filmu pluje rovnoměrně, aby v záběru vždycky vyšla stejně
+  m.u = (m.u || 0) + (dt / (m.doba || 34)) * (m.draha ? 1 : 0.86 + 0.22 * m.zb);
   if (m.u >= 1) return true;
   const p = bod(m.u),
     a = bod(m.u + 0.02),

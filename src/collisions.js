@@ -503,6 +503,7 @@ function rozestup(dtK) {
         l = A.kap.l + B.kap.l;
       if (x * x + y * y + z * z > l * l) continue;
       if (tedLovi(A) && tedLovi(B)) continue; // dravec a jeho kořist: o dotyku rozhoduje lov
+      if (veFilmuCisti(A, B) || veFilmuCisti(B, A)) continue; // do tlamy klienta by ho odstrkování nepustilo
       const sp = spolu(A, B),
         oba = A.maly && B.maly,
         rez = sp ? 0.1 : oba ? 0.7 : A.maly || B.maly ? 1.6 : 1.1,
