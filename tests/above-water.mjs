@@ -62,7 +62,7 @@ assert.ok(wFin.vs.includes('@vertex') && wFin.fs.includes('@fragment'), 'pFin se
 
 const wNad = glslNaWgsl(pNad.v, pNad.f);
 assert.ok(wNad.vs.includes('@vertex') && wNad.fs.includes('@fragment'), 'pNad se nepřeložil do WGSL');
-for (const u of ['uSlSm', 'uMeSm', 'uNeb', 'uBou', 'uFilm']) {
+for (const u of ['uSlSm', 'uMeSm', 'uNeb', 'uBou', 'uFilm', 'uZivot', 'uPt', 'uRy', 'uSp', 'uKr']) {
   assert.ok(
     wNad.uni.some((x) => x.n === u),
     'v WGSL uniformech pNad chybí ' + u,
@@ -144,7 +144,7 @@ function vytvorSvet(hashStr) {
     cti('src/sky.js') +
     '\n' +
     cti('src/above-water.js') +
-    '\nthis.API = { nadUniformy, nadKrok, nadSkryjZivot, nadZvukKrok, NAD_TEST, NAD_HY, setOko: (y) => { OKO[1] = y; }, setT: (t) => { T = t; }, getOko: () => OKO, kamera: () => kamera(), setAudio: (au, hu, hl) => { AU = au; HU = hu; hlasC = hl; } };';
+    '\nthis.API = { nadUniformy, nadKrok, nadSkryjZivot, nadZvukKrok, nadSkok, NAD_TEST, NAD_HY, setOko: (y) => { OKO[1] = y; }, setT: (t) => { T = t; }, getOko: () => OKO, kamera: () => kamera(), setAudio: (au, hu, hl) => { AU = au; HU = hu; hlasC = hl; } };';
   vm.runInNewContext(kod, ctx, { filename: 'sim-' + hashStr });
   return ctx.API;
 }
@@ -204,6 +204,43 @@ for (const [jm, h, ok] of pripady) {
     assert.ok(u[k].every(Number.isFinite), jm + ': NaN v ' + k);
 }
 console.log('OK    všechny světelné stavy: východ, poledne, západ, úplněk, nov, bouřka v noci');
+
+// Život nad hladinou: ptáci jen za světla a v klidu, ryba skočí v každém úseku jednou a vrátí se do vody
+{
+  const ptaku = (h) => {
+    const a = vytvorSvet(h + '&nad=6');
+    a.kamera();
+    const u = a.nadKrok(0.016);
+    for (const k of ['uZivot', 'uPt', 'uRy', 'uSp', 'uKr'])
+      assert.ok([...u[k]].every(Number.isFinite), h + ': NaN v ' + k);
+    return [0, 1, 2, 3].filter((i) => u.uPt[i * 16 + 3] > 0.5).length;
+  };
+  assert.strictEqual(ptaku('stav=0&dni=60'), 4, 've dne mají létat čtyři ptáci');
+  assert.strictEqual(ptaku('stav=2&dni=60'), 2, 'při západu mají létat dva ptáci');
+  assert.strictEqual(ptaku('stav=3&dni=60'), 0, 'v noci ptáci nelétají');
+  assert.strictEqual(ptaku('cas=2026-06-20T14:00:00&mraky=1&dest=5&vitr=55'), 0, 'v bouřce ptáci nelétají');
+  const a = vytvorSvet('stav=0&dni=60&nad=6');
+  a.kamera();
+  let skoku = 0,
+    minule = 0;
+  for (let t = 0; t < 320; t += 1 / 30) {
+    a.setT(t);
+    const u = a.nadKrok(1 / 30),
+      ted = u.uRy[3];
+    if (ted && !minule) skoku++;
+    minule = ted;
+  }
+  assert.strictEqual(skoku, 10, 'za 320 s má ryba skočit desetkrát');
+  // stejný čas a místo dají stejný obraz, ať se k nim došlo jakkoli
+  const s = a.nadSkok(40);
+  a.setT(s.t0 + 0.2);
+  const x = JSON.stringify(a.nadKrok(0.016));
+  a.setT(300);
+  a.nadKrok(0.016);
+  a.setT(s.t0 + 0.2);
+  assert.strictEqual(JSON.stringify(a.nadKrok(0.016)), x, 'život smí záviset jen na čase');
+}
+console.log('OK    život nad hladinou: ptáci podle světla a počasí, skok ryby');
 
 // Přechod přes hladinu spustí stékající film vody a ten postupně odezní
 {

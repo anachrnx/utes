@@ -18,6 +18,7 @@
     "test:card": "node tests/creature-card.mjs",
     "test:still": "node tests/still-after-scroll.mjs",
     "test:webgpu-methods": "node tests/webgpu-methods.mjs",
+    "test:under-surface": "node tests/under-surface.mjs",
     "test:free-camera": "node tests/free-camera.mjs"
   }
 }

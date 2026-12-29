@@ -75,6 +75,8 @@ export const SCENY = {
   cockaZdravi: { jm: 'Čočka zdraví korálů', h: 't=20&' + D + '&zdravi=1' },
   cockaRasy: { jm: 'Čočka řas', h: 't=20&' + D + '&rasy=1' },
   nad: { jm: 'Nad hladinou v poledne', h: 't=20&' + D + '&nad=6' },
+  nadryba: { jm: 'Nad hladinou, ryba ve skoku a ptáci', h: 't=12.6&' + D + '&nad=6' },
+  nadzapad: { jm: 'Nad hladinou při západu', h: 't=48.95&stav=2&dni=60&nad=6' },
   rez: { jm: 'Kamera přesně na hladině', h: 't=20&' + D + '&nad=0' },
   podhladinou: { jm: 'Těsně pod hladinou', h: 't=20&' + D + '&nad=-1.8' },
 };
