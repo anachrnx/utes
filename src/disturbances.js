@@ -338,7 +338,7 @@ const ZASAHY_DRUHY = {
     delka: 8,
     nabeh: 0.4,
     dozneni: 2.5,
-    veliciny: ['zakal', 'voda', 'koraly'],
+    veliciny: ['zakal', 'voda', 'koraly', 'hl'],
     vstup(u, v) {
       v.des = e01(Math.max(v.des || 0, u));
     },
@@ -372,6 +372,7 @@ function zasahPrubeh(z) {
 // ---------- jediné napojení na historii (#55): až bude ekoUdalost v repozitáři, označí zásahy na časové ose
 function zasahDoHistorie(akce, z) {
   if (typeof ekoUdalost == 'function') ekoUdalost('zasah:' + z.typ, akce, z.typ, null, Math.max(0.5, z.sila));
+  if (typeof osaVykresliZnacky == 'function') osaVykresliZnacky();
 }
 
 // ---------- napojení na ekoVstup() a ekoKrok()

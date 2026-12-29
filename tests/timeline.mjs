@@ -352,6 +352,103 @@ const testy = [
       ],
     ];
   })(),
+  // 5. Tlačítko návratu do přítomnosti je po změně dne povolené (tažení, klávesnice, přehrávání)
+  (async () => {
+    const o = await spustVedle(
+      'stav=0&dni=60',
+      `{
+        const el = () => ({ dataset: {}, style: { setProperty() {} }, textContent: '', innerHTML: '', value: '0', disabled: false, setAttribute(k, v) { this[k] = v; } });
+        OSA.ui = {
+          pruh: { addEventListener() {} },
+          hraj: el(), rych: el(), den: el(), jev: el(), ted: el(),
+          vypln: { style: { setProperty() {} } }, pos: el(), znacky: el(), udalosti: [],
+        };
+        osaObnovUi(true);
+        const pred = { disabled: OSA.ui.ted.disabled, zpet: OSA.ui.ted.dataset.zpet, txt: OSA.ui.ted.textContent };
+        // tažení posuvníkem i klávesnice mění den stejnou funkcí utesNaDen()
+        utesNaDen(30, { bezPrekresleni: true });
+        const poTazeni = { disabled: OSA.ui.ted.disabled, zpet: OSA.ui.ted.dataset.zpet, txt: OSA.ui.ted.textContent, aria: OSA.ui.ted['aria-label'] };
+        // změna dne klávesnicí (PageDown/Home/End) jde přes stejnou cestu
+        utesNaDen(45, { bezPrekresleni: true });
+        const poKlavesnici = { disabled: OSA.ui.ted.disabled, zpet: OSA.ui.ted.dataset.zpet };
+        osaNavrat();
+        const poNavratu = { disabled: OSA.ui.ted.disabled, zpet: OSA.ui.ted.dataset.zpet, txt: OSA.ui.ted.textContent };
+        window.VEN = { pred, poTazeni, poKlavesnici, poNavratu, ocekavaneZpet: osaText('zpet'), ocekavaneZivy: osaText('zivy') };
+      }`,
+      { semeno: 5 },
+    );
+    return [
+      [
+        'po tažení nebo změně dne klávesnicí je tlačítko Teď povolené a po návratu zase vypnuté',
+        o.pred.disabled === true &&
+          o.poTazeni.disabled === false &&
+          o.poTazeni.zpet === '1' &&
+          o.poTazeni.txt === o.ocekavaneZpet &&
+          o.poKlavesnici.disabled === false &&
+          o.poNavratu.disabled === true &&
+          o.poNavratu.zpet === '0' &&
+          o.poNavratu.txt === o.ocekavaneZivy,
+        JSON.stringify(o),
+      ],
+    ];
+  })(),
+
+  // 6. Zásahy se kreslí přímo na časovou osu se začátkem a délkou, mají čitelný popis a reakci na klepnutí
+  (async () => {
+    const o = await spustVedle(
+      'stav=0&dni=60',
+      `{
+        const el = () => ({ dataset: {}, style: { setProperty() {} }, textContent: '', innerHTML: '', value: '0', disabled: false, setAttribute(k, v) { this[k] = v; } });
+        OSA.ui = {
+          pruh: { addEventListener() {} },
+          hraj: el(), rych: el(), den: el(), jev: el(), ted: el(),
+          vypln: { style: { setProperty() {} } }, pos: el(), znacky: el(), udalosti: [],
+        };
+        EKO_HIST.t = 100;
+        zasahSpust('otepleni', 0.75);
+        const ud = osaUdalosti().filter((u) => u.typ == 'zasah');
+        osaVykresliZnacky();
+        const html = OSA.ui.znacky.innerHTML;
+        const klik = ud[0] ? osaZasahDen(ud[0].den) : null;
+        window.VEN = {
+          ud,
+          html,
+          poKlikuDen: OSA.den,
+          poKlikuProhlizi: OSA.prohlizi,
+          klikDen: klik ? klik.den : null,
+        };
+      }`,
+      { semeno: 6 },
+    );
+    const u = o.ud[0];
+    return [
+      [
+        'zásah je značkou časové osy se začátkem, délkou a čitelným popisem',
+        o.ud.length === 1 &&
+          u.den === 100 &&
+          Math.abs(u.konec - 118) < 0.01 &&
+          Math.abs(u.delka - 18) < 0.01 &&
+          u.sila === 75 &&
+          u.popis.includes('Oteplení vody') &&
+          u.popis.includes('100. den') &&
+          u.popis.includes('18 dní'),
+        JSON.stringify(o.ud),
+      ],
+      [
+        'značka zásahu je tlačítko s délkou, popisem a klepnutí skočí na jeho den',
+        o.html.includes('<button') &&
+          o.html.includes('class="osa-zasah"') &&
+          o.html.includes('data-zasah="otepleni"') &&
+          o.html.includes('left:12.50%') &&
+          o.html.includes('width:2.25%') &&
+          o.html.includes('aria-label="Oteplení vody') &&
+          o.html.includes('title="Oteplení vody'),
+        o.html.slice(0, 180),
+      ],
+      ['klepnutí na značku zásahu nastaví jeho den a oznámí prohlížení', o.poKlikuDen === 100 && o.poKlikuProhlizi === true, `den ${o.poKlikuDen}`],
+    ];
+  })(),
+
 ];
 
 for (const cast of await Promise.all(testy)) for (const r of cast) over(...r);
