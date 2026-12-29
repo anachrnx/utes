@@ -49,6 +49,7 @@ const SOURCES = [
   'jellyfish',
   'hazards',
   'picking',
+  'creature-card',
   'manta',
   'atlas',
   'collisions',
@@ -64,7 +65,7 @@ const TOP_LEVEL = ['koral', 'mriz', 'stena', 'dalka', 'trsy', 'zelva'];
 
 const SITE_URL = 'https://utes.mtesar.com/';
 const DESCRIPTION =
-  'Živý korálový útes ve WebGL: tažením se posouvá stěna, klepnutím se krmí ryby, podržením se svolají.';
+  'Živý korálový útes ve WebGL: tažením se posouvá stěna, klepnutím se krmí ryby, podržením se otevře karta tvora.';
 const THEME_COLOR = '#062131';
 // Hlavičky pro Cloudflare Pages. Ve vyhledávačích má být jen ostrý web, ne staging, náhledy a adresy pages.dev.
 const HEADERS = `/*

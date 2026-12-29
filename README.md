@@ -6,7 +6,7 @@ A patch of coral sea that lives in your browser. Fish nibble at the corals and h
 
 **[Dive in →](https://utes.mtesar.com/)**
 
-There isn't much to learn. Drag to look along the rock. Tap to feed the fish. Press and hold, and they come over to have a look.
+There isn't much to learn. Drag to look along the rock. Tap to feed the fish. Press and hold an animal or coral to open its card.
 
 ## A reef of your own
 
