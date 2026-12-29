@@ -132,6 +132,10 @@ if (new URLSearchParams(location.search).has('vykon')) {
         }),
       );
     radky.push(tx('perf.scroll', { s: POSUN_MS / 1000, n: M.posun.length, summary: radekSouhrnu(souhrn(M.posun)) }));
+    radky.push(CASTI.souhrn());
+    if (M.dlouhe.length) radky.push(tx('diag.longFrames'));
+    for (const x of CASTI.nejdelsi(M.dlouhe))
+      radky.push(tx(x.skryto ? 'perf.longHidden' : 'perf.long', { t: x.t, ms: Math.round(x.ms) }), CASTI.radek(x));
     return radky.join('\n');
   };
 
@@ -156,7 +160,7 @@ if (new URLSearchParams(location.search).has('vykon')) {
   };
   btnK.onclick = () => kopiruj(zprava());
 
-  const vykresli = () => {
+  const vykresli = CASTI.mer('panel', () => {
     if (M && M.bezi)
       pre.textContent = [
         tx('perf.progress', { s: (M.ted / 1000).toFixed(1) }),
@@ -165,7 +169,7 @@ if (new URLSearchParams(location.search).has('vykon')) {
         `MERIT: ${M.merit0} → ${MERIT}`,
       ].join('\n');
     else if (M && M.hotovo) pre.textContent = zprava();
-  };
+  });
   // Před měřením panel ukazuje velikost okna a drží ji aktuální při otáčení a skládání
   const pripraveno = () => {
     if (!M) pre.textContent = zprava();
@@ -194,6 +198,7 @@ if (new URLSearchParams(location.search).has('vykon')) {
       vse: [],
       ctvrtiny: [[], [], [], []],
       posun: [],
+      dlouhe: [],
     };
     btnM.disabled = true;
     btnM.textContent = tx('perf.measuring');
@@ -226,6 +231,8 @@ if (new URLSearchParams(location.search).has('vykon')) {
       if (posouva) M.posun.push(d);
       else M.ctvrtiny[Math.min(3, Math.floor(el / 15000))].push(d);
     }
+    const c = CASTI.snimek;
+    if (c && c.ms > CASTI.DLOUHY) M.dlouhe.push({ ...c, t: (el / 1000).toFixed(1) });
     M.ted = el;
     if (el >= DUR) {
       M.bezi = false;

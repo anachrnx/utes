@@ -25,9 +25,10 @@ if (new URLSearchParams(location.search).has('roury')) {
   addEventListener('error', (e) => zapisCh('ERR', [e.message + ' :' + (e.lineno || 0)]));
   addEventListener('unhandledrejection', (e) => zapisCh('REJ', [e.reason]));
 
+  // bez rozmazaného pozadí: počítalo by se každý snímek a zkreslilo by měření
   const st = document.createElement('style');
   st.textContent =
-    '#roury-m{position:fixed;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));z-index:99;max-width:min(400px,calc(100vw - 16px));padding:8px 10px;border-radius:10px;background:rgba(3,18,28,.84);color:#d7eef4;font:11px/1.35 ui-monospace,Menlo,monospace;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}' +
+    '#roury-m{position:fixed;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));z-index:99;max-width:min(400px,calc(100vw - 16px));padding:8px 10px;border-radius:10px;background:rgba(3,18,28,.92);color:#d7eef4;font:11px/1.35 ui-monospace,Menlo,monospace}' +
     '#roury-m pre{margin:0 0 6px;white-space:pre-wrap;word-break:break-word;max-height:38vh;overflow:auto;font:inherit}' +
     '#roury-m .b{display:flex;gap:6px;flex-wrap:wrap}' +
     '#roury-m button{font:600 12px/1 system-ui;padding:7px 10px;border:0;border-radius:7px;background:#78d2e2;color:#03121c;cursor:pointer}' +
@@ -67,8 +68,7 @@ if (new URLSearchParams(location.search).has('roury')) {
     dlouhe: [], // { t, ms, sync, async, pms, vynech, akce }
     akce: tx('diag.idle'),
   };
-  let posT = 0,
-    posU = 0,
+  let posU = 0,
     zkBezi = false;
 
   const zprava = () => {
@@ -89,6 +89,7 @@ if (new URLSearchParams(location.search).has('roury')) {
           duo: PL.duo ? 1 : 0,
         }),
         tx('diag.renderer', { renderer: (gl.jadro || 'WebGL2') + (gpuInfo ? ' (' + gpuInfo + ')' : '') }),
+        tx('perf.age', { n: DNU }),
         tx('diag.loadTime', { ms: nac }),
       ];
     if (r) {
@@ -108,10 +109,11 @@ if (new URLSearchParams(location.search).has('roury')) {
       );
     }
     radky.push(tx('diag.afterLoad', { s: beziS, frames: M.sn, max: Math.round(M.max), n50: M.n50, n100: M.n100 }));
+    radky.push(CASTI.souhrn());
     if (M.dlouhe.length) {
       radky.push(tx('diag.longFrames'));
-      for (const x of M.dlouhe.slice(-25))
-        radky.push(tx('diag.longFrame', { ...x, skipped: x.vynech, action: x.akce }));
+      for (const x of CASTI.nejdelsi(M.dlouhe))
+        radky.push(tx('diag.longFrame', { ...x, skipped: x.vynech, action: x.akce }), CASTI.radek(x.casti));
     }
     if (r && r.udalosti.some((u) => u.po)) {
       const po = r.udalosti.filter((u) => u.po);
@@ -209,7 +211,7 @@ if (new URLSearchParams(location.search).has('roury')) {
     zkBezi = false;
   };
 
-  const vykresli = () => {
+  const vykresli = CASTI.mer('panel', () => {
     const r = gl.roury,
       radky = [
         tx('diag.short.head', {
@@ -247,23 +249,24 @@ if (new URLSearchParams(location.search).has('roury')) {
     }
     if (CH.length) radky.push(tx('diag.errorsLive') + '\n' + CH.slice(-4).join('\n'));
     pre.textContent = radky.join('\n');
-  };
+  });
 
   const tik = (t) => {
     requestAnimationFrame(tik);
     if (gl.roury ? !gl.roury.nacteno : !SNIM) return;
     if (!M.od) {
       M.od = t;
-      posT = t;
       vykresli();
       return;
     }
-    const d = t - posT;
-    posT = t;
     const s = gl.roury ? gl.roury.snimek : { sync: 0, async: 0, ms: 0, vynech: 0 };
+    if (gl.roury) gl.roury.snimek = { sync: 0, async: 0, ms: 0, vynech: 0 };
+    const c = CASTI.snimek;
+    if (!c || c.skryto) return; // odchod ze Safari není zaseknutí
+    const d = c.ms;
     M.sn++;
     if (d > M.max) M.max = d;
-    if (d > 50) {
+    if (d > CASTI.DLOUHY) {
       M.n50++;
       if (d > 100) M.n100++;
       M.dlouhe.push({
@@ -274,10 +277,10 @@ if (new URLSearchParams(location.search).has('roury')) {
         pms: Math.round(s.ms),
         vynech: s.vynech,
         akce: M.akce,
+        casti: c,
       });
-      if (M.dlouhe.length > 60) M.dlouhe.shift();
+      if (M.dlouhe.length > 400) M.dlouhe.shift();
     }
-    if (gl.roury) gl.roury.snimek = { sync: 0, async: 0, ms: 0, vynech: 0 };
     if (t - posU > 400) {
       posU = t;
       vykresli();
