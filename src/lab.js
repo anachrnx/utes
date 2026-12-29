@@ -23,6 +23,7 @@ const LAB_TEXTY = {
     neznamy: 'Laboratoř nezná: {co}',
     vloz: 'Sem vlož text zkopírovaný z ?vykon',
     neniZaznam: 'V textu není záznam (řádek UTES1:…)',
+    stav: 'T {t} s · semeno {semeno} · {fps} FPS',
     zaznam: 'Záznam {t} / {z} s · {fps} FPS',
   },
   en: {
@@ -42,6 +43,7 @@ const LAB_TEXTY = {
     neznamy: 'The lab does not know: {co}',
     vloz: 'Paste the text copied from ?vykon here',
     neniZaznam: 'The text has no recording (a UTES1:… line)',
+    stav: 'T {t} s · seed {semeno} · {fps} FPS',
     zaznam: 'Recording {t} / {z} s · {fps} FPS',
   },
 };
@@ -742,7 +744,7 @@ function labOvladani(jeReziser, N) {
   const popis = (S) => {
     if (performance.now() - kresleno < 150) return;
     kresleno = performance.now();
-    const R = [`T ${T.toFixed(2)} s · semeno ${SEMENO ?? sR} · ${FPS ? FPS : Math.round(1000 / hz)} FPS`];
+    const R = [t('stav', { t: T.toFixed(2), semeno: SEMENO ?? sR, fps: FPS || Math.round(1000 / hz) })];
     if (LAB.zaznam) {
       const [ms, D] = LAB.zaznam,
         s = D.snimky.filter((x) => Math.abs(x[0] - ms) < 500);

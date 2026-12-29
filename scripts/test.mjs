@@ -1,7 +1,7 @@
 // Testy ve čtyřech stupních. Souběh hlídá jediný společný rozpočet, takže se vlákna útesů nenásobí s počtem testů.
 //   npm run test:unit                    stupeň 0: jen Node, bez prohlížeče a bez sestavení, do 3 s. Běží i na GitHubu
 //   npm test                             stupeň 1: stupeň 0 a testy částí hry, které změnil git diff proti main
-//   npm test -- --section=life,film      totéž pro vyjmenované části
+//   npm test -- --section=life,film      totéž pro vyjmenované části; --long přidá i testy delší než 40 s
 //   npm run test:full                    stupeň 2: všechno, před sloučením a před vydáním
 //   node scripts/test.mjs --only=picking,sound      jen vyjmenované testy
 // Volby: --power=auto|quiet|balanced|turbo (auto: na baterii quiet, ze zásuvky balanced), --list jen vypíše, co by běželo.
@@ -32,35 +32,35 @@ export const TESTY = {
   random: T('unit', 1),
   lab: T('unit', 1),
   // útes v Node
-  ecosystem: T('utes', 120, ['life'], { dlouhy: true }),
-  'stuck-fish': T('utes', 200, ['life'], { dlouhy: true }),
-  'rare-events': T('utes', 12, ['life']),
-  director: T('utes', 17, ['film']),
-  'film-all-shots': T('utes', 13, ['film', 'life']),
-  'film-full': T('utes', 60, ['film']),
-  'big-fish': T('web', 40, ['film', 'life']),
-  'manta-fish': T('web', 40, ['film', 'life']),
-  narrator: T('web', 30, ['film', 'ui']),
-  'film-transitions': T('utes', 14, ['film']),
+  ecosystem: T('utes', 130, ['life']),
+  'stuck-fish': T('utes', 115, ['life']),
+  'rare-events': T('utes', 20, ['life']),
+  director: T('utes', 37, ['film']),
+  'film-all-shots': T('utes', 11, ['film', 'life']),
+  'film-full': T('utes', 420, ['film']),
+  'big-fish': T('web', 22, ['film', 'life']),
+  'manta-fish': T('web', 9, ['film', 'life']),
+  narrator: T('web', 19, ['film', 'ui']),
+  'film-transitions': T('utes', 20, ['film']),
   lenses: T('node', 2, ['camera', 'life']),
   timeline: T('utes', 2, ['ui', 'life']),
   research: T('node', 4, ['ui']),
   // prohlížeč
   'compare-renderers': T('web', 24, ['render'], { args: ['--smoke'] }),
-  'webgl-fallback': T('web', 10, ['render']),
-  'webgpu-pipelines': T('web', 15, ['render', 'perf']),
-  'still-after-scroll': T('web', 15, ['render', 'camera']),
-  'under-surface': T('web', 10, ['render']),
-  'free-camera': T('web', 30, ['camera']),
-  picking: T('web', 15, ['camera']),
-  'film-frame': T('web', 20, ['film']),
-  'film-hard-cut': T('web', 20, ['film']),
-  'creature-card': T('web', 40, ['ui']),
-  english: T('web', 40, ['ui']),
-  sound: T('web', 15, ['ui']),
-  'webkit-viewports': T('web', 10, ['ui']),
-  'lab-browser': T('web', 10, ['life', 'perf']),
-  'frame-parts': T('web', 10, ['perf']),
+  'webgl-fallback': T('web', 7, ['render']),
+  'webgpu-pipelines': T('web', 9, ['render', 'perf']),
+  'still-after-scroll': T('web', 4, ['render', 'camera']),
+  'under-surface': T('web', 3, ['render']),
+  'free-camera': T('web', 55, ['camera']),
+  picking: T('web', 17, ['camera']),
+  'film-frame': T('web', 45, ['film']),
+  'film-hard-cut': T('web', 194, ['film']),
+  'creature-card': T('web', 107, ['ui']),
+  english: T('web', 76, ['ui']),
+  sound: T('web', 23, ['ui']),
+  'webkit-viewports': T('web', 3, ['ui']),
+  'lab-browser': T('web', 17, ['life', 'perf']),
+  'frame-parts': T('web', 62, ['perf']),
 };
 // nové soubory v tests/ se spustí i bez zápisu sem, jen až ve stupni 2
 const POMOCNE = new Set(['live-reef', 'browser-pool', 'repro', 'stuck-probe']);
@@ -117,6 +117,8 @@ export const vykonZ = (v) => {
   return process.platform == 'darwin' && /Battery Power/.test(vystup('pmset', ['-g', 'batt'])) ? 'quiet' : 'balanced';
 };
 
+const DLOUHY = 40; // s
+const LIMIT = 15; // minut na jeden test, i na počítači, kde zrovna běží něco dalšího
 const deti = new Set();
 const zabij = (d) => {
   try {
@@ -131,11 +133,11 @@ function spust(jm, t, env) {
       vcas = true;
     deti.add(d);
     for (const p of [d.stdout, d.stderr]) p.on('data', (x) => (ven += x));
-    const kon = setTimeout(() => ((vcas = false), zabij(d)), 420000);
+    const kon = setTimeout(() => ((vcas = false), zabij(d)), LIMIT * 60000);
     d.on('close', (kod) => {
       clearTimeout(kon);
       deti.delete(d);
-      ok({ jm, ok: kod === 0, s: (Date.now() - zac) / 1000, ven: vcas ? ven : ven + '\nneskončil do 7 minut' });
+      ok({ jm, ok: kod === 0, s: (Date.now() - zac) / 1000, ven: vcas ? ven : ven + '\nneskončil do ' + LIMIT + ' minut' });
     });
   });
 }
@@ -192,23 +194,25 @@ async function main() {
   } else if (stupen == 'full') {
     vyber = Object.keys(TESTY);
     TESTY['compare-renderers'].args = ['--full'];
-    TESTY['compare-renderers'].s = 110;
+    TESTY['compare-renderers'].s = 229;
   } else if (stupen == 'changed') {
     const soubory = zmenene();
     casti = hodnota('section') ? hodnota('section').split(',') : CASTI.filter((c) => soubory.some((f) => castiSouboru(f).includes(c)));
     const spatne = casti.filter((c) => !CASTI.includes(c));
     if (spatne.length) throw Error(`neznámá část ${spatne}, jsou: ${CASTI}`);
-    // dlouhé simulace jen když se mění sám život, ne kvůli každé změně modelu ryby
-    const zivot = hodnota('section') || soubory.some((f) => castiSouboru(f).join() == 'life' && f.startsWith('src/'));
-    vyber.push(...Object.keys(TESTY).filter((j) => TESTY[j].casti.some((c) => casti.includes(c)) && (!TESTY[j].dlouhy || zivot)));
+    // co trvá déle než DLOUHY, počká na celou sadu, ať je npm test do půl minuty; --long je přidá
+    const patri = Object.keys(TESTY).filter((j) => TESTY[j].casti.some((c) => casti.includes(c)));
+    vyber.push(...patri.filter((j) => TESTY[j].s <= DLOUHY || A.includes('--long')));
     // samy testy, které se změnily
-    for (const f of soubory) {
+    for (const f of hodnota('section') ? [] : soubory) {
       const j = (f.match(/^tests\/([\w-]+)\.mjs$/) || [])[1];
       if (TESTY[j]) vyber.push(j);
     }
     if (soubory.some((f) => /^src\/(webgpu|glsl-to-wgsl)\.js$/.test(f)) && casti.includes('render')) TESTY['compare-renderers'].args = ['--full'];
     vyber = [...new Set(vyber)];
     console.log(`části: ${casti.join(', ') || 'žádná, stačí stupeň 0'}`);
+    const zbyva = patri.filter((j) => !vyber.includes(j));
+    if (zbyva.length) console.log(`na celou sadu zbývá: ${zbyva.join(', ')}`);
   }
   if (A.includes('--list')) return console.log(vyber.join('\n'));
 

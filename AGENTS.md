@@ -147,11 +147,11 @@ Four tiers, all run by `scripts/test.mjs`:
 | Tier | Command | What it runs | When |
 |---|---|---|---|
 | 0 | `npm run test:unit` | pure Node: texts, shader translation, logic and the lab scenes in `tests/lab/*.json`; under 3 s, needs no build and no Playwright | after every change; GitHub runs only this one |
-| 1 | `npm test` | tier 0 and the tests of the sections the git diff touches: `life`, `render`, `camera`, `film`, `ui`, `perf` | while working |
+| 1 | `npm test` | tier 0 and the tests of the sections the git diff touches: `life`, `render`, `camera`, `film`, `ui`, `perf`, except those longer than 40 s, which it lists | while working |
 | 2 | `npm run test:full` | everything | once per checkpoint, on the finished branch just before the merge |
 | 3 | `npm run dev`, `npm run sim:check`, the real phone | the reef seen by eye | anything that changes the look or controls |
 
-- Useful options: `--section=life,film`, `--only=picking,sound`, `--list` (only prints what would run), `--power=auto|quiet|balanced|turbo` (`auto` is quiet on battery). Do not start test files in parallel by hand: the script shares one budget and one browser, two suites at once cause false failures.
+- Useful options: `--section=life,film`, `--long` (adds the long tests to tier 1), `--only=picking,sound`, `--list` (only prints what would run), `--power=auto|quiet|balanced|turbo` (`auto` is quiet on battery). Do not start test files in parallel by hand: the script shares one budget and one browser, two suites at once cause false failures.
 - The build runs by itself when a browser test needs it and the sources are newer.
 - A bug fix comes with a test that fails without it. For fish movement that is usually a scene in `tests/lab/`; `"znamaChyba": 107` marks a scene that is expected to fail until that issue is fixed.
 - After a later fix, repeat only the affected tests, unless the fix touches shared code such as rendering or the main loop.
