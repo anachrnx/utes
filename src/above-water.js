@@ -290,18 +290,24 @@ vec4 filmKapky(vec2 q){
   // drobné kapičky a střední kapky v náhodné mřížce
   for(int k=0;k<3;k++){
     float S=k==0?34.:k==1?17.:8.5;
-    vec2 g=u*S+float(k)*vec2(7.3,3.1);
-    vec2 id=floor(g),f=fract(g)-.5;
-    vec2 h=has22(id+float(k)*31.7);
-    float r=has2(id+11.3+float(k)*17.1);
-    if(r<(k==0?.52:k==1?.64:.74))continue;
-    float sch=1.3+4.*h.y; // kdy oschne
-    float zb=1.-smoothstep(sch-1.1,sch,cas);
-    float rr=(.13+.21*h.x)*(.35+.65*zb);
-    vec2 d=f-(h-.5)*.36;
-    d.x+=.028*sin(d.y*8.+r*40.);
-    d.y*=.86;
-    kapka(d,rr,zb,v);
+    // natočená mřížka, střed kdekoli v buňce a čtyři nejbližší buňky: pravidelnost není vidět
+    float uh=.6+1.1*float(k);
+    vec2 g=mat2(cos(uh),sin(uh),-sin(uh),cos(uh))*u*S+float(k)*vec2(7.3,3.1);
+    vec2 g0=floor(g-.5);
+    for(int j=0;j<4;j++){
+      vec2 id=g0+vec2(j&1,j>>1);
+      vec2 h=has22(id+float(k)*31.7);
+      float r=has2(id+11.3+float(k)*17.1);
+      if(r<(k==0?.52:k==1?.66:.76))continue;
+      float sch=1.3+4.*h.y; // kdy oschne
+      float zb=1.-smoothstep(sch-1.1,sch,cas);
+      float rr=(.09+.27*fract(r*37.))*(.35+.65*zb)/S;
+      vec2 d=g-id-vec2(h.x,fract(h.y*17.));
+      d=mat2(cos(uh),-sin(uh),sin(uh),cos(uh))*d/S;
+      d.x+=rr*.12*sin(d.y/rr*2.+r*40.);
+      d.y*=.86;
+      kapka(d,rr,zb,v);
+    }
   }
   // stékající kapky: chvíli drží, pak popojedou a nechají za sebou mokrou stopu
   for(int k=0;k<2;k++){
@@ -517,27 +523,33 @@ void main(){
   vec3 c=sv*a;
   if(uPon.z>.5)for(int k=0;k<5;k++){
     float S=k==0?9.:k==1?15.:k==2?25.:k==3?40.:62.;
-    vec2 g=u*S;
-    g.y-=t*(2.2+.42*S)+t*t*.6;
-    g.x+=.10*sin(g.y*1.7+t*6.+float(k)*2.);
-    g+=float(k)*vec2(5.7,2.9);
-    vec2 id=floor(g),f=fract(g)-.5;
-    float r=haP(id+float(k)*13.7),h=haP(id+41.3);
-    // bubliny letí v chuchvalcích, ne rovnoměrně; velké zmizí první
-    float chuch=smoothstep(.34,.70,suP((id+.5)/S*4.6+float(k)*3.3));
-    float zije=step(r,.06+.80*chuch*(k==0?.45:1.))*(1.-smoothstep(.25+.8*h*(.5+.12*float(k)),.6+.9*h,t));
-    if(zije<=.001)continue;
-    float rr=.07+.25*h*h;
-    vec2 d=(f-vec2(haP(id+3.1)-.5,haP(id+8.9)-.5)*.28)/rr;
-    d.y*=1.+.25*sin(t*11.+r*30.);
-    float l=length(d);
-    if(l>=1.)continue;
-    // bublina je průhledná: svítí hlavně okraj a malý odlesk nahoře
-    float kr=smoothstep(.55,.93,l)*smoothstep(1.,.95,l);
-    float le=smoothstep(.34,.08,length(d-vec2(-.3,.42)));
-    float b=(kr*(.22+.38*max(d.y,0.))+le*.75+.10)*zije;
-    c=c*(1.-b*.5)+sv*b;
-    a=a+(1.-a)*b*.6;
+    float uh=.5+1.3*float(k),cu=cos(uh),su=sin(uh);
+    vec2 x=u;
+    x.y-=t*(2.2/S+.42)+t*t*.6/S;
+    x+=.012*vec2(sin(x.y*21.+t*7.+float(k)*2.),sin(x.x*17.+float(k)));
+    // natočená mřížka, střed kdekoli v buňce a čtyři nejbližší buňky: pravidelnost není vidět
+    vec2 g=mat2(cu,su,-su,cu)*x*S+float(k)*vec2(5.7,2.9);
+    vec2 g0=floor(g-.5);
+    for(int j=0;j<4;j++){
+      vec2 id=g0+vec2(j&1,j>>1);
+      float r=haP(id+float(k)*13.7),h=haP(id+41.3);
+      // letí v chuchvalcích; velké zmizí první
+      float chuch=smoothstep(.36,.68,suP(id/S*4.6+float(k)*3.3));
+      float zije=step(r,.03+.62*chuch*(k==0?.4:1.))*(1.-smoothstep(.25+.8*h*(.5+.12*float(k)),.6+.9*h,t));
+      if(zije<=.001)continue;
+      float rr=.06+.30*h*h;
+      vec2 d=(g-id-vec2(haP(id+3.1),haP(id+8.9)))/rr;
+      d=mat2(cu,-su,su,cu)*d;
+      d.y*=1.+.25*sin(t*11.+r*30.);
+      float l=length(d);
+      if(l>=1.)continue;
+      // bublina je průhledná: svítí hlavně okraj a malý odlesk nahoře
+      float kr=smoothstep(.55,.93,l)*smoothstep(1.,.95,l);
+      float le=smoothstep(.34,.08,length(d-vec2(-.3,.42)));
+      float b=(kr*(.22+.38*max(d.y,0.))+le*.75+.10)*zije;
+      c=c*(1.-b*.5)+sv*b;
+      a=a+(1.-a)*b*.6;
+    }
   }
   o=vec4(film(c/max(a,1e-3),q)*a,a)*uPon.y;
 }`,
