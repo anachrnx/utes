@@ -239,6 +239,8 @@ const TEXTY = {
       '{fps} fps | medián {med} | p95 {p95} | p99 {p99} | nejdelší {max} | >25 ms {over25} % | >50 ms {over50} %',
     'perf.title': 'Útes — měření výkonu (?vykon)',
     'perf.canvas': 'Plátno: {width}×{height} px | CSS: {cssW}×{cssH} px | DPR: {dpr}',
+    'perf.window':
+      'Okno: obrazovka {sw}×{sh} | okno stránky {cw}×{ch} | innerWidth/innerHeight {iw}×{ih} | visualViewport {vw}×{vh} | {orient} | zařízení {dev} | rozložení {layout}',
     'perf.age': 'Věk útesu (DNU): {n}',
     'perf.saving': 'Kvalita obrazu: {mode}, stupeň {from} → {to} (uspora v adrese: {value})',
     'perf.total': 'Celkem ({s} s, {n} snímků): {summary}',
@@ -728,6 +730,8 @@ const TEXTY = {
       '{fps} fps | median {med} | p95 {p95} | p99 {p99} | longest {max} | >25 ms {over25}% | >50 ms {over50}%',
     'perf.title': 'Útes, performance measurement (?vykon)',
     'perf.canvas': 'Canvas: {width}×{height} px | CSS: {cssW}×{cssH} px | DPR: {dpr}',
+    'perf.window':
+      'Window: screen {sw}×{sh} | page window {cw}×{ch} | innerWidth/innerHeight {iw}×{ih} | visualViewport {vw}×{vh} | {orient} | device {dev} | layout {layout}',
     'perf.age': 'Reef age (DNU): {n}',
     'perf.saving': 'Picture quality: {mode}, step {from} → {to} (uspora in the address: {value})',
     'perf.total': 'Total ({s} s, {n} frames): {summary}',
