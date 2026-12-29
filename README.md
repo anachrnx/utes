@@ -65,7 +65,7 @@ It's silent by default. The `m` key turns both on and off, and in the menu the r
 
 The film is the exception: it plays with sound even when the reef is silent, and leaves the saved volumes alone. The speaker button on its bar or the `m` key mutes it, and pausing it stops the sound too. Opened straight from `#film`, it can only start its sound after the first tap or key press, because browsers don't allow it sooner; until then it offers **Turn on sound**.
 
-The browser makes all of it (Web Audio) in `src/sound.js` and `src/music.js`: no recordings, samples or third-party libraries, so that sound carries no one else's licence. The one exception is the narration of the film: finished files in `data/narace/`, generated offline by `scripts/narace.mjs` (see Models used for their licences). The game never runs a model. The music is composed as it plays: every day of the reef has its own motif, and key, tempo and density follow the time of day, the depth, storms and the health of the reef.
+The browser makes all of it (Web Audio) in `src/sound.js` and `src/music.js`: no recordings, samples or third-party libraries, so that sound carries no one else's licence. The one exception is the narration of the film: finished files in `data/narace/`, generated offline by `scripts/narace.mjs` (see Models used for their licences) and played by `src/narrator.js`, which downloads them only while the film runs with sound on. The narrator can be switched off in the menu. The game never runs a model. The music is composed as it plays: every day of the reef has its own motif, and key, tempo and density follow the time of day, the depth, storms and the health of the reef.
 
 ## Under the surface
 
@@ -80,6 +80,7 @@ npm run test:renderers              # both renderers on the same scenes, image p
 npm run test:renderers -- den zapad # selected scenes only, the list is in tests/compare-renderers.mjs
 npm run test:fallback               # startup without WebGPU and when it fails
 npm run test:sound                  # music and effects reach the output, iPhone restrictions included
+npm run test:narrator               # the film's narrator: ducking, pause, missing recordings, nothing downloaded with sound off
 npm run test:still                  # once scrolling stops, not a single pixel may change
 npm run test:pipelines              # no synchronous WebGPU pipeline creation after loading, with all visitors, predators and events
 npm run test:ecosystem              # balance of the species and needs of the animals, a finished build and Node are enough
