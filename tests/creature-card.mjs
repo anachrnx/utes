@@ -148,6 +148,7 @@ window.__cardTest = {
       q = p ? naObr(p) : null,
       r = e.getBoundingClientRect();
     return {
+      gone: !!creatureIsGone(x),
       q: q ? [q[0], q[1]] : null,
       y: q ? q[1] : null,
       cardTop: r.top,
@@ -323,9 +324,10 @@ try {
         const f = await p.evaluate(() => __cardTest.follow());
         if (f && f.above) nad++;
         else if (f && f.atLimit) limitu++;
+        else if (f && f.gone) limitu++; // tvora mezitím někdo ulovil nebo odplaval pryč, není co sledovat
         else {
           jinde++;
-          sledovani.push(`${i}: y=${f && f.y ? f.y.toFixed(0) : '?'} top=${f ? f.cardTop.toFixed(0) : '?'} cy=${f ? f.kamCy.toFixed(1) : '?'}`);
+          sledovani.push(`${i}: ${t.kind} ${t.id} pryč=${f && f.gone} y=${f && f.y ? f.y.toFixed(0) : '?'} top=${f ? f.cardTop.toFixed(0) : '?'} cy=${f ? f.kamCy.toFixed(1) : '?'}`);
         }
         await zavri(p);
       }
@@ -424,12 +426,19 @@ try {
     } else over('dlouhý stisk volné vody nic neudělá', false, 'nenašla se volná voda');
 
     // klávesnice: Enter uprostřed obrazu otevře kartu a Esc vrátí fokus na plátno
-    const stred = await p.evaluate(() => __cardTest.placeFishCenter());
-    await p.waitForTimeout(30);
-    await p.evaluate(() => __cardTest.focusCanvas());
-    await p.keyboard.press('Enter');
-    await p.waitForTimeout(100);
-    const poKl = await p.evaluate(() => __cardTest.state());
+    // před rybu uprostřed může vplout jiná, proto až tři pokusy
+    let stred, poKl;
+    for (let k = 0; k < 3; k++) {
+      stred = await p.evaluate(() => __cardTest.placeFishCenter());
+      await p.waitForTimeout(30);
+      await p.evaluate(() => __cardTest.focusCanvas());
+      await p.keyboard.press('Enter');
+      await p.waitForTimeout(100);
+      poKl = await p.evaluate(() => __cardTest.state());
+      if (!poKl.visible || poKl.id === stred.id || k == 2) break;
+      await p.keyboard.press('Escape');
+      await p.waitForTimeout(80);
+    }
     over('Enter na plátně otevře kartu tvora uprostřed', poKl.visible && poKl.id === stred.id && poKl.inCard, `${poKl.visible ? poKl.id : 'zavřeno'}, fokus ${poKl.active}`);
     await p.keyboard.press('Escape');
     await p.waitForTimeout(80);
