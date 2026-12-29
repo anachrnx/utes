@@ -94,13 +94,4 @@ function nacti(hash) {
   assert.strictEqual(uvnitrBlizkeho, 0, `wall.bin nesmí zasahovat do vnitřku blízkého útesu (${uvnitrBlizkeho} bodů)`);
 }
 
-// 4. Nárůst velikosti stahování nepřekračuje 10 %
-{
-  const BASE = 15938601;
-  const files = fs.readdirSync('web/assets');
-  let total = fs.statSync('web/index.html').size;
-  for (const f of files) total += fs.statSync('web/assets/' + f).size;
-  const pct = ((total - BASE) / BASE) * 100;
-  assert(pct <= 10, `velikost stahování narostla o ${pct.toFixed(2)} % (> 10 %)`);
-  console.log(`OK: whole-reef testy prošly (stahování ${(total / 1e6).toFixed(2)} MB, +${pct.toFixed(2)} %)`);
-}
+console.log('OK: whole-reef testy prošly'); // velikost stahování hlídá scripts/check.mjs při sestavení
