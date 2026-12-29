@@ -1068,9 +1068,15 @@ function zijHejno(h, dtH) {
           w[2] += e * k;
         }
       }
+    const ma = HOST && HOST.kdo == 'manta' && HOST.p[0] ? mantaUhni(HOST, F) : null; // mantě uhne nahoru, nebo dolů
+    if (ma) for (let i = 0; i < 3; i++) w[i] = w[i] * 0.6 + ma.u[i] * Math.min(14, ma.mek * 1.8);
     if (!pr) hranice(F, w);
     let mx = h.rych * (kr ? 2.5 : q || chce == 'samota' ? 1.7 : 1.35),
       rz = (kr ? 5 : 1.9) * zp;
+    if (ma) {
+      mx = Math.max(mx, 15);
+      rz = Math.max(rz, 4);
+    }
     if (F.ujizd) {
       const s = smerUstupu(F);
       for (let i = 0; i < 3; i++) w[i] = s[i] * F.rych * 1.05;

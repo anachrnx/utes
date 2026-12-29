@@ -1,5 +1,32 @@
 // ---------- manta útesová: jedno tělo s klenutým hřbetem, bílým břichem, ústy, žaberními štěrbinami, hlavovými ploutvemi a ocasem.
 // Tvar i míry podle Mobula alfredi (rozpětí asi 2,2násobek délky těla), křídla se vlní od ramen ke špičkám
+// obrys křídla od středu (0) ke špičce (1): přední a zadní okraj a polovina tloušťky. Podle něj se kreslí i uhýbají ryby
+const MANTA_PR = [
+  [0, 0.335],
+  [0.08, 0.345],
+  [0.135, 0.335],
+  [0.19, 0.275],
+  [0.3, 0.205],
+  [0.45, 0.12],
+  [0.62, 0.01],
+  [0.78, -0.105],
+  [0.9, -0.205],
+  [1, -0.3],
+];
+const MANTA_ZA = [
+  [0, -0.47],
+  [0.05, -0.455],
+  [0.1, -0.395],
+  [0.18, -0.315],
+  [0.3, -0.235],
+  [0.45, -0.19],
+  [0.62, -0.18],
+  [0.78, -0.205],
+  [0.9, -0.258],
+  [1, -0.312],
+];
+const MANTA_K = 52,
+  mantaTl = (a) => 0.004 + 0.086 * Math.exp(-Math.pow(a / 0.185, 2)) + 0.034 * Math.pow(1 - a, 1.7);
 const MANTA = (() => {
   const V = [],
     I = [],
@@ -18,32 +45,7 @@ const MANTA = (() => {
         t3 = t2 * t;
       return (2 * t3 - 3 * t2 + 1) * b[1] + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * c[1] + (t3 - t2) * m1;
     };
-  const PR = [
-      [0, 0.335],
-      [0.08, 0.345],
-      [0.135, 0.335],
-      [0.19, 0.275],
-      [0.3, 0.205],
-      [0.45, 0.12],
-      [0.62, 0.01],
-      [0.78, -0.105],
-      [0.9, -0.205],
-      [1, -0.3],
-    ],
-    ZA = [
-      [0, -0.47],
-      [0.05, -0.455],
-      [0.1, -0.395],
-      [0.18, -0.315],
-      [0.3, -0.235],
-      [0.45, -0.19],
-      [0.62, -0.18],
-      [0.78, -0.205],
-      [0.9, -0.258],
-      [1, -0.312],
-    ];
-  const th = (a) => 0.004 + 0.086 * Math.exp(-Math.pow(a / 0.185, 2)) + 0.034 * Math.pow(1 - a, 1.7),
-    na = (v) => 2.969 * Math.sqrt(v) - 1.26 * v - 3.516 * v * v + 2.843 * v ** 3 - 1.036 * v ** 4;
+  const na = (v) => 2.969 * Math.sqrt(v) - 1.26 * v - 3.516 * v * v + 2.843 * v ** 3 - 1.036 * v ** 4;
   const n = 88,
     m = 26,
     pt = (i, j) => {
@@ -53,9 +55,9 @@ const MANTA = (() => {
         s = o <= 0.5 ? 1 : -1,
         w = o <= 0.5 ? 1 - o * 2 : o * 2 - 1,
         v = (1 - Math.cos(w * Math.PI)) / 2,
-        xf = krv(PR, a),
-        xz = krv(ZA, a),
-        t = th(a); // obvod: od ocasu po hřbetě k ústům a po břiše zpátky
+        xf = krv(MANTA_PR, a),
+        xz = krv(MANTA_ZA, a),
+        t = mantaTl(a); // obvod: od ocasu po hřbetě k ústům a po břiše zpátky
       let y = s * t * na(v) * (s > 0 ? 1.0 : 0.66);
       if (s > 0) y += 0.022 * Math.exp(-Math.pow((a - 0.0) / 0.1, 2)) * Math.exp(-Math.pow((v - 0.3) / 0.24, 2));
       else y += 0.03 * Math.exp(-Math.pow(a / 0.12, 2)) * Math.exp(-Math.pow((v - 0.015) / 0.05, 2));
@@ -328,7 +330,62 @@ function mantaPlave(m, dt) {
     u0 = cross(sd, F_),
     u = [0, 1, 2].map((i) => u0[i] * Math.cos(r) + sd[i] * Math.sin(r)),
     q = cross(F_, u),
-    K = 52;
+    K = MANTA_K;
+  m.ry = (Math.hypot(...a.map((v, i) => v - b[i])) / 0.04) * (m.draha ? 1 / (m.doba || 34) : 0.03); // jak rychle pluje
   m.MF.set([...F_.map((v) => v * K), 0, ...u.map((v) => v * K), 0, ...q.map((v) => v * K), 0, ...m.p, 1]);
   return false;
+}
+// Kam má ryba mantě uhnout: nad ni, nebo pod ni. mek je, kolik jí k tomu chybí s předstihem a s celým rozmachem křídel,
+// tvr kolik chybí, aby se křídla právě teď nedotkla. null = manta je jinde.
+const mantaLin = (P, x) => {
+  let i = 0;
+  while (i < P.length - 2 && P[i + 1][0] < x) i++;
+  return P[i][1] + ((P[i + 1][1] - P[i][1]) * (x - P[i][0])) / (P[i + 1][0] - P[i][0]);
+};
+function mantaUhni(m, F) {
+  const M = m.MF,
+    K = MANTA_K,
+    dx = F.p[0] - M[12],
+    dy = F.p[1] - M[13],
+    dz = F.p[2] - M[14],
+    r = (F.dl * 0.5 + 1) / K,
+    pre = ((m.ry || 0) * 1.6) / K; // o kolik připluje za 1,6 s
+  if (Math.hypot(dx, dy, dz) > (1.3 + r + pre) * K) return null;
+  const x = (dx * M[0] + dy * M[1] + dz * M[2]) / K / K,
+    y = (dx * M[4] + dy * M[5] + dz * M[6]) / K / K,
+    z = (dx * M[8] + dy * M[9] + dz * M[10]) / K / K,
+    a = Math.min(1, Math.abs(z)),
+    pred = x - mantaLin(MANTA_PR, a),
+    zad = mantaLin(MANTA_ZA, a) - x;
+  const bok = Math.abs(z) - 1,
+    vedle = Math.max(zad, bok) - r; // vedle špiček a za mantou se uhýbá o něco dřív, než je ryba pod křídlem
+  if (vedle > 0.16 || pred > r + pre + 0.1) return null;
+  // stejné mávání jako ve vertexovém shaderu
+  const b = ss(0.06, 1, a),
+    q = b ** 1.35,
+    zb = m.zb ?? 1,
+    st = 0.03 * a * a - 0.055 * a ** 4,
+    h =
+      st +
+      (Math.sin(m.fl - b * 1.55 + x * 0.9) * 0.36 + 0.05) * q * zb +
+      0.045 * b * (1 - zb) -
+      Math.sin(m.fl) * 0.02 * zb * (1 - b),
+    t = mantaTl(a),
+    pod = pred < r && vedle < 0; // je nad křídlem nebo pod ním, ne až před mantou
+  // jednou zvolené straně se drží, i když křídlo mávne kolem ní
+  if (F.maT === undefined || T - F.maT > 0.5) F.maS = y >= (pod ? h : st) ? 1 : -1;
+  F.maT = T;
+  const s = F.maS,
+    sam = !!F.filmCil, // rybu vedenou scénářem odsune jen skutečný dotyk
+    kraj = s > 0 ? st + 0.41 * q + t : st - 0.31 * q - t,
+    mek = sam ? 0 : ((kraj - y) * s + r) * K + 2,
+    tvr = pod ? ((h - y) * s + t + r * (F.maly ? 0.6 : 0.9)) * K : 0;
+  if (mek <= 0 && tvr <= 0) return null;
+  const k = Math.max(0, mek) * (1 - Math.max(0, pred - r) / (pre + 0.1)) * (1 - Math.max(0, vedle) / 0.16);
+  return {
+    u: [M[4] / K, M[5] / K, M[6] / K].map((v) => v * s),
+    mek: k,
+    cele: Math.max(mek, tvr),
+    tvr: Math.max(0, tvr),
+  };
 }

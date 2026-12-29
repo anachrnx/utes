@@ -483,6 +483,18 @@ function rozestup(dtK) {
     kapsicka(F);
   }
   const Z = HOST && HOST.kdo == 'zelva' ? HOST : null;
+  if (HOST && HOST.kdo == 'manta' && HOST.p[0]) {
+    for (const F of V) {
+      const o = mantaUhni(HOST, F);
+      if (!o) continue;
+      const h = HOST.novy ? o.cele : Math.min(o.tvr, 40 * dtK);
+      for (let i = 0; i < 3; i++) {
+        F.p[i] += o.u[i] * h;
+        if (!F.maly) F.cl[i] += o.u[i] * Math.min(8, o.mek * 1.5);
+      }
+    }
+    HOST.novy = false;
+  }
   for (let a = 0; a < V.length; a++) {
     const A = V[a];
     if (Z) {
