@@ -499,27 +499,7 @@ if (PANEL) {
   };
   // dokud nikdo nepohne sluncem, platí skutečná hodina i na minutu; změna měsíce mění jen datum
   const cas = (h) => {
-      const w = vyb('p_mes'),
-        o = new Date(Date.now() + ROZ0),
-        d = new Date(+o),
-        q = posC ? TED() : o;
-      if (h === undefined) d.setHours(q.getHours(), q.getMinutes());
-      else d.setHours(h | 0, Math.round((h % 1) * 60), 0, 0);
-      if (w !== '') {
-        let b = null,
-          bs = -9;
-        for (let i = -15; i <= 15; i++) {
-          const e = new Date(+d + i * 864e5),
-            f = mesic(e).faze,
-            s = w == '1' ? f : -f;
-          if (s > bs) {
-            bs = s;
-            b = e;
-          }
-        }
-        d.setTime(+b);
-      }
-      ROZD = +d - Date.now();
+      nastavCas(h, vyb('p_mes'), ROZ0, posC);
       ukaz();
       svetlo();
     },
@@ -542,10 +522,7 @@ if (PANEL) {
   $('p_cas').oninput = (e) => casNa(+e.target.value);
   vybPri('p_mes', () => cas());
   vybPri('p_poc', (v) => {
-    POC =
-      v === ''
-        ? { ...POC0 }
-        : { mraky: [0, 0.9, 1][v], dest: [0, 0, 6][v], vitr: [6, 14, 60][v], mam: true, pevne: true };
+    nastavPocasi(v, POC0);
     ukaz();
     svetlo();
   });

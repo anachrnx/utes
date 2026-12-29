@@ -43,5 +43,7 @@ export const PRESETS = {
     prvni: 'stav=0&dni=0&uvod=1',
     osa: DEN + PANEL + '&osa=1',
     cely: DEN + '&oddal=1',
+    film: 'panel=1&film=jeden-den',
+    pilot: 'panel=1&film=pilot',
   },
 };

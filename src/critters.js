@@ -888,10 +888,23 @@ const spolu = (F, G) =>
   (LOV && ((LOV.D === F && LOV.K === G) || (LOV.D === G && LOV.K === F))) ||
   (KLI && ((F.cist && KLI.F === G) || (G.cist && KLI.F === F)));
 const vNoci = () => (L.noc || 0) > 0.6;
+const cisteniZacni = (F, doba = 20) => {
+  if (!F || !STAN) return false;
+  if (KLI) {
+    KLI.F.klient = false;
+    KLI = null;
+  }
+  F.klient = true;
+  F.ukr = null;
+  F.usnul = false;
+  KLI = { F, t: 0, do: doba, tam: false, yaw: Math.cos(F.yaw || 0) > 0 ? 0.18 : 2.96 };
+  return true;
+};
 function chovani(dt) {
   const C = CIST(),
+    film = typeof FILM_BEZI != 'undefined' && FILM_BEZI,
     klid = !UVOD && !UKAZ && !VOLA && !vNoci() && BOUR < 0.5;
-  uskalyKrok(dt, klid);
+  if (!film) uskalyKrok(dt, klid);
   if (KLI) {
     KLI.t += dt;
     if (
@@ -908,7 +921,7 @@ function chovani(dt) {
       KLI = null;
       kliT = 28 + rn() * 45;
     }
-  } else if (C && STAN && klid && (kliT -= dt) < 0) {
+  } else if (!film && C && STAN && klid && (kliT -= dt) < 0) {
     // na řadu jde ten, koho paraziti trápí nejvíc; čistá ryba nemá proč přijít
     const k = RYBY.filter(
       (F) => volny(F) && !F.ukr && F.po.paraziti > 0.3 && Math.hypot(...F.p.map((v, i) => v - STAN.p[i])) < 70,
@@ -926,7 +939,7 @@ function chovani(dt) {
       HON = null;
       honT = 28 + rn() * 40;
     }
-  } else if (klid && (honT -= dt) < 0) {
+  } else if (!film && klid && (honT -= dt) < 0) {
     honT = 1;
     for (const A of RYBY)
       if (A.n == 'zluty' && volny(A) && !A.ukr) {

@@ -88,7 +88,7 @@
 //
 //   Soubor nic nekreslí, nemění globální stav ani nepřipojuje živou kameru.
 
-const FILM_TEXTY = {
+const FILMKAM_TEXTY = {
   cs: {
     velikosti: {
       celek: 'Celek',

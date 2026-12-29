@@ -37,7 +37,7 @@ const mrizOdstup = (x, y, z) => {
 const api = new Function(`
   ${src}
   return {
-    FILM_TEXTY, FILM_KONST, FILM_VELIKOSTI, FILM_KRIVKY,
+    FILMKAM_TEXTY, FILM_KONST, FILM_VELIKOSTI, FILM_KRIVKY,
     filmUhel, filmOko, filmNormPoza, filmNovyVystup, filmNovyStav,
     filmKrokSledovani, filmVzdalenostProVelikost, filmRamecek,
     filmOdstupKamery, filmVyhniSePrekazkam, filmOstreni,
@@ -47,7 +47,7 @@ const api = new Function(`
 `)();
 
 const {
-  FILM_TEXTY,
+  FILMKAM_TEXTY,
   FILM_KONST,
   filmUhel,
   filmOko,
@@ -421,7 +421,7 @@ const projektuj = (bod, vysl, pomer) => {
     a.ostreni === b.ostreni &&
     a.prolnuti === b.prolnuti;
   over('předalokovaný výstup dává totožný výsledek', shoda);
-  over('dvojjazyčné popisky FILM_TEXTY (cs/en)', Boolean(FILM_TEXTY.cs.velikosti.celek && FILM_TEXTY.en.velikosti.celek));
+  over('dvojjazyčné popisky FILMKAM_TEXTY (cs/en)', Boolean(FILMKAM_TEXTY.cs.velikosti.celek && FILMKAM_TEXTY.en.velikosti.celek));
 }
 
 process.exit(chyb ? 1 : 0);

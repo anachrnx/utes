@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
 import { MESHES, IMAGES } from './assets.mjs';
+import { overScenare } from './validate-script.mjs';
 
 const dir = process.argv[2] || 'web';
 const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
@@ -47,6 +48,8 @@ if (inline.length != 3) throw Error('čekám tři vložené skripty (plocha, na�
 if (html.indexOf('function zmerOkno') > html.indexOf('<canvas'))
   throw Error('plocha se musí změřit před prvním vykreslením');
 for (const [, code] of inline) new vm.Script(code, { filename: 'index.html' });
+overScenare(JSON.parse(fs.readFileSync('data/film-scripts.json', 'utf8')));
+if (!html.includes('const FILM_SCENARE=')) throw Error('ve webu chybí filmové scénáře');
 if (/"misto"\s*:/.test(html)) throw Error('ve webu je osobní poloha');
 const { version } = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 if (!html.includes(`<meta name="version" content="${version}">`)) throw Error('ve webu chybí verze ' + version);
