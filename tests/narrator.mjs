@@ -179,6 +179,26 @@ const Z = [
     },
   ],
   [
+    'pauza, při které film uspí i zvuk, větu nezahodí',
+    { hudba: 45 },
+    async (p, S) => {
+      await film(p, { titulek: VETA, pauza: false });
+      await zazni(p);
+      await p.waitForTimeout(1000);
+      await film(p, { titulek: VETA, pauza: true });
+      await p.evaluate(() => __zv(0)); // při pauze zvukHraje() neplatí
+      await utichne(p);
+      await mlci(p, 1500);
+      await p.evaluate(() => __zv(45));
+      await film(p, { titulek: VETA, pauza: false });
+      await zazni(p);
+      const t = Date.now();
+      await utichne(p, 6000);
+      const zbytek = (Date.now() - t) / 1000;
+      musi(zbytek > 0.8 && zbytek < DELKA - 0.3, `po pauze hlas mluvil ${zbytek} s`);
+    },
+  ],
+  [
     'konec titulku a konec filmu hlas utne',
     { hudba: 45 },
     async (p, S) => {

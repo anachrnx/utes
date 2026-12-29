@@ -101,9 +101,10 @@ const VYPRAVEC = (() => {
   return {
     // Každý snímek: co film právě ukazuje, { titulek, pauza }, nebo null, když žádný neběží
     sleduj(film) {
-      const hraje = !!(film && zapnuto && NARACE_SEZNAM && AU && zvukHraje()),
-        text = hraje ? jednaRadka(film.titulek) : '',
-        pauza = !!(film && film.pauza);
+      const pauza = !!(film && film.pauza),
+        hraje = !!(film && zapnuto && NARACE_SEZNAM && AU && zvukHraje()),
+        // při pauze film uspí i zvuk; věta přesto zůstává rozečtená, rozhodne se až po ní
+        text = pauza ? titulek : hraje ? jednaRadka(film.titulek) : '';
       if (hraje) nactiDopredu();
       if (text != titulek) {
         titulek = text;
