@@ -574,6 +574,12 @@
     }
     pohyb = ruzne(q, POZ);
     POZ = q;
+    // Původní kamera teď není vidět a k cíli by nikdy nedojela, obrazy volné kamery pro ni neplatí.
+    // Hra by na ně čekala dál a v každém snímku kreslila aspoň tři díly útesu, i když zařízení nestíhá. Proto je v cíli hned.
+    setr = [0, 0];
+    kam.x = kam.cx = SLOUPY.reduce((a, b) => (Math.abs(b - kam.cx) < Math.abs(a - kam.cx) ? b : a));
+    kam.y = kam.cy;
+    stoji = false;
     krok0(dt);
     pohyb = ruzne(POZ, cil) || Boolean(dela) || prol < 1;
   };
