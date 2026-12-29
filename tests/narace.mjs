@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { spawnSync } from 'child_process';
 import {
   ID_NA_SOUBOR,
   LIMIT_JAZYKA,
@@ -13,7 +14,7 @@ import {
   titulkyFilmu,
   zdrojNahravky,
 } from '../scripts/validate-narace.mjs';
-import { CIL_LUFS, ffprobeJson, ulozNahravkuDoNarace, zmer, zpracujNahravku } from '../scripts/narace.mjs';
+import { CIL_LUFS, ffprobeJson, najdiMezeOrezu, ulozNahravkuDoNarace, zmer, zpracujNahravku } from '../scripts/narace.mjs';
 
 let chyb = 0;
 const over = (jm, ok, co = '') => {
@@ -143,44 +144,60 @@ try {
   const v2 = overNaraci({ radky }, sTitulkem('Ahoj.', 'Hello.'), tmp);
   over('shodný titulek je bez varování', v2.length == 0);
 
-  // zpracování zvuku: ořez ticha, loudnorm na −19 LUFS, formát AAC 24 kHz mono, varování
-  const wavNorm = path.join(tmp, 'norm.wav');
-  const m4aNorm = path.join(tmp, 'norm.m4a');
-  vyrobWav(wavNorm, { tichoPred: 1.4, rec: 1.8, tichoZa: 1.4, amplituda: 0.25 });
-  const rNorm = zpracujNahravku(wavNorm, m4aNorm, { limitSekund: 6 });
-  const mNorm = zmer(m4aNorm);
-  const pNorm = ffprobeJson(m4aNorm, ['-select_streams', 'a:0', '-show_entries', 'stream=codec_name,sample_rate,channels']);
-  const proud = pNorm.streams?.[0] || {};
-  over('čistá nahrávka se ořízne bez ukousnutí', rNorm.ok && rNorm.delka > 1.7 && rNorm.delka < 2.5, `${rNorm.delka?.toFixed(2)} s`);
-  over(
-    'hlasitost vyjde blízko −19 LUFS',
-    mNorm && Math.abs(Number(mNorm.input_i) - CIL_LUFS) < 2.0,
-    `${mNorm?.input_i} LUFS`,
-  );
-  over(
-    'výstup má formát AAC 24 kHz mono',
-    proud.codec_name == 'aac' && proud.sample_rate == '24000' && proud.channels == 1,
-    JSON.stringify(proud),
-  );
-  over('čistá nahrávka je bez varování', rNorm.varovani.length == 0, JSON.stringify(rNorm.varovani));
+  // čistý Node test algoritmu ořezu ticha (běží i v CI bez ffmpeg)
+  const sr = 48000;
+  const vzorky = new Float32Array(Math.round(4.0 * sr));
+  for (let i = Math.round(1.2 * sr); i < Math.round(2.8 * sr); i++) {
+    vzorky[i] = 0.25 * Math.sin((2 * Math.PI * 220 * i) / sr);
+  }
+  const meze = najdiMezeOrezu(vzorky, sr);
+  over('najdiMezeOrezu ořízne ticho s rezervou bez ukousnutí', !meze.prazdne && meze.od > 0.9 && meze.od < 1.2 && meze.do > 2.8 && meze.do < 3.1);
+  over('najdiMezeOrezu pozná prázdné ticho', najdiMezeOrezu(new Float32Array(sr), sr).prazdne);
 
-  const wavTicho = path.join(tmp, 'ticho.wav');
-  vyrobWav(wavTicho, { tichoPred: 1, rec: 1, tichoZa: 1, amplituda: 0 });
-  const rTicho = zpracujNahravku(wavTicho, path.join(tmp, 'ticho.m4a'), { limitSekund: 6 });
-  over('prázdná nahrávka hlásí chybu', !rTicho.ok && rTicho.prazdne && rTicho.varovani.some((w) => w.kod == 'prazdne'));
+  // zpracování zvuku přes ffmpeg (přeskočí se jen v prostředí bez ffmpeg, např. čistý Node v GitHub CI)
+  const maFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0 && spawnSync('ffprobe', ['-version']).status === 0;
+  const m4aProUlozeni = path.join(tmp, 'norm.m4a');
+  if (maFfmpeg) {
+    const wavNorm = path.join(tmp, 'norm.wav');
+    vyrobWav(wavNorm, { tichoPred: 1.4, rec: 1.8, tichoZa: 1.4, amplituda: 0.25 });
+    const rNorm = zpracujNahravku(wavNorm, m4aProUlozeni, { limitSekund: 6 });
+    const mNorm = zmer(m4aProUlozeni);
+    const pNorm = ffprobeJson(m4aProUlozeni, ['-select_streams', 'a:0', '-show_entries', 'stream=codec_name,sample_rate,channels']);
+    const proud = pNorm.streams?.[0] || {};
+    over('čistá nahrávka se ořízne bez ukousnutí', rNorm.ok && rNorm.delka > 1.7 && rNorm.delka < 2.5, `${rNorm.delka?.toFixed(2)} s`);
+    over(
+      'hlasitost vyjde blízko −19 LUFS',
+      mNorm && Math.abs(Number(mNorm.input_i) - CIL_LUFS) < 2.0,
+      `${mNorm?.input_i} LUFS`,
+    );
+    over(
+      'výstup má formát AAC 24 kHz mono',
+      proud.codec_name == 'aac' && proud.sample_rate == '24000' && proud.channels == 1,
+      JSON.stringify(proud),
+    );
+    over('čistá nahrávka je bez varování', rNorm.varovani.length == 0, JSON.stringify(rNorm.varovani));
 
-  const wavClip = path.join(tmp, 'clip.wav');
-  vyrobWav(wavClip, { tichoPred: 0.5, rec: 1.4, tichoZa: 0.5, amplituda: 2.2 });
-  const rClip = zpracujNahravku(wavClip, path.join(tmp, 'clip.m4a'), { limitSekund: 6 });
-  over('přepálená nahrávka varuje', rClip.ok && rClip.varovani.some((w) => w.kod == 'prepalene'));
+    const wavTicho = path.join(tmp, 'ticho.wav');
+    vyrobWav(wavTicho, { tichoPred: 1, rec: 1, tichoZa: 1, amplituda: 0 });
+    const rTicho = zpracujNahravku(wavTicho, path.join(tmp, 'ticho.m4a'), { limitSekund: 6 });
+    over('prázdná nahrávka hlásí chybu', !rTicho.ok && rTicho.prazdne && rTicho.varovani.some((w) => w.kod == 'prazdne'));
 
-  const wavTiche = path.join(tmp, 'tiche.wav');
-  vyrobWav(wavTiche, { tichoPred: 0.5, rec: 1.4, tichoZa: 0.5, amplituda: 0.025 });
-  const rTiche = zpracujNahravku(wavTiche, path.join(tmp, 'tiche.m4a'), { limitSekund: 6 });
-  over('příliš tichá nahrávka varuje', rTiche.ok && rTiche.varovani.some((w) => w.kod == 'tiche'), JSON.stringify(rTiche.varovani));
+    const wavClip = path.join(tmp, 'clip.wav');
+    vyrobWav(wavClip, { tichoPred: 0.5, rec: 1.4, tichoZa: 0.5, amplituda: 2.2 });
+    const rClip = zpracujNahravku(wavClip, path.join(tmp, 'clip.m4a'), { limitSekund: 6 });
+    over('přepálená nahrávka varuje', rClip.ok && rClip.varovani.some((w) => w.kod == 'prepalene'));
 
-  const rDlouhe = zpracujNahravku(wavNorm, path.join(tmp, 'dlouhe.m4a'), { limitSekund: 1.5 });
-  over('nahrávka delší než titulek varuje', rDlouhe.ok && rDlouhe.varovani.some((w) => w.kod == 'prilisDlouhe'));
+    const wavTiche = path.join(tmp, 'tiche.wav');
+    vyrobWav(wavTiche, { tichoPred: 0.5, rec: 1.4, tichoZa: 0.5, amplituda: 0.025 });
+    const rTiche = zpracujNahravku(wavTiche, path.join(tmp, 'tiche.m4a'), { limitSekund: 6 });
+    over('příliš tichá nahrávka varuje', rTiche.ok && rTiche.varovani.some((w) => w.kod == 'tiche'), JSON.stringify(rTiche.varovani));
+
+    const rDlouhe = zpracujNahravku(wavNorm, path.join(tmp, 'dlouhe.m4a'), { limitSekund: 1.5 });
+    over('nahrávka delší než titulek varuje', rDlouhe.ok && rDlouhe.varovani.some((w) => w.kod == 'prilisDlouhe'));
+  } else {
+    console.log('skip  zpracování zvuku přes ffmpeg (ffmpeg/ffprobe není v PATH)');
+    fs.writeFileSync(m4aProUlozeni, Buffer.alloc(2000));
+  }
 
   // uložení jediné repliky na kopii data/narace/ nesmí změnit ostatní soubory
   const kopie = path.join(tmp, 'kopie-narace');
@@ -196,7 +213,7 @@ try {
     text: 'Pod hladinou začíná ráno.',
     druhyText: 'Below the surface, morning begins.',
     zaber: 'z03',
-    zdrojM4a: m4aNorm,
+    zdrojM4a: m4aProUlozeni,
     zdrojTyp: 'autor',
   });
   let stejne = true;
