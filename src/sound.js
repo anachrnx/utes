@@ -1,4 +1,4 @@
-// ---------- zvuk: všechno se počítá, nic se nestahuje (jen vypravěč filmu, narrator.js, má nahrávky); ve výchozím stavu ticho
+// ---------- zvuk: všechno se počítá, nic se nestahuje; ve výchozím stavu ticho
 // hlasC hlasitost útesu a efektů, hudC hlasitost hudby; zvukUkaz dá panelu vědět, že je přepnula klávesa m
 let AU = null,
   AKON = null,
