@@ -1386,6 +1386,7 @@ const REZISER = (() => {
 
   // ---- uživatelské rozhraní filmu (přístupné, klávesnice, bezpečné pro iPhone Duo, reduced motion)
   const UI_CSS = `#film-ui{position:fixed;inset:0;z-index:9;pointer-events:none;color:#eef8fa;font:15px/21px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;user-select:none}
+html[data-rezim=film] :is(#volna-kamera,#bok-skr,#vyzkum-panel,#vyzkum-osa,#creature-card){display:none!important}
 .duo #film-ui{position:absolute;inset:0 auto auto 0;width:var(--vw);height:var(--vh)}
 #film-clona{position:absolute;inset:0;background:#020d15;opacity:0;pointer-events:none;transition:opacity .12s linear}
 #film-clona[data-barva="bila"]{background:#eef7fb}
@@ -1400,7 +1401,7 @@ const REZISER = (() => {
 #film-pruh button:focus-visible{outline:2px solid #ffd23f;outline-offset:2px}
 #film-pruh svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #film-scena{padding:0 8px;font-size:12.5px;color:rgba(226,243,247,.78);white-space:nowrap}
-@media(max-width:420px){#film-pruh button span{display:none}#film-pruh button{padding:0 12px}}
+@media(max-width:480px){#film-pruh button span{display:none}#film-pruh button{padding:0 12px}}
 @media(prefers-reduced-motion:reduce){#film-ui *,#film-clona{transition-duration:.01s!important}}`;
 
   const IKONY = {
@@ -1489,6 +1490,12 @@ const REZISER = (() => {
     'keydown',
     (e) => {
       if (!FILM_BEZI) return;
+      // držená šipka, která film v přepínači vybrala, nesmí hned přeskakovat scény
+      if (e.repeat && /^( |k|p|ArrowRight|n)$/.test(e.key)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
       if (e.key == ' ' || e.key == 'k' || e.key == 'p') {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -1506,12 +1513,39 @@ const REZISER = (() => {
     true,
   );
 
+  // ---- displej během filmu nezhasne, pokud to prohlížeč dovolí; při pauze a po filmu zase smí
+  let zamek = null,
+    zamekZada = false;
+  async function hlidejDisplej() {
+    if (!FILM_BEZI || pauza) {
+      const z = zamek;
+      zamek = null;
+      if (z) await z.release().catch(() => {});
+      return;
+    }
+    if (zamekZada || (zamek && !zamek.released) || document.hidden || !navigator.wakeLock) return;
+    zamekZada = true;
+    try {
+      zamek = await navigator.wakeLock.request('screen');
+    } catch (e) {
+      zamek = null; // úsporný režim telefonu, nebo prohlížeč čeká na první klepnutí
+    }
+    zamekZada = false;
+    if (!FILM_BEZI || pauza) hlidejDisplej(); // film mezitím skončil nebo stojí
+  }
+  for (const e of ['click', 'pointerup', 'keyup']) addEventListener(e, () => FILM_BEZI && hlidejDisplej(), true);
+  // Odchod z aplikace film pozastaví. Po návratu čeká, až hráč sám pokračuje
+  document.addEventListener('visibilitychange', () => {
+    if (!FILM_BEZI) return;
+    if (document.hidden) pozastav();
+    else hlidejDisplej();
+  });
+
   // ---- veřejné ovládání režiséra
   function najdiScenar(co) {
     if (co && typeof co == 'object') return co;
     const seznam = (typeof FILM_SCENARE != 'undefined' && FILM_SCENARE && FILM_SCENARE.scenare) || [];
-    if (!co) return seznam[0] || null;
-    return seznam.find((s) => s.id == co) || null;
+    return seznam.find((s) => s.id == (co || 'jeden-den')) || null;
   }
 
   function spust(co) {
@@ -1519,6 +1553,7 @@ const REZISER = (() => {
     if (!s) throw Error('Neznámý scénář: ' + co);
     if (FILM_BEZI) ukonci();
     klidneMQ = typeof matchMedia == 'function' ? matchMedia('(prefers-reduced-motion:reduce)') : null;
+    vyzkumFilmZacal();
     odlozUtes();
     FILM_BEZI = true;
     scenar = s;
@@ -1550,6 +1585,7 @@ const REZISER = (() => {
     zalozFilmovyUtes(s);
     zalozUI();
     spustScenu(0);
+    hlidejDisplej();
     return true;
   }
 
@@ -1558,6 +1594,7 @@ const REZISER = (() => {
     pauza = true;
     udalosti.push({ typ: 'pauza', cas: celkemT });
     aktualizujUI();
+    hlidejDisplej();
   }
 
   function pokracuj() {
@@ -1565,6 +1602,7 @@ const REZISER = (() => {
     pauza = false;
     udalosti.push({ typ: 'pokracuj', cas: celkemT });
     aktualizujUI();
+    hlidejDisplej();
   }
 
   function prepniPauzu() {
@@ -1576,6 +1614,7 @@ const REZISER = (() => {
     udalosti.push({ typ: 'preskok', zeSceny: scenaI, cas: celkemT });
     pauza = false;
     spustScenu(scenaI + 1);
+    hlidejDisplej();
   }
 
   function dokonciFilm() {
@@ -1588,6 +1627,8 @@ const REZISER = (() => {
     zaberAktivni = null;
     zaberPuvodni = null;
     pauza = false;
+    vyzkumFilmSkoncil();
+    hlidejDisplej();
   }
 
   function ukonci() {
@@ -1600,6 +1641,8 @@ const REZISER = (() => {
     zaberAktivni = null;
     zaberPuvodni = null;
     pauza = false;
+    vyzkumFilmSkoncil();
+    hlidejDisplej();
   }
 
   function kameraAplikuj() {
@@ -1659,7 +1702,7 @@ window.REZISER = REZISER;
 
 // Spuštění z adresy: #film, #film=pilot nebo #film=jeden-den
 if (H.has('film')) {
-  const jaky = H.get('film') || 'jeden-den';
+  const jaky = H.get('film');
   setTimeout(() => {
     try {
       REZISER.spust(jaky);

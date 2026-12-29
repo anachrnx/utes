@@ -54,20 +54,20 @@ const over = (jm, ok, co) => {
   // Nová návštěva stejné stránky: režim Výzkum zůstane zapamatovaný
   const b = await spustUtes(
     'panel=1&dni=60',
-    `window.VEN = { rezim: vyzkumRezim(), filmPred: vyzOsetriRezim('film') };`,
+    `window.VEN = { rezim: vyzkumRezim(), film: vyzOsetriRezim('film') };`,
     { okno: { localStorage: ls } },
   );
   over('režim Výzkum se pamatuje mezi návštěvami', b.rezim === 'vyzkum', JSON.stringify(b));
-  over('režim Film je nepřístupný, dokud film neexistuje', b.filmPred === 'utes', b.filmPred);
+  over('Film se jako režim nepamatuje', b.film === 'utes', b.film);
 
-  // Poškozený / předčasný uložený režim film spadne bezpečně na Útes
+  // Uložený režim film (poškozené uložení) spadne na Útes a film sám nezačne
   uloziste['utes-panel'] = JSON.stringify({ rezim: 'film' });
   const c = await spustUtes(
     'panel=1&dni=60',
-    `const pred = vyzkumRezim(); vyzkumFilmZapni(); const po = vyzOsetriRezim('film'); window.VEN = { pred, po };`,
+    `window.VEN = { rezim: vyzkumRezim(), bezi: FILM_BEZI };`,
     { okno: { localStorage: ls } },
   );
-  over('uložený neexistující Film spadne na Útes a po zapnutí funguje', c.pred === 'utes' && c.po === 'film', JSON.stringify(c));
+  over('uložený Film spadne na Útes', c.rezim === 'utes' && !c.bezi, JSON.stringify(c));
 }
 
 // 4. Vysvětlení a trendy pro všech 10 ukazatelů, texty cs/en, reakce na stav útesu

@@ -1,5 +1,6 @@
 // ---------- panel: počítadlo snímků a základní nastavení. Existuje jen při spuštění s panelem, jinak se na obrazovku nic nepíše
 const PANEL = H.has('panel');
+let menuZavri = () => {}; // zavře menu zvenku, třeba když začíná film
 let pocS = 0,
   pocT = 0,
   pocM = 0,
@@ -111,6 +112,7 @@ if (PANEL) {
         preventScroll: true,
       });
     };
+  menuZavri = zavri;
   if (TAJNE)
     TUK.hotovo = () => {
       if (otevreno()) return;
