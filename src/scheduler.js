@@ -17,7 +17,7 @@ let prace = null,
   chci = null, // novější podoba, která čeká, až se kamera zastaví
   stoji = false; // kamera čeká na obraz
 const lerp1 = (a, b, k) => a + (b - a) * k;
-const sPohledem = (p, f) => {
+let sPohledem = (p, f) => {
   const a = [VP, IVP, OKO];
   if (!p.pohled) {
     PRES = PRESAH;
@@ -51,7 +51,7 @@ const smiNa = (x, y) =>
     (k) => vidVyd().every((v) => obrazZ(k, v)) && (!prace || !prace.klice || prace.klice.includes(k)),
   );
 // nová podoba útesu; ukáže se prolnutím za dur vteřin, nejdřív až se kamera zastaví
-const zadej = (l, dur) => {
+let zadej = (l, dur) => {
   chci = { l: { ...l, S: [...l.S] }, dur };
 };
 // obraz, který teď není vidět ani na něj nečeká kamera

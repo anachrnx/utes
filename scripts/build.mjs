@@ -74,6 +74,7 @@ const SOURCES = [
   'director',
   'pipeline-diag',
   'performance-overlay',
+  'free-camera',
   'loading-screen',
 ];
 const REEF_PARTS = [0, 1, 2, 3, 4, 5];
