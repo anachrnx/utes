@@ -15,6 +15,7 @@
     "test:english": "node tests/english.mjs",
     "test:card": "node tests/creature-card.mjs",
     "test:still": "node tests/still-after-scroll.mjs",
+    "test:webgpu-methods": "node tests/webgpu-methods.mjs",
     "test:free-camera": "node tests/free-camera.mjs"
   }
 }
