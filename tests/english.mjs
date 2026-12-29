@@ -1,0 +1,223 @@
+// V anglické verzi nesmí zůstat čeština a v žádném jazyce se nesmí nic v menu uříznout: node tests/english.mjs (po npm run build)
+// Jazyk se bere z prohlížeče, volba v menu ho přebije. Jediná česká slova v anglické stránce jsou jméno Útes a „Čeština“ u přepínače.
+import { createRequire } from 'module';
+import { execSync } from 'child_process';
+import http from 'http';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+const req = createRequire(import.meta.url);
+let chromium;
+try {
+  ({ chromium } = req('playwright'));
+} catch (e) {
+  ({ chromium } = req(execSync('npm root -g').toString().trim() + '/playwright'));
+}
+const W = path.dirname(fileURLToPath(import.meta.url)) + '/../web';
+const srv = http.createServer((q, r) => {
+  const u = q.url.split('?')[0],
+    f = W + (u == '/' ? '/index.html' : u);
+  if (!/^\/(assets\/)?[\w.-]*$/.test(u) || !fs.existsSync(f)) {
+    r.statusCode = 404;
+    return r.end();
+  }
+  let t = fs.readFileSync(f);
+  if (u == '/') t = t.toString().replace('PEC = 4096', 'PEC=256');
+  r.setHeader(
+    'content-type',
+    u == '/' || u.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream',
+  );
+  r.end(t);
+});
+await new Promise((r) => srv.listen(0, r));
+const URL_ = `http://localhost:${srv.address().port}`;
+
+// všechno, co čte člověk nebo čtečka: texty, popisky, titulek a popis stránky
+const texty = () => {
+  const out = [document.title, document.documentElement.lang];
+  for (const m of document.querySelectorAll('meta[name=description],meta[property^=og],meta[name^=twitter]'))
+    out.push(m.content);
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());)
+    if (!n.parentElement.closest('script,style,[lang=cs]:not(html)')) out.push(n.textContent.trim());
+  for (const e of document.body.querySelectorAll('*'))
+    for (const a of ['aria-label', 'aria-valuetext', 'title', 'alt', 'placeholder'])
+      if (e.hasAttribute(a)) out.push(e.getAttribute(a));
+  return out.filter(Boolean);
+};
+const cesky = (T) =>
+  [...new Set(T)].filter((t) => /[áčďéěíňóřšťúůýž]/i.test(t.replace(/Útes/g, ''))).map((t) => t.slice(0, 80));
+// klíč, který by se místo textu dostal na obrazovku
+const klice = (T) => T.filter((t) => /^(menu|atlas|species|picture|diag|perf|summon|page|tab)\.[\w.]+$/.test(t));
+
+// prvky, jejichž obsah se nevejde nebo přečuhuje z tabule
+const uriznute = () => {
+  const out = [],
+    tab = document.getElementById('pt').getBoundingClientRect();
+  for (const e of document.querySelectorAll('#pn button,#pn span,#pn b,#pn i,#pn em,#pn h3,#pn output,#pn dt,#pn dd')) {
+    const r = e.getBoundingClientRect();
+    if (!r.width || e.closest('[hidden],details:not([open])>div') || e.id == 'pb' || e.closest('#pb')) continue;
+    // podtitulek v záhlaví se na nejužším telefonu zkracuje třemi tečkami schválně, sestavení se tam nevejde v žádném jazyce
+    if (e.id == 'na_p' && innerWidth < 360) continue;
+    const jm = e.id || e.textContent.trim().slice(0, 30);
+    if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display != 'inline') out.push('text ' + jm);
+    if (r.right > tab.right + 1 || r.left < tab.left - 1) out.push('mimo ' + jm);
+    // popisek nesmí přetéct přes sousední políčko ani z tlačítka
+    const b = e.parentElement.closest('button,label,summary');
+    if (b) {
+      const o = b.getBoundingClientRect();
+      if (r.right > o.right + 1 || r.left < o.left - 1) out.push('z tlačítka ' + jm);
+    }
+  }
+  return [...new Set(out)];
+};
+
+const b = await chromium.launch({
+  args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'],
+});
+let zle = 0;
+const over = (jm, chyby) => {
+  if (chyby.length) zle++;
+  console.log(chyby.length ? 'CHYBA' : 'OK   ', jm, chyby.join(' | '));
+};
+const otevri = async (locale, viewport, adresa = '/?webgl') => {
+  const c = await b.newContext({ locale, viewport, reducedMotion: 'reduce' }),
+    p = await c.newPage(),
+    ch = [];
+  p.setDefaultTimeout(120000);
+  p.on('pageerror', (e) => ch.push(e.message));
+  await p.addInitScript(() => localStorage.getItem('utes-panel') || localStorage.setItem('utes-panel', '{"mer":".2"}'));
+  await p.goto(URL_ + adresa);
+  await p.waitForSelector('#pn', { state: 'attached' });
+  return { c, p, ch };
+};
+
+// všechny záložky, obrazovky o útesu a rozbalený atlas; vrací texty a uříznutá místa
+const projdi = async (p) => {
+  const T = [],
+    U = [];
+  await p.locator('#pb').click();
+  const sber = async (kde) => {
+    await p.waitForTimeout(700);
+    T.push(...(await p.evaluate(texty)));
+    U.push(...(await p.evaluate(uriznute)).map((x) => `${kde}: ${x}`));
+  };
+  for (const z of ['more', 'ryba', 'atlas', 'koral', 'obraz']) {
+    await p.locator('#z_' + z).click();
+    if (z == 'atlas') await p.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.name = '')));
+    await sber(z);
+    if (z == 'atlas') {
+      await p.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
+      await sber('atlas otevřený');
+    }
+  }
+  for (const s of ['novinky', 'licence', 'podminky']) {
+    await p.locator('#z_more').click();
+    await p.locator(`#s_more button[data-s=${s}]`).click();
+    await sber(s);
+  }
+  return { T, U };
+};
+
+// telefon, úzký telefon a okno o velikosti vnějšího displeje Dua se Safari; šířka na výšku i na šířku
+const OKNA = [
+  [320, 568],
+  [390, 700],
+  [700, 390],
+  [960, 600],
+];
+for (const [w, h] of OKNA)
+  for (const jazyk of ['en-US', 'cs-CZ']) {
+    const { c, p, ch } = await otevri(jazyk, { width: w, height: h });
+    const { T, U } = await projdi(p);
+    const en = jazyk == 'en-US';
+    over(`${jazyk} ${w}×${h}`, [
+      ...ch,
+      ...U,
+      ...klice(T),
+      ...(en ? cesky(T) : []),
+      ...(T.includes(en ? 'Summon' : 'Přivolat') ? [] : ['menu je v jiném jazyce']),
+    ]);
+    await c.close();
+  }
+
+// stavy, které se mění za běhu: denní doba, počasí, stáří a stav útesu
+{
+  const { c, p, ch } = await otevri('en-US', { width: 390, height: 700 });
+  const T = [];
+  await p.locator('#pb').click();
+  const sber = async () => T.push(...(await p.evaluate(texty)));
+  for (const h of [2, 7, 8, 10, 12, 16, 17.5, 23]) {
+    await p.locator('#p_cas').fill(String(h));
+    for (const v of ['0', '1', '2']) {
+      await p.locator(`#p_poc input[value="${v}"]`).check({ force: true });
+      await sber();
+    }
+  }
+  await p.locator('#z_koral').click();
+  for (const d of [0, 6, 60, 800]) {
+    await p.locator('#p_den').fill(String(d));
+    await p.locator('#p_mes0').click();
+    await sber();
+  }
+  await p.locator('#z_atlas').click();
+  await p.waitForTimeout(700);
+  await sber();
+  over('en-US denní doba, počasí a stáří', [...ch, ...cesky(T), ...klice(T)]);
+  await c.close();
+}
+
+// měření rour, hra od prvního dne
+for (const adresa of ['/?webgl&roury', '/?webgl&vykon', '/?webgl#hra']) {
+  const { c, p, ch } = await otevri('en-US', { width: 390, height: 700 }, adresa);
+  await p.waitForTimeout(3000);
+  over('en-US ' + adresa, [...ch, ...cesky(await p.evaluate(texty))]);
+  await c.close();
+}
+
+// přepínač v menu: klávesnicí, volba přežije obnovení a uložené nastavení zůstane
+{
+  const { c, p, ch } = await otevri('cs-CZ', { width: 390, height: 700 });
+  await p.evaluate(() => localStorage.setItem('utes-panel', '{"mer":".2","ryby":0.5}'));
+  await p.locator('#pb').click();
+  await p.waitForTimeout(900);
+  await p.locator('#p_jaz input[value=cs]').focus();
+  await Promise.all([p.waitForEvent('load'), p.keyboard.press('ArrowRight')]);
+  await p.waitForSelector('#pn', { state: 'attached' });
+  await p.reload();
+  await p.waitForSelector('#pn', { state: 'attached' });
+  const s = await p.evaluate(() => ({
+    lang: document.documentElement.lang,
+    jazyk: localStorage.getItem('utes-jazyk'),
+    ryby: JSON.parse(localStorage.getItem('utes-panel')).ryby,
+    manifest: document.querySelector('link[rel=manifest]').getAttribute('href'),
+  }));
+  over('přepnutí na angličtinu', [
+    ...ch,
+    ...(s.lang == 'en' && s.jazyk == 'en' && s.ryby == 0.5 && s.manifest == 'manifest.en.webmanifest'
+      ? []
+      : [JSON.stringify(s)]),
+  ]);
+  await c.close();
+}
+
+// načítací obrazovka (data se nestáhnou) a stránka 404
+for (const [adresa, cekam] of [
+  ['/?webgl', 'The reef could not be downloaded.'],
+  ['/404.html', 'Nothing swims here.'],
+]) {
+  const c = await b.newContext({ locale: 'en-US' }),
+    p = await c.newPage();
+  await p.route('**/assets/**', (r) => r.abort());
+  await p.goto(URL_ + adresa);
+  await p.waitForTimeout(500);
+  const T = await p.evaluate(texty);
+  over('en-US ' + (adresa == '/?webgl' ? 'načítání' : '404'), [
+    ...cesky(T),
+    ...(T.some((t) => t.includes(cekam)) ? [] : ['chybí ' + cekam]),
+  ]);
+  await c.close();
+}
+await b.close();
+srv.close();
+process.exit(zle ? 1 : 0);

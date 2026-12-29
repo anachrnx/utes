@@ -11,6 +11,7 @@ on:
       - scripts/**
       - LICENSE
       - PODMINKY.md
+      - PODMINKY.en.md
       - .github/deploy/**
       - .github/workflows/deploy.yml
       - .github/workflows/web.yml
@@ -23,6 +24,7 @@ on:
       - scripts/**
       - LICENSE
       - PODMINKY.md
+      - PODMINKY.en.md
       - package.json
       - .github/deploy/**
       - .github/workflows/deploy.yml

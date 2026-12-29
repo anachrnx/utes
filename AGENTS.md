@@ -4,7 +4,9 @@
 
 Everything on GitHub is written in **English**: PR titles and descriptions, commit messages, review comments and replies, issues. No exceptions, even when the conversation with the owner is in Czech.
 
-`README.md` is in English too. The app itself (UI, `PODMINKY.md`) stays Czech. PR titles end up in `CHANGELOG.md`, so the changelog is English.
+`README.md` is in English too. PR titles end up in `CHANGELOG.md`, so the changelog is English.
+
+The app speaks Czech and English. Every text a player reads or hears lives in `src/texts.js`, in both languages: whole sentences with `{values}`, and plural forms where the wording depends on a count. The build fails on a missing translation, and `npm run test:english` looks for Czech left in the English page. The terms are `PODMINKY.md` (Czech, the version that applies) and `PODMINKY.en.md`; change them together. Code comments and identifiers stay Czech.
 
 ## Versioning
 
@@ -108,4 +110,4 @@ When you ask the owner to try or measure something on a real device, the page mu
 
 `npm run build` builds the site into `web/` and checks it. After a change to rendering or shaders also run `npm run test:renderers`, `npm run test:fallback`, `npm run test:still` and `npm run test:pipelines`. The picture may depend only on where the camera is, never on whether it is moving. `scripts/about.mjs` puts the version, changelog, licence and terms into the Menu.
 
-If you change what the app stores or where it connects, update `PODMINKY.md`. A new third-party model or other material needs its author and licence in both `PODMINKY.md` and `README.md`.
+If you change what the app stores or where it connects, update `PODMINKY.md` and `PODMINKY.en.md`. A new third-party model or other material needs its author and licence in `PODMINKY.md`, `PODMINKY.en.md` and `README.md`.
