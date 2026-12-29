@@ -38,9 +38,9 @@ const AKCE_TYPY = new Set([
   'rozprskni',
   'ukryt',
   'mrak',
-  'vratUtes',
   'pozice',
   'paseni',
+  'zalez',
 ]);
 const CEKEJ_TYPY = new Set(['v_zaberu', 'lov_vypad', 'lov_hotovo', 'host_v_zaberu', 'cisteni', 'blizko']);
 const HUDBY = new Set([
@@ -126,7 +126,13 @@ function overSvetlo(o, cesta, povinne) {
     chyba(`${cesta}.prechod`, 'musí být číslo 0..30');
 }
 
+// Póza "hra" = pohled, ve kterém hráč útes opustil. Smí jen ve scéně, která se hraje na hráčově útesu (tvujUtes).
+let naTvemUtesu = false;
 function overPozu(p, cesta) {
+  if (p === 'hra') {
+    if (!naTvemUtesu) chyba(cesta, 'póza "hra" patří jen do scény s tvujUtes');
+    return;
+  }
   if (!p || typeof p != 'object' || Array.isArray(p)) chyba(cesta, 'póza kamery musí být objekt');
   if (!bod3(p.cil)) chyba(`${cesta}.cil`, 'musí být trojice čísel [x, y, z]');
   if (!cislo(p.azimut)) chyba(`${cesta}.azimut`, 'musí být konečné číslo');
@@ -197,6 +203,8 @@ function overAkci(a, cesta, delka, roleHrdinu) {
       chyba(`${cesta}.rychlost`, 'rychlost musí být > 0 a <= 40');
     if (a.chveni !== undefined && (!cislo(a.chveni) || a.chveni < 0 || a.chveni > 1))
       chyba(`${cesta}.chveni`, 'chvění musí být 0..1');
+  } else if (a.typ == 'zalez') {
+    if (a.role != 'murena') chyba(`${cesta}.role`, 'zalézt do díry umí jen muréna');
   } else if (a.typ == 'paseni') {
     if (typeof a.role != 'string' || !a.role.trim()) chyba(`${cesta}.role`, 'chybí role');
     if (!Array.isArray(a.body) || !a.body.length || !a.body.every(bod3))
@@ -214,6 +222,9 @@ function overAkci(a, cesta, delka, roleHrdinu) {
       chyba(`${cesta}.klient`, 'klient musí být neprázdný řetězec');
     if (a.doba !== undefined && (!cislo(a.doba) || a.doba <= 0 || a.doba > 60))
       chyba(`${cesta}.doba`, 'doba čištění musí být > 0 a <= 60');
+    if (a.kde !== undefined && !['tanec', 'bok', 'tlama'].includes(a.kde))
+      chyba(`${cesta}.kde`, `neznámé místo čištění "${a.kde}"`);
+    if (a.yaw !== undefined && !cislo(a.yaw)) chyba(`${cesta}.yaw`, 'musí být číslo v radiánech');
   }
 }
 
@@ -306,6 +317,9 @@ export function overScenar(scenar, cesta = 'scenar') {
     idScen.add(s.id);
     overText(s.nazev, `${cs}.nazev`, true);
     overSvetlo(s, cs, true);
+    if (s.tvujUtes !== undefined && (s.tvujUtes !== true || i != scenar.sceny.length - 1))
+      chyba(`${cs}.tvujUtes`, 'na hráčově útesu se smí odehrát jen poslední scéna');
+    naTvemUtesu = !!s.tvujUtes;
     const roleHrdinu = new Set(['hrdina']);
     if (s.obsazeni !== undefined) overObsazeni(s.obsazeni, `${cs}.obsazeni`, roleHrdinu);
     if (!Array.isArray(s.zabery) || !s.zabery.length)

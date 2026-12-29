@@ -1,12 +1,22 @@
 // ---------- zvuk: všechno se počítá, nic se nestahuje; ve výchozím stavu ticho
-// hlasC hlasitost útesu a efektů, hudC hlasitost hudby; zvukUkaz dá panelu vědět, že je přepnula klávesa m
+// hlasC hlasitost útesu a efektů, hudC hlasitost hudby, obojí tak, jak právě hrají; hlasH a hudH si nastavil hráč.
+// zvukUkaz dá panelu vědět, že je přepnula klávesa m, zvukStav filmu, že prohlížeč zvuk pustil nebo zastavil
 let AU = null,
   AKON = null,
   tichoT = 0,
   hlasC = 0,
   hudC = 0,
-  zvukUkaz = () => {};
-const zvukHraje = () => (hlasC || hudC) && !document.hidden,
+  hlasH = 0,
+  hudH = 0,
+  filmZvuk = null, // null = film neběží, jinak 'hraje', 'ticho' (ztlumený) nebo 'stoji' (pauza)
+  zvukUkaz = () => {},
+  zvukStav = () => {};
+// film hraje i hráči, který má útes ztlumený, a hudba v něm vede nad šuměním útesu; jinak drží jeho hlasitosti
+const FILM_HLAS = 0.2,
+  FILM_HUD = 0.75,
+  VEN = 0.57;
+const zvukHraje = () => (hlasC || hudC) && !document.hidden && filmZvuk != 'stoji',
+  zvukBezi = () => !!AU && AU.a.state == 'running',
   // iPhone bere Web Audio jako vedlejší zvuk a přepínač tichého režimu ho umlčí; „playback“ z něj udělá přehrávač.
   // Jen když má něco hrát: přehrávač zastaví hudbu z jiných aplikací
   zvukRezim = (t) => {
@@ -14,7 +24,13 @@ const zvukHraje = () => (hlasC || hudC) && !document.hidden,
       if (navigator.audioSession) navigator.audioSession.type = t;
     } catch (e) {}
   },
-  zvukKontext = () => AKON || (AKON = new AudioContext({ latencyHint: 'playback' })),
+  zvukKontext = () => {
+    if (!AKON) {
+      AKON = new AudioContext({ latencyHint: 'playback' });
+      AKON.onstatechange = () => zvukStav();
+    }
+    return AKON;
+  },
   // tah po táhle iPhone nepovažuje za dotek, který smí pustit zvuk, proto se zvuk odemkne už klepnutím, které otevírá menu
   zvukOdemkni = () => {
     const a = zvukKontext();
@@ -27,18 +43,44 @@ const zvukHraje = () => (hlasC || hudC) && !document.hidden,
     if (!zvukHraje()) return;
     zvukRezim('playback');
     if (!AU) zvukZaloz();
+    zvukVen(VEN);
     AU.a.resume().catch(() => {}); // i když zrovna běží: mohlo by dobíhat uspání
   },
-  zvukHlas = (v) => {
-    hlasC = v / 100;
+  zvukVen = (v) => {
+    if (!AU || AU.venCil == v) return;
+    AU.venCil = v;
+    AU.ven.gain.setTargetAtTime(v, AU.a.currentTime, 0.07);
+  },
+  zvukSpocti = () => {
+    const zFilmu = filmZvuk && !hlasH && !hudH;
+    hlasC = filmZvuk == 'ticho' ? 0 : zFilmu ? FILM_HLAS : hlasH;
+    hudC = filmZvuk == 'ticho' ? 0 : zFilmu ? FILM_HUD : hudH;
     zvukPust();
+  },
+  zvukHlas = (v) => {
+    hlasH = v / 100;
+    zvukSpocti();
   },
   hudbaHlas = (v) => {
-    hudC = v / 100;
-    zvukPust();
+    hudH = v / 100;
+    zvukSpocti();
+  },
+  // Zvuk filmu: nastavení hráče nemění, po filmu (null) platí zase ono
+  zvukFilm = (stav) => {
+    if (filmZvuk === stav) return;
+    filmZvuk = stav;
+    zvukSpocti();
+    if (stav != 'ticho' && stav != 'stoji') return;
+    zvukVen(0); // hned, ne až za pár vteřin jako při stažení táhla
+    if (stav == 'stoji')
+      setTimeout(() => {
+        if (filmZvuk != 'stoji' || !AU) return;
+        AU.a.suspend().catch(() => {}); // hudba po pauze naváže tam, kde přestala
+        zvukRezim('auto');
+      }, 400);
   },
   zvukPrepni = () => {
-    const v = hlasC || hudC ? 0 : 45;
+    const v = hlasH || hudH ? 0 : 45;
     zvukHlas(v);
     hudbaHlas(v);
     zvukUkaz(v);
@@ -54,7 +96,7 @@ function zvukZaloz(a = zvukKontext()) {
   om.ratio.value = 12;
   om.attack.value = 0.004;
   om.release.value = 0.3;
-  ven.gain.value = 0.57;
+  ven.gain.value = VEN;
   g.connect(om).connect(ven).connect(a.destination); // omezovač proti přebuzení; ven vrací zesílení, které si přidává sám
   const sum = (s, hn) => {
     const b = a.createBuffer(2, sr * s, sr);
@@ -101,7 +143,7 @@ function zvukZaloz(a = zvukKontext()) {
   const pr = f('bandpass', 3800, 0.9),
     prg = gn(0.0);
   pr.connect(prg).connect(g);
-  AU = { a, g, om, hl, hlg, vl, vlg, de, deg, pr, prg, dal: 0 };
+  AU = { a, g, om, ven, venCil: VEN, hl, hlg, vl, vlg, de, deg, pr, prg, dal: 0 };
   hudbaZaloz();
 }
 // prohlížeč pustí zvuk až po doteku (u prstu až po zvednutí); skrytá stránka mlčí
@@ -130,7 +172,8 @@ function zvukKrok(dt) {
   n(AU.vlg.gain, (1 - h) * (0.16 + 0.5 * w) * (0.62 + 0.38 * Math.sin(T * 0.47) * Math.sin(T * 0.19 + 1)), 0.4);
   n(AU.deg.gain, (1 - h) ** 2 * Math.min(0.2, POC.dest * 0.09));
   AU.dal -= dt;
-  if (AU.dal < 0 && hlasC && (!OKO || OKO[1] < 74.5)) {
+  // v uspaném zvuku by se praskání hromadilo a po probuzení zaznělo naráz
+  if (AU.dal < 0 && hlasC && a.state == 'running' && (!OKO || OKO[1] < 74.5)) {
     AU.dal = 0.03 + Math.random() * (0.16 + 0.5 * h);
     const b = a.createBufferSource(),
       B = a.createBuffer(1, (a.sampleRate * 0.012) | 0, a.sampleRate),

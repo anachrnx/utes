@@ -381,11 +381,9 @@ const testCelyFilmAKameraAdapter = spust(`
   sim(16);
   const mantaV = !!REZISER.stav().vZaberuBylo.manta;
   const mantaZ = HOST ? HOST.p[2] : null;
-  // Dokončíme přes ostatní scény
-  REZISER.preskocScenu(); // Drama
-  REZISER.preskocScenu(); // Ticho
-  REZISER.preskocScenu(); // Úsvit a tvůj útes
-  sim(28, () => (FILM_BEZI ? true : false));
+  // Ostatní scény přeskočíme a poslední necháme dojet do hry
+  while (FILM_BEZI && REZISER.stav().scenaId != 'tvuj-utes') REZISER.preskocScenu();
+  sim(28, () => FILM_BEZI);
   const konec = REZISER.stav();
   delete window.FILM_KAMERA;
   window.VEN = {
@@ -396,6 +394,33 @@ const testCelyFilmAKameraAdapter = spust(`
     mantaNadUtesem: mantaZ !== null && mantaZ > 0,
     dokonceno: konec.dokonceno && !konec.bezi,
   };
+`);
+
+// Záložní záběr v hráčově útesu smí také stát v póze "hra"
+const testZalohaHra = spust(`
+  const od = { cil: [-6, 0, 10], azimut: 0, vyska: 0, vzdalenost: 50 },
+    zaber = (id, poza, navic) => ({ id, sekund: 2, kamera: { od: poza, do: poza }, ...navic });
+  kam.x = kam.cx = 0.4;
+  kam.y = kam.cy = -24;
+  kamera();
+  const oko = [...OKO];
+  REZISER.spust({
+    id: 'zaloha-hra',
+    nazev: { cs: 'x', en: 'x' },
+    sceny: [
+      { id: 'a', nazev: { cs: 'a', en: 'a' }, doba: 12, pocasi: 'jasno', mesic: 'nov', zabery: [zaber('a1', od)] },
+      {
+        id: 'b', nazev: { cs: 'b', en: 'b' }, doba: 'skutecna', pocasi: 'skutecne', mesic: 'skutecny', tvujUtes: true,
+        zabery: [zaber('b1', od, { cekej: { co: 'v_zaberu', role: 'zelva', limit: 1, zaloha: zaber('b1z', 'hra') } })],
+      },
+    ],
+  });
+  let l = null;
+  sim(12, () => {
+    if (!FILM_BEZI) return false;
+    if (REZISER.stav().zalohaPouzita) l = vzdal(OKO, oko);
+  });
+  window.VEN = { l };
 `);
 
 // Úvod filmu: jízda ze vzduchu pod hladinu bez zastavení, světlo nezávislé na místě hráče, ryby tam, kde mají být
@@ -425,7 +450,7 @@ const testUvod = (misto) =>
   window.VEN = { slunce, jizda, mimo, zady, mistoZpet: JSON.stringify(MISTO) == mistoPred && !FILM_MISTO };
 `);
 
-const [uvod, uvodJinde, piloti, nesmrtelny, zaloha, ovladani, odlozeni, cely] = await Promise.all([
+const [uvod, uvodJinde, piloti, nesmrtelny, zaloha, ovladani, odlozeni, cely, zalohaHra] = await Promise.all([
   testUvod(null),
   testUvod([-33.9, 151.2]),
   pilotBehy,
@@ -434,6 +459,7 @@ const [uvod, uvodJinde, piloti, nesmrtelny, zaloha, ovladani, odlozeni, cely] = 
   testPauzaPreskokKonec,
   testOdlozeniUtesu,
   testCelyFilmAKameraAdapter,
+  testZalohaHra,
 ]);
 
 {
@@ -507,5 +533,7 @@ over(
     cely.dokonceno,
   `volání=${cely.volanoAdapter}, mantaV=${cely.mantaV}, nadUtesem=${cely.mantaNadUtesem}`,
 );
+
+over('záložní záběr v hráčově útesu míří tam, kde ho hráč opustil', zalohaHra.l !== null && zalohaHra.l < 0.05, `vzdálenost ${zalohaHra.l}`);
 
 process.exit(chyb ? 1 : 0);

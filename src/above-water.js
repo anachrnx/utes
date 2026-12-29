@@ -1180,7 +1180,7 @@ function nadZvukZaloz() {
   AU_NAD = { viF, viG, moF, moG, deG };
 }
 function nadSplech(nahoru) {
-  if (!AU || !hlasC || document.hidden) return;
+  if (!zvukBezi() || !hlasC || document.hidden) return;
   const { a, g } = AU,
     t = a.currentTime,
     sr = a.sampleRate,
@@ -1213,15 +1213,16 @@ function nadZvukKrok(dt) {
     n = (p, v, c = 0.35) => p.setTargetAtTime(v, t, c),
     w = Math.min(1, (POC.vitr || 0) / 45),
     des = Math.min(1, (POC.dest || 0) / 3),
-    vl = 0.65 + 0.35 * Math.sin(T * 0.43) * Math.sin(T * 0.17 + 0.6);
+    vl = 0.65 + 0.35 * Math.sin(T * 0.43) * Math.sin(T * 0.17 + 0.6),
+    sil = nad * (filmZvuk ? 3 : 1); // film začíná jen větrem a vlnami, bez hudby: musí být slyšet od první vteřiny
   // pod vodou tlumené složky ustoupí otevřenému vzduchu
   n(AU.hlg.gain, 0.42 * (1 - nad * 0.92), 0.3);
   n(AU.vlg.gain, (0.16 + 0.5 * w) * vl * (1 - nad * 0.88), 0.3);
   n(AU.deg.gain, Math.min(0.2, (POC.dest || 0) * 0.09) * (1 - nad * 0.85), 0.3);
   n(AU_NAD.viF.frequency, 420 + 980 * w + 160 * Math.sin(T * 0.31), 0.4);
-  n(AU_NAD.viG.gain, nad * (0.08 + 0.42 * w), 0.35);
+  n(AU_NAD.viG.gain, sil * (0.08 + 0.42 * w), 0.35);
   n(AU_NAD.moF.frequency, 900 + 700 * w, 0.4);
-  n(AU_NAD.moG.gain, nad * (0.16 + 0.36 * w) * vl, 0.35);
+  n(AU_NAD.moG.gain, sil * (0.16 + 0.36 * w) * vl, 0.35);
   n(AU_NAD.deG.gain, nad * 0.24 * des, 0.3);
   if (HU && HU.hf) n(HU.hf.frequency, 2600 + 6800 * nad, 0.4);
 }

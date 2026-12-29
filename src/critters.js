@@ -904,6 +904,60 @@ const cisteniZacni = (F, doba = 20) => {
   KLI = { F, t: 0, do: doba, tam: false, yaw: Math.cos(F.yaw || 0) > 0 ? 0.18 : 2.96 };
   return true;
 };
+// Film: co čistič u klienta dělá, určuje scénář. 'bok' = projede mu po boku od ocasu k hlavě, 'tlama' = vpluje mu do tlamy
+// a zase ven, 'tanec' = čeká na něj u stanice. Místo je dané časem, takže je v každém promítání stejné.
+const cisteniFilm = (kde) => {
+  if (!KLI) return;
+  KLI.film = kde;
+  KLI.ft = 0;
+  const C = CIST();
+  if (C && KLI.tam && kde != 'tanec') Object.assign(C, { p: mistoCistice(KLI, C), dr: [0, 0, 0], v: 0 });
+};
+const veFilmuCisti = (C, G) => !!(C.cist && KLI && KLI.F === G && KLI.film && KLI.film != 'tanec');
+// kolik je klientova tlama otevřená: čistič má uvnitř klid, zavře se, až je venku
+const tlamaKlienta = (t) => ss(1.2, 2.6, t) * ss(12.2, 11, t);
+function mistoCistice(K, C) {
+  const G = K.F,
+    m = G.MF,
+    k = G.d.vel * G.k,
+    osa = (j) => [m[j] / k, m[j + 1] / k, m[j + 2] / k],
+    strana = Math.sign(m[10] || 1),
+    f = osa(0),
+    u = osa(4),
+    z = osa(8).map((v) => v * strana),
+    t = K.ft,
+    bod = (a, b, c) => G.p.map((v, i) => v + f[i] * a + u[i] * b + z[i] * c);
+  if (K.film == 'tlama') {
+    const ven = 1 - ss(2.6, 5, t) + ss(9.4, 11.4, t); // 1 = před tlamou, 0 = uvnitř
+    return bod(
+      cenich(G) + C.dl * lerp(-0.12, 1.3, ven),
+      -0.07 * G.dl + 0.12 * Math.sin(t * 2.1) - 0.3 * ven,
+      C.dl * 0.45 * ven,
+    );
+  }
+  const s = mez(0, 1, t / 10.5) + 0.035 * Math.sin(t * 1.9);
+  return bod(
+    lerp(-0.3, 0.42, s) * G.dl,
+    (0.05 * Math.sin(s * 9) + 0.17) * G.dl,
+    1.05 * G.d.vel + 0.75 + 0.9 * Math.sin(Math.PI * mez(0, 1, s * 0.9 + 0.1)) + 0.14 * Math.sin(t * 5.2),
+  );
+}
+function filmCistic(F, dt) {
+  const G = KLI.F,
+    c = mistoCistice(KLI, F),
+    k = 1 - Math.exp(-dt * 5),
+    tl = KLI.film == 'tlama',
+    // do tlamy hlavou napřed a couvá ven; po boku pluje dopředu a mírně se ke klientovi natáčí
+    y = tl ? G.yaw + Math.PI : G.yaw - 0.32 * Math.sign(G.MF[10] || 1);
+  priprav(F);
+  F.v = Math.min(6, (vzdal(c, F.p) / Math.max(dt, 1e-3)) * k) + 1.2;
+  F.p = F.p.map((v, i) => v + (c[i] - v) * k);
+  F.yaw = uhel(F.yaw + uhel(y - F.yaw) * (1 - Math.exp(-dt * 4)));
+  F.vy = F.yaw;
+  F.om = 0;
+  F.pit = F.vp = (F.pit || 0) + ((tl ? 0 : 0.1 * Math.sin(KLI.ft * 1.4)) - (F.pit || 0)) * (1 - Math.exp(-dt * 3));
+  F.f = [Math.cos(F.yaw) * Math.cos(F.pit), Math.sin(F.pit), Math.sin(F.yaw) * Math.cos(F.pit)];
+}
 function chovani(dt) {
   const C = CIST(),
     film = typeof FILM_BEZI != 'undefined' && FILM_BEZI,
@@ -911,6 +965,7 @@ function chovani(dt) {
   if (!film) uskalyKrok(dt, klid);
   if (KLI) {
     KLI.t += dt;
+    if (KLI.film) KLI.ft += dt;
     if (
       !klid ||
       seBoji(KLI.F) ||
@@ -976,10 +1031,11 @@ function zijChovani(F, dt) {
       if (!KLI.tam) {
         KLI.tam = true;
         KLI.t = 0;
-        KLI.do = 11 + rn() * 7;
+        if (!KLI.film) KLI.do = 11 + rn() * 7;
         if (typeof creatureCisteni == 'function') creatureCisteni(KLI.F, CIST());
       }
-      visi(F, c, KLI.yaw, dt, 3, 0.3);
+      visi(F, c, KLI.yaw, dt, 3, KLI.film ? 0.08 : 0.3);
+      if (KLI.film == 'tlama') F.tlama = Math.max(F.tlama || 0, tlamaKlienta(KLI.ft));
     }
     pohon(F, dt, 1);
     return true;
@@ -1128,7 +1184,8 @@ function zijCistic(F, dt) {
     pohon(F, dt, 0.1);
     return;
   }
-  if (KLI && KLI.tam) {
+  if (KLI && KLI.tam && KLI.film && KLI.film != 'tanec') filmCistic(F, dt);
+  else if (KLI && KLI.tam && !KLI.film) {
     const G = KLI.F;
     F.ct = (F.ct || 0) - dt;
     if (F.ct < 0 || !F.cm) {
