@@ -24,6 +24,7 @@ const SOURCES = [
   'light',
   'render-targets',
   'camera',
+  'film-camera',
   'corals',
   'shadows',
   'tiles',
