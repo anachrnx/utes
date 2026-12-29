@@ -894,25 +894,33 @@ function chovani(dt) {
   uskalyKrok(dt, klid);
   if (KLI) {
     KLI.t += dt;
-    if (!klid || KLI.F.odch || KLI.F.zr || RYBY.indexOf(KLI.F) < 0 || KLI.t > KLI.do || (!KLI.tam && KLI.t > 18)) {
+    if (
+      !klid ||
+      seBoji(KLI.F) ||
+      KLI.F.odch ||
+      KLI.F.zr ||
+      RYBY.indexOf(KLI.F) < 0 ||
+      KLI.t > KLI.do ||
+      (!KLI.tam && KLI.t > 18)
+    ) {
       KLI.F.klient = false;
       KLI.F.cil = null;
       KLI = null;
       kliT = 28 + rn() * 45;
     }
   } else if (C && STAN && klid && (kliT -= dt) < 0) {
-    const k = RYBY.filter((F) => volny(F) && Math.hypot(...F.p.map((v, i) => v - STAN.p[i])) < 70).sort(
-      (a, b) => (a.byl || 0) - (b.byl || 0),
-    )[0];
+    // na řadu jde ten, koho paraziti trápí nejvíc; čistá ryba nemá proč přijít
+    const k = RYBY.filter(
+      (F) => volny(F) && !F.ukr && F.po.paraziti > 0.3 && Math.hypot(...F.p.map((v, i) => v - STAN.p[i])) < 70,
+    ).sort((a, b) => b.po.paraziti - a.po.paraziti)[0];
     if (k) {
       k.klient = true;
-      k.byl = T + 1;
       KLI = { F: k, t: 0, do: 40, tam: false, yaw: Math.cos(k.yaw || 0) > 0 ? 0.18 : 2.96 };
     } else kliT = 6;
   }
   if (HON) {
     HON.t -= dt;
-    if (HON.t < 0 || !klid || HON.A.zr || HON.G.zr) {
+    if (HON.t < 0 || !klid || HON.A.zr || HON.G.zr || seBoji(HON.A) || seBoji(HON.G)) {
       HON.A.hon = HON.G.hon = null;
       HON.A.cil = HON.G.cil = null;
       HON = null;
@@ -921,12 +929,13 @@ function chovani(dt) {
   } else if (klid && (honT -= dt) < 0) {
     honT = 1;
     for (const A of RYBY)
-      if (A.n == 'zluty' && volny(A)) {
+      if (A.n == 'zluty' && volny(A) && !A.ukr) {
         const G = RYBY.find(
           (G) =>
             G !== A &&
             (G.n == 'zluty' || G.n == 'modry') &&
             volny(G) &&
+            !G.ukr &&
             Math.hypot(...G.p.map((v, i) => v - A.p[i])) < 27,
         );
         if (G) {
@@ -982,22 +991,27 @@ function zijChovani(F, dt) {
   }
   if (F.usk && zijUskaly(F, dt)) return true;
   F.spi = (F.spi || 0) + ((F.ukr && F.usnul ? 1 : 0) - (F.spi || 0)) * (1 - Math.exp(-dt * 0.25));
-  if (!vNoci() || F.doma || T < F.pozvan) {
+  const kam = kUkrytu(F);
+  if (!kam) {
     F.ukr = null;
     F.usnul = false;
     return false;
   }
   if (!F.ukr) F.ukr = ukryt(F);
   const c = F.ukr.p,
-    l = Math.hypot(...c.map((v, i) => v - F.p[i]));
+    l = vzdal(c, F.p);
   F.cil = c;
   F.pase = false;
   F.lhuta = 20;
-  if (l > (F.usnul ? 6 : 3)) {
-    F.usnul = false;
-    pluj(F, c, dt, mez(1.2, F.rych * 0.75, 1 + l * 0.3), { tesne: 1 });
+  if (l > F.dl * 0.45 + (F.usnul || F.ukr.tam ? 5 : 2)) {
+    F.usnul = F.ukr.tam = false;
+    // nablízku a s volnou cestou míří rovnou dovnitř, jinak by kolem štěrbiny kroužila; kam se nedostane, tam to vzdá
+    if (l < F.dl * 3.2 && volnaCesta(F, c)) mirNa(F, c);
+    if ((F.ukr.t = (F.ukr.t || 0) + dt) > 20) F.ukr = null;
+    pluj(F, c, dt, mez(1.2, F.rych * (kam == 2 ? 1.6 : 0.75), 1 + l * 0.3), { tesne: 1 });
   } else {
-    F.usnul = true;
+    F.ukr.tam = true;
+    F.usnul = kam == 1;
     visi(F, c, F.ukr.yaw, dt, 1.6, 0.06);
   }
   pohon(F, dt, 0.2);
@@ -1013,7 +1027,7 @@ function ukryt(F) {
     if (a.p[2] < -22 || a.p[1] < F.pasmo[0] - 6 || a.p[1] > F.pasmo[1] + 4 || a.n[2] < -0.1) continue;
     const p = a.p.map((v, k) => v + a.n[k] * F.dl * 0.62),
       o = odstup(...p);
-    if (o < F.dl * 0.42 || o > F.dl * 0.95) continue;
+    if (o < F.dl * 0.5 || o > F.dl * 0.95) continue;
     if (SAS.v && Math.hypot(...p.map((v, k) => v - SAS.p[k])) < 13 + F.dl) continue;
     if (RYBY.some((G) => G !== F && G.ukr && Math.hypot(...p.map((v, k) => v - G.ukr.p[k])) < (F.dl + G.dl) * 1.4))
       continue;
@@ -1025,7 +1039,7 @@ function ukryt(F) {
     const s =
       kryt * 0.5 -
       a.O * 0.8 -
-      Math.hypot(...p.map((v, k) => v - F.p[k])) * 0.014 +
+      Math.hypot(...p.map((v, k) => v - F.p[k])) * (vNoci() ? 0.014 : 0.045) + // ve dne se schová kousek od místa, kde je
       (vid && Math.abs(p[1] - OKO[1] + 2) < 13 && Math.abs(p[0] - OKO[0]) < 13 * Math.min(1.6, cv.width / cv.height)
         ? 0.9
         : 0);

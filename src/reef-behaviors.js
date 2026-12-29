@@ -398,6 +398,7 @@ const hraj = {
       A.kus = false;
       A.P = 0.75 + rn() * 0.9;
       if (--A.kousu <= 0) {
+        potUber(F, 'hlad', 0.25);
         if (!A.a.c && !BEZ_RAS.has(F.n)) ekoPase(F);
         return false;
       }
@@ -465,6 +466,7 @@ const hraj = {
     }
     if (t > D) {
       A.t = 0;
+      potUber(F, 'paraziti', 0.12);
       if (--A.tahu <= 0) return false;
     }
     return true;
@@ -493,29 +495,36 @@ function uskalyKonec(cekat) {
   AKCE = null;
   akceT = cekat ?? (STALE ? 1.5 : 8 + rn() * 14);
 }
-// najde rybu a místo pro vybrané chování; bez určení si každá ryba vybere podle své chuti
+// hladová ryba spíš okusuje, svědivá se spíš drbe, a kdo má větší potřebu, jde dřív
+const nutka = (F, k) => (k == 'okus' ? 0.4 + 1.6 * F.po.hlad : k == 'drbani' ? 0.4 + 1.6 * F.po.paraziti : 1),
+  nouze = (F) => Math.max(F.po.hlad, CHUT[F.n].drbani ? F.po.paraziti : 0);
+// najde rybu a místo pro vybrané chování; bez určení si každá ryba vybere podle své chuti a potřeb
 function* uskalyHledej(co, dal) {
   const V = RYBY.filter(
     (F) =>
       volny(F) &&
+      !F.ukr &&
       CHUT[F.n] &&
       (!co || CHUT[F.n][co]) &&
       Math.abs(F.p[1] - OKO[1]) < dal * 0.6 &&
       vzdal(F.p, [OKO[0] - 4, OKO[1] - 2, 0]) < dal,
-  ).sort((a, b) => (a.uskT || 0) - (b.uskT || 0));
+  ).sort((a, b) => (a.uskT || 0) - (b.uskT || 0) - 60 * (nouze(a) - nouze(b)));
   for (const F of V) {
     let typ = co;
     if (!typ) {
-      let x = rn();
-      for (const k in CHUT[F.n])
-        if ((x -= CHUT[F.n][k]) < 0) {
+      const C = CHUT[F.n];
+      let x = 0;
+      for (const k in C) x += C[k] * nutka(F, k);
+      x *= rn();
+      for (const k in C)
+        if ((x -= C[k] * nutka(F, k)) < 0) {
           typ = k;
           break;
         }
       typ = typ || 'proplav';
     }
     const A = yield* najdi[typ](F);
-    if (A && volny(F) && !F.ukr) {
+    if (A && volny(F) && !F.ukr && !seBoji(F)) {
       AKCE = { ...A, typ, F, cesta: 0 };
       F.usk = true;
       F.uskT = T + 1;
@@ -539,6 +548,7 @@ function uskalyKrok(dt, klid) {
     AKCE.cesta += dt;
     if (
       !klid ||
+      seBoji(F) ||
       F.odch ||
       F.mimo ||
       F.zr ||
@@ -567,13 +577,14 @@ function uskalyKrok(dt, klid) {
   }
   const h = HEJNA.find((h) => !h.hlub);
   if (!h) return;
-  if (h.kryt) {
-    h.kryt.t += dt;
-    if (h.kryt.t > h.kryt.do + 4.5 || !klid) {
-      h.kryt = null;
-      krytT = STALE ? 6 : 45 + rn() * 60;
+  // úkryt končí každému hejnu, sám od sebe se ale schovává jen to první
+  for (const g of HEJNA)
+    if (g.kryt && ((g.kryt.t += dt) > g.kryt.do + 4.5 || !klid)) {
+      g.kryt = null;
+      if (g === h) krytT = STALE ? 6 : 45 + rn() * 60;
     }
-  } else if (
+  if (h.kryt) return;
+  if (
     klid &&
     (!STALE || STALE == 'kryt') &&
     ((krytT -= dt) < 0 || (HON && h.V && krytT < 30 && vzdal(HON.A.p, h.V.p) < 22))
@@ -593,6 +604,14 @@ function uskalyHned(co) {
   CHCI = co;
   akceT = 0;
 }
+// obě běží každý snímek, dokud ryba k místu pluje, proto nezakládají žádná pole
+const volnoV = (F, c, t) => odstup(lerp(F.p[0], c[0], t), lerp(F.p[1], c[1], t), lerp(F.p[2], c[2], t)) > F.dl * 0.3,
+  volnaCesta = (F, c) => volnoV(F, c, 0.3) && volnoV(F, c, 0.65) && volnoV(F, c, 1),
+  mirNa = (F, c) => {
+    F.vy = Math.atan2(c[2] - F.p[2], c[0] - F.p[0]);
+    F.vp = mez(-0.45, 0.45, Math.asin((c[1] - F.p[1]) / (vzdal(c, F.p) || 1)));
+    F.roz = 1;
+  };
 // vede rybu, která má právě u skály práci; vrací true, dokud ji vede
 function zijUskaly(F, dt) {
   const A = AKCE;
@@ -606,13 +625,8 @@ function zijUskaly(F, dt) {
       l = vzdal(c, F.p);
     if (l > (A.typ == 'proplav' ? F.dl * 0.8 : F.dl * 0.7 + 1)) {
       // nablízku a s volnou cestou míří rovnou k místu a zpomalí, jinak by kolem něj kroužila
-      const vol = l < F.dl * 3.2 && [0.3, 0.65, 1].every((t) => odstup(...lerp(F.p, c, t)) > F.dl * 0.3);
-      if (vol) {
-        const d = norm(c.map((v, i) => v - F.p[i]));
-        F.vy = Math.atan2(d[2], d[0]);
-        F.vp = mez(-0.45, 0.45, Math.asin(d[1]));
-        F.roz = 1;
-      }
+      const vol = l < F.dl * 3.2 && volnaCesta(F, c);
+      if (vol) mirNa(F, c);
       pluj(
         F,
         c,
@@ -648,6 +662,7 @@ function krytZacni(h) {
     .slice(0, 1);
   if (!K.length) return false;
   h.kryt = { t: 0, do: 5 + rn() * 3, K };
+  for (const F of h.F) vystras(F, 0.6);
   h.w = posun(K[0].p, [-13, 9 + K[0].r * 0.5, 5], 1);
   h.t = 14;
   return true;

@@ -36,6 +36,7 @@ const SOURCES = [
   'sound',
   'music',
   'life',
+  'needs',
   'fish-movement',
   'anemone',
   'turtle',

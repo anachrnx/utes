@@ -427,6 +427,7 @@ const murNova = (i) => ({
   f: [...DIRY[i].g],
   v: 0,
   rr: 10,
+  po: potNove(),
   stav: 'dira',
   zas: 0,
   ven: 14,

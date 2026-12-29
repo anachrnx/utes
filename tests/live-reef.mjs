@@ -1,0 +1,156 @@
+// Spustí celý útes (sestavený utes-web.html) v Node bez prohlížeče a bez kreslení: WebGL i stránku nahrazují atrapy,
+// takže běží jen život útesu a dvacet minut se odehraje za pár desítek vteřin. Používá ho tests/ecosystem.mjs.
+import fs from 'fs';
+import path from 'path';
+import os from 'os';
+import { fileURLToPath } from 'url';
+import { Worker, isMainThread, parentPort, workerData } from 'worker_threads';
+const HTML = path.join(path.dirname(fileURLToPath(import.meta.url)), '../utes-web.html');
+
+// atrapa, na které jde cokoli zavolat, přečíst i nastavit
+const atrapa = (vlastni = {}) => {
+  const f = function () {};
+  return new Proxy(f, {
+    get: (_, k) => {
+      if (k in vlastni) return vlastni[k];
+      if (k === Symbol.toPrimitive) return () => 0;
+      if (k === Symbol.iterator) return [][Symbol.iterator].bind([]);
+      if (k === 'then') return undefined;
+      return (vlastni[k] = atrapa());
+    },
+    set: (_, k, v) => ((vlastni[k] = v), true),
+    has: () => true,
+    apply: () => atrapa(),
+    construct: () => atrapa(),
+  });
+};
+const JEN_WEBGPU = /^(jadro|spustRoury|zaznamRour|roury|vynechane|pripravRoury|dokresleno)$/;
+// kontext WebGL2: konstanty jsou čísla, shadery vždy projdou a uniformy se vyčtou z jejich textu
+const jadro = () => {
+  const vlastni = {
+    ACTIVE_UNIFORMS: 2,
+    TIMEOUT_EXPIRED: 3,
+    getExtension: () => ({}),
+    createShader: () => ({ zdroj: '' }),
+    shaderSource: (s, t) => (s.zdroj = t),
+    createProgram: () => ({ U: [] }),
+    attachShader: (p, s) => {
+      for (const m of s.zdroj.matchAll(/\buniform\s+(?:(?:high|medium|low)p\s+)?\w+\s+([^;]+);/g))
+        for (const j of m[1].split(',')) p.U.push(j.trim().replace(/\[.*/, ''));
+    },
+    getProgramParameter: (p, co) => (co == 2 ? p.U.length : 1),
+    getActiveUniform: (p, i) => ({ name: p.U[i], type: 1 }),
+    getUniformLocation: () => 0,
+  };
+  return new Proxy(vlastni, {
+    get: (o, k) => {
+      if (k in o || typeof k != 'string' || JEN_WEBGPU.test(k)) return o[k];
+      if (/^[A-Z0-9_]+$/.test(k)) return 1;
+      if (/^(getShaderParameter|getParameter|checkFramebufferStatus|clientWaitSync)$/.test(k)) return () => 1;
+      if (/InfoLog$/.test(k)) return () => '';
+      if (/^(create|fenceSync)/.test(k)) return () => ({});
+      return () => undefined;
+    },
+  });
+};
+
+// adresa je část za #, kod se vloží na konec útesu a vidí všechno uvnitř; co přiřadí do window.VEN, to se vrátí
+export async function spustUtes(adresa, kod, { semeno = 1, html = HTML, okno: navic = {} } = {}) {
+  const s = fs.readFileSync(html, 'utf8'),
+    skripty = [...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]),
+    konec = 'requestAnimationFrame(smycka)})';
+  if (!skripty.at(-1).endsWith(konec)) throw Error('sestavení se změnilo');
+  skripty[skripty.length - 1] =
+    skripty.at(-1).slice(0, -konec.length) + kod + '\n;window.HOTOVO()}).catch(e=>window.HOTOVO(e))';
+  const D0 = 1798000000000 + semeno * 7919;
+  let nahoda = semeno * 48271;
+  const cas = class extends Date {
+    constructor(...a) {
+      a.length ? super(...a) : super(D0);
+    }
+    static now() {
+      return D0;
+    }
+  };
+  Math.random = () => (nahoda = (nahoda * 16807) % 2147483647) / 2147483647;
+  const g = jadro(),
+    platno = () =>
+      atrapa({
+        width: 960,
+        height: 600,
+        clientWidth: 960,
+        clientHeight: 600,
+        getContext: (k) =>
+          k == '2d' ? atrapa({ getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }) : g,
+      }),
+    prvky = new Map(),
+    prvek = (id) => (prvky.has(id) || prvky.set(id, id == 'c' ? platno() : atrapa({ value: '0' })), prvky.get(id));
+  let hotovo,
+    bezi = true;
+  const cekej = new Promise((ok, ne) => (hotovo = (e) => ((bezi = false), e ? ne(e) : ok())));
+  const okno = {
+    performance: { now: () => 1000 },
+    Date: cas,
+    innerWidth: 960,
+    innerHeight: 600,
+    devicePixelRatio: 1,
+    screen: { width: 960, height: 600 },
+    navigator: { userAgent: 'node', maxTouchPoints: 0, language: 'cs' },
+    location: { hash: '#' + adresa, search: '?webgl', protocol: 'file:', href: 'file:///utes', reload() {} },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    getComputedStyle: () => atrapa(),
+    fetch: () => Promise.reject(Error('bez sítě')),
+    addEventListener() {},
+    dispatchEvent() {},
+    scrollTo() {},
+    // po načtení už se nic samo neděje, čas posouvá jen vložený kód
+    requestAnimationFrame: (f) => (bezi && setImmediate(() => f(1000)), 1),
+    setTimeout: (f) => (bezi && setImmediate(f), 1),
+    clearTimeout() {},
+    setInterval: () => 0,
+    clearInterval() {},
+    AudioContext: atrapa(),
+    HOTOVO: hotovo,
+    ...navic,
+    document: atrapa({
+      images: [],
+      hidden: false,
+      getElementById: prvek,
+      createElement: (t) => (t == 'canvas' ? platno() : atrapa()),
+      querySelectorAll: () => [],
+      addEventListener() {},
+    }),
+  };
+  okno.window = okno.self = okno;
+  // jedna funkce místo vm: globály jsou její parametry a kód běží stejně rychle jako v prohlížeči
+  new Function(...Object.keys(okno), skripty.join('\n'))(...Object.values(okno));
+  await cekej;
+  return okno.VEN;
+}
+
+// totéž ve vlastním vlákně: útesy na sobě nezávisejí, takže jich běží několik najednou, nejvýš ale čtyři
+const NARAZ = Math.max(1, Math.min(4, os.availableParallelism() - 1)),
+  fronta = [];
+let bezicich = 0;
+const dalsi = () => {
+  if (bezicich >= NARAZ || !fronta.length) return;
+  const { uloha, ok, ne } = fronta.shift();
+  bezicich++;
+  let hotovo = false;
+  const w = new Worker(new URL(import.meta.url), { workerData: { utes: uloha } });
+  w.once('message', (v) => ((hotovo = true), ok(v), w.terminate()));
+  w.once('error', ne);
+  w.once('exit', () => {
+    if (!hotovo) ne(Error('útes skončil bez výsledku'));
+    bezicich--;
+    dalsi();
+  });
+};
+export const spustVedle = (...uloha) =>
+  new Promise((ok, ne) => {
+    fronta.push({ uloha, ok, ne });
+    dalsi();
+  });
+if (!isMainThread && workerData?.utes) parentPort.postMessage(await spustUtes(...workerData.utes));

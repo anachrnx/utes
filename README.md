@@ -51,6 +51,12 @@ Only one hunt runs at a time. The predator picks a fish at the edge of the shoal
 
 `src/ecosystem.js` works out how many of each species there are. Prey grows towards what the reef can feed and shelter (plankton, algae, healthy coral), and a few larvae always drift in from open water. Predators multiply when they have enough to eat. Rare prey hides among the corals, so nothing dies out; without predators the prey would outgrow its normal numbers by about a third. Every fish caught is subtracted and in time a young one replaces it. While the reef is open, fish are born faster than in nature, one minute counts as four hours, otherwise nobody would wait for them.
 
+### What the animals need
+
+`src/needs.js` gives every animal needs from 0 to 1: hunger, fear, tiredness, parasites and, in a shoal, company. Each species has its own temperament. The strongest need decides what the animal does: a hungry fish looks for food, a hungry predator hunts, a frightened fish hides, a tired one sleeps and an itchy one waits near the cleaner. Fear overrides everything at once, the others hold for at least four seconds, so animals do not flicker between two states. Nobody starves, a very hungry animal is only up to 15 % slower.
+
+`potreby(F)` returns the needs, one state and one reason as keys (`POT_STAVY`, `POT_DUVODY`), never as sentences. `podminky(c)` returns the health, light, algae and growth of a coral or the anemone. Each animal is worked out about twice a second, each in a different frame.
+
 ## Sound and music
 
 It's silent by default. The `m` key turns both on and off, and in the menu the reef and the music have their own volume. On an iPhone, sound that is turned on plays even in silent mode and stops music from other apps.
@@ -72,10 +78,10 @@ npm run test:fallback               # startup without WebGPU and when it fails
 npm run test:sound                  # music and effects reach the output, iPhone restrictions included
 npm run test:still                  # once scrolling stops, not a single pixel may change
 npm run test:pipelines              # no synchronous WebGPU pipeline creation after loading, with all visitors, predators and events
-npm run test:ecosystem              # balance of the species, needs only Node
+npm run test:ecosystem              # balance of the species and needs of the animals, a finished build and Node are enough
 ```
 
-All but the last test need [Playwright](https://playwright.dev/) with Chrome and a finished build.
+All tests need a finished build, and all but the last also [Playwright](https://playwright.dev/) with Chrome.
 
 ### Smooth scrolling
 

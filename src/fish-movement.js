@@ -271,7 +271,11 @@ function novyCil(F) {
     for (let i = 0; i < 10; i++) {
       const a = rn() * 6.283,
         r = (1 + rn() * 4) * (1 - 0.4 * BOUR),
-        kk = (1 - 0.35 * BOUR) * (1 - 0.4 * (L.noc || 0)) * (0.42 + 0.58 * eS(0.15, 0.9, EKO.a)),
+        kk =
+          (seBoji(F) ? 0.5 : F.po.chce == 'hlad' ? 1.2 : 1) *
+          (1 - 0.35 * BOUR) *
+          (1 - 0.4 * (L.noc || 0)) *
+          (0.42 + 0.58 * eS(0.15, 0.9, EKO.a)),
         p = [
           SAS.p[0] + K[0] * kk + Math.cos(a) * r,
           SAS.p[1] + K[1] * kk + Math.sin(a) * r * 0.5,
@@ -305,6 +309,16 @@ function novyCil(F) {
     return;
   }
   let [y0, y1] = F.pasmo;
+  // koho trápí paraziti, drží se poblíž čističe, dokud na něj nepřijde řada
+  if (F.po.chce == 'paraziti' && !vz && STAN) {
+    const p = STAN.p.map((v, i) => v + STAN.n[i] * (F.dl * 1.5 + 9) + (rn() - 0.5) * [26, 14, 12][i]);
+    if (odstup(...p) > F.dl * 0.9 && vzdal(p, F.p) > F.dl * 1.6) {
+      F.cil = p;
+      F.lhuta = 10 + rn() * 6;
+      F.jite = 0;
+      return;
+    }
+  }
   y1 = Math.max(y0 + 14, y1 - 26 * BOUR);
   if (LAKA && !vz && !F.pase && rn() < 0.55) {
     const p = LAKA.p.map((v, i) => v + (rn() - 0.5) * [16, 8, 8][i]);
@@ -323,7 +337,8 @@ function novyCil(F) {
   let b = null,
     bs = -1e9,
     bp = false;
-  const jist = rn() < (F.n == 'klipka' ? 0.34 : 0.18 + 0.55 * (1 - EKO.s)),
+  // hladová ryba míří ke skále za potravou skoro pokaždé, sytá jen občas
+  const jist = rn() < (F.po.chce == 'hlad' ? 0.9 : F.n == 'klipka' ? 0.2 : 0.1 + 0.35 * (1 - EKO.s)),
     pomer = cv.width / cv.height,
     vObr = (p) => Math.abs(p[1] - OKO[1] + 2.5) < 20 && Math.abs(p[0] - OKO[0] + 1) < 21 * pomer + 5,
     plno =
@@ -386,7 +401,7 @@ function zijRyba(F, dt) {
   CIZI = !F.doma;
   if (F.chycen) return;
   const noc = L.noc || 0,
-    ti = (1 - 0.5 * noc) * (1 - 0.25 * BOUR) * (0.8 + 0.26 * EKO.s);
+    ti = (1 - 0.5 * noc) * (1 - 0.25 * BOUR) * (0.8 + 0.26 * EKO.s) * slabost(F);
   F.zere = false;
   if (zijZasah(F, dt)) return;
   if (UVOD && F == RYBY[0]) {
@@ -443,9 +458,12 @@ function zijRyba(F, dt) {
     return;
   }
   // potrava: každé zrnko má nejvýš jednoho zájemce, ostatní si najdou jiné nebo se nepletou
+  // hladová ji vidí z větší dálky a sní víc, vystrašená na ni nemyslí
+  const hlad = F.po.hlad;
   let z = null,
-    zd = F.doma ? 24 : 44 + 30 * (1 - EKO.s);
+    zd = (F.doma ? 24 : 44 + 30 * (1 - EKO.s)) * (0.7 + 0.6 * hlad);
   for (const q of ZRNA) {
+    if (seBoji(F)) break;
     if (q.pryc || (q.kdo && q.kdo !== F && q.kdo.zr === q)) continue;
     const d = Math.hypot(q.p[0] - F.p[0], (q.p[1] - F.p[1]) * 1.2, q.p[2] - F.p[2]) * (q === F.zr ? 0.6 : 1);
     if (d < zd && odstup(...q.p) > F.dl * 0.3) {
@@ -454,7 +472,7 @@ function zijRyba(F, dt) {
     }
   }
   if (F.zr && F.zr !== z) F.zr = null;
-  if (z && (F.syt || 0) < 1.4 + (F.doma ? 0 : 1) + 2.6 * (1 - EKO.s)) {
+  if (z && (F.syt || 0) < (1.4 + (F.doma ? 0 : 1) + 2.6 * (1 - EKO.s)) * (0.6 + 0.8 * hlad)) {
     z.kdo = F;
     F.zr = z;
     F.zere = true;
@@ -465,6 +483,7 @@ function zijRyba(F, dt) {
       z.pryc = true;
       F.zr = null;
       F.syt = (F.syt || 0) + 1;
+      potUber(F, 'hlad', 0.15);
       F.cil = null;
     }
     pohon(F, dt);
@@ -492,7 +511,10 @@ function zijRyba(F, dt) {
       F.v += ((o > 0.9 ? 1.1 : 0.15) - F.v) * (1 - Math.exp(-dt * 3.5));
       dokonciPohyb(F, dt);
       if (F.jite > 2.4 || o < 0.1) {
-        if (!BEZ_RAS.has(F.n) && F.jite > 0.5) ekoPase(F);
+        if (F.jite > 0.5) {
+          potUber(F, 'hlad', 0.16);
+          if (!BEZ_RAS.has(F.n)) ekoPase(F);
+        }
         novyCil(F);
       }
     } else pluj(F, F.cil, dt, mez(1.8, F.rych * ti, 1.2 + l * 0.32), { tesne: 1 });
@@ -698,9 +720,11 @@ function zijHejno(h, dt) {
       F.mimo = true;
       continue;
     }
+    const chce = F.po.chce,
+      sam = chce == 'samota' || chce == 'strach'; // kdo se bojí nebo se ztratil, drží se hejna a za potravou nejde
     let q = null,
-      qd = 22;
-    if (!kr && F.fz % 1 < 0.45 && (F.syt || 0) < 1)
+      qd = 14 + 16 * F.po.hlad;
+    if (!kr && !sam && F.fz % 1 < 0.45 && (F.syt || 0) < 0.6 + F.po.hlad)
       for (const z of ZRNA)
         if (!z.pryc && (!z.kdo || z.kdo.zr !== z)) {
           const e = Math.hypot(...z.p.map((v, i) => v - F.p[i])) * (1 + ((F.fz * z.r * 37) % 1));
@@ -711,20 +735,22 @@ function zijHejno(h, dt) {
         }
     const kor = F.kor && LOV && LOV.misto && !F.utek ? LOV.misto : null;
     if (kor) q = null;
-    if (!q && !kr && !h.hlub && !pr && noc < 0.5 && !kor) {
+    if (sam) F.lov = null;
+    if (!q && !kr && !sam && !h.hlub && !pr && noc < 0.5 && !kor) {
       F.lt = (F.lt === undefined ? rn() * 5 : F.lt) - dt;
       if (F.lov) {
         F.lov.z += dt;
         if (F.lov.z > 1.6 || F.lov.k.s > 0) F.lov = null;
       } else if (F.lt < 0) {
         F.lov = korist(F);
-        F.lt = F.lov ? 1.5 + rn() * 4 : 1 + rn() * 2;
+        F.lt = chce == 'hlad' ? 1 + rn() * 2 : 4 + rn() * 7;
       }
       if (F.lov) {
         const p = F.lov.p,
           d = Math.hypot(...p.map((v, i) => v - F.p[i] - F.f[i] * F.dl * 0.5));
         if (d < 1.1) {
           F.lov.k.s = 3 + rn() * 5;
+          potUber(F, 'hlad', 0.16);
           F.lov = null;
           EKO.p = Math.max(0.05, EKO.p - 2e-6);
         } else {
@@ -733,7 +759,7 @@ function zijHejno(h, dt) {
         }
       }
     }
-    const s = h.hlub ? 1 : 1 - 0.34 * BOUR,
+    const s = (h.hlub ? 1 : 1 - 0.34 * BOUR) * (1 - 0.3 * F.po.strach),
       t = pr
         ? [-125, V.p[1] + F.of[1], -46]
         : kor
@@ -775,7 +801,7 @@ function zijHejno(h, dt) {
           w[2] += e * k;
         }
       }
-    let mx = h.rych * (kr ? 2.5 : q ? 1.7 : 1.35),
+    let mx = h.rych * (kr ? 2.5 : q || chce == 'samota' ? 1.7 : 1.35),
       rz = (kr ? 5 : 1.9) * zp;
     // úlek: strach se hejnem šíří jako vlna, nejbližší ryby vystřelí první
     if (h.strach && !neob) {
@@ -819,6 +845,7 @@ function zijHejno(h, dt) {
     F.ot += (mez(-0.4, 0.4, F.om * 0.16) - F.ot) * (1 - Math.exp(-dt * 4));
     if (q && !F.lov && qd < 1.8) {
       q.pryc = true;
+      potUber(F, 'hlad', 0.25);
       F.syt = (F.syt || 0) + 1;
     }
     pohon(F, dt);
