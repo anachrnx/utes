@@ -67,7 +67,12 @@ export const SCENY = {
   okno: { jm: 'Po změně velikosti okna', h: 't=20&' + D, n: 4, co: { 2: { okno: [700, 520] } } },
   navsteva: { jm: 'Ryby na přivolání', h: 't=20&' + D + '&prehlidka=pomec,beloprsy,ploskozubec' },
   retina: { jm: 'Retina displej (2×)', h: 't=20&' + D, okno: [480, 300], dpr: 2 },
+  nad: { jm: 'Nad hladinou v poledne', h: 't=20&' + D + '&nad=6' },
+  rez: { jm: 'Kamera přesně na hladině', h: 't=20&' + D + '&nad=0' },
+  podhladinou: { jm: 'Těsně pod hladinou', h: 't=20&' + D + '&nad=-1.8' },
 };
+// USPORA=1 (0, auto) před příkazem pustí zkoušku v daném režimu; jinak platí režim podle zařízení, na počítači plná kvalita
+export const REZIM = process.env.USPORA ? 'uspora=' + process.env.USPORA : '';
 export const ZAC = () => {
   // falešné hodiny a ruční snímky
   const D0 = 1798000000000;
@@ -158,7 +163,7 @@ async function jedno(jmeno, jadro, port) {
     p.on('pageerror', (e) => ch.push(e.message));
     await p.addInitScript(ZAC);
     await p.goto(
-      `http://localhost:${port}/${jadro == 'webgl' ? '?webgl' : ''}#${S.h}${/mer=/.test(S.h) ? '' : '&mer=1'}`,
+      `http://localhost:${port}/?${jadro == 'webgl' ? 'webgl&' : ''}${REZIM}#${S.h}${/mer=/.test(S.h) ? '' : '&mer=1'}`,
     );
     await p.waitForFunction(() => window.__cekaj && __cekaj() && window.__stav, null, { polling: 100 });
     const kdo = await p.evaluate(() => __jadro),

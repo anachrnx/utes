@@ -112,6 +112,7 @@ document.addEventListener('visibilitychange', () =>
 function zvukKrok(dt) {
   if (!AU) return;
   hudbaKrok(dt);
+  vzacZvukKrok(dt);
   // po ztlumení nechá doznít ozvěnu a pak zvuk uvolní ostatním aplikacím
   if (zvukHraje()) tichoT = AU.a.currentTime;
   else if (AU.a.currentTime - tichoT > 6 && AU.a.state == 'running') {
@@ -129,7 +130,7 @@ function zvukKrok(dt) {
   n(AU.vlg.gain, (1 - h) * (0.16 + 0.5 * w) * (0.62 + 0.38 * Math.sin(T * 0.47) * Math.sin(T * 0.19 + 1)), 0.4);
   n(AU.deg.gain, (1 - h) ** 2 * Math.min(0.2, POC.dest * 0.09));
   AU.dal -= dt;
-  if (AU.dal < 0 && hlasC) {
+  if (AU.dal < 0 && hlasC && (!OKO || OKO[1] < 74.5)) {
     AU.dal = 0.03 + Math.random() * (0.16 + 0.5 * h);
     const b = a.createBufferSource(),
       B = a.createBuffer(1, (a.sampleRate * 0.012) | 0, a.sampleRate),
@@ -143,4 +144,5 @@ function zvukKrok(dt) {
     b.connect(x).connect(p).connect(g);
     b.start();
   }
+  nadZvukKrok(dt);
 } // praskání krevetek, hlas živého útesu

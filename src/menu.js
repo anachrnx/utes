@@ -37,81 +37,94 @@ const vyber = (id, n, m, v) =>
   vec_ = (id, k, n, p) =>
     `<button type="button" id="${id}" aria-label="${p}">${kresbaAtlas(k).replace('<svg ', '<svg aria-hidden="true" ')}<span>${n}</span></button>`;
 // ryby, které jde přivolat; popisy mají v atlasu
-const RYBY_MENU = [
-  ['zluty', 'Bodlok žlutý'],
-  ['modry', 'Bodlok pestrý'],
-  ['klaun', 'Klaun očkatý'],
-  ['klipka', 'Zobec obecný'],
-  ['pomec', 'Pomec císařský'],
-  ['beloprsy', 'Bodlok běloprsý'],
-  ['ploskozubec', 'Plosko&shy;zubec'],
-];
+const RYBY_MENU = ['zluty', 'modry', 'klaun', 'klipka', 'pomec', 'beloprsy', 'ploskozubec'];
 const MENU_HTML =
-  () => `<button type="button" id="pb" aria-label="Otevřít menu" aria-expanded="false" aria-controls="pt">${ZNACKY.menu}<span>Menu</span></button>
-<section id="pt" role="dialog" tabindex="-1" aria-label="Menu útesu" data-s="more">
-<div id="ob"><svg id="ob_k" aria-hidden="true"></svg><input type="range" id="p_cas" min="0" max="23.75" step=".25" aria-label="Denní doba"></div>
-<header><div id="uch"></div><div class="na"><b id="na_h"></b><span id="na_p"></span></div><button type="button" id="p_ted" hidden>Teď</button><button type="button" id="p_zpet" data-s="more" hidden>‹ Zpět</button><button type="button" id="p_skr" aria-label="Zavřít menu">${ZNACKY.dolu}</button></header>
+  () => `<button type="button" id="pb" aria-label="${tx('menu.open')}" aria-expanded="false" aria-controls="pt">${ZNACKY.menu}<span>${tx('menu.button')}</span></button>
+<section id="pt" role="dialog" tabindex="-1" aria-label="${tx('menu.dialog')}" data-s="more">
+<div id="ob"><svg id="ob_k" aria-hidden="true"></svg><input type="range" id="p_cas" min="0" max="23.75" step=".25" aria-label="${tx('menu.timeOfDay')}"></div>
+<header><div id="uch"></div><div class="na"><b id="na_h"></b><span id="na_p"></span></div><button type="button" id="p_ted" hidden>${tx('menu.now')}</button><button type="button" id="p_zpet" data-s="more" hidden>${tx('menu.back')}</button><button type="button" id="p_skr" aria-label="${tx('menu.close')}">${ZNACKY.dolu}</button></header>
+<div id="p_rez_bar"></div>
 <div class="ob">
-<div id="s_more" role="tabpanel" aria-labelledby="z_more"><div class="ra"><span id="p_verze">Útes ${O_APLIKACI.verze}</span><div class="dv">${O_APLIKACI.stranky.map((s) => `<button type="button" data-s="${s.k}" aria-label="${s.nazev}">${s.tlacitko}</button>`).join('')}</div></div>${radek(
-    'Počasí',
+<div id="s_more" role="tabpanel" aria-labelledby="z_more"><div class="ra"><span id="p_verze">${tx('page.version', { version: O_APLIKACI.verze })}</span><div class="dv">${O_APLIKACI.stranky.map((s) => `<button type="button" data-s="${s.k}" aria-label="${tx(`page.${s.k}.title`)}">${tx(`page.${s.k}.button`)}</button>`).join('')}</div></div>${radek(
+    tx('weather.label'),
     vyber(
       'p_poc',
-      'Počasí',
+      tx('weather.label'),
       [
-        ['', 'Dnes'],
-        ['0', 'Jasno'],
-        ['1', 'Mraky'],
-        ['2', 'Bouřka'],
+        ['', tx('weather.today')],
+        ['0', tx('weather.clear')],
+        ['1', tx('weather.clouds')],
+        ['2', tx('weather.storm')],
       ],
       '',
     ),
   )}${radek(
-    'Měsíc',
+    tx('moon.label'),
     vyber(
       'p_mes',
-      'Měsíc',
+      tx('moon.label'),
       [
-        ['', 'Dnes'],
-        ['1', 'Úplněk'],
-        ['0', 'Nov'],
+        ['', tx('moon.today')],
+        ['1', tx('moon.full')],
+        ['0', tx('moon.new')],
       ],
       '',
     ),
-  )}${tahlo('p_zv', 'o_zv', 'Zvuk', 0, 100, 5)}${tahlo('p_hu', 'o_hu', 'Hudba', 0, 100, 5)}</div>
-<div id="s_ryba" role="tabpanel" aria-labelledby="z_ryba" hidden><div class="ho dva">${vec_('p_zel', 'zelva', 'Kareta', 'Kareta, přivolat')}${vec_('p_man', 'manta', 'Manta', 'Manta, přivolat')}</div><h3>Ryby</h3><div class="ho ryb">${RYBY_MENU.map(([k, n]) => vec_('p_f_' + k, k, n, n + ', přivolat')).join('')}${vec_('p_cis', 'cistic', 'Čistič', 'Čistič, čištění ryb')}</div><h3>Dravci na lovu</h3><div class="pr ct">${vec_('p_d_kan', 'kanic', 'Kanic', 'Kanic, vyslat na lov')}${vec_('p_d_per', 'perutyn', 'Perutýn', 'Perutýn, vyslat na lov')}${vec_('p_d_kra', 'kranas', 'Kranas', 'Kranas, vyslat na lov')}${vec_('p_d_mur', 'murena', 'Muréna', 'Muréna, vyslat na lov')}</div><h3>Co se může přihodit</h3><div class="pr">${vec_('p_mra', 'mrak', 'Mrak', 'Mrak, přihnat')}${vec_('p_hv', 'hvezda', 'Hvězdice', 'Hvězdice, trnová koruna')}${vec_('p_la', 'lahev', 'Lahev', 'Lahev, shodit')}${vec_('p_si', 'sit', 'Síť', 'Síť, rybářská')}${vec_('p_hl', 'hlina', 'Hlína', 'Hlína po dešti')}</div><h3>Ryby u skály</h3><div class="dv dva"><button type="button" id="p_oku">Okusování</button><button type="button" id="p_prp">Proplutí</button><button type="button" id="p_drb">Drbání</button><button type="button" id="p_kry">Úkryt hejna</button><button type="button" id="p_nar">Náraz do korálu</button></div></div>
+  )}${tahlo('p_zv', 'o_zv', tx('sound.effects'), 0, 100, 5)}${tahlo('p_hu', 'o_hu', tx('sound.music'), 0, 100, 5)}${radek(
+    tx('language.label'),
+    vyber(
+      'p_jaz',
+      tx('language.label'),
+      [
+        ['cs', '<span lang="cs">Čeština</span>'],
+        ['en', '<span lang="en">English</span>'],
+      ],
+      JAZYK,
+    ),
+  )}</div>
+<div id="s_ryba" role="tabpanel" aria-labelledby="z_ryba" hidden><div class="ho dva">${vec_('p_zel', 'zelva', tx('species.zelva.short'), tx('summon.one', { name: tx('species.zelva') }))}${vec_('p_man', 'manta', tx('species.manta.short'), tx('summon.one', { name: tx('species.manta') }))}</div><h3>${tx('summon.fish')}</h3><div class="ho ryb">${RYBY_MENU.map((k) => vec_('p_f_' + k, k, tx('fish.' + k), tx('summon.one', { name: tx('species.' + k) }))).join('')}${vec_('p_cis', 'cistic', tx('summon.cleaner'), tx('summon.cleaner.aria'))}</div><h3>${tx('summon.hunters')}</h3><div class="pr ct">${vec_('p_d_kan', 'kanic', tx('hunt.kan'), tx('hunt.kan.aria'))}${vec_('p_d_per', 'perutyn', tx('hunt.per'), tx('hunt.per.aria'))}${vec_('p_d_kra', 'kranas', tx('hunt.kra'), tx('hunt.kra.aria'))}${vec_('p_d_mur', 'murena', tx('hunt.mur'), tx('hunt.mur.aria'))}</div><h3>${tx('summon.events')}</h3><div class="pr">${vec_('p_mra', 'mrak', tx('event.cloud'), tx('event.cloud.aria'))}${vec_('p_hv', 'hvezda', tx('event.star'), tx('event.star.aria'))}${vec_('p_la', 'lahev', tx('event.bottle'), tx('event.bottle.aria'))}${vec_('p_si', 'sit', tx('event.net'), tx('event.net.aria'))}${vec_('p_hl', 'hlina', tx('event.silt'), tx('event.silt.aria'))}</div>${vzacMenuHtml()}<h3>${tx('summon.behaviour')}</h3><div class="dv dva"><button type="button" id="p_oku">${tx('behaviour.nibble')}</button><button type="button" id="p_prp">${tx('behaviour.swimBehind')}</button><button type="button" id="p_drb">${tx('behaviour.scratch')}</button><button type="button" id="p_kry">${tx('behaviour.shelter')}</button><button type="button" id="p_nar">${tx('behaviour.bump')}</button></div></div>
 <div id="s_atlas" role="tabpanel" aria-labelledby="z_atlas" hidden>${ATLAS_HTML()}</div>
-<div id="s_koral" role="tabpanel" aria-labelledby="z_koral" hidden>${tahlo('p_den', 'o_den', 'Stáří', 0, 800, 1)}<div id="ek"></div><h3>Kdo tu žije</h3><div id="en" class="ekm"></div>${radek(
-    'Čas',
+<div id="s_koral" role="tabpanel" aria-labelledby="z_koral" hidden>${tahlo('p_den', 'o_den', tx('age.label'), 0, 800, 1)}<div id="ek"></div><h3>${tx('reef.who')}</h3><div id="en" class="ekm"></div>${radek(
+    tx('time.label'),
     vyber(
       'p_ry',
-      'Čas ekosystému',
+      tx('time.aria'),
       [
-        ['1', 'Skutečný'],
-        ['3600', '1 hodina/s'],
-        ['43200', '12 hodin/s'],
+        ['1', tx('time.real')],
+        ['3600', tx('time.hour')],
+        ['43200', tx('time.halfDay')],
       ],
       '1',
     ),
   )}
-<h3>Posunout útes dopředu</h3><div class="ra"><span>S péčí</span><div class="dv"><button type="button" id="p_pec" aria-label="+ týden s péčí">+ týden</button><button type="button" id="p_mes1" aria-label="+ měsíc s péčí">+ měsíc</button></div></div><div class="ra"><span>Bez péče</span><div class="dv"><button type="button" id="p_bez" aria-label="+ týden bez péče">+ týden</button><button type="button" id="p_mes0" aria-label="+ měsíc bez péče">+ měsíc</button></div></div></div>
-${O_APLIKACI.stranky.map((s) => `<div id="s_${s.k}" class="cte" role="region" aria-label="${s.nazev}" hidden>${s.html}</div>`).join('')}<div id="s_obraz" role="tabpanel" aria-labelledby="z_obraz" hidden><div id="pr"></div>${radek(
-    'Krev',
+<h3>${tx('forward.title')}</h3><div class="ra"><span>${tx('forward.care')}</span><div class="dv"><button type="button" id="p_pec" aria-label="${tx('forward.weekCare')}">${tx('forward.week')}</button><button type="button" id="p_mes1" aria-label="${tx('forward.monthCare')}">${tx('forward.month')}</button></div></div><div class="ra"><span>${tx('forward.noCare')}</span><div class="dv"><button type="button" id="p_bez" aria-label="${tx('forward.weekNoCare')}">${tx('forward.week')}</button><button type="button" id="p_mes0" aria-label="${tx('forward.monthNoCare')}">${tx('forward.month')}</button></div></div></div>
+${O_APLIKACI.stranky.map((s) => `<div id="s_${s.k}" class="cte" role="region" aria-label="${tx(`page.${s.k}.title`)}" hidden>${(JAZYK == 'en' && s.en) || s.html}</div>`).join('')}<div id="s_obraz" role="tabpanel" aria-labelledby="z_obraz" hidden><h3>${tx('quality.label')}</h3>${vyber(
+    'p_us',
+    tx('quality.label'),
+    [
+      ['', tx('quality.auto')],
+      ['1', tx('quality.saving')],
+      ['0', tx('quality.full')],
+    ],
+    '',
+  )}<div id="pr"></div>${radek(
+    tx('picture.blood'),
     vyber(
       'p_kr',
-      'Krev při lovu',
+      tx('picture.blood.aria'),
       [
-        ['0', 'Vypnutá'],
-        ['1', 'Zapnutá'],
+        ['0', tx('picture.blood.off')],
+        ['1', tx('picture.blood.on')],
       ],
       '0',
     ),
   )}${radek(
-    'Strop FPS',
+    tx('picture.fpsCap'),
     vyber(
       'pf',
-      'Strop FPS',
+      tx('picture.fpsCap'),
       [
-        ['0', 'Žádný'],
+        ['0', tx('picture.fpsNone')],
         ['120', '120'],
         ['60', '60'],
         ['30', '30'],
@@ -119,28 +132,28 @@ ${O_APLIKACI.stranky.map((s) => `<div id="s_${s.k}" class="cte" role="region" ar
       '0',
     ),
   )}${radek(
-    'Rozlišení',
+    tx('picture.resolution'),
     vyber(
       'pm',
-      'Rozlišení',
+      tx('picture.resolution'),
       [
-        ['0', 'Auto'],
-        ['1', 'Plné'],
-        ['.8', 'Vyšší'],
-        ['.56', 'Střední'],
-        ['.4', 'Nízké'],
+        ['0', tx('picture.auto')],
+        ['1', tx('picture.full')],
+        ['.8', tx('picture.high')],
+        ['.56', tx('picture.medium')],
+        ['.4', tx('picture.low')],
       ],
       '0',
     ),
   )}
-<div class="dv"><button type="button" id="pz">Vrátit výchozí</button></div><small>Model karety: „Sea Turtle“, vinish.dev, CC BY 4.0, upraveno</small></div>
+<div class="dv"><button type="button" id="pz">${tx('picture.reset')}</button></div><small>${tx('picture.credit')}</small></div>
 </div>
-<nav role="tablist" aria-label="Části menu">${[
-    ['more', 'Moře'],
-    ['ryba', 'Přivolat'],
-    ['atlas', 'Atlas'],
-    ['koral', 'Útes'],
-    ['obraz', 'Obraz'],
+<nav role="tablist" aria-label="${tx('menu.sections')}">${[
+    ['more', tx('tab.sea')],
+    ['ryba', tx('tab.summon')],
+    ['atlas', tx('tab.atlas')],
+    ['koral', tx('tab.reef')],
+    ['obraz', tx('tab.picture')],
   ]
     .map(
       ([k, n], i) =>
@@ -232,10 +245,25 @@ const MENU_CSS = `#pn{--pena:#eef8fa;--tlum:rgba(226,243,247,.78);--zluta:#ffd23
 #pn nav{position:relative;flex:none;margin-top:auto;display:grid;grid-template-columns:repeat(5,1fr);padding:0 12px 8px}#pn nav button{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;height:56px;border-radius:18px;font-size:12px;line-height:16px;color:var(--tlum);transition:color .2s}#pn nav button[aria-selected=true]{color:var(--zluta)}
 @media(hover:hover){#pn .dv button:hover,#p_skr:hover{background:rgba(214,240,247,.2)!important}#pn .ho button:hover svg{transform:translateX(4px) scale(1.06)}#pn .pr button:hover,#pn details:not([open]) summary:hover{background:var(--plo)}#pn .pr button:hover svg{transform:translateY(-3px)}#pn nav button:hover{color:var(--pena)}#pn nav button[aria-selected=true]:hover{color:var(--zluta)}:is([data-zar=mac],[data-zar=ipad],[data-zar=iphone]) #pn #pb:hover{background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.1) 52%,rgba(255,255,255,.15)),rgba(12,48,68,.52)}:is([data-zar=android],[data-zar=android-velky]) #pn #pb:hover{background:rgba(24,84,110,.92)}[data-zar=win] #pn #pb:hover{background:rgba(24,56,74,.82);border-top-color:rgba(255,255,255,.32)}[data-zar=linux] #pn #pb:hover{background:rgba(20,60,80,.86);border-color:rgba(220,242,248,.32)}}
 @media(pointer:coarse){:is([data-zar=mac],[data-zar=win],[data-zar=linux]) #pn #pb{height:42px;padding:0 16px 0 13px}}
-/* telefon na výšku: tabule vyplave zespodu a dá se stáhnout dolů */
-@media(max-width:599px){#pt{left:8px;right:8px;width:auto;max-width:480px;margin:0 auto;bottom:max(8px,env(safe-area-inset-bottom));max-height:calc(100% - 64px)}#pn[data-z="1"] #pt{transform:translateY(calc(100% + 24px));opacity:1}:is([data-zar=mac],[data-zar=win],[data-zar=linux]) #pn #pb{left:12px;bottom:12px}#uch{display:block;position:absolute;z-index:1;top:0;left:25%;right:25%;height:44px;touch-action:none;cursor:grab}#uch::before{content:"";position:absolute;top:8px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:rgba(238,248,250,.5)}#pn header{height:76px;padding-top:20px}}
-@media(max-width:359px){#pn .ra:not(.ta){grid-template-columns:minmax(0,1fr);padding:4px 0}#pn .ob{padding-left:12px;padding-right:12px}#pn header{padding-left:12px}#pn .vy span,#pn .pr button{font-size:12px}#pn .ho svg{width:68px;height:42px}}
-@media(max-height:480px){#pt{bottom:12px;max-height:calc(100% - 24px)}:is([data-zar=ipad],[data-zar=android-velky],[data-zar=mac],[data-zar=win],[data-zar=linux]) #pn #pb{bottom:max(12px,env(safe-area-inset-bottom))}#ob,#pt[data-s=more] header{height:136px}#pn .ra{min-height:48px}#pn nav button{height:52px}#pn nav{padding-bottom:4px}}
+/* boční panel na šířku (rozevřené Duo, tablet, dost velký počítač) a tabule zespodu (na výšku, telefon, malé okno); rozhoduje viewport.js přes data-roz */
+[data-roz=bok] #pt{left:auto;right:0;top:0;bottom:0;width:var(--panel-w,384px);max-width:50vw;max-height:none;border-radius:0;transform-origin:100% 50%;padding-right:env(safe-area-inset-right)}
+[data-roz=bok] #pt::after{box-shadow:inset 1px 0 0 rgba(214,242,248,.18)}
+[data-roz=bok] #pn[data-z="1"] #pt{transform:translateX(100%);opacity:0;visibility:hidden}
+[data-roz=bok] #ob{height:calc(184px + env(safe-area-inset-top));border-radius:0}
+[data-roz=bok] #pn header{height:calc(72px + env(safe-area-inset-top));padding-top:calc(16px + env(safe-area-inset-top))}
+[data-roz=bok] #pt[data-s=more] header{height:calc(184px + env(safe-area-inset-top))}
+[data-roz=bok] #pn .ob{flex:1 1 auto}
+[data-roz=bok] #pn nav{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+[data-roz=bok] #p_skr svg{transform:rotate(-90deg)}
+[data-roz=spodek] #pt{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));width:auto;max-width:480px;margin:0 auto;bottom:max(8px,env(safe-area-inset-bottom));max-height:calc(100% - 64px)}
+[data-roz=spodek] #pn[data-z="1"] #pt{transform:translateY(calc(100% + 24px));opacity:1}
+[data-roz=spodek]:is([data-zar=mac],[data-zar=win],[data-zar=linux]) #pn #pb{left:12px;bottom:12px}
+[data-roz=spodek] #uch{display:block;position:absolute;z-index:1;top:0;left:25%;right:25%;height:44px;touch-action:none;cursor:grab}
+[data-roz=spodek] #uch::before{content:"";position:absolute;top:8px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:rgba(238,248,250,.5)}
+[data-roz=spodek] #pn header{padding-top:20px}
+[data-roz=spodek] #pt:not([data-s=more]) header{height:76px}
+@media(max-width:359px){#pn .ra:not(.ta){grid-template-columns:minmax(0,1fr);padding:4px 0}#pn .ob{padding-left:12px;padding-right:12px}#pn header{padding-left:12px}#pn .vy span,#pn .pr button{font-size:12px}#pn .ho svg{width:68px;height:42px}#pn .ho.ryb button{padding-left:0;padding-right:0}}
+@media(max-height:480px){[data-roz=spodek] #pt{bottom:max(8px,env(safe-area-inset-bottom));max-height:calc(100% - 16px)}:is([data-zar=ipad],[data-zar=android-velky],[data-zar=mac],[data-zar=win],[data-zar=linux]) #pn #pb{bottom:max(12px,env(safe-area-inset-bottom))}#ob,#pt[data-s=more] header{height:136px}#pn .ra{min-height:48px}#pn nav button{height:52px}#pn nav{padding-bottom:4px}}
 @media(prefers-reduced-motion:reduce){#pn *,#pn *::before,#pt{transition-duration:.01s!important}#pn[data-pryc] #pb{transform:none}}
 @media(prefers-reduced-transparency:reduce){#pt{background:#0a3a50;-webkit-backdrop-filter:none;backdrop-filter:none}#pn #pb{background:#0a3a50;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid rgba(226,248,252,.45)}[data-zar=duo] #pn #pb{background:#e4e6e0;-webkit-backdrop-filter:none;backdrop-filter:none}}@media(prefers-reduced-transparency:reduce) and (prefers-color-scheme:dark){[data-zar=duo] #pn #pb{background:#26343c}}`;
 // ---- obloha nad hladinou: křivka je skutečná výška slunce v ten den i s protaženým zimním večerem, pod hladinou je noc

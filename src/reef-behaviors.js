@@ -662,6 +662,7 @@ function krytZacni(h) {
     .slice(0, 1);
   if (!K.length) return false;
   h.kryt = { t: 0, do: 5 + rn() * 3, K };
+  ekoUdalost('ukryti', 'hejno', '', K[0].p, 0.45);
   for (const F of h.F) vystras(F, 0.6);
   h.w = posun(K[0].p, [-13, 9 + K[0].r * 0.5, 5], 1);
   h.t = 14;

@@ -36,8 +36,7 @@ if (new URLSearchParams(location.search).has('roury')) {
 
   const box = document.createElement('div');
   box.id = 'roury-m';
-  box.innerHTML =
-    '<pre id="rm-t">Načítám…</pre><div class="b"><button id="rm-k">Kopírovat</button><button id="rm-z" class="v">Zkouška</button><button id="rm-p" class="v"></button></div>';
+  box.innerHTML = `<pre id="rm-t">${tx('diag.loading')}</pre><div class="b"><button id="rm-k">${tx('diag.copy')}</button><button id="rm-z" class="v">${tx('diag.test')}</button><button id="rm-p" class="v"></button></div>`;
   document.body.append(box);
   for (const e of ['pointerdown', 'pointermove', 'pointerup', 'wheel'])
     box.addEventListener(e, (x) => x.stopPropagation());
@@ -46,7 +45,7 @@ if (new URLSearchParams(location.search).has('roury')) {
     btnK = document.getElementById('rm-k'),
     btnZ = document.getElementById('rm-z'),
     btnP = document.getElementById('rm-p');
-  btnP.textContent = STARE ? 'Zkusit opravu' : 'Zkusit staré';
+  btnP.textContent = STARE ? tx('diag.tryFix') : tx('diag.tryOld');
   btnP.onclick = () => {
     const u = new URL(location.href);
     u.searchParams.set('roury', STARE ? '1' : 'stare');
@@ -66,7 +65,7 @@ if (new URLSearchParams(location.search).has('roury')) {
     n50: 0,
     n100: 0,
     dlouhe: [], // { t, ms, sync, async, pms, vynech, akce }
-    akce: 'volně',
+    akce: tx('diag.idle'),
   };
   let posT = 0,
     posU = 0,
@@ -77,37 +76,50 @@ if (new URLSearchParams(location.search).has('roury')) {
       beziS = M.od ? ((performance.now() - M.od) / 1000).toFixed(1) : '0.0',
       nac = r ? Math.round(r.nacteniMs) : Math.round(M.od),
       radky = [
-        `Útes — měření rour (${STARE ? 'staré synchronní' : 'oprava async'})`,
-        `Sestavení: ${O_APLIKACI.verze}${O_APLIKACI.commit ? ' (' + O_APLIKACI.commit + ')' : ''}`,
-        `Adresa: ${location.pathname + location.search + location.hash}`,
-        `Zařízení: ${navigator.userAgent}`,
-        `Displej: ${screen.width}×${screen.height} @${devicePixelRatio}, okno ${innerWidth}×${innerHeight}, plátno ${W}×${Hh}, mer ${MERIT}, duo ${PL.duo ? 1 : 0}`,
-        `Jádro: ${gl.jadro || 'WebGL2'}${gpuInfo ? ' (' + gpuInfo + ')' : ''}`,
-        `Načítání: ${nac} ms`,
+        tx('diag.title', { mode: STARE ? tx('diag.modeOld') : tx('diag.modeFix') }),
+        tx('diag.build', { build: O_APLIKACI.verze + (O_APLIKACI.commit ? ' (' + O_APLIKACI.commit + ')' : '') }),
+        tx('diag.address', { address: location.pathname + location.search + location.hash }),
+        tx('diag.device', { device: navigator.userAgent }),
+        tx('diag.display', {
+          screen: screen.width + '×' + screen.height,
+          dpr: devicePixelRatio,
+          window: innerWidth + '×' + innerHeight,
+          canvas: W + '×' + Hh,
+          scale: MERIT,
+          duo: PL.duo ? 1 : 0,
+        }),
+        tx('diag.renderer', { renderer: (gl.jadro || 'WebGL2') + (gpuInfo ? ' (' + gpuInfo + ')' : '') }),
+        tx('diag.loadTime', { ms: nac }),
       ];
     if (r) {
       radky.push(
-        `Roury při načítání: sync ${r.pred.sync}, async ${r.pred.async}, příprava ${Math.round(r.pripravaMs)} ms (součet ${Math.round(r.pred.ms)} ms)`,
-        `Roury po načítání: sync ${r.po.sync}, async ${r.po.async}, čas ${Math.round(r.po.ms)} ms, vynecháno ${gl.vynechane || 0}`,
+        tx('diag.pipesLoad', {
+          sync: r.pred.sync,
+          async: r.pred.async,
+          prep: Math.round(r.pripravaMs),
+          total: Math.round(r.pred.ms),
+        }),
+        tx('diag.pipesAfter', {
+          sync: r.po.sync,
+          async: r.po.async,
+          ms: Math.round(r.po.ms),
+          skipped: gl.vynechane || 0,
+        }),
       );
     }
-    radky.push(
-      `Po načítání (${beziS} s, ${M.sn} snímků): nejhorší ${Math.round(M.max)} ms, >50 ms: ${M.n50}, >100 ms: ${M.n100}`,
-    );
+    radky.push(tx('diag.afterLoad', { s: beziS, frames: M.sn, max: Math.round(M.max), n50: M.n50, n100: M.n100 }));
     if (M.dlouhe.length) {
-      radky.push('Dlouhé snímky (>50 ms):');
+      radky.push(tx('diag.longFrames'));
       for (const x of M.dlouhe.slice(-25))
-        radky.push(
-          `  +${x.t}s: ${x.ms} ms | roury sync ${x.sync}, async ${x.async} (${x.pms} ms), vynech ${x.vynech} [${x.akce}]`,
-        );
+        radky.push(tx('diag.longFrame', { ...x, skipped: x.vynech, action: x.akce }));
     }
     if (r && r.udalosti.some((u) => u.po)) {
       const po = r.udalosti.filter((u) => u.po);
-      radky.push(`Vytvořené roury po načítání (${po.length}):`);
+      radky.push(tx('diag.created', { n: po.length }));
       for (const u of po.slice(0, 25))
         radky.push(`  +${((u.t - r.nacteniMs) / 1000).toFixed(2)}s: ${u.typ} ${u.ms} ms (${u.jm})`);
     }
-    radky.push('Chyby: ' + (CH.length ? '\n  ' + CH.join('\n  ') : 'žádné'));
+    radky.push(tx('diag.errors', { list: CH.length ? '\n  ' + CH.join('\n  ') : tx('diag.none') }));
     return radky.join('\n');
   };
 
@@ -127,8 +139,8 @@ if (new URLSearchParams(location.search).has('roury')) {
       ok = document.execCommand('copy');
       t.remove();
     }
-    btnK.textContent = ok ? 'Zkopírováno' : 'Nejde to, pošli snímek';
-    setTimeout(() => (btnK.textContent = 'Kopírovat'), 2500);
+    btnK.textContent = ok ? tx('diag.copied') : tx('diag.copyFailed');
+    setTimeout(() => (btnK.textContent = tx('diag.copy')), 2500);
   };
   btnK.onclick = () => kopiruj(zprava());
 
@@ -136,7 +148,7 @@ if (new URLSearchParams(location.search).has('roury')) {
   btnZ.onclick = async () => {
     if (zkBezi) return;
     zkBezi = true;
-    btnZ.textContent = 'Běží…';
+    btnZ.textContent = tx('diag.running');
     const cekej = (ms) => new Promise((r) => setTimeout(r, ms)),
       krok = async (jm, f, ms = 1600) => {
         M.akce = jm;
@@ -169,8 +181,7 @@ if (new URLSearchParams(location.search).has('roury')) {
       },
       2500,
     );
-    for (const d of ['kanic', 'perutyn', 'kranas', 'murena'])
-      await krok('lov:' + d, () => lovHned(d), 1800);
+    for (const d of ['kanic', 'perutyn', 'kranas', 'murena']) await krok('lov:' + d, () => lovHned(d), 1800);
     for (const v of ['hvezda', 'lahev', 'sit']) await krok('vec:' + v, () => neporNova(v), 1600);
     await krok('host:pomec', () => privolejRybu('pomec'), 1600);
     await krok(
@@ -193,28 +204,48 @@ if (new URLSearchParams(location.search).has('roury')) {
       },
       2200,
     );
-    M.akce = 'hotovo';
-    btnZ.textContent = 'Znovu';
+    M.akce = tx('diag.done');
+    btnZ.textContent = tx('diag.again');
     zkBezi = false;
   };
 
   const vykresli = () => {
     const r = gl.roury,
       radky = [
-        `${STARE ? 'STARÉ (sync)' : 'OPRAVA (async)'} · ${gl.jadro || 'WebGL2'} · ${W}×${Hh}`,
+        tx('diag.short.head', {
+          mode: STARE ? tx('diag.short.old') : tx('diag.short.fix'),
+          renderer: gl.jadro || 'WebGL2',
+          canvas: W + '×' + Hh,
+        }),
         r
-          ? `Načtení ${Math.round(r.nacteniMs)} ms | před: s${r.pred.sync} a${r.pred.async} (${Math.round(r.pripravaMs)} ms)`
-          : `Načtení ${Math.round(M.od)} ms`,
+          ? tx('diag.short.loadFull', {
+              ms: Math.round(r.nacteniMs),
+              sync: r.pred.sync,
+              async: r.pred.async,
+              prep: Math.round(r.pripravaMs),
+            })
+          : tx('diag.short.load', { ms: Math.round(M.od) }),
         r
-          ? `Po načtení: s${r.po.sync} a${r.po.async} (${Math.round(r.po.ms)} ms), vynech ${gl.vynechane || 0}`
+          ? tx('diag.short.after', {
+              sync: r.po.sync,
+              async: r.po.async,
+              ms: Math.round(r.po.ms),
+              skipped: gl.vynechane || 0,
+            })
           : '',
-        `Snímky ${M.sn} | nejh. ${Math.round(M.max)} ms | >50: ${M.n50}, >100: ${M.n100} [${M.akce}]`,
+        tx('diag.short.frames', {
+          frames: M.sn,
+          max: Math.round(M.max),
+          n50: M.n50,
+          n100: M.n100,
+          action: M.akce,
+        }),
       ].filter(Boolean);
     if (M.dlouhe.length) {
       const x = M.dlouhe.at(-1);
-      radky.push(`Posl. >50 ms: ${x.ms} ms (s${x.sync} a${x.async}, ${x.pms} ms) [${x.akce}]`);
+      radky.push(tx('diag.short.last', { ...x, action: x.akce }));
     }
-    if (CH.length) radky.push('CHYBY:\n' + CH.slice(-4).join('\n'));
+    if (CH.length) radky.push(tx('diag.errorsLive') + '\n' + CH.slice(-4).join('\n'));
     pre.textContent = radky.join('\n');
   };
 

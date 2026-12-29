@@ -9,12 +9,14 @@ import { MESHES, IMAGES, SITES_FILE, meshPath } from './assets.mjs';
 import { PRESETS } from './presets.mjs';
 import { ABOUT } from './about.mjs';
 import { LOADING_HTML, LOADING_CSS } from './loading-screen.mjs';
+import { TEXTY, zvolJazyk, checkTexts } from './texts.mjs';
 
 // Soubory se lepí za sebe do jedné funkce a sdílejí jména, takže na pořadí záleží.
 const SOURCES = [
   'glsl-to-wgsl',
   'webgpu',
   'core',
+  'saving-mode',
   'glsl-common',
   'gl',
   'generated-textures',
@@ -22,7 +24,9 @@ const SOURCES = [
   'postprocess',
   'light',
   'render-targets',
+  'whole-reef',
   'camera',
+  'film-camera',
   'corals',
   'shadows',
   'tiles',
@@ -30,6 +34,7 @@ const SOURCES = [
   'edge-color',
   'frame',
   'ecosystem',
+  'disturbances',
   'fish',
   'predator-species',
   'sky',
@@ -48,11 +53,18 @@ const SOURCES = [
   'plankton',
   'jellyfish',
   'hazards',
+  'picking',
   'manta',
+  'rare-events',
   'atlas',
   'collisions',
+  'layout',
   'menu',
   'panel',
+  'lenses',
+  'research',
+  'timeline',
+  'above-water',
   'pipeline-diag',
   'performance-overlay',
   'loading-screen',
@@ -62,8 +74,7 @@ const CORAL_SHAPES = ['vetev', 'mozek', 'talir', 'houba', 'klobouk', 'vejir', 's
 const TOP_LEVEL = ['koral', 'mriz', 'stena', 'dalka', 'trsy', 'zelva'];
 
 const SITE_URL = 'https://utes.mtesar.com/';
-const DESCRIPTION =
-  'Živý korálový útes ve WebGL: tažením se posouvá stěna, klepnutím se krmí ryby, podržením se svolají.';
+const DESCRIPTION = TEXTY.cs['page.description']; // stránka je napsaná česky, anglicky ji přepíše src/texts.js
 const THEME_COLOR = '#062131';
 // Hlavičky pro Cloudflare Pages. Ve vyhledávačích má být jen ostrý web, ne staging, náhledy a adresy pages.dev.
 const HEADERS = `/*
@@ -77,10 +88,12 @@ https://:version.:project.pages.dev/*
   X-Robots-Tag: noindex
 `;
 // Bez téhle stránky by Pages na chybějící soubor odpověděly hlavní stránkou a kódem 200. Načítání (src/loader.js) ale po nové verzi čeká 404.
+const EN_404 = { text: TEXTY.en['notFound.text'], back: TEXTY.en['notFound.back'] };
 const NOT_FOUND =
-  '<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Útes</title>' +
+  `<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${TEXTY.cs['page.title']}</title>` +
   '<style>body{margin:0;height:100vh;display:grid;place-content:center;background:#03121c;color:#cfe8ef;font:18px system-ui;text-align:center}a{color:inherit}</style>' +
-  '<p>Tady nic neplave.<p><a href="/">Zpátky na útes</a></html>\n';
+  `<p id="t">${TEXTY.cs['notFound.text']}<p><a id="z" href="/">${TEXTY.cs['notFound.back']}</a>` +
+  `<script>if((${zvolJazyk})()=='en'){const E=${JSON.stringify(EN_404)};document.documentElement.lang='en';t.textContent=E.text;z.textContent=E.back}</script></html>\n`;
 const WEB_ICONS = [
   'favicon.ico',
   'favicon.svg',
@@ -122,7 +135,7 @@ const WEB_HEAD =
   `<meta property="og:image" content="${SITE_URL}social.png">` +
   `<meta property="og:image:width" content="1280">` +
   `<meta property="og:image:height" content="640">` +
-  `<meta property="og:image:alt" content="Útes — živý korálový útes v prohlížeči">` +
+  `<meta property="og:image:alt" content="${TEXTY.cs['page.imageAlt']}">` +
   `<meta name="twitter:card" content="summary_large_image">` +
   `<meta name="twitter:title" content="Útes">` +
   `<meta name="twitter:description" content="${DESCRIPTION}">` +
@@ -139,7 +152,7 @@ function page({ files, imageAttrs = () => '', web, head = '', layouts }) {
     .map((id) => `<img id="${id}"${imageAttrs(id)}>`)
     .join('');
   const code = SOURCES.map((f) => fs.readFileSync(`src/${f}.js`, 'utf8')).join('\n');
-  const viewport = fs.readFileSync('src/viewport.js', 'utf8');
+  const viewport = ['texts', 'viewport'].map((f) => fs.readFileSync(`src/${f}.js`, 'utf8')).join('\n');
   const loader = fs.readFileSync('src/loader.js', 'utf8');
 
   return `<!doctype html><html lang="cs"><!-- Útes ${ABOUT.verze} · Copyright (c) 2026 Michael Tesar · licence MIT · podrobnosti v Menu --><!-- Kareta: "Sea Turtle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, upraveno --><meta charset="utf-8"><meta name="version" content="${ABOUT.verze}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Útes</title>${head}<style>${STYLE}</style><script>${viewport}</script><canvas id="c"></canvas>${LOADING_HTML}${images}
@@ -212,7 +225,12 @@ function buildWeb(out, packed, layouts) {
     files[id] = save(path.parse(f).name, 'jpg', fs.readFileSync('data/' + f));
 
   for (const f of WEB_ICONS) fs.copyFileSync(path.join('icons', f), path.join(out, f));
-  fs.writeFileSync(path.join(out, 'manifest.webmanifest'), JSON.stringify(MANIFEST, null, 2) + '\n');
+  const english = { ...MANIFEST, description: TEXTY.en['page.description'], lang: 'en' };
+  for (const [f, m] of [
+    ['manifest.webmanifest', MANIFEST],
+    ['manifest.en.webmanifest', english],
+  ])
+    fs.writeFileSync(path.join(out, f), JSON.stringify(m, null, 2) + '\n');
   fs.writeFileSync(path.join(out, '_headers'), HEADERS);
   fs.writeFileSync(path.join(out, '404.html'), NOT_FOUND);
 
@@ -233,6 +251,7 @@ if (!args.length || args.length % 2 || args.some((a, i) => i % 2 == 0 && !TARGET
   process.exit(1);
 }
 
+checkTexts();
 const packed = {};
 for (const n of Object.keys(MESHES)) {
   const mesh = fs.readFileSync(meshPath(n));

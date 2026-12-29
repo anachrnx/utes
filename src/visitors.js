@@ -14,7 +14,7 @@ function hostNaplanuj() {
     hostKdy = T + (+(H.get('manta') || H.get('zelva')) || 0.2);
     return;
   }
-  if (NAHLED || DNU < 3) return;
+  if (NAHLED || DNU < 3 || UVOD || VZAC) return;
   const n = denCislo();
   if (!ST.host || ST.host.den > n + 40) {
     ST.host = { den: n + 3 + Math.floor(rn() * 4), n: 0 };
@@ -58,13 +58,15 @@ const splajn = (t) => {
   });
 };
 function hostKresli(s, F) {
-  if (F.kdo == 'zelva') zelKresli(s, F);
+  if (F.kdo == 'velryba') velrybaKresli(s, F);
+  else if (F.kdo == 'zelva') zelKresli(s, F);
   else mantaKresli(s, F);
 }
 function hostKrok(dt) {
   if (!HOST && T > hostKdy && !pohyb) {
     hostKdy = 1e9;
     zvukJev(hostKdo);
+    ekoUdalost('navstevnik', hostKdo, '', [0, OKO[1], 0], 0.8);
     HOST = {
       manta: true,
       kdo: hostKdo,

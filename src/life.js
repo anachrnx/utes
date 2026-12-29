@@ -42,6 +42,9 @@ const odstup = (x, y, z) => {
     if (e < d) d = e;
   }
   for (const k of KUL) {
+    // bez odmocniny pozná koule, které blíž než d být nemohou
+    const m = d + k[3];
+    if (Math.abs(x - k[0]) > m || Math.abs(y - k[1]) > m || Math.abs(z - k[2]) > m) continue;
     const e = Math.hypot(x - k[0], (y - k[1]) * 1.15, z - k[2]) - k[3];
     if (e < d) d = e;
   }
@@ -87,7 +90,7 @@ const denTed = () => {
       keepalive: true,
     }).catch(() => {}),
   ulozST = () => {
-    if (NAHLED) return;
+    if (NAHLED || (typeof osaProhlizi == 'function' && osaProhlizi())) return;
     localStorage.setItem('utes', JSON.stringify(ST));
     if (SLUZBA) posliST();
   };
@@ -257,6 +260,7 @@ function krm(sx, sy) {
   const c = predStenou(sx, sy);
   drobLekni(c);
   zvukJev('krm', c);
+  ekoUdalost('krmeni', 'clovek', '', c, 0.35);
   for (let i = 0; i < 9; i++)
     ZRNA.push({
       p: [c[0] + (rn() - 0.5) * 13, c[1] + (rn() - 0.5) * 6, c[2] + (rn() - 0.5) * 7],
@@ -367,7 +371,7 @@ void main(){
   'body',
 );
 const bodPridej = (p, r, c, a) => {
-  if (nb >= NB) return;
+  if (nb >= NB || (p[1] > 73.5 && OKO[1] > 60)) return;
   BD.set([p[0], p[1], p[2], r, c[0], c[1], c[2], a], nb * 8);
   nb++;
 };
@@ -459,12 +463,82 @@ function dohled(dt) {
     novyCil(b);
   }
 }
+// ---- zvířata mimo záběr: na telefonu žijí jen jednou za REZ.dalKrok kroků, zato s nasčítaným časem, takže všechno stihnou stejně.
+// Rozhoduje jen poloha zvířete a kamery. Kdo něco dělá s jinou rybou, s jídlem nebo s prstem, žije vždy naplno
+const daleko = (a, b, m) =>
+    Math.abs(a[0] - b[0]) >= m || Math.abs(a[1] - b[1]) >= m || Math.abs(a[2] - b[2]) >= m, // jistě dál než m: levnější než počítat vzdálenost
+  mimoObraz = (p, r) => {
+    const m = VP,
+      w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15],
+      o = r + 4;
+    return (
+      w > NEAR &&
+      (Math.abs(m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) > w + o / TGX ||
+        Math.abs(m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) > w + o / TGY)
+    );
+  },
+  // stín ryby padá od světla dolů a dozadu na stěnu; projde se po krocích, ať do záběru neskočí
+  mimoZaber = (p, r) => {
+    if (!mimoObraz(p, r)) return false;
+    if (REZ.dalStin && L.S)
+      for (let t = 10; t <= 100; t += 10)
+        if (!mimoObraz([p[0] - L.S[0] * t, p[1] - L.S[1] * t, p[2] - L.S[2] * t], r + 6)) return false;
+    return true;
+  },
+  zamestnana = (F) =>
+    VOLA ||
+    F.utek ||
+    seBoji(F) ||
+    F.zas ||
+    F.hon ||
+    F.klient ||
+    F.usk ||
+    F.zr ||
+    F.kor ||
+    F.host ||
+    F.n == 'kranas' ||
+    F.stat !== undefined ||
+    T < F.pozvan ||
+    tedLovi(F) ||
+    (F.cist && KLI) ||
+    (F.hejno && F.hejno.strach) ||
+    (F === RYBY[0] && (UVOD || UKAZ));
+let krokN = 0;
+// kolik času má zvíře v tomhle kroku prožít; 0 = počká a čas se mu přičte příště
+function casZvirete(F, i, dt) {
+  F.dal = REZ.dalKrok > 1 && !zamestnana(F) && mimoZaber(F.p, F.dl);
+  const t = (F.dluh || 0) + dt;
+  F.ceka = F.dal && (krokN + i) % REZ.dalKrok != 0;
+  F.dluh = F.ceka ? t : 0;
+  return (F.cas = F.ceka ? 0 : t);
+}
+// muréna v díře mimo záběr jen dýchá
+let murDluh = 0;
+function casMureny(dt) {
+  murDluh += dt;
+  if (
+    REZ.dalKrok > 1 &&
+    MUR &&
+    MUR.stav == 'dira' &&
+    !LOV &&
+    krokN % REZ.dalKrok &&
+    mimoZaber(MUR.hl, 25)
+  )
+    return 0;
+  const t = murDluh;
+  murDluh = 0;
+  return t;
+}
 function krokZivota(dt) {
+  krokN++;
   potrebyKrok(dt);
   chovani(dt);
   lovKrok(dt);
-  murKrok(dt);
-  for (const F of RYBY) zijRyba(F, dt);
+  murKrok(casMureny(dt));
+  RYBY.forEach((F, i) => {
+    const t = casZvirete(F, i, dt);
+    if (t) zijRyba(F, t);
+  });
   hosteOdchod();
   for (const h of HEJNA) if (Math.abs(h.c[1] - OKO[1]) < 75 || VOLA) zijHejno(h, dt);
   rozestup(dt);
@@ -492,15 +566,18 @@ function krokZivota(dt) {
   neporKrok(dt);
   ekoTik(dt);
   hostKrok(dt);
-  BOUR += (ss(0.12, 1, Math.max(0, POC.vitr - 14) / 45 + POC.dest / 6) - BOUR) * (1 - Math.exp(-dt * 0.4));
+  BOUR +=
+    (Math.max(ss(0.12, 1, Math.max(0, POC.vitr - 14) / 45 + POC.dest / 6), typeof zasahBoure == 'function' ? zasahBoure() : 0) -
+      BOUR) *
+    (1 - Math.exp(-dt * 0.4));
   dohled(dt);
-  TRENI += ((jeTreni() ? 1 : 0) - TRENI) * (1 - Math.exp(-dt * 0.15));
+  vzacKrok(dt);
 }
 // první kreslení každé vzácné věci trvá déle, proto se po startu jednou nakreslí neviditelně malá
 let NACV = null,
   nacvT = 0;
 function nacvik(s) {
-  if (!NACV) NACV = [4, 5, 6, 7, 1, 2, 3, 'manta', 'zelva'];
+  if (!NACV) NACV = [4, 5, 6, 7, 1, 2, 3, 'manta', 'zelva', 'velryba'];
   if (!NACV.length || ++nacvT < 8 || nacvT % 3) return;
   const t = NACV.shift(),
     p = [OKO[0], OKO[1], 10],
@@ -526,6 +603,7 @@ function nacvik(s) {
 function zivotKresli(s) {
   if (X('ryba0')) return;
   nacvik(s);
+  vzacKresli(s);
   if (HOST && HOST.kdo == 'manta') rybaVrstva(s, [HOST]);
   const ZEL = HOST && HOST.kdo == 'zelva' ? HOST : null,
     hlo_ = (F) => Math.hypot(...F.p.map((v, i) => v - OKO[i]));
@@ -560,8 +638,8 @@ function zivotKresli(s) {
           c = G[j].b,
           u = [Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[2], c[2]), Math.max(a[3], c[3])];
         if (
-          u[2] - u[0] < R.rw - 4 &&
-          u[3] - u[1] < R.rh - 4 &&
+          u[2] - u[0] < R.rw - REZ.okraj &&
+          u[3] - u[1] < R.rh - REZ.okraj &&
           (pl(u) < 1.02 * (pl(a) + pl(c)) ||
             (a[0] < c[2] && c[0] < a[2] && a[1] < c[3] && c[1] < a[3] && G[i].z < G[j].y + 5 && G[j].z < G[i].y + 5))
         ) {
@@ -606,30 +684,7 @@ function zivotKresli(s) {
     bodPridej([x, y, z], 0.028 + 0.05 * q[3] * q[3], [0.75, 0.8, 0.75], 0.3 + 0.3 * q[3]);
   }
   for (const z of ZRNA) bodPridej(z.p, z.r, [0.62, 0.3, 0.1], Math.min(1, z.t * 4) * Math.min(1, (60 - z.t) / 4));
-  if (TRENI > 0.02)
-    for (const c of KOR)
-      if (c.v && (c.jm == 'koral' || c.jm == 'vetev') && Math.abs(c.p[1] - OKO[1]) < 60) {
-        const m = c.hl ? 260 : 80;
-        for (let i = 0; i < m; i++) {
-          const h1 = Math.sin(i * 12.99 + c.f * 7) * 43758.5,
-            a = h1 - Math.floor(h1),
-            h2 = Math.sin(i * 78.23 + c.f * 3) * 24634.6,
-            b = h2 - Math.floor(h2),
-            t = (T * 0.045 + b) % 1,
-            q = Math.sqrt(a) * c.r * 0.85,
-            f = i * 2.4;
-          bodPridej(
-            [
-              c.p[0] + Math.cos(f) * q + Math.sin(T * 0.4 + i) * t * 4 - t * t * 9,
-              c.p[1] + 5 * c.k + t * 58,
-              c.p[2] + Math.sin(f) * q + Math.cos(T * 0.33 + i) * t * 3,
-            ],
-            0.085 + 0.035 * a,
-            [1.35, 0.72, 0.68],
-            0.85 * TRENI * eS(0.35, 0.7, EKO.k) * Math.min(1, t * 14) * Math.min(1, (1 - t) * 4),
-          );
-        }
-      }
+  vzacBody();
   planktonBody();
   medBody();
   neporBody();
@@ -787,20 +842,62 @@ const nactiNast = () => {
   document.head.append(s);
 };
 // ---- plynulost: když stroj nestíhá, ubere se z rozlišení vody a pozadí, nikdy z plynulosti
-const MERY = [0.8, 0.68, 0.56, 0.45];
 let merI = 0,
+  merD = '',
+  spatne = 0, // kolik špatných oken přišlo po sobě
+  ustal = 0, // kolik oken po sobě se stupeň neměnil
   okno = [],
   klid = 0,
   hz = 16.7,
   hzR = [],
   dobre = 0,
-  cekani = 24,
+  cekani = REZIM.cekani,
   zkous = false; // po půl minutě klidu zkusí o stupeň ostřejší obraz
 // Obnovovací frekvence se bere z průměru, ne z nejkratších snímků: Safari hlásí na 60 Hz střídavě 14 a 25 ms a vyšlo by 71 Hz.
 // Vynechaný snímek průměr jen prodlouží, takže platí nejrychlejší úsek a nejméně 60 Hz
 const USEK = 24,
   POMALY = 1.6, // kolikrát delší než obnovení displeje je vynechaný snímek; 25 ms na 60 Hz je ještě kolísání
   prumer = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+// Pro každý režim a displej (Duo má dva, různě velké) se pamatuje stupeň, na kterém se to naposledy ustálilo
+const merDispl = () => REZIM.jm + (PL.vw >= 600 ? '-velky' : '-maly'),
+  merPamet = () => {
+    try {
+      return JSON.parse(localStorage.getItem('utes-ostrost')) || {};
+    } catch (e) {
+      return {};
+    }
+  },
+  merUloz = () => {
+    const p = merPamet();
+    if (!REZIM.pamatuj || (p[merD] | 0) === merI) return;
+    try {
+      localStorage.setItem('utes-ostrost', JSON.stringify({ ...p, [merD]: merI }));
+    } catch (e) {}
+  },
+  merZapomen = () => {
+    try {
+      localStorage.removeItem('utes-ostrost');
+    } catch (e) {}
+  },
+  merNa = (i) => {
+    merI = i;
+    REZ = REZIM.S[i];
+    MERIT = stupen(i);
+  },
+  merZacni = (novy = true) => {
+    merD = merDispl();
+    merNa(REZIM.pamatuj ? mez(0, REZIM.S.length - 1, merPamet()[merD] | 0) : 0);
+    if (!novy) return;
+    okno = [];
+    klid = dobre = spatne = ustal = 0;
+    cekani = REZIM.cekani;
+    zkous = false;
+  };
+if (!H.has('mer')) merZacni();
+// nikdo se obrazu nedotýká a nic se nechystá: úsporný režim zpomalí snímky, aby telefon nehřál. Měření (?vykon) by to zkreslilo
+const MERENI = new URLSearchParams(location.search).has('vykon'),
+  necinny = (n) => REZ.klidFps && !MERENI && !dr && !pohyb && !prace && !chci && n - posVst > REZ.klidPo * 1000;
+let necin = false;
 const hlidej = (d) => {
   pocitej(d);
   if (document.hidden) return;
@@ -812,42 +909,47 @@ const hlidej = (d) => {
     hzR = [];
   }
   if (H.has('mer') || MERPEV) return;
+  if (REZIM.pamatuj && merD != merDispl()) return merZacni();
   // chystání obrazů snímky zdrží, ale není to důvod ubírat rozlišení
-  if (pohyb || dr || prace) {
+  if (pohyb || dr || prace || (REZIM.pamatuj && KUZE_POZDEJI.length)) {
     okno = [];
     return;
   }
   okno.push(d);
-  if (okno.length < 150) return;
+  if (okno.length < REZ.okno) return;
   const s = okno,
     useky = [];
   okno = [];
   for (let i = 0; i + USEK <= s.length; i += USEK) useky.push(prumer(s.slice(i, i + USEK)));
   hz = Math.min(hz < 8 ? hz : 16.7, Math.max(4, Math.min(...useky)));
-  const cilf = FPS ? 1000 / FPS : Math.max(hz, 1000 / 144),
+  const cilf = necin ? 1000 / REZ.klidFps : FPS ? 1000 / FPS : Math.max(hz, REZ.cil, 1000 / 144),
     pom = s.filter((x) => x > cilf * POMALY).length;
   if (klid > 0) {
     klid--;
     return;
   }
-  if (pom > 22 && merI < MERY.length - 1) {
+  spatne = pom > REZ.pomalych ? spatne + 1 : 0;
+  if (spatne) ustal = 0;
+  if (spatne >= REZ.vRade && merI < REZIM.S.length - 1) {
+    const o = !zkous && pom > s.length / 2 ? REZ.skok : 1; // když se jen nepovedl pokus o ostřejší obraz, stačí se vrátit
     if (zkous) cekani = Math.min(1200, cekani * 3);
     zkous = false;
-    merI++;
-    MERIT = MERY[merI];
-    klid = 2;
-    dobre = 0;
+    // nové rozlišení znamená nachystat útes znovu, proto se při velkém zpoždění jde o dva stupně naráz
+    merNa(Math.min(REZIM.S.length - 1, merI + o));
+    klid = REZ.vRade > 1 ? 1 : 2;
+    dobre = spatne = ustal = 0;
   } else {
+    if (necin) return; // zpomalené snímky neříkají, jestli by stroj stíhal ostřejší obraz
     dobre = pom < 4 ? dobre + 1 : 0;
+    if (!spatne && ++ustal == 6) merUloz();
     if (zkous && dobre > 12) {
       zkous = false;
-      cekani = 24;
+      cekani = REZIM.cekani;
     }
     if (merI && dobre >= cekani && !pohyb && !dr) {
-      merI--;
-      MERIT = MERY[merI];
+      merNa(merI - 1);
       klid = 2;
-      dobre = 0;
+      dobre = ustal = 0;
       zkous = true;
     }
   }
@@ -859,7 +961,13 @@ let svT = 0,
   posK = 0;
 function smycka(n) {
   requestAnimationFrame(smycka);
-  if (FPS && n - posK < 1000 / FPS - 2.2) return;
+  const ne = !!necinny(n),
+    strop = ne ? Math.min(FPS || 1e3, REZ.klidFps) : FPS;
+  if (strop && n - posK < 1000 / strop - 2.2) return;
+  if (ne != necin) {
+    necin = ne;
+    okno = [];
+  }
   hlidej(n - posK);
   posK = n;
   const dt = Math.min(0.05, (n - posl) / 1000 || 0);
@@ -912,6 +1020,7 @@ function krok(dt) {
       SVIT = mesNoc();
       hostNaplanuj();
       neporNaplanuj();
+      vzacNaplanuj();
     }
     poT -= dt;
     if (poT < 0) {
@@ -925,7 +1034,11 @@ function krok(dt) {
     nactiNast();
   }
   if (hostKdy > 1e8 && !HOST && H.has('stav') && (H.has('zelva') || H.has('manta'))) hostNaplanuj();
+  if (H.has('stav') && (H.has('vzac') || H.has('treni'))) vzacNaplanuj();
+  osaKrok(dt);
   snimek(dt);
+  cockyKrok(dt);
+  if (typeof vyzkumKrok == 'function') vyzkumKrok(dt);
   zvukKrok(dt);
 }
 if (!H.has('stav')) {

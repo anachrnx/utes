@@ -17,7 +17,7 @@ function tvar() {
   un({ uVP: VP, uM: JED, uSh: 0, ...lomy(KOR[0], []) });
   const k = (s) => {
     un({ uMer: s.mer });
-    kresli(s, s.vid);
+    kresli(s, OKO[2] > 85 ? 0 : s.vid);
   };
   gl.enable(gl.CULL_FACE);
   gl.cullFace(gl.BACK);
@@ -96,20 +96,23 @@ function snimek(dt = 0) {
   gl.disable(gl.DEPTH_TEST);
   gl.disable(gl.CULL_FACE);
   gl.disable(gl.BLEND);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, F_KAU);
-  gl.viewport(0, 0, KN, KN);
-  gl.clearColor(0, 0, 0, 0);
-  gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.enable(gl.BLEND);
-  gl.blendFunc(gl.ONE, gl.ONE);
-  jed(pKau);
-  un({ uT: TK });
-  gl.uniform4fv(pKau.U.uV.l, VLNY);
-  kresli(kau);
-  gl.disable(gl.BLEND);
-  gl.bindTexture(gl.TEXTURE_2D, T_KAU);
-  gl.generateMipmap(gl.TEXTURE_2D);
-  if (!pohyb || SNIM & 1) stinRyby();
+  // v úsporném režimu se kaustika a stín ryb střídají, ať kamera stojí nebo jede; na začátku musí být hned obojí
+  if (!REZ.napul || SNIM < 2 || !(SNIM & 1)) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, F_KAU);
+    gl.viewport(0, 0, KN, KN);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    jed(pKau);
+    un({ uT: TK });
+    gl.uniform4fv(pKau.U.uV.l, VLNY);
+    kresli(kau);
+    gl.disable(gl.BLEND);
+    gl.bindTexture(gl.TEXTURE_2D, T_KAU);
+    gl.generateMipmap(gl.TEXTURE_2D);
+  }
+  if (REZ.napul ? SNIM < 2 || SNIM & 1 : !pohyb || SNIM & 1) stinRyby();
   const s = svet(L);
   MRAK = mrak(T);
   s.uSl = s.uSl.map((v) => v * MRAK);
@@ -130,14 +133,16 @@ function snimek(dt = 0) {
     uDes: Math.min(1, POC.dest / 3),
     uVit: Math.min(1, POC.vitr / 50),
   };
+  const nad = nadKrok(dt);
   if (!X('konec'))
     vrstvy().forEach(({ a, b, q, al }, i) => {
       if (i) {
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       }
-      post(null, W, Hh, pFin, {
+      post(null, W, Hh, nad ? pNad : pFin, {
         ...u,
+        ...(nad || {}),
         uZ0: a.v0,
         uZ1: a.v1,
         uVPa: a.VP,
@@ -161,6 +166,7 @@ function snimek(dt = 0) {
       gl.disable(gl.BLEND);
     });
   SNIM++;
-  if (window.rybaVrstva && !X('ryba0')) zivotKresli({ ...s, uVPc: HL_.VP, uIVPc: HL_.IVP, uHl: HL_.d, uPa: R.p1 });
+  if (window.rybaVrstva && !X('ryba0') && !nadSkryjZivot())
+    zivotKresli({ ...s, uVPc: HL_.VP, uIVPc: HL_.IVP, uHl: HL_.d, uPa: R.p1 });
   okraj();
 }

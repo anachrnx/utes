@@ -138,7 +138,12 @@ function medUhni(h) {
   return o.map((v) => (v * 16) / Math.max(1, l));
 }
 const VIRY = []; // drobky stržené prstencovým vírem, který medúza při každém stahu odhodí pod sebe
-function medKrok(dt) {
+let medDluh = 0;
+function medKrok(dtK) {
+  medDluh += dtK;
+  if (krokN % REZ.obkrok) return;
+  const dt = medDluh;
+  medDluh = 0;
   const klid = ss(0.75, 0.35, BOUR),
     hust = mez(0.35, 1, 0.3 + EKO.p * 1.7);
   for (const h of SMECKY) {
@@ -231,9 +236,10 @@ function medPluj(m, dt) {
   // ryba nebo kareta, která se otře, medúzu vyplaší: rychlé krátké stahy
   for (const F of [...RYBY, ...(HOST ? [HOST] : [])]) {
     if (F.mimo) continue;
+    const r = k + (F.dl || 18) * 0.62;
+    if (daleko(m.p, F.p, r)) continue;
     const q = m.p.map((v, j) => v - F.p[j]),
-      l = Math.hypot(...q) || 1,
-      r = k + (F.dl || 18) * 0.62;
+      l = Math.hypot(...q) || 1;
     if (l < r) {
       m.lek = 1.6;
       m.zab = 1;

@@ -227,14 +227,7 @@ vec3 hladina(vec3 d,float t){
 }
 `;
 // útes se skládá ze dvou obrazů, řady pod kamerou (a) a nad ní (b); uPr = kde mezi nimi kamera je
-const pFin = prog(
-  VQ,
-  HL +
-    VODA +
-    STIN +
-    HLADINA +
-    FILM +
-    `in vec2 q;
+const FIN_T = `in vec2 q;
 out vec4 o;
 uniform sampler2D uZ0,uZ1,uHl,uMk,uPa;
 uniform mat4 uIVP,uVPn;
@@ -356,9 +349,8 @@ void main(){
   c=film(c*mix(.88,1.,uMr),q);
   float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
   o=vec4(c+n/255.,uAl);
-}`,
-  'konec',
-);
+}`;
+const pFin = prog(VQ, HL + VODA + STIN + HLADINA + FILM + FIN_T, 'konec');
 const pVrs = prog(
   VQ,
   `#version 300 es

@@ -397,7 +397,7 @@ const LILIE = [
 function neporSeznam() {
   const o = [];
   for (const l of LILIE)
-    if (DNU >= l.den && Math.abs(l.a.p[1] - OKO[1]) < 28)
+    if (DNU >= l.den && Math.abs(l.a.p[1] - OKO[1]) < pasVidet(28))
       o.push(
         OBD(
           7,
@@ -407,7 +407,7 @@ function neporSeznam() {
         ),
       );
   const N = NEPO;
-  if (N && N.M && Math.abs(N.p[1] - OKO[1]) < 44)
+  if (N && N.M && Math.abs(N.p[1] - OKO[1]) < pasVidet(44))
     o.push(OBD({ hvezda: 4, lahev: 5, sit: 6 }[N.typ], [...N.p], N.rr, { M: N.M, N }));
   if (N && N.typ == 'lahev' && N.st == 'lezi' && N.obr > 0.55)
     o.push(OBD(3, N.kr, 1.9, { M: matD(N.kr, [0, 1, 0], 0.5 + Math.sin(T * 0.2) * 0.3, 0.42), f: 3 }));
@@ -577,6 +577,7 @@ function neporPoloha(dt) {
     if (u >= 1) {
       N.st = 'lezi';
       zvukJev(N.typ, N.cil);
+      ekoUdalost('odpad', N.typ, '', N.cil, 0.55);
       for (let i = 0; i < 14; i++)
         PRACH.push({
           p: N.cil.map((v) => v + (rn() - 0.5) * 4),
@@ -715,6 +716,7 @@ function neporTuk(x, y) {
 }
 function sfoukni(c) {
   zvukJev('fuk', c.p);
+  ekoUdalost('cisteni', 'clovek', c.jm, c.p, 0.45);
   EKO.oc[c.i] = 1;
   ekoPece(0.08);
   drobLekni(c.p);
@@ -744,6 +746,7 @@ function sfoukni(c) {
 function neporPryc() {
   const N = NEPO;
   if (!N) return;
+  ekoUdalost(N.typ == 'hvezda' ? 'nova_koral' : 'odpad_odstranen', 'clovek', N.typ, N.cil, 0.75);
   N.st = 'pryc';
   N.t = 0;
   zvukJev('fuk', N.cil);
@@ -761,6 +764,7 @@ function neporPryc() {
         r: 0.3 + rn() * 0.4,
       });
   else novyKoral(N);
+  if (typeof zasahOdstranen == 'function') zasahOdstranen(N.typ);
   if (!NAHLED) {
     ST.nep = { den: denCislo() + 14 + Math.floor(rn() * 8) };
     ST.rd = (ST.rd || 0) + 0.34;
@@ -816,7 +820,7 @@ function novyKoral(N) {
 }
 // ---- kdy se něco stane: nejvýš jednou za dva až tři týdny a jen když se někdo dívá
 function neporNaplanuj() {
-  if (NAHLED || nepNacti || NEPO || DNU < 8 || UVOD || UKAZ || HOST) return;
+  if (NAHLED || nepNacti || NEPO || DNU < 8 || UVOD || UKAZ || HOST || VZAC) return;
   const n = denCislo();
   if (!ST.nep || ST.nep.den > n + 40) {
     ST.nep = { den: n + 5 + Math.floor(rn() * 8) };

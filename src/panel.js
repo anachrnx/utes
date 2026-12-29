@@ -3,7 +3,8 @@ const PANEL = H.has('panel');
 let pocS = 0,
   pocT = 0,
   pocM = 0,
-  pocKresli = () => {};
+  pocKresli = () => {},
+  panelObnov = () => {};
 const pocitej = (d) => {
   if (!PANEL || d > 1000) return;
   pocS++;
@@ -79,6 +80,7 @@ if (PANEL) {
       $('pb').setAttribute('aria-expanded', false);
       if (p.contains(document.activeElement)) document.activeElement.blur();
       if (kl) $('pb').focus();
+      if (typeof bokMenuStav == 'function') bokMenuStav(false);
       odplav();
     },
     odplav = (ms = TAJNE ? 6000 : 3000) => {
@@ -102,6 +104,7 @@ if (PANEL) {
       p.dataset.z = 0;
       KOREN.classList.add('menu');
       $('pb').setAttribute('aria-expanded', true);
+      if (typeof bokMenuStav == 'function') bokMenuStav(true);
       ukaz();
       dal();
       ((e && e.key) || (e && e.detail === 0) ? $('z_' + tab.dataset.s) || $('p_zpet') : tab).focus({
@@ -191,7 +194,7 @@ if (PANEL) {
     OBS.scrollTop = 0;
     ukaz();
     dal();
-    if (!KLIDNE.matches)
+    if (!KLIDNE.matches && PL.roz != 'bok')
       roste = tab.animate([{ height: a + 'px' }, { height: tab.offsetHeight + 'px' }], {
         duration: 320,
         easing: 'cubic-bezier(.22,.9,.24,1)',
@@ -208,7 +211,7 @@ if (PANEL) {
   });
   // na telefonu se tabule dá stáhnout dolů za úchyt nebo za záhlaví
   const stahZac = (e) => {
-      if (innerWidth > 599 || stah) return;
+      if (PL.roz != 'spodek' || stah) return;
       stah = { y: e.clientY, t: e.timeStamp, id: e.pointerId };
       tab.classList.add('tahne');
     },
@@ -238,11 +241,11 @@ if (PANEL) {
   }
   // ---- hodnoty
   const R_ = [
-    ['paprsky', 'Paprsky světla', 0, 2],
-    ['odlesky', 'Odlesky od vln', 0, 2],
-    ['ostrost', 'Rozostření', 0, 1.6],
-    ['castice', 'Částice ve vodě', 0, 2],
-    ['ryby', 'Počet ryb', 0.1, 1],
+    ['paprsky', tx('picture.rays'), 0, 2],
+    ['odlesky', tx('picture.glints'), 0, 2],
+    ['ostrost', tx('picture.blur'), 0, 1.6],
+    ['castice', tx('picture.particles'), 0, 2],
+    ['ryby', tx('picture.fish'), 0.1, 1],
   ];
   $('pr').innerHTML = R_.map(([k, n, a, b]) => tahlo('r_' + k, 'o_' + k, n, a, b, 0.1)).join('');
   const vyb = (i) => $(i).querySelector('input:checked').value,
@@ -266,7 +269,7 @@ if (PANEL) {
       e.style.setProperty('--f', `${((e.value - e.min) / (e.max - e.min)) * 100}%`);
     };
   const hodT = (d) => d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'),
-    stari = (v) => v + '. den';
+    stari = (v) => tx('age.day', { n: v });
   let fpsS = 0,
     fpsM = 0,
     oblS = '',
@@ -275,32 +278,38 @@ if (PANEL) {
       const h = t.getHours(),
         d = h < 12,
         a = vyskaS(t);
-      return a < -9
-        ? 'noc'
-        : a < 0
-          ? d
-            ? 'svítání'
-            : 'soumrak'
-          : h < 9
-            ? 'ráno'
-            : h < 11
-              ? 'dopoledne'
-              : h < 14
-                ? 'poledne'
-                : h < 18
-                  ? 'odpoledne'
-                  : 'večer';
+      return tx(
+        'daytime.' +
+          (a < -9
+            ? 'night'
+            : a < 0
+              ? d
+                ? 'dawn'
+                : 'dusk'
+              : h < 9
+                ? 'earlyMorning'
+                : h < 11
+                  ? 'morning'
+                  : h < 14
+                    ? 'noon'
+                    : h < 18
+                      ? 'afternoon'
+                      : 'evening'),
+      );
     },
     pocS_ = () =>
-      POC.dest > 0.5
-        ? POC.vitr > 40
-          ? 'bouřka'
-          : 'déšť'
-        : POC.mraky > 0.6
-          ? 'zataženo'
-          : POC.mraky > 0.3
-            ? 'polojasno'
-            : 'jasno';
+      tx(
+        'sky.' +
+          (POC.dest > 0.5
+            ? POC.vitr > 40
+              ? 'storm'
+              : 'rain'
+            : POC.mraky > 0.6
+              ? 'overcast'
+              : POC.mraky > 0.3
+                ? 'partly'
+                : 'clear'),
+      );
   const obloha = () => {
     const t = TED(),
       k = [hodT(t), t.getDate(), POC.mraky, POC.dest, $('ob').clientWidth, $('ob').clientHeight].join();
@@ -308,36 +317,46 @@ if (PANEL) {
     oblS = k;
     tab.style.setProperty('--voda', `rgba(${oblohaKresli($('ob_k'), t.getHours() + t.getMinutes() / 60, t, POC)},.80)`);
   };
-  const STRANKY = new Map(O_APLIKACI.stranky.map((s) => [s.k, s.nazev]));
+  const STRANKY = new Map(O_APLIKACI.stranky.map((s) => [s.k, tx(`page.${s.k}.title`)]));
   const zahlavi = () => {
     const s = tab.dataset.s,
       t = TED();
     const [a, b] =
       s == 'more'
-        ? [hodT(t), (posC ? '' : doba(t) + ', ') + pocS_()]
+        ? [hodT(t), posC ? pocS_() : tx('header.sky', { daytime: doba(t), weather: pocS_() })]
         : s == 'ryba'
-          ? ['Přivolat', 'Klepni a připluje']
+          ? [tx('summon.title'), tx('summon.hint')]
           : s == 'atlas'
-            ? ['Atlas útesu', `${ATLAS_VSE.length} druhů, teď je tu ${ATLAS_VSE.filter((a) => a.tu()).length}`]
+            ? [
+                tx('atlas.title'),
+                tx('atlas.count', { n: ATLAS_VSE.length, here: ATLAS_VSE.filter((a) => a.tu()).length }),
+              ]
             : s == 'koral'
               ? [
                   stari($('p_den').value),
-                  EKO.zp > 0.5
-                    ? 'Útes je zpustlý'
-                    : EKO.k > 0.7
-                      ? 'Korály jsou zdravé'
-                      : EKO.k > 0.45
-                        ? 'Korály slábnou'
-                        : 'Korálům se nedaří',
+                  tx(
+                    'reef.' +
+                      (EKO.zp > 0.5 ? 'ruined' : EKO.k > 0.7 ? 'healthy' : EKO.k > 0.45 ? 'weakening' : 'struggling'),
+                  ),
                 ]
               : STRANKY.has(s)
                 ? [
                     STRANKY.get(s),
-                    `Útes ${O_APLIKACI.verze}${O_APLIKACI.commit ? ', sestavení ' + O_APLIKACI.commit : ''}`,
+                    tx(O_APLIKACI.commit ? 'page.versionBuild' : 'page.version', {
+                      version: O_APLIKACI.verze,
+                      commit: O_APLIKACI.commit,
+                    }),
                   ]
                 : [
-                    fpsS ? Math.round(fpsS) + ' FPS' : 'Obraz',
-                    fpsS ? `${gl.jadro || 'WebGL2'}, ${fpsM.toFixed(0)} ms, ${cv.width}×${cv.height}` : '',
+                    fpsS ? tx('value.fps', { n: Math.round(fpsS) }) : tx('picture.title'),
+                    fpsS
+                      ? tx('value.renderInfo', {
+                          renderer: gl.jadro || 'WebGL2',
+                          ms: fpsM.toFixed(0),
+                          width: cv.width,
+                          height: cv.height,
+                        })
+                      : '',
                   ];
     $('na_h').textContent = a;
     $('na_p').textContent = b;
@@ -350,19 +369,21 @@ if (PANEL) {
       if (e.textContent != t) e.textContent = t;
       e.classList.toggle('je', !!je);
     }
+    vzacAtlasUkaz();
   };
   const ukaz = () => {
       for (const [k] of R_) {
         na('r_' + k, NAS[k]);
-        $('o_' + k).textContent = Math.round(NAS[k] * 100) + ' %';
+        $('o_' + k).textContent = tx('value.percent', { n: Math.round(NAS[k] * 100) });
       }
       na('p_zv', NAS.zvuk);
-      $('o_zv').textContent = NAS.zvuk ? NAS.zvuk + ' %' : 'Ticho';
+      $('o_zv').textContent = NAS.zvuk ? tx('value.percent', { n: NAS.zvuk }) : tx('sound.off');
       na('p_hu', NAS.hudba);
-      $('o_hu').textContent = NAS.hudba ? NAS.hudba + ' %' : 'Ticho';
+      $('o_hu').textContent = NAS.hudba ? tx('value.percent', { n: NAS.hudba }) : tx('sound.off');
       vybNa('p_kr', +NAS.krev ? 1 : 0);
       vybNa('pf', NAS.fps);
       vybNa('pm', NAS.mer);
+      vybNa('p_us', NAS.uspora);
       const t = TED();
       $('p_cas').value = t.getHours() + t.getMinutes() / 60;
       $('p_cas').setAttribute('aria-valuetext', hodT(t));
@@ -381,16 +402,16 @@ if (PANEL) {
       ukaz();
     };
   const EK = [
-    ['Korály', (e) => e.k],
-    ['Sasanka', (e) => e.a],
-    ['Ryby na útesu', (e) => e.h],
-    ['Sytost ryb', (e) => e.s],
-    ['Plankton', (e) => e.p],
-    ['Živiny', (e) => e.z],
-    ['Řasy', ekoRas],
-    ['Zákal', (e) => e.kal, 1],
-    ['Hlína', (e) => e.hl, 1],
-    ['Zpustlost', (e) => e.zp, 1],
+    [tx('eco.corals'), (e) => e.k],
+    [tx('eco.anemone'), (e) => e.a],
+    [tx('eco.fish'), (e) => e.h],
+    [tx('eco.fed'), (e) => e.s],
+    [tx('eco.plankton'), (e) => e.p],
+    [tx('eco.nutrients'), (e) => e.z],
+    [tx('eco.algae'), ekoRas],
+    [tx('eco.murk'), (e) => e.kal, 1],
+    [tx('eco.silt'), (e) => e.hl, 1],
+    [tx('eco.neglect'), (e) => e.zp, 1],
   ];
   $('ek').innerHTML = EK.map(
     ([n, , z], i) => `<div${z ? ' class="zle"' : ''}><span>${n}</span><i><b id="e${i}"></b></i></div>`,
@@ -400,14 +421,14 @@ if (PANEL) {
     dra = (j) => () =>
       DNU < DRUHY_D[j].od ? 0 : j == 'murena' ? +jeTu(j) : RYBY.filter((F) => F.n == j && !F.odch).length,
     EN = [
-      ['Chromis', 'c', hej('drobna')],
-      ['Anthias', 'a', hej('anthias')],
-      ['Hlubinné hejno', 'h', hej('bleskova')],
-      ['Býložravci', 'b', () => RYBY.filter((F) => !F.drav && !F.doma && !F.cist && !F.odch && !F.host).length],
-      ['Kanic', 'kan', dra('kanic'), 1],
-      ['Perutýn', 'per', dra('perutyn'), 1],
-      ['Kranas', 'kra', dra('kranas'), 1],
-      ['Muréna', 'mur', dra('murena'), 1],
+      [tx('count.chromis'), 'c', hej('drobna')],
+      [tx('count.anthias'), 'a', hej('anthias')],
+      [tx('count.deep'), 'h', hej('bleskova')],
+      [tx('count.grazers'), 'b', () => RYBY.filter((F) => !F.drav && !F.doma && !F.cist && !F.odch && !F.host).length],
+      [tx('count.grouper'), 'kan', dra('kanic'), 1],
+      [tx('count.lionfish'), 'per', dra('perutyn'), 1],
+      [tx('count.trevally'), 'kra', dra('kranas'), 1],
+      [tx('count.moray'), 'mur', dra('murena'), 1],
     ];
   $('en').innerHTML = EN.map(
     ([n, , , d], i) =>
@@ -420,8 +441,12 @@ if (PANEL) {
       $('n' + i).textContent = p;
       $('m' + i).style.transform = `scaleX(${p ? mez(0, 1, EKO.n[k] / 1.4).toFixed(3) : 0})`;
     });
+    if (typeof zasahObnovUI == 'function') zasahObnovUI();
   };
   vybPri('p_ry', (v) => (ekoRych = +v));
+  // jazyk se uloží a stránka se načte znovu, texty se skládají jen při stavbě menu
+  $('p_jaz').style.setProperty('--i', JAZYK == 'cs' ? 0 : 1);
+  $('p_jaz').onchange = () => zmenJazyk(vyb('p_jaz'));
   const tyden = (pece, dn = 7) => {
     for (let i = 0; i < dn; i++) {
       if (pece) {
@@ -457,7 +482,10 @@ if (PANEL) {
   const pouzij = () => {
     FPS = +NAS.fps;
     MERPEV = +NAS.mer;
-    MERIT = MERPEV || MERY[(merI = 0)];
+    const r = REZIM;
+    REZIM = rezimZ(NAS.uspora);
+    merZacni(r != REZIM);
+    if (MERPEV) MERIT = MERPEV;
   };
   NAS.scena = '';
   // čas, měsíc, počasí a stáří se mění jen tady na obrazovce, uložený útes zůstává, jak je
@@ -554,7 +582,7 @@ if (PANEL) {
       if (!t.j) {
         const x = Math.abs(e.clientX - t.x),
           y = e.clientY - t.y;
-        if (y > 8 && y > x * 1.5 && innerWidth < 600) {
+        if (y > 8 && y > x * 1.5 && PL.roz == 'spodek') {
           t.s = true;
           return stahZac(e);
         }
@@ -610,7 +638,7 @@ if (PANEL) {
       kam.cy = mez(DOLE, NAHORE, STAN.p[1] + 2);
     }
   });
-  for (const [k] of RYBY_MENU)
+  for (const k of RYBY_MENU)
     if (k == 'klaun')
       privolej('p_f_klaun', () => {
         // klaun ze sasanky neodplave, proto se k ní obrátí obraz; na mladém útesu ještě žádná s klaunem není
@@ -664,6 +692,7 @@ if (PANEL) {
     ['nar', 'naraz'],
   ])
     privolej('p_' + i, () => uskalyHned(k));
+  vzacPanelZapoj(privolej, { casNa, vek, vybNa, $ });
   for (const [k] of R_)
     $('r_' + k).oninput = (e) => {
       NAS[k] = +e.target.value;
@@ -684,12 +713,19 @@ if (PANEL) {
     pouzij();
     uloz();
   });
+  vybPri('p_us', (v) => {
+    NAS.uspora = v;
+    pouzij();
+    uloz();
+  });
   $('pz').onclick = () => {
+    merZapomen();
     Object.assign(NAS, NAS0);
     NAS.scena = '';
     zvukHlas(0);
     hudbaHlas(0);
     NEPO = null;
+    vzacZastav();
     pouzij();
     for (const F of RYBY) if (F.host) F.host = -1; // hosté odplují
     ROZD = ROZ0;
@@ -698,6 +734,7 @@ if (PANEL) {
     vybNa('p_mes', '');
     vybNa('p_poc', '');
     EKO = EKO0();
+    if (typeof zasahReset == 'function') zasahReset();
     ekoRych = 1;
     vybNa('p_ry', 1);
     ekoT = 0;
@@ -705,10 +742,23 @@ if (PANEL) {
       $('p_den').value = DNU0;
       vek();
     }
+    if (typeof vyzkumNastavRezim == 'function') vyzkumNastavRezim(NAS.rezim, false);
     uloz();
     svetlo();
   };
+  let poslRoz = PL.roz;
   addEventListener('resize', () => {
+    if (PL.roz != poslRoz) {
+      poslRoz = PL.roz;
+      if (roste) {
+        roste.cancel();
+        roste = null;
+      }
+      stah = null;
+      tab.classList.remove('tahne');
+      tab.style.transform = '';
+      if (typeof bokObnov == 'function') bokObnov();
+    }
     if (otevreno()) {
       obloha();
       dal();
@@ -724,4 +774,8 @@ if (PANEL) {
     zahlavi();
   };
   pouzij();
+  if (typeof zasahPripojUI == 'function') zasahPripojUI();
+  panelObnov = () => {
+    if (otevreno()) ukaz();
+  };
 }

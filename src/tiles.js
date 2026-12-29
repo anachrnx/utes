@@ -15,7 +15,7 @@ const hlo = () => Math.max(0, Math.min(1, -OKO[1] / 112)),
     uNah: l.uNah,
     uHor: l.uHor,
     uDol: l.uDol,
-    uSig: l.uSig,
+    uSig: mlhaCely(l.uSig),
     uZar: l.uZar,
     uOdr: [
       l.uSl[0] * 0.04 * l.S[1] + l.uNah[0] * 0.12,
@@ -98,11 +98,11 @@ function dilek(m, dx, dy, l, podil, tl, fa = 0, jz = JIZVY) {
       for (const u of UTES)
         if (videt(u.y0, u.y1, -15, 45)) {
           un({ uMer: u.mer });
-          kresli(u, u.vid);
+          kresli(u, OKO[2] > 85 ? 0 : u.vid);
         }
     if (fa != 1) {
       un({ uKde: 1, uMer: STENA.mer });
-      if (!X('stena')) kresli(STENA, STENA.vid);
+      if (!X('stena')) kresli(STENA, OKO[2] > 85 ? 0 : STENA.vid);
       un({ uMer: DALKA.mer });
       if (!X('stena')) kresli(DALKA);
     }
@@ -159,7 +159,7 @@ function dilek(m, dx, dy, l, podil, tl, fa = 0, jz = JIZVY) {
   }
 }
 function dokonci(m, l, cast = 0) {
-  const os = { uHl: m.d, uNF: [NEAR, FAR], uOs: 77, uBl: 1 };
+  const os = { uHl: m.d, uNF: [NEAR, FAR], ...ostrostCely(OKO[2]) };
   if (cast < 2) post(m.fh1, m.a, m.b, pMen, { uX: m.s0, uY: m.s1, ...os });
   if (!cast || cast == 2)
     post(m.fh2, m.a, m.b, pBok, {

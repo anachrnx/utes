@@ -56,7 +56,7 @@ function planktonKrok(dt) {
   ROJE.forEach((r, i) => {
     r.y += mez(-1.2 * dt, 1.2 * dt, rojVys(r) - r.y);
     r.c = [r.x + Math.sin(T * 0.07 + i) * 4, r.y + Math.sin(T * 0.11 + i * 2) * 2, r.z + Math.cos(T * 0.06 + i) * 2];
-    if (Math.abs(r.y - OKO[1]) > 32 || !rojJe(r, i)) return;
+    if (Math.abs(r.y - OKO[1]) > pasVidet(32) || !rojJe(r, i)) return;
     const pr = proud(r.c, T),
       pb = proud(r.c, T - dt);
     for (const k of r.K) {
@@ -87,6 +87,7 @@ function planktonKrok(dt) {
     }
     // ryba, která propluje rojem, ho rozežene
     for (const F of ryb) {
+      if (daleko(r.c, F.p, r.R + 8)) continue;
       const d = Math.hypot(...r.c.map((v, j) => v - F.p[j]));
       if (d < r.R + 8)
         for (const k of r.K) {
@@ -104,7 +105,7 @@ function planktonKrok(dt) {
     for (const F of ryb) {
       const v = F.v || 4,
         m = v * (F.dl || 22) * 0.055 * no * dt * 7;
-      if (F.usnul || Math.abs(F.p[1] - OKO[1]) > 26) continue;
+      if (F.usnul || Math.abs(F.p[1] - OKO[1]) > pasVidet(26)) continue;
       for (let n = m + rn(); n >= 1; n--) {
         const u = (rn() * 1.5 - 1.0) * (F.dl || 22) * 0.9,
           h = (rn() - 0.5) * (F.dl || 14) * 0.7;
@@ -115,7 +116,7 @@ function planktonKrok(dt) {
       }
     }
     for (const h of HEJNA)
-      if (Math.abs(h.c[1] - OKO[1]) < 34)
+      if (Math.abs(h.c[1] - OKO[1]) < pasVidet(34))
         for (const F of h.F)
           if (!F.mimo && !F.spi && (F.v || 0) > 2 && rn() < dt * 1.6 * no)
             jiskra([F.p[0] - F.f[0] * F.dl * 0.8, F.p[1], F.p[2] - F.f[2] * F.dl * 0.8], 0.5 * no);
@@ -220,7 +221,7 @@ function planktonBody() {
   const no = tmaVody(),
     hu = mez(0.35, 1.25, 0.35 + EKO.p * 1.2) * Math.min(1, NAS.castice);
   ROJE.forEach((r, i) => {
-    if (!r.c || Math.abs(r.y - OKO[1]) > 30 || !rojJe(r, i)) return;
+    if (!r.c || Math.abs(r.y - OKO[1]) > pasVidet(30) || !rojJe(r, i)) return;
     for (const k of r.K) {
       if (k.s > 0 || k.f > hu) continue;
       const v = Math.hypot(...k.v),
