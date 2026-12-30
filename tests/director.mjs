@@ -1,161 +1,161 @@
-// Ověří režiséra filmu (src/director.js) bez kreslení v Node: node tests/director.mjs
-// 1) Ověření validátoru scénářů (scripts/validate-script.mjs) na správných i chybných scénářích.
-// 2) 20 nezávislých běhů pilotní scény: klíčová akce vždy v záběru, hrdina nikdy nesežrán, obsazení mimo záběr.
-// 3) Vlastní scénář z čistých dat, čekání s limitem a záložní záběr, pauza / přeskok / ukončení,
-//    odložení a nezměněný návrat hráčova útesu i po zavření stránky uprostřed, adaptér kamery (#63).
+// Checks the film director (src/director.js) without drawing in Node: node tests/director.mjs
+// 1) The script validator (scripts/validate-script.mjs) on correct and wrong scripts.
+// 2) 20 independent runs of the pilot scene: the key action always in the shot, the hero never eaten, the cast outside the shot.
+// 3) A custom script from plain data, waiting with a limit and a fallback shot, pause / skip / end,
+//    setting the player's reef aside and bringing it back unchanged even after closing the page halfway, the camera adapter (#63).
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { overScenar, overScenare } from '../scripts/validate-script.mjs';
-import { spustVedle } from './live-reef.mjs';
+import { checkScript, checkScripts } from '../scripts/validate-script.mjs';
+import { launchBeside } from './live-reef.mjs';
 
-const KORE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SCENARE = JSON.parse(fs.readFileSync(path.join(KORE, 'data/film-scripts.json'), 'utf8'));
-const klon = (o) => JSON.parse(JSON.stringify(o));
+const REPO_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SCRIPTS = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'data/film-scripts.json'), 'utf8'));
+const clone = (o) => JSON.parse(JSON.stringify(o));
 
-let chyb = 0;
-const over = (jm, ok, co) => {
-  console.log(`${ok ? 'ok   ' : 'CHYBA'} ${jm}${co ? ': ' + co : ''}`);
-  if (!ok) chyb++;
+let errorCount = 0;
+const over = (kind, ok, what) => {
+  console.log(`${ok ? 'ok   ' : 'ERROR'} ${kind}${what ? ': ' + what : ''}`);
+  if (!ok) errorCount++;
 };
 
-// ---------- 1. Validátor scénářů při sestavení
+// ---------- 1. Script validator during the build
 {
   let ok = false;
   try {
-    ok = overScenare(SCENARE) === true;
+    ok = checkScripts(SCRIPTS) === true;
   } catch (e) {
     ok = false;
   }
-  over('platné scénáře v data/film-scripts.json projdou ověřením', ok, `${SCENARE.scenare.length} scénáře`);
+  over('valid scripts in data/film-scripts.json pass', ok, `${SCRIPTS.scripts.length} scripts`);
 
-  const zaklad = () => klon(SCENARE.scenare[0]);
-  const chyby = [
-    ['chybějící id', (s) => delete s.id],
-    ['nulová délka záběru', (s) => (s.sceny[0].zabery[0].sekund = 0)],
-    ['neznámý druh v obsazení', (s) => (s.sceny[0].obsazeni[0].druh = 'zralok')],
-    ['neplatná denní doba', (s) => (s.sceny[0].doba = 25)],
-    ['neplatné počasí', (s) => (s.sceny[0].pocasi = 'snih')],
-    ['neplatná vzdálenost kamery', (s) => (s.sceny[0].zabery[0].kamera.od.vzdalenost = -5)],
+  const basis = () => clone(SCRIPTS.scripts[0]);
+  const errors = [
+    ['missing id', (s) => delete s.id],
+    ['zero length of a shot', (s) => (s.scenes[0].shots[0].seconds = 0)],
+    ['unknown species in the cast', (s) => (s.scenes[0].cast[0].species = 'shark')],
+    ['invalid time of day', (s) => (s.scenes[0].period = 25)],
+    ['invalid weather', (s) => (s.scenes[0].weather = 'snow')],
+    ['invalid camera distance', (s) => (s.scenes[0].shots[0].camera.from.distance = -5)],
     [
-      'lov na hrdinu s úspěchem',
+      'successful hunt of the hero',
       (s) =>
-        s.sceny[0].zabery[0].akce.push({
+        s.scenes[0].shots[0].action.push({
           v: 1,
-          typ: 'lov',
-          dravec: 'murena',
-          korist: 'hrdina',
-          uspech: true,
+          type: 'hunt',
+          predator: 'moray',
+          prey: 'hero',
+          success: true,
         }),
     ],
     [
-      'čekání bez záložního záběru',
+      'waiting without a fallback shot',
       (s) => {
-        s.sceny[0].zabery[0].cekej = { co: 'v_zaberu', role: 'hrdina', limit: 2 };
+        s.scenes[0].shots[0].wait = { what: 'in_shot', role: 'hero', limit: 2 };
       },
     ],
     [
-      'čekání bez limitu',
+      'waiting without a limit',
       (s) => {
-        s.sceny[0].zabery[0].cekej = {
-          co: 'v_zaberu',
-          role: 'hrdina',
-          zaloha: klon(s.sceny[0].zabery[0]),
+        s.scenes[0].shots[0].wait = {
+          what: 'in_shot',
+          role: 'hero',
+          backup: clone(s.scenes[0].shots[0]),
         };
       },
     ],
-    ['pastva bez míst', (s) => s.sceny[0].zabery[0].akce.push({ v: 0, typ: 'paseni', role: 'hrdina', body: [] })],
-    ['směr, který není směr', (s) => s.sceny[0].zabery[0].akce.push({ v: 0, typ: 'pozice', role: 'hrdina', bod: [0, 0, 20], smer: 'vpravo' })],
-    ['poloha mimo zeměkouli', (s) => (s.sceny[0].poloha = [120, 0])],
+    ['grazing without places', (s) => s.scenes[0].shots[0].action.push({ v: 0, type: 'grazing_event', role: 'hero', body: [] })],
+    ['a direction that is not a direction', (s) => s.scenes[0].shots[0].action.push({ v: 0, type: 'position', role: 'hero', point: [0, 0, 20], direction: 'right' })],
+    ['a position off the globe', (s) => (s.scenes[0].position = [120, 0])],
     [
-      'navazující záběr, který začíná jinde',
+      'a continuing shot that starts elsewhere',
       (s) => {
-        const [a, b] = s.sceny[0].zabery;
-        b.kamera.navazuje = true;
-        b.kamera.od = { ...a.kamera.do, azimut: a.kamera.do.azimut + 0.2 };
+        const [a, b] = s.scenes[0].shots;
+        b.camera.continues = true;
+        b.camera.from = { ...a.camera.to, azimuth: a.camera.to.azimuth + 0.2 };
       },
     ],
-    ['zakázaný klíč misto', (s) => (s.sceny[0].zabery[0].misto = [0, 0, 0])],
-    ['neznámá hudební nálada', (s) => (s.sceny[0].zabery[0].hudba = 'techno')],
+    ['the forbidden key place', (s) => (s.scenes[0].shots[0].place = [0, 0, 0])],
+    ['unknown musical mood', (s) => (s.scenes[0].shots[0].music = 'techno')],
     [
-      'krátká dráha manty',
+      'short manta path',
       (s) =>
-        s.sceny[0].zabery[0].akce.push({
+        s.scenes[0].shots[0].action.push({
           v: 0,
-          typ: 'host',
-          kdo: 'manta',
-          draha: [
+          type: 'host',
+          who: 'manta',
+          track: [
             [0, 0, 0],
             [1, 1, 1],
           ],
         }),
     ],
   ];
-  const neprosly = [];
-  for (const [popis, pokaz] of chyby) {
-    const s = zaklad();
-    pokaz(s);
-    let vyhodil = false;
+  const failedTests = [];
+  for (const [description, breakIt] of errors) {
+    const s = basis();
+    breakIt(s);
+    let threw = false;
     try {
-      overScenar(s);
+      checkScript(s);
     } catch (e) {
-      vyhodil = true;
+      threw = true;
     }
-    if (!vyhodil) neprosly.push(popis);
+    if (!threw) failedTests.push(description);
   }
   over(
-    'chyby ve scénáři zachytí validátor při sestavení',
-    neprosly.length === 0,
-    neprosly.length ? 'prošlo: ' + neprosly.join(', ') : `${chyby.length}/${chyby.length} zachyceno`,
+    'the validator catches errors in a script during the build',
+    failedTests.length === 0,
+    failedTests.length ? 'passed: ' + failedTests.join(', ') : `${errors.length}/${errors.length} caught`,
   );
 }
 
-// Pomocný běh bez kreslení v Node (stejný krok simulace jako v life.js)
-const SPOLECNE = `
+// A helper run without drawing in Node (the same simulation step as in life.js)
+const SHARED = `
   const dt = 1 / 60;
   const sim = (s, fn) => {
     const n = Math.round(s * 60);
     for (let i = 0; i < n; i++) {
-      const m = FILM_BEZI ? filmKrok(dt) : 1;
+      const m = FILM_RUNNING ? filmStep(dt) : 1;
       if (m > 0) {
-        const sdt = dt * m;
-        T += sdt;
-        TK += sdt;
-        kamera();
-        krokZivota(sdt);
+        const scaledDt = dt * m;
+        T += scaledDt;
+        TK += scaledDt;
+        camera();
+        lifeStep(scaledDt);
       }
       if (fn && fn(i) === false) return i / 60;
     }
     return s;
   };
 `;
-const spust = (kod, semeno = 1, adresa = 'stav=0&dni=60', okno = {}) =>
-  spustVedle(adresa, `{${SPOLECNE}${kod}}`, { semeno, okno });
+const launch = (code, seed = 1, address = 'state=0&days=60', window = {}) =>
+  launchBeside(address, `{${SHARED}${code}}`, { seed, window });
 
-// ---------- 2. 20 běhů pilotní scény + ostatní testy souběžně
-const pilotBehy = Promise.all(
+// ---------- 2. 20 runs of the pilot scene + the other tests in parallel
+const pilotRuns = Promise.all(
   Array.from({ length: 20 }, (_, i) =>
-    spust(
+    launch(
       `
-      REZISER.spust('pilot');
-      let behy = 0, mimoOk = true;
+      DIRECTOR.launch('pilot');
+      let runs = 0, outsideOk = true;
       sim(70, () => {
-        behy++;
-        if (!FILM_BEZI) return false;
+        runs++;
+        if (!FILM_RUNNING) return false;
       });
-      const st = REZISER.stav();
-      window.VEN = {
-        semeno: ${i + 1},
-        dokonceno: st.dokonceno,
-        bezi: st.bezi,
-        lovVypadVZaberu: st.lovVypadVZaberu,
-        hrdinaZije: st.hrdinaZije,
-        hrdinaUnikl: st.hrdinaUnikl,
-        zalohaPouzita: st.zalohaPouzita,
-        perutynVZaberu: !!st.vZaberuBylo.perutyn,
-        hrdinaVZaberu: !!st.vZaberuBylo.hrdina,
-        mimo: st.mimoZaberPriStartu,
-        celkemT: st.celkemT,
+      const st = DIRECTOR.state();
+      window.OUT_DIR = {
+        seed: ${i + 1},
+        completed: st.completed,
+        running: st.running,
+        huntStrikeInShot: st.huntStrikeInShot,
+        heroAlive: st.heroAlive,
+        heroEscaped: st.heroEscaped,
+        backupUsed: st.backupUsed,
+        lionfishInShot: !!st.wasInShot.lionfish,
+        heroInShot: !!st.wasInShot.hero,
+        outside: st.outsideShotAtStart,
+        totalT: st.totalT,
       };
     `,
       i + 1,
@@ -163,377 +163,377 @@ const pilotBehy = Promise.all(
   ),
 );
 
-const testHrdinaNesmrtelny = spust(`
-  REZISER.spust('pilot');
-  const h = REZISER.hrdina();
-  const mur = MUR;
-  const kan = RYBY.find((F) => F.n == 'kanic');
-  // Přímý útok murény i kanice na hrdinu s vynuceným uspech: true
-  if (mur && h) {
-    h.p = posun(mur.hl, DIRY[mur.i].g, 6);
-    h.filmCil = [...h.p];
-    lovZacni('murena', { D: mur, K: h, h: h.hejno, uspech: true, misto: h.p, film: true });
+const testHeroImmortal = launch(`
+  DIRECTOR.launch('pilot');
+  const h = DIRECTOR.hero();
+  const morays = MORAY;
+  const groupers = FISH.find((F) => F.n == 'grouper');
+  // A direct attack of the moray and the grouper on the hero with a forced success: true
+  if (morays && h) {
+    h.p = addScaled(morays.hl, HOLES[morays.i].g, 6);
+    h.filmTarget = [...h.p];
+    huntStart('moray', { D: morays, K: h, h: h.school, success: true, place: h.p, film: true });
     sim(6);
   }
-  if (kan && h) {
-    kan.p = posun(h.p, [-1, 0, 0], 5);
-    lovZacni('kanic', { D: kan, K: h, h: h.hejno, uspech: true, misto: h.p, film: true });
+  if (groupers && h) {
+    groupers.p = addScaled(h.p, [-1, 0, 0], 5);
+    huntStart('grouper', { D: groupers, K: h, h: h.school, success: true, place: h.p, film: true });
     sim(6);
   }
-  const anth = hejnoJ('anthias');
-  window.VEN = {
-    zije: !!h && !h.snedena && !h.chycen,
-    vHejnu: !!anth && anth.F.includes(h),
-    druh: h ? h.n : null,
+  const anth = schoolKind('anthias');
+  window.OUT_DIR = {
+    alive: !!h && !h.eaten && !h.caught,
+    inSchool: !!anth && anth.F.includes(h),
+    species: h ? h.n : null,
   };
-  REZISER.ukonci();
+  DIRECTOR.stop();
 `);
 
-const testZalohaAData = spust(`
-  const vlastni = {
-    id: 'vlastni-test',
-    nazev: { cs: 'Vlastní scéna', en: 'Custom scene' },
-    vek: 60,
-    sceny: [
+const testBackupAndData = launch(`
+  const custom = {
+    id: 'custom-test',
+    title: { cs: 'Vlastní scéna', en: 'Custom scene' },
+    age: 60,
+    scenes: [
       {
-        id: 'cekaci',
-        nazev: { cs: 'Čekání', en: 'Waiting' },
-        doba: 11,
-        pocasi: 'jasno',
-        mesic: 'uplnek',
-        obsazeni: [{ role: 'perutyn', druh: 'perutyn', mimoZaber: 'vlevo', bod: [-20, -10, 20] }],
-        zabery: [
+        id: 'waitingShot',
+        title: { cs: 'Čekání', en: 'Waiting' },
+        period: 11,
+        weather: 'clearSky',
+        moon: 'fullMoon',
+        cast: [{ role: 'lionfish', species: 'lionfish', outsideShot: 'left', point: [-20, -10, 20] }],
+        shots: [
           {
             id: 'c1',
-            sekund: 8,
-            kamera: {
-              od: { cil: [-10, -5, 20], azimut: 0, vyska: 0, vzdalenost: 40 },
-              do: { cil: [-10, -5, 20], azimut: 0, vyska: 0, vzdalenost: 40 },
+            seconds: 8,
+            camera: {
+              from: { target: [-10, -5, 20], azimuth: 0, height: 0, distance: 40 },
+              to: { target: [-10, -5, 20], azimuth: 0, height: 0, distance: 40 },
             },
-            cekej: {
-              co: 'blizko',
-              role: 'perutyn',
-              bod: [500, 500, 500],
-              vzdalenost: 1,
+            wait: {
+              what: 'close',
+              role: 'lionfish',
+              point: [500, 500, 500],
+              distance: 1,
               limit: 2,
-              zaloha: {
-                sekund: 3,
-                kamera: {
-                  od: { cil: [-8, -4, 20], azimut: 0.1, vyska: 0, vzdalenost: 36 },
-                  do: { cil: [-8, -4, 20], azimut: 0.1, vyska: 0, vzdalenost: 36 },
+              backup: {
+                seconds: 3,
+                camera: {
+                  from: { target: [-8, -4, 20], azimuth: 0.1, height: 0, distance: 36 },
+                  to: { target: [-8, -4, 20], azimuth: 0.1, height: 0, distance: 36 },
                 },
-                titulek: { cs: 'Záložní záběr', en: 'Backup shot' },
-                hudba: 'klid',
+                subtitle: { cs: 'Záložní záběr', en: 'Backup shot' },
+                music: 'calm',
               },
             },
-            titulek: { cs: 'Čekám', en: 'Waiting' },
+            subtitle: { cs: 'Čekám', en: 'Waiting' },
           },
         ],
       },
     ],
   };
-  REZISER.spust(vlastni);
-  sim(8, () => (FILM_BEZI ? true : false));
-  const st = REZISER.stav();
-  window.VEN = {
-    dokonceno: st.dokonceno,
-    zalohaPouzita: st.zalohaPouzita,
-    udalostZaloha: st.udalosti.find((u) => u.typ == 'zaloha') || null,
-    celkemT: st.celkemT,
+  DIRECTOR.launch(custom);
+  sim(8, () => (FILM_RUNNING ? true : false));
+  const st = DIRECTOR.state();
+  window.OUT_DIR = {
+    completed: st.completed,
+    backupUsed: st.backupUsed,
+    eventBackup: st.events.find((u) => u.type == 'backup') || null,
+    totalT: st.totalT,
   };
 `);
 
-const testPauzaPreskokKonec = spust(`
-  const tri = {
-    id: 'tri-sceny',
-    nazev: { cs: 'Tři scény', en: 'Three scenes' },
-    sceny: [0, 1, 2].map((i) => ({
+const testPauseSkipEnd = launch(`
+  const three = {
+    id: 'three-scenes',
+    title: { cs: 'Tři scény', en: 'Three scenes' },
+    scenes: [0, 1, 2].map((i) => ({
       id: 's' + i,
-      nazev: { cs: 'Scéna ' + i, en: 'Scene ' + i },
-      doba: 10 + i * 4,
-      pocasi: 'jasno',
-      mesic: 'uplnek',
-      zabery: [
+      title: { cs: 'Scéna ' + i, en: 'Scene ' + i },
+      period: 10 + i * 4,
+      weather: 'clearSky',
+      moon: 'fullMoon',
+      shots: [
         {
           id: 'z' + i,
-          sekund: 10,
-          kamera: {
-            od: { cil: [-6, 0, 10], azimut: 0, vyska: 0, vzdalenost: 50 },
-            do: { cil: [-6, 0, 10], azimut: 0, vyska: 0, vzdalenost: 50 },
+          seconds: 10,
+          camera: {
+            from: { target: [-6, 0, 10], azimuth: 0, height: 0, distance: 50 },
+            to: { target: [-6, 0, 10], azimuth: 0, height: 0, distance: 50 },
           },
         },
       ],
     })),
   };
-  REZISER.spust(tri);
+  DIRECTOR.launch(three);
   sim(1);
-  const tPredPauzou = REZISER.stav().zaberT;
-  const TPauza0 = T;
-  REZISER.pozastav();
-  const pauzaZapnuta = REZISER.stav().pauza;
+  const tBeforePause = DIRECTOR.state().shotT;
+  const TPause0 = T;
+  DIRECTOR.pauseIt();
+  const pauseOn = DIRECTOR.state().pause;
   sim(2);
-  const tPoPauze = REZISER.stav().zaberT;
-  const TPauza1 = T;
-  REZISER.pokracuj();
+  const tAfterPause = DIRECTOR.state().shotT;
+  const TPause1 = T;
+  DIRECTOR.resume();
   sim(1);
-  const tPoPokracovani = REZISER.stav().zaberT;
-  REZISER.preskocScenu();
-  const po1 = REZISER.stav().scenaIndex;
-  REZISER.preskocScenu();
-  const po2 = REZISER.stav().scenaIndex;
-  REZISER.ukonci();
-  const poUkonceni = REZISER.stav().bezi;
-  // Přeskok z poslední scény musí film čistě dokončit
-  REZISER.spust(tri);
-  REZISER.preskocScenu();
-  REZISER.preskocScenu();
-  REZISER.preskocScenu();
-  const poPoslednimPreskoku = REZISER.stav();
-  window.VEN = {
-    pauzaZapnuta,
-    pauzaStala: Math.abs(tPoPauze - tPredPauzou) < 1e-6 && Math.abs(TPauza1 - TPauza0) < 1e-6,
-    pokracoval: tPoPokracovani > tPoPauze + 0.8,
-    po1,
-    po2,
-    poUkonceni,
-    dokoncilPreskokem: !poPoslednimPreskoku.bezi && poPoslednimPreskoku.dokonceno,
+  const tAfterResume = DIRECTOR.state().shotT;
+  DIRECTOR.skipScene();
+  const after1 = DIRECTOR.state().sceneIndex;
+  DIRECTOR.skipScene();
+  const after2 = DIRECTOR.state().sceneIndex;
+  DIRECTOR.stop();
+  const afterEnd = DIRECTOR.state().running;
+  // Skipping from the last scene has to finish the film cleanly
+  DIRECTOR.launch(three);
+  DIRECTOR.skipScene();
+  DIRECTOR.skipScene();
+  DIRECTOR.skipScene();
+  const afterLastSkip = DIRECTOR.state();
+  window.OUT_DIR = {
+    pauseOn,
+    pauseHeld: Math.abs(tAfterPause - tBeforePause) < 1e-6 && Math.abs(TPause1 - TPause0) < 1e-6,
+    resumed: tAfterResume > tAfterPause + 0.8,
+    after1,
+    after2,
+    afterEnd,
+    finishedBySkip: !afterLastSkip.running && afterLastSkip.completed,
   };
 `);
 
-const testOdlozeniUtesu = spust(
+const testPutAsideReef = launch(
   `
-  const uloziste = {
-    utes: JSON.stringify({ dny: 42, den: '2026-12-20', prvni: false }),
-    'utes-panel': JSON.stringify({ zvuk: 35, hudba: 20 }),
+  const storageDir = {
+    utes: JSON.stringify({ days: 42, day: '2026-12-20', first: false }),
+    'utes-panel': JSON.stringify({ sound: 35, music: 20 }),
   };
-  let zapisy = 0;
-  localStorage.getItem = (k) => (k in uloziste ? uloziste[k] : null);
+  let writes = 0;
+  localStorage.getItem = (k) => (k in storageDir ? storageDir[k] : null);
   localStorage.setItem = (k, v) => {
-    zapisy++;
-    uloziste[k] = String(v);
+    writes++;
+    storageDir[k] = String(v);
   };
-  // Nastavíme konkrétní stav hráčova útesu před filmem
-  DNU = 42;
-  ST.dny = 42;
-  ST.prvni = false;
-  EKO.k = 0.61;
-  EKO.zp = 0.14;
-  kam.x = 0.5;
-  kam.cx = 0.5;
-  kam.y = -24;
-  kam.cy = -24;
-  POC = { mraky: 0.42, dest: 0.5, vitr: 19, mam: true, pevne: true };
-  const rybyPred = RYBY.length;
-  const prvniRyba = RYBY[0];
-  const prvniPoz = [...prvniRyba.p];
-  const hejnaPred = HEJNA.map((h) => h.F.length);
-  const rozdPred = ROZD;
-  const ulozPred = JSON.stringify(uloziste);
+  // Set a particular state of the player's reef before the film
+  DAYS = 42;
+  ST.days = 42;
+  ST.first = false;
+  ECO.k = 0.61;
+  ECO.neglect = 0.14;
+  whereTo.x = 0.5;
+  whereTo.cx = 0.5;
+  whereTo.y = -24;
+  whereTo.cy = -24;
+  WEATHER = { clouds: 0.42, rain: 0.5, wind: 19, have: true, fixed: true };
+  const fishBefore = FISH.length;
+  const firstFish = FISH[0];
+  const firstPos = [...firstFish.p];
+  const schoolsBefore = SCHOOLS.map((h) => h.F.length);
+  const shiftBefore = TIME_SHIFT;
+  const saveBefore = JSON.stringify(storageDir);
 
-  REZISER.spust('pilot');
-  sim(45); // projde přes perutýna i úder murény v noci
-  // Simulace zavření stránky uprostřed filmu (pagehide / visibilitychange)
-  ekoUloz();
-  ulozST();
-  const zapisyBěhem = zapisy;
-  const ulozBěhem = JSON.stringify(uloziste);
+  DIRECTOR.launch('pilot');
+  sim(45); // goes past the lionfish and the strike of the moray at night
+  // Simulation of closing the page in the middle of the film (pagehide / visibilitychange)
+  ecoSave();
+  saveState();
+  const writesDuring = writes;
+  const saveDuring = JSON.stringify(storageDir);
 
-  REZISER.ukonci();
-  window.VEN = {
-    zapisyBěhem,
-    ulozStejne: ulozBěhem === ulozPred && JSON.stringify(uloziste) === ulozPred,
-    dnuStejne: DNU === 42 && ST.dny === 42,
-    ekoStejne: Math.abs(EKO.k - 0.61) < 1e-6 && Math.abs(EKO.zp - 0.14) < 1e-6,
-    kamStejna: kam.x === 0.5 && kam.y === -24,
-    pocStejne: POC.mraky === 0.42 && POC.vitr === 19,
-    rozdStejne: ROZD === rozdPred,
-    rybyStejne: RYBY.length === rybyPred && RYBY[0] === prvniRyba && vzdal(RYBY[0].p, prvniPoz) < 1e-6,
-    hejnaStejna: JSON.stringify(HEJNA.map((h) => h.F.length)) === JSON.stringify(hejnaPred),
+  DIRECTOR.stop();
+  window.OUT_DIR = {
+    writesDuring,
+    savedSame: saveDuring === saveBefore && JSON.stringify(storageDir) === saveBefore,
+    daysSame: DAYS === 42 && ST.days === 42,
+    ecoSame: Math.abs(ECO.k - 0.61) < 1e-6 && Math.abs(ECO.neglect - 0.14) < 1e-6,
+    cameraSame: whereTo.x === 0.5 && whereTo.y === -24,
+    weatherSame: WEATHER.clouds === 0.42 && WEATHER.wind === 19,
+    shiftSame: TIME_SHIFT === shiftBefore,
+    fishSame: FISH.length === fishBefore && FISH[0] === firstFish && dist(FISH[0].p, firstPos) < 1e-6,
+    schoolsSame: JSON.stringify(SCHOOLS.map((h) => h.F.length)) === JSON.stringify(schoolsBefore),
   };
 `,
   7,
   'panel=1',
 );
 
-const testCelyFilmAKameraAdapter = spust(`
-  // Ověření adaptéru kamery #63: nejprve záložní, pak připojená čistá funkce
-  const zdrojZaloha = REZISER.kameraAdapter.zdroj();
-  let volanoAdapter = 0;
-  window.FILM_KAMERA = {
-    vyhodnot(zaber, u, kontext) {
-      volanoAdapter++;
-      const od = zaber.kamera.od, do_ = zaber.kamera.do;
+const testWholeFilmAndCameraAdapter = launch(`
+  // Check of the camera adapter #63: first the fallback, then a connected pure function
+  const sourceBackup = DIRECTOR.cameraAdapter.source();
+  let adapterCalled = 0;
+  window.FILM_CAMERA = {
+    evaluate(stroke, u, context) {
+      adapterCalled++;
+      const from = stroke.camera.from, to = stroke.camera.to;
       const t = u * u * (3 - 2 * u);
-      const cil = od.cil.map((v, i) => v + (do_.cil[i] - v) * t);
-      const poza = {
-        cil,
-        azimut: od.azimut + (do_.azimut - od.azimut) * t,
-        vyska: od.vyska + (do_.vyska - od.vyska) * t,
-        vzdalenost: od.vzdalenost + (do_.vzdalenost - od.vzdalenost) * t,
+      const target = from.target.map((v, i) => v + (to.target[i] - v) * t);
+      const pose = {
+        target,
+        azimuth: from.azimuth + (to.azimuth - from.azimuth) * t,
+        height: from.height + (to.height - from.height) * t,
+        distance: from.distance + (to.distance - from.distance) * t,
       };
-      return { poza, oko: [cil[0], cil[1], cil[2] + poza.vzdalenost], ostrost: poza.vzdalenost, cas: zaber.kamera.cas || 1, clona: 0, clonaBarva: 'cerna' };
+      return { pose, eye: [target[0], target[1], target[2] + pose.distance], sharpness: pose.distance, time: stroke.camera.time || 1, curtain: 0, fadeColor: 'black' };
     },
   };
-  const zdrojPripojen = REZISER.kameraAdapter.zdroj();
-  REZISER.spust('jeden-den');
-  // Přeskočíme na scénu Návštěvník (manta nad útesem) a ověříme mantu v záběru
-  while (FILM_BEZI && REZISER.stav().scenaId != 'navstevnik') REZISER.preskocScenu();
+  const sourceConnected = DIRECTOR.cameraAdapter.source();
+  DIRECTOR.launch('one-day');
+  // Skip to the Visitor scene (manta above the reef) and check the manta in the shot
+  while (FILM_RUNNING && DIRECTOR.state().sceneId != 'visitor') DIRECTOR.skipScene();
   sim(16);
-  const mantaV = !!REZISER.stav().vZaberuBylo.manta;
+  const mantaV = !!DIRECTOR.state().wasInShot.manta;
   const mantaZ = HOST ? HOST.p[2] : null;
-  // Ostatní scény přeskočíme a poslední necháme dojet do hry
-  while (FILM_BEZI && REZISER.stav().scenaId != 'tvuj-utes') REZISER.preskocScenu();
-  sim(28, () => FILM_BEZI);
-  const konec = REZISER.stav();
-  delete window.FILM_KAMERA;
-  window.VEN = {
-    zdrojZaloha,
-    zdrojPripojen,
-    volanoAdapter,
+  // Skip the other scenes and let the last one arrive in the game
+  while (FILM_RUNNING && DIRECTOR.state().sceneId != 'your-reef') DIRECTOR.skipScene();
+  sim(28, () => FILM_RUNNING);
+  const end = DIRECTOR.state();
+  delete window.FILM_CAMERA;
+  window.OUT_DIR = {
+    sourceBackup,
+    sourceConnected,
+    adapterCalled,
     mantaV,
-    mantaNadUtesem: mantaZ !== null && mantaZ > 0,
-    dokonceno: konec.dokonceno && !konec.bezi,
+    mantaAboveReef: mantaZ !== null && mantaZ > 0,
+    completed: end.completed && !end.running,
   };
 `);
 
-// Záložní záběr v hráčově útesu smí také stát v póze "hra"
-const testZalohaHra = spust(`
-  const od = { cil: [-6, 0, 10], azimut: 0, vyska: 0, vzdalenost: 50 },
-    zaber = (id, poza, navic) => ({ id, sekund: 2, kamera: { od: poza, do: poza }, ...navic });
-  kam.x = kam.cx = 0.4;
-  kam.y = kam.cy = -24;
-  kamera();
-  const oko = [...OKO];
-  REZISER.spust({
-    id: 'zaloha-hra',
-    nazev: { cs: 'x', en: 'x' },
-    sceny: [
-      { id: 'a', nazev: { cs: 'a', en: 'a' }, doba: 12, pocasi: 'jasno', mesic: 'nov', zabery: [zaber('a1', od)] },
+// A fallback shot on the player's reef may also stand in the pose "game"
+const testBackupGame = launch(`
+  const from = { target: [-6, 0, 10], azimuth: 0, height: 0, distance: 50 },
+    stroke = (id, pose, extra) => ({ id, seconds: 2, camera: { from: pose, to: pose }, ...extra });
+  whereTo.x = whereTo.cx = 0.4;
+  whereTo.y = whereTo.cy = -24;
+  camera();
+  const eye = [...EYE];
+  DIRECTOR.launch({
+    id: 'backup-game',
+    title: { cs: 'x', en: 'x' },
+    scenes: [
+      { id: 'a', title: { cs: 'a', en: 'a' }, period: 12, weather: 'clearSky', moon: 'new', shots: [stroke('a1', from)] },
       {
-        id: 'b', nazev: { cs: 'b', en: 'b' }, doba: 'skutecna', pocasi: 'skutecne', mesic: 'skutecny', tvujUtes: true,
-        zabery: [zaber('b1', od, { cekej: { co: 'v_zaberu', role: 'zelva', limit: 1, zaloha: zaber('b1z', 'hra') } })],
+        id: 'b', title: { cs: 'b', en: 'b' }, period: 'real', weather: 'real', moon: 'real', yourReef: true,
+        shots: [stroke('b1', from, { wait: { what: 'in_shot', role: 'turtle', limit: 1, backup: stroke('b1z', 'game') } })],
       },
     ],
   });
   let l = null;
   sim(12, () => {
-    if (!FILM_BEZI) return false;
-    if (REZISER.stav().zalohaPouzita) l = vzdal(OKO, oko);
+    if (!FILM_RUNNING) return false;
+    if (DIRECTOR.state().backupUsed) l = dist(EYE, eye);
   });
-  window.VEN = { l };
+  window.OUT_DIR = { l };
 `);
 
-// Úvod filmu: jízda ze vzduchu pod hladinu bez zastavení, světlo nezávislé na místě hráče, ryby tam, kde mají být
-const testUvod = (misto) =>
-  spust(`
-  if (${JSON.stringify(misto)}) MISTO = ${JSON.stringify(misto)};
-  const mistoPred = JSON.stringify(MISTO);
-  const film = structuredClone(FILM_SCENARE.scenare.find((s) => s.id == 'jeden-den'));
-  film.sceny = film.sceny.slice(0, 3);
-  REZISER.spust(film);
-  const slunce = {}, jizda = [], mimo = {}, zady = [0, 0];
-  let dal = 0;
+// Start of the film: a move from the air under the surface without stopping, light independent of the player's place, fish where they should be
+const testIntro = (place) =>
+  launch(`
+  if (${JSON.stringify(place)}) PLACE = ${JSON.stringify(place)};
+  const placeBefore = JSON.stringify(PLACE);
+  const film = structuredClone(FILM_SCRIPTS.scripts.find((s) => s.id == 'one-day'));
+  film.scenes = film.scenes.slice(0, 3);
+  DIRECTOR.launch(film);
+  const sun = {}, dolly = [], outside = {}, backs = [0, 0];
+  let farther = 0;
   sim(200, () => {
-    if (!FILM_BEZI) return false;
-    const s = REZISER.stav(), z = s.zaberId;
-    if (!slunce[z]) slunce[z] = [...L.S, L.uExp].map((v) => v.toFixed(3)).join();
-    if (s.scenaId == 'nad-hladinou') jizda.push([s.celkemT, ...REZISER.okoPozy(s.poza)]);
-    const kdo = { z08: 'hrdina', z11: 'bodlok', z12: 'zobec', z13: 'hrdina' }[z];
-    if (kdo && s.zaberT > 1.5) {
-      const F = REZISER.role(kdo), m = (mimo[z] = mimo[z] || [0, 0]);
+    if (!FILM_RUNNING) return false;
+    const s = DIRECTOR.state(), z = s.shotId;
+    if (!sun[z]) sun[z] = [...L.S, L.uExp].map((v) => v.toFixed(3)).join();
+    if (s.sceneId == 'above-surface') dolly.push([s.totalT, ...DIRECTOR.poseEye(s.pose)]);
+    const who = { z08: 'hero', z11: 'tang', z12: 'butterflyfish', z13: 'hero' }[z];
+    if (who && s.shotT > 1.5) {
+      const F = DIRECTOR.role(who), m = (outside[z] = outside[z] || [0, 0]);
       m[1]++;
-      if (!vObraze(F.p, 1)) m[0]++;
-      if (z == 'z08') { zady[1]++; if (F.f[0] < 0.5) zady[0]++; }
+      if (!inImage(F.p, 1)) m[0]++;
+      if (z == 'z08') { backs[1]++; if (F.f[0] < 0.5) backs[0]++; }
     }
   });
-  if (FILM_BEZI) REZISER.zastav();
-  window.VEN = { slunce, jizda, mimo, zady, mistoZpet: JSON.stringify(MISTO) == mistoPred && !FILM_MISTO };
+  if (FILM_RUNNING) DIRECTOR.stopIt();
+  window.OUT_DIR = { sun, dolly, outside, backs, placeAfter: JSON.stringify(PLACE) == placeBefore && !FILM_PLACE };
 `);
 
-const [uvod, uvodJinde, piloti, nesmrtelny, zaloha, ovladani, odlozeni, cely, zalohaHra] = await Promise.all([
-  testUvod(null),
-  testUvod([-33.9, 151.2]),
-  pilotBehy,
-  testHrdinaNesmrtelny,
-  testZalohaAData,
-  testPauzaPreskokKonec,
-  testOdlozeniUtesu,
-  testCelyFilmAKameraAdapter,
-  testZalohaHra,
+const [intro, introElsewhere, pilots, immortal, backup, controls, putAside, entire, backupGame] = await Promise.all([
+  testIntro(null),
+  testIntro([-33.9, 151.2]),
+  pilotRuns,
+  testHeroImmortal,
+  testBackupAndData,
+  testPauseSkipEnd,
+  testPutAsideReef,
+  testWholeFilmAndCameraAdapter,
+  testBackupGame,
 ]);
 
 {
-  const { jizda, mimo, zady } = uvod,
-    v = jizda.slice(1).map((b, i) => Math.hypot(b[1] - jizda[i][1], b[2] - jizda[i][2], b[3] - jizda[i][3]) / Math.max(1e-3, b[0] - jizda[i][0])),
-    stred = v.slice(120, -120),
-    skok = Math.max(...stred.slice(1).map((x, i) => Math.abs(x - stred[i])));
-  over('úvodní jízda se ve spojích nezastaví ani neškubne', Math.min(...stred) > 1 && skok < 1, `nejpomaleji ${Math.min(...stred).toFixed(1)}/s, největší změna ${skok.toFixed(2)}`);
-  over('světlo filmu nezávisí na místě hráče a po filmu se jeho místo vrátí', JSON.stringify(uvod.slunce) == JSON.stringify(uvodJinde.slunce) && uvod.mistoZpet && uvodJinde.mistoZpet, [Object.values(uvod.slunce)[0], Object.values(uvodJinde.slunce)[0]]);
-  for (const [i, u] of [uvod, uvodJinde].entries())
-    over(`sledované ryby zůstávají v záběru (${i + 1})`, Object.keys(u.mimo).length == 4 && Object.values(u.mimo).every(([a, b]) => a / b < 0.15), JSON.stringify(u.mimo));
-  over('hrdinka pluje v detailu z boku', zady[1] > 300 && zady[0] / zady[1] < 0.1, zady);
+  const { dolly, outside, backs } = intro,
+    v = dolly.slice(1).map((b, i) => Math.hypot(b[1] - dolly[i][1], b[2] - dolly[i][2], b[3] - dolly[i][3]) / Math.max(1e-3, b[0] - dolly[i][0])),
+    center = v.slice(120, -120),
+    jump = Math.max(...center.slice(1).map((x, i) => Math.abs(x - center[i])));
+  over('the opening move neither stops nor jerks at the joints', Math.min(...center) > 1 && jump < 1, `slowest ${Math.min(...center).toFixed(1)}/s, largest change ${jump.toFixed(2)}`);
+  over('the light of the film does not depend on the player\'s place and after the film their place comes back', JSON.stringify(intro.sun) == JSON.stringify(introElsewhere.sun) && intro.placeAfter && introElsewhere.placeAfter, [Object.values(intro.sun)[0], Object.values(introElsewhere.sun)[0]]);
+  for (const [i, u] of [intro, introElsewhere].entries())
+    over(`followed fish stay in the shot (${i + 1})`, Object.keys(u.outside).length == 4 && Object.values(u.outside).every(([a, b]) => a / b < 0.15), JSON.stringify(u.outside));
+  over('the heroine is seen from the side in the close-up', backs[1] > 300 && backs[0] / backs[1] < 0.1, backs);
 }
 
-// Vyhodnocení 20 běhů pilotní scény
-const dok = piloti.filter((p) => p.dokonceno && !p.bezi).length;
-const vypadOk = piloti.filter((p) => p.lovVypadVZaberu).length;
-const hrdinaOk = piloti.filter((p) => p.hrdinaZije && p.hrdinaUnikl).length;
-const bezZalohy = piloti.filter((p) => !p.zalohaPouzita).length;
-const mimoOk = piloti.filter((p) => p.mimo.perutyn === true && p.mimo.hrdina === true && p.mimo.obet === true).length;
+// Evaluation of 20 runs of the pilot scene
+const doneCount = pilots.filter((p) => p.completed && !p.running).length;
+const strikeOk = pilots.filter((p) => p.huntStrikeInShot).length;
+const heroOk = pilots.filter((p) => p.heroAlive && p.heroEscaped).length;
+const withoutBackup = pilots.filter((p) => !p.backupUsed).length;
+const outsideOk = pilots.filter((p) => p.outside.lionfish === true && p.outside.hero === true && p.outside.victim === true).length;
 
-over('20 běhů pilotní scény doběhne do konce', dok === 20, `${dok}/20`);
-over('klíčová akce (úder murény) je v záběru 20 z 20', vypadOk === 20, `${vypadOk}/20`);
-over('hrdina v pilotu vždy unikne a není sežrán', hrdinaOk === 20, `${hrdinaOk}/20`);
-over('obsazení nastupující do záběru začíná mimo záběr', mimoOk === 20, `${mimoOk}/20`);
-over('pilot nepotřebuje nouzový záložní záběr', bezZalohy === 20, `${bezZalohy}/20 bez zálohy`);
+over('20 runs of the pilot scene finish', doneCount === 20, `${doneCount}/20`);
+over('the key action (strike of the moray) is in the shot 20 of 20', strikeOk === 20, `${strikeOk}/20`);
+over('the hero in the pilot always escapes and is not eaten', heroOk === 20, `${heroOk}/20`);
+over('the cast entering a shot starts outside the shot', outsideOk === 20, `${outsideOk}/20`);
+over('the pilot does not need an emergency fallback shot', withoutBackup === 20, `${withoutBackup}/20 without a fallback`);
 over(
-  'hrdina není sežrán ani při přímém nuceném lovu',
-  nesmrtelny.zije && nesmrtelny.vHejnu && nesmrtelny.druh === 'anthiasH',
-  `druh=${nesmrtelny.druh}, žije=${nesmrtelny.zije}`,
+  'the hero is not eaten even in a direct forced hunt',
+  immortal.alive && immortal.inSchool && immortal.species === 'anthiasHero',
+  `species=${immortal.species}, alive=${immortal.alive}`,
 );
 over(
-  'nový scénář z čistých dat a záložní záběr po limitu čekání',
-  zaloha.dokonceno && zaloha.zalohaPouzita && !!zaloha.udalostZaloha && zaloha.udalostZaloha.cas >= 1.9,
-  `záloha v ${zaloha.udalostZaloha ? zaloha.udalostZaloha.cas.toFixed(2) : '?'} s`,
+  'a new script from plain data and a fallback shot after the waiting limit',
+  backup.completed && backup.backupUsed && !!backup.eventBackup && backup.eventBackup.time >= 1.9,
+  `fallback in ${backup.eventBackup ? backup.eventBackup.time.toFixed(2) : '?'} s`,
 );
 over(
-  'pauza, pokračování, přeskok scény i ukončení fungují kdykoli',
-  ovladani.pauzaZapnuta &&
-    ovladani.pauzaStala &&
-    ovladani.pokracoval &&
-    ovladani.po1 === 1 &&
-    ovladani.po2 === 2 &&
-    ovladani.poUkonceni === false &&
-    ovladani.dokoncilPreskokem,
-  JSON.stringify(ovladani),
+  'pause, resume, skipping a scene and ending work at any time',
+  controls.pauseOn &&
+    controls.pauseHeld &&
+    controls.resumed &&
+    controls.after1 === 1 &&
+    controls.after2 === 2 &&
+    controls.afterEnd === false &&
+    controls.finishedBySkip,
+  JSON.stringify(controls),
 );
 over(
-  'film nikdy nesahá do uloženého postupu ani při zavření stránky uprostřed',
-  odlozeni.zapisyBěhem === 0 && odlozeni.ulozStejne,
-  `zápisů=${odlozeni.zapisyBěhem}`,
+  'the film never touches the saved progress, not even when the page is closed halfway',
+  putAside.writesDuring === 0 && putAside.savedSame,
+  `writes=${putAside.writesDuring}`,
 );
 over(
-  'hráčův útes se po filmu vrátí beze změny',
-  odlozeni.dnuStejne &&
-    odlozeni.ekoStejne &&
-    odlozeni.kamStejna &&
-    odlozeni.pocStejne &&
-    odlozeni.rozdStejne &&
-    odlozeni.rybyStejne &&
-    odlozeni.hejnaStejna,
-  JSON.stringify(odlozeni),
+  'the player\'s reef comes back unchanged after the film',
+  putAside.daysSame &&
+    putAside.ecoSame &&
+    putAside.cameraSame &&
+    putAside.weatherSame &&
+    putAside.shiftSame &&
+    putAside.fishSame &&
+    putAside.schoolsSame,
+  JSON.stringify(putAside),
 );
 over(
-  'adaptér kamery (#63) a manta nad útesem v celém filmu',
-  cely.zdrojZaloha === 'film-camera' &&
-    cely.zdrojPripojen === 'film-camera' &&
-    cely.volanoAdapter > 50 &&
-    cely.mantaV &&
-    cely.mantaNadUtesem &&
-    cely.dokonceno,
-  `volání=${cely.volanoAdapter}, mantaV=${cely.mantaV}, nadUtesem=${cely.mantaNadUtesem}`,
+  'camera adapter (#63) and the manta above the reef in the whole film',
+  entire.sourceBackup === 'film-camera' &&
+    entire.sourceConnected === 'film-camera' &&
+    entire.adapterCalled > 50 &&
+    entire.mantaV &&
+    entire.mantaAboveReef &&
+    entire.completed,
+  `calls=${entire.adapterCalled}, mantaV=${entire.mantaV}, aboveReef=${entire.mantaAboveReef}`,
 );
 
-over('záložní záběr v hráčově útesu míří tam, kde ho hráč opustil', zalohaHra.l !== null && zalohaHra.l < 0.05, `vzdálenost ${zalohaHra.l}`);
+over('a fallback shot on the player\'s reef points where the player left it', backupGame.l !== null && backupGame.l < 0.05, `distance ${backupGame.l}`);
 
-process.exit(chyb ? 1 : 0);
+process.exit(errorCount ? 1 : 0);

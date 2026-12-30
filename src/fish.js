@@ -1,8 +1,8 @@
-// ---------- žlutý bodlok (Zebrasoma flavescens), obkreslený podle fotek živých ryb; souřadnice obrysu v bodech předlohy
+// ---------- yellow tang (Zebrasoma flavescens), traced from photos of live fish; coordinates of the outline in template points
 const BM = 17 / 768,
   bx = (p) => (600 - p) * BM,
   by = (p) => (430 - p) * BM;
-const hlad = (T, x) => {
+const hunger = (T, x) => {
   let i = 0;
   while (i < T.length - 2 && x > T[i + 1][0]) i++;
   const a = T[Math.max(0, i - 1)],
@@ -18,7 +18,7 @@ const hlad = (T, x) => {
   return (2 * k - 3 * q + 1) * b[1] + (k - 2 * q + t) * h * m0 + (3 * q - 2 * k) * c[1] + (k - q) * h * m1;
 };
 const TANG = {
-  HOR: [
+  UPPER: [
     [279, 490],
     [282, 481],
     [290, 471],
@@ -43,7 +43,7 @@ const TANG = {
     [888, 403],
     [906, 401],
   ],
-  DOL: [
+  LOWER: [
     [279, 494],
     [283, 503],
     [292, 510],
@@ -64,7 +64,7 @@ const TANG = {
     [888, 464],
     [906, 467],
   ],
-  SIR: [
+  WIDTHS: [
     [279, 3],
     [284, 8.5],
     [296, 12.5],
@@ -83,8 +83,8 @@ const TANG = {
     [888, 10.5],
     [906, 7],
   ],
-  // ploutve: pata → okraj, paprsky míří dozadu
-  HRB: [
+  // fins: base → edge, the rays point backwards
+  DORSAL: [
     [0, 428, 270, 433, 257],
     [0.08, 462, 259, 503, 211],
     [0.18, 505, 257, 588, 198],
@@ -96,7 +96,7 @@ const TANG = {
     [0.9, 828, 376, 884, 376],
     [1, 860, 397, 879, 397],
   ],
-  RIT: [
+  ANAL: [
     [0, 486, 597, 498, 605],
     [0.12, 540, 602, 590, 612],
     [0.25, 590, 600, 656, 629],
@@ -107,7 +107,7 @@ const TANG = {
     [0.92, 842, 482, 894, 492],
     [1, 864, 468, 884, 472],
   ],
-  OCA: [
+  TAIL: [
     [0, 884, 404, 1040, 334],
     [0.06, 886, 407, 1047, 343],
     [0.18, 889, 414, 1043, 372],
@@ -118,13 +118,13 @@ const TANG = {
     [0.94, 886, 461, 1047, 525],
     [1, 884, 464, 1040, 534],
   ],
-  oko: [382, 372, 24.5],
-  kuze: 2560,
+  eye: [382, 372, 24.5],
+  skin: 2560,
   prs: [446, 483, 3.75],
-  bri: [468, 588],
-  vel: 1,
-  duh: [0.3, 0.2, 0.025],
-  vy: `float skr(vec2 p){
+  belly: [468, 588],
+  sizeF: 1,
+  rainbow: [0.3, 0.2, 0.025],
+  vy: `float hide(vec2 p){
   return bz(p,vec2(446,388),vec2(462,446),vec2(404,496));
 }
 float vy(vec2 p){
@@ -133,17 +133,17 @@ float vy(vec2 p){
   float tl=smoothstep(395.,470.,p.x)*smoothstep(900.,820.,p.x);
   vec2 u=p/vec2(800.,800.);
   {
-    vec3 z=sup(p+gn(u,9,3)*5.,6.);
+    vec3 z=scaleBumps(p+gn(u,9,3)*5.,6.);
     h+=(z.x*.5+smoothstep(0.,.12,z.y)*.5)*.42*smoothstep(430.,500.,p.x);
   }
-  h+=fb(u,34,8,3)*.24; // jemné šupinky a zvlnění kůže
+  h+=fb(u,34,8,3)*.24; // fine scales and ripples of the skin
   float a=clamp((p.x-428.)/432.,0.,1.);
   float pa=sin((p.x+du*.55)*.62);
-  h+=(smoothstep(20.,11.,du)*smoothstep(1.,6.,du)*(.30+.13*pa))*tl; // svaly pod hřbetní ploutví
+  h+=(smoothstep(20.,11.,du)*smoothstep(1.,6.,du)*(.30+.13*pa))*tl; // muscles under the dorsal fin
   float pb=sin((p.x+dd*.6)*.60);
   h+=(smoothstep(19.,10.,dd)*smoothstep(1.,6.,dd)*(.26+.12*pb))*smoothstep(500.,560.,p.x)*
     smoothstep(880.,820.,p.x);
-  float k=skr(p),kt=smoothstep(395.,476.,p.y);
+  float k=hide(p),kt=smoothstep(395.,476.,p.y);
   h-=1.5*smoothstep(6.5,0.,k)*(.10+.90*kt);
   h+=2.1*smoothstep(26.,3.,k)*smoothstep(455.,425.,p.x)*smoothstep(385.,425.,p.y);
   h-=.9*smoothstep(7.,0.,bz(p,vec2(414,400),vec2(420,452),vec2(352,486)));
@@ -176,12 +176,12 @@ float vy(vec2 p){
   return h;
 }
 `,
-  cav: `cav=smoothstep(8.,0.,skr(p))*.55*smoothstep(384.,430.,p.y);
+  cav: `cav=smoothstep(8.,0.,hide(p))*.55*smoothstep(384.,430.,p.y);
 cav=max(cav,smoothstep(3.4,.4,us(p,vec2(277,495),vec2(294,498)))*.9);
 cav=max(cav,smoothstep(3.,.6,length((p-vec2(350,391))*vec2(1.,.8)))*.8);
 cav=max(cav,smoothstep(3.6,0.,abs(length(p-vec2(382,372))-24.))*.55);
 cav=max(cav,smoothstep(16.,3.,length((p-vec2(446,484))*vec2(1.,.7)))*.45);`,
-  barva: `vec2 u=p/800.;
+  color: `vec2 u=p/800.;
 float du=p.y-f.x,dd=f.y-p.y,rel=du/(f.y-f.x);
 vec3 c=vec3(.86,.640,.006);
 c=mix(c,vec3(.42,.58,.010),smoothstep(.35,.95,rel+fb(u,5,41,3)*.35)*smoothstep(850.,600.,p.x)*.80);
@@ -191,13 +191,13 @@ c=mix(c,vec3(.93,.55,.008),smoothstep(34.,4.,dd)*.5*smoothstep(560.,640.,p.x));
 c=mix(c,vec3(.80,.72,.10),smoothstep(.70,1.05,rel)*smoothstep(560.,430.,p.x)*.45);
 c=mix(c,vec3(.92,.55,.01),smoothstep(345.,290.,p.x)*.6);
 {
-  vec3 z=sup(p+gn(u,9,3)*5.,6.);
+  vec3 z=scaleBumps(p+gn(u,9,3)*5.,6.);
   c*=mix(1.,(.91+.16*z.z)*mix(.84,1.03,smoothstep(0.,.14,z.y)),smoothstep(430.,500.,p.x));
 }
 c*=.94+.20*fb(u,9,80,4)+.10*fb(u,90,90,3);
 c=mix(c,c*vec3(1.02,.82,.8),smoothstep(.1,.5,fb(u,22,84,3))*.35);
 c=mix(c,vec3(.93,.50,.01),smoothstep(34.,4.,length((p-vec2(462,488))*vec2(.7,1.)))*.55);
-float k=skr(p);
+float k=hide(p);
 float kt=smoothstep(400.,468.,p.y)*smoothstep(500.,484.,p.y);
 {
   float ll=abs(p.y-mix(f.x,f.y,.17+.20*smoothstep(560.,860.,p.x)));
@@ -211,13 +211,13 @@ c=mix(c,vec3(.10,.04,.01),smoothstep(2.4,.2,us(p,vec2(277,495),vec2(293,498)))*.
 c=mix(c,vec3(.08,.05,.01),smoothstep(2.8,1.,length((p-vec2(350,391))*vec2(1.,.8)))*.85);
 float o1=us(p,vec2(836,433),vec2(866,434));
 c=mix(c,vec3(.93,.96,.98),smoothstep(4.6,2.6,o1+smoothstep(858.,834.,p.x)*2.2));
-float pas=smoothstep(.10,.02,abs(rel-.52))*smoothstep(455.,520.,p.x)*smoothstep(850.,780.,p.x);
+float band=smoothstep(.10,.02,abs(rel-.52))*smoothstep(455.,520.,p.x)*smoothstep(850.,780.,p.x);
 `,
 };
 
-// ---------- další druhy: obrysy ze starého akvária (hlava tam mířila doprava), převedené do stejných souřadnic
-const STARE = {
-  klaun: {
+// ---------- other species: outlines from the old aquarium (the head pointed right there), converted to the same coordinates
+const OLD_SHAPES = {
+  clownfish: {
     B: [
       [872, 436, 462, 8],
       [864, 422, 474, 17],
@@ -301,7 +301,7 @@ const STARE = {
       ],
     ],
   },
-  modry: {
+  blueTang: {
     B: [
       [874, 452, 474, 8],
       [866, 436, 484, 16],
@@ -382,7 +382,7 @@ const STARE = {
       ],
     ],
   },
-  klipka: {
+  butterflyfish: {
     B: [
       [884, 474, 488, 6],
       [870, 470, 491, 8],
@@ -468,7 +468,7 @@ const STARE = {
       ],
     ],
   },
-  drobna: {
+  chromis: {
     B: [
       [870, 434, 456, 9],
       [860, 416, 470, 18],
@@ -544,7 +544,7 @@ const STARE = {
       ],
     ],
   },
-  pomec: {
+  coralButterfly: {
     B: [
       [880, 452, 474, 8],
       [868, 434, 488, 17],
@@ -623,7 +623,7 @@ const STARE = {
       ],
     ],
   },
-  beloprsy: {
+  powderTang: {
     B: [
       [874, 446, 470, 8],
       [864, 428, 484, 16],
@@ -702,7 +702,7 @@ const STARE = {
       ],
     ],
   },
-  ploskozubec: {
+  parrotfish: {
     B: [
       [880, 440, 476, 10],
       [870, 420, 492, 22],
@@ -775,9 +775,9 @@ const STARE = {
     ],
   },
 };
-const prevod = (o, d) => {
+const conversion = (o, d) => {
   const f = (q) => [1160 - q[0], q[1] - 10],
-    pul = (L, n) => {
+    halfTime = (L, n) => {
       const D = [0];
       for (let i = 1; i < L.length; i++) D.push(D[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]));
       const o = [];
@@ -792,34 +792,34 @@ const prevod = (o, d) => {
     },
     pl = ([a, b]) => {
       const n = 12,
-        A = pul(a.map(f), n),
-        C = pul(b.map(f), n);
+        A = halfTime(a.map(f), n),
+        C = halfTime(b.map(f), n);
       return A.map((q, i) => [i / (n - 1), ...q, ...C[i]]);
     };
   return {
-    HOR: o.B.map((q) => [1160 - q[0], q[1] - 10]),
-    DOL: o.B.map((q) => [1160 - q[0], q[2] - 10]),
-    SIR: o.B.map((q) => [1160 - q[0], q[3]]),
-    HRB: pl(o.pl[0]),
-    RIT: pl(o.pl[1]),
-    OCA: pl(o.pl[2]),
+    UPPER: o.B.map((q) => [1160 - q[0], q[1] - 10]),
+    LOWER: o.B.map((q) => [1160 - q[0], q[2] - 10]),
+    WIDTHS: o.B.map((q) => [1160 - q[0], q[3]]),
+    DORSAL: pl(o.pl[0]),
+    ANAL: pl(o.pl[1]),
+    TAIL: pl(o.pl[2]),
     ...d,
   };
 };
-// společný reliéf: šupiny, skřele, tlama, okraj oka
-const SUPV = (n) => ({ 96: 14, 170: 7.5, 120: 12, 84: 17, 300: 4.5 })[n].toFixed(1);
-const VYO = (ex, ey, er, n0, n1, sup) => `float skr(vec2 p){
+// shared relief: scales, gill covers, mouth, rim of the eye
+const SCALE_H = (n) => ({ 96: 14, 170: 7.5, 120: 12, 84: 17, 300: 4.5 })[n].toFixed(1);
+const RELIEF = (ex, ey, er, n0, n1, scaleBumps) => `float hide(vec2 p){
   return bz(p,vec2(${ex + 62}.,${ey - 12}.),vec2(${ex + 86}.,${ey + 50}.),vec2(${ex + 34}.,${ey + 100}.));
 }
 float vy(vec2 p){
   vec3 f=pf(p.x);
   vec2 u=p/800.;
   float h=0.;
-  vec3 s=sup(p+gn(u,9,3)*5.,${SUPV(sup)});
+  vec3 s=scaleBumps(p+gn(u,9,3)*5.,${SCALE_H(scaleBumps)});
   h+=(s.x*.55+smoothstep(.0,.10,s.y)*.55)*
-    ${(SUPV(sup) * 0.085).toFixed(2)}*smoothstep(${ex + 50}.,${ex + 110}.,p.x);
+    ${(SCALE_H(scaleBumps) * 0.085).toFixed(2)}*smoothstep(${ex + 50}.,${ex + 110}.,p.x);
   h+=fb(u,34,8,3)*.3+fb(u*vec2(1.,.6),9,70,2)*1.1;
-  float k=skr(p);
+  float k=hide(p);
   h-=1.5*smoothstep(6.,0.,k);
   h+=1.5*smoothstep(24.,3.,k)*smoothstep(${ex + 90}.,${ex + 50}.,p.x);
   float rel=(p.y-f.x)/(f.y-f.x);
@@ -832,33 +832,33 @@ float vy(vec2 p){
 }
 `;
 const CAV = (ex, ey, er, n0, n1) =>
-  `cav=smoothstep(7.,0.,skr(p))*.55;
+  `cav=smoothstep(7.,0.,hide(p))*.55;
 cav=max(cav,smoothstep(3.4,.4,us(p,vec2(${n0}.,${n1}.),vec2(${n0 + 22}.,${n1 + 4}.)))*.9);
 cav=max(cav,smoothstep(3.6,0.,abs(length(p-vec2(${ex},${ey}))-${er * 0.98}))*.55);`;
 const BAR0 = `vec2 u=p/800.;
-float du=p.y-f.x,dd=f.y-p.y,rel=du/(f.y-f.x),pas=0.;
+float du=p.y-f.x,dd=f.y-p.y,rel=du/(f.y-f.x),band=0.;
 vec3 c;
 float sum0=.92+.16*fb(u,9,80,4)+.08*fb(u,90,90,3);
 {
-  vec3 z=sup(p+gn(u,9,3)*5.,SUPR);
+  vec3 z=scaleBumps(p+gn(u,9,3)*5.,SCALE_R);
   sum0*=mix(1.,(.90+.17*z.z)*mix(.80,1.04,smoothstep(0.,.14,z.y)),smoothstep(430.,500.,p.x));
 }`;
 TANG.lod = 1.35;
 const DR = {
-  zluty: TANG,
-  klaun: prevod(STARE.klaun, {
-    cis: 1,
+  yellowTang: TANG,
+  clownfish: conversion(OLD_SHAPES.clownfish, {
+    numParam: 1,
     lod: 1.9,
-    vel: 0.47,
-    oko: [360, 398, 25],
+    sizeF: 0.47,
+    eye: [360, 398, 25],
     prs: [458, 432, 4.0],
-    bri: [462, 520],
-    briV: 2.1,
-    par: [20, 13, 13],
-    duh: [0.42, 0.16, 0.02],
-    vy: VYO(360, 398, 25, 285, 441, 96),
+    belly: [462, 520],
+    bellyV: 2.1,
+    pair: [20, 13, 13],
+    rainbow: [0.42, 0.16, 0.02],
+    vy: RELIEF(360, 398, 25, 285, 441, 96),
     cav: CAV(360, 398, 25, 285, 441),
-    barva:
+    color:
       BAR0 +
       `c=mix(vec3(.93,.21,.004),vec3(.95,.30,.012),smoothstep(.3,1.,rel));
 c=mix(c,vec3(.86,.15,.003),smoothstep(.25,0.,rel)*.6);
@@ -869,18 +869,18 @@ c=mix(c,vec3(.008,.006,.006),smoothstep(8.5,5.5,b));
 c=mix(c,vec3(.80,.85,.88),smoothstep(1.4,-1.4,b));
 c*=sum0;`,
   }),
-  modry: prevod(STARE.modry, {
-    cis: 2,
+  blueTang: conversion(OLD_SHAPES.blueTang, {
+    numParam: 2,
     lod: 1.35,
-    vel: 1.08,
-    oko: [360, 394, 21],
+    sizeF: 1.08,
+    eye: [360, 394, 21],
     prs: [454, 440, 3.6],
-    bri: [470, 548],
-    briV: 1.6,
-    par: [27, 22, 15],
-    duh: [0.1, 0.09, 0.05],
-    // sklopný trn na kořeni ocasu leží v mělké rýze, hrotem dopředu
-    vy: VYO(360, 394, 21, 283, 453, 170).replace(
+    belly: [470, 548],
+    bellyV: 1.6,
+    pair: [27, 22, 15],
+    rainbow: [0.1, 0.09, 0.05],
+    // a folding spine at the base of the tail lies in a shallow groove, tip forward
+    vy: RELIEF(360, 394, 21, 283, 453, 170).replace(
       'return h;',
       `float o1=us(p,vec2(784,431),vec2(812,431))+smoothstep(812.,780.,p.x)*2.6;
   h+=2.6*smoothstep(4.4,1.,o1);
@@ -891,18 +891,18 @@ c*=sum0;`,
       CAV(360, 394, 21, 283, 453) +
       `
 cav=max(cav,smoothstep(2.6,0.,abs(us(p,vec2(784,431),vec2(812,431))+smoothstep(812.,780.,p.x)*2.6-5.))*.5);`,
-    barva:
+    color:
       BAR0 +
       `c=mix(vec3(.010,.080,.66),vec3(.016,.13,.80),smoothstep(.2,.9,rel));
 vec2 w=vec2(gn(u,9,5),gn(u,9,6))*9.;
 vec2 q=p+w;
 float A=length((q-vec2(596.,374.))/vec2(236.,82.)),D=length((q-vec2(528.,404.))/vec2(96.,33.));
-float cer=smoothstep(1.03,.97,A);
-cer=max(cer,smoothstep(34.,28.,abs(q.y-424.))*smoothstep(640.,690.,q.x)*smoothstep(822.,808.,q.x));
-cer*=smoothstep(.94,1.02,D);
-cer*=smoothstep(7.,13.,du);
-c=mix(c,vec3(.0035,.0045,.012),cer);
-// žlutý klín z ocasu se špičkou těsně před trnem, kolem něj černá, která přechází do okrajů ocasní ploutve
+float headMask=smoothstep(1.03,.97,A);
+headMask=max(headMask,smoothstep(34.,28.,abs(q.y-424.))*smoothstep(640.,690.,q.x)*smoothstep(822.,808.,q.x));
+headMask*=smoothstep(.94,1.02,D);
+headMask*=smoothstep(7.,13.,du);
+c=mix(c,vec3(.0035,.0045,.012),headMask);
+// a yellow wedge from the tail with its tip just before the spine, around it black that passes to the edges of the tail fin
 float kl=abs(p.y-431.)-34.*pow(clamp((p.x-766.)/68.,0.,1.),.95);
 c=mix(c,vec3(.0035,.0045,.012),smoothstep(15.,9.,kl)*smoothstep(752.,776.,p.x));
 c=mix(c,vec3(.93,.66,.01),smoothstep(1.5,-1.5,kl)*smoothstep(765.,769.,p.x));
@@ -911,19 +911,19 @@ float o1=us(p,vec2(784,431),vec2(812,431))+smoothstep(812.,780.,p.x)*2.6;
 c=mix(c,vec3(.42,.22,.006),smoothstep(2.2,.3,abs(o1-4.9))*.6);
 c=mix(c,vec3(.96,.72,.05),smoothstep(4.,2.4,o1));`,
   }),
-  klipka: prevod(STARE.klipka, {
-    cis: 3,
+  butterflyfish: conversion(OLD_SHAPES.butterflyfish, {
+    numParam: 3,
     lod: 1.45,
-    vel: 0.86,
-    oko: [388, 424, 22],
+    sizeF: 0.86,
+    eye: [388, 424, 22],
     prs: [476, 442, 3.0],
-    bri: [482, 552],
-    briV: 2.2,
-    par: [25, 20, 14],
-    duh: [0.16, 0.07, 0.02],
-    vy: VYO(388, 424, 22, 274, 471, 120),
+    belly: [482, 552],
+    bellyV: 2.2,
+    pair: [25, 20, 14],
+    rainbow: [0.16, 0.07, 0.02],
+    vy: RELIEF(388, 424, 22, 274, 471, 120),
     cav: CAV(388, 424, 22, 274, 471),
-    barva:
+    color:
       BAR0 +
       `c=mix(vec3(.80,.81,.78),vec3(.88,.88,.84),rel);
 float n=gn(u,14,5)*4.,y=(p.y-430.);
@@ -936,26 +936,26 @@ c=mix(c,vec3(.006),smoothstep(7.,5.,abs(p.x-776.)));
 c=mix(c,vec3(.72,.52,.26),smoothstep(350.,300.,p.x)*smoothstep(.65,.2,rel)*.75);
 c*=sum0;`,
   }),
-  drobna: prevod(STARE.drobna, {
-    cis: 4,
+  chromis: conversion(OLD_SHAPES.chromis, {
+    numParam: 4,
     lod: 5,
-    kuze: 640,
-    vel: 0.36,
-    oko: [356, 404, 25],
+    skin: 640,
+    sizeF: 0.36,
+    eye: [356, 404, 25],
     prs: [448, 436, 2.8],
-    bri: [440, 500],
-    briV: 1.7,
-    par: [15, 11, 12],
-    duh: [0.42, 0.46, 0.4],
-    vy: VYO(356, 404, 25, 288, 436, 84),
+    belly: [440, 500],
+    bellyV: 1.7,
+    pair: [15, 11, 12],
+    rainbow: [0.42, 0.46, 0.4],
+    vy: RELIEF(356, 404, 25, 288, 436, 84),
     cav: CAV(356, 404, 25, 288, 436),
-    barva:
+    color:
       BAR0 +
       `c=mix(vec3(.07,.40,.42),vec3(.42,.72,.66),smoothstep(.15,.95,rel));
 c*=sum0;
 c+=vec3(.0,.10,.12)*smoothstep(.75,.2,wo(u,84,4).x);`,
   }),
-  cistic: prevod(
+  cleaner: conversion(
     {
       B: [
         [874, 448, 462, 6],
@@ -1023,19 +1023,19 @@ c+=vec3(.0,.10,.12)*smoothstep(.75,.2,wo(u,84,4).x);`,
       ],
     },
     {
-      cis: 6,
+      numParam: 6,
       lod: 2,
-      kuze: 1024,
-      vel: 0.44,
-      oko: [326, 433, 10],
+      skin: 1024,
+      sizeF: 0.44,
+      eye: [326, 433, 10],
       prs: [402, 446, 2.2],
-      bri: [414, 480],
-      briV: 1.1,
-      par: [22, 14, 13],
-      duh: [0.3, 0.12, 0.03],
-      vy: VYO(326, 433, 10, 287, 447, 170),
+      belly: [414, 480],
+      bellyV: 1.1,
+      pair: [22, 14, 13],
+      rainbow: [0.3, 0.12, 0.03],
+      vy: RELIEF(326, 433, 10, 287, 447, 170),
       cav: CAV(326, 433, 10, 287, 447),
-      barva:
+      color:
         BAR0 +
         `c=mix(vec3(.80,.82,.66),vec3(.08,.40,.95),smoothstep(380.,720.,p.x));
 c=mix(c,vec3(.86,.90,.92),smoothstep(.62,.95,rel)*smoothstep(760.,520.,p.x));
@@ -1045,40 +1045,40 @@ c=mix(c,vec3(.004,.005,.012),smoothstep(w+2.,w-1.5,y));
 c*=sum0;`,
     },
   ),
-  bleskova: prevod(STARE.drobna, {
-    cis: 5,
+  flashlight: conversion(OLD_SHAPES.chromis, {
+    numParam: 5,
     lod: 5,
-    kuze: 512,
-    vel: 0.42,
-    oko: [360, 404, 27],
+    skin: 512,
+    sizeF: 0.42,
+    eye: [360, 404, 27],
     prs: [448, 436, 2.8],
-    bri: [440, 500],
-    briV: 1.7,
-    par: [15, 11, 12],
-    duh: [0.03, 0.035, 0.05],
-    vy: VYO(360, 404, 27, 288, 436, 84),
+    belly: [440, 500],
+    bellyV: 1.7,
+    pair: [15, 11, 12],
+    rainbow: [0.03, 0.035, 0.05],
+    vy: RELIEF(360, 404, 27, 288, 436, 84),
     cav: CAV(360, 404, 27, 288, 436),
-    barva:
+    color:
       BAR0 +
       `c=mix(vec3(.012,.015,.022),vec3(.03,.035,.048),rel);
 c=mix(c,vec3(.16,.2,.24),smoothstep(3.,1.,abs(rel-.36)*100.)*.5);
 c=mix(c,vec3(.005,.006,.008),smoothstep(1.15,.9,organ(p)));
 c*=sum0;`,
   }),
-  // tři druhy, které připlouvají jen na přivolání z menu
-  pomec: prevod(STARE.pomec, {
-    cis: 7,
+  // three species that come only when called from the menu
+  coralButterfly: conversion(OLD_SHAPES.coralButterfly, {
+    numParam: 7,
     lod: 1.45,
-    vel: 1.2,
-    oko: [374, 402, 19],
+    sizeF: 1.2,
+    eye: [374, 402, 19],
     prs: [474, 446, 3.4],
-    bri: [480, 568],
-    briV: 2.1,
-    par: [26, 22, 14],
-    duh: [0.3, 0.2, 0.04],
-    vy: VYO(374, 402, 19, 284, 455, 170),
+    belly: [480, 568],
+    bellyV: 2.1,
+    pair: [26, 22, 14],
+    rainbow: [0.3, 0.2, 0.04],
+    vy: RELIEF(374, 402, 19, 284, 455, 170),
     cav: CAV(374, 402, 19, 284, 455),
-    barva:
+    color:
       BAR0 +
       `float w=gn(u,14,5)*5.;
 c=mix(vec3(.012,.040,.30),vec3(.020,.075,.42),rel);
@@ -1097,19 +1097,19 @@ c=mix(c,vec3(.80,.84,.82),smoothstep(332.,316.,p.x));
 c=mix(c,vec3(.93,.62,.014),smoothstep(796.,812.,p.x));
 c*=sum0;`,
   }),
-  beloprsy: prevod(STARE.beloprsy, {
-    cis: 8,
+  powderTang: conversion(OLD_SHAPES.powderTang, {
+    numParam: 8,
     lod: 1.4,
-    vel: 0.96,
-    oko: [368, 394, 18],
+    sizeF: 0.96,
+    eye: [368, 394, 18],
     prs: [452, 440, 3.3],
-    bri: [470, 554],
-    briV: 1.6,
-    par: [28, 24, 15],
-    duh: [0.1, 0.07, 0.03],
-    vy: VYO(368, 394, 18, 288, 449, 170),
+    belly: [470, 554],
+    bellyV: 1.6,
+    pair: [28, 24, 15],
+    rainbow: [0.1, 0.07, 0.03],
+    vy: RELIEF(368, 394, 18, 288, 449, 170),
     cav: CAV(368, 394, 18, 288, 449),
-    barva:
+    color:
       BAR0 +
       `float w=gn(u,16,5)*5.;
 c=mix(vec3(.055,.27,.80),vec3(.13,.42,.90),smoothstep(.15,.9,rel));
@@ -1122,21 +1122,21 @@ c=mix(c,vec3(.93,.66,.012),smoothstep(13.,6.,du)*smoothstep(430.,460.,p.x));
 c=mix(c,vec3(.93,.66,.012),smoothstep(17.,12.,length((p-vec2(782.,430.))*vec2(.55,1.))));
 c*=sum0;`,
   }),
-  ploskozubec: prevod(STARE.ploskozubec, {
-    cis: 9,
+  parrotfish: conversion(OLD_SHAPES.parrotfish, {
+    numParam: 9,
     lod: 1.45,
-    vel: 1.25,
-    oko: [352, 398, 15],
+    sizeF: 1.25,
+    eye: [352, 398, 15],
     prs: [456, 436, 3.4],
-    bri: [470, 530],
-    briV: 1.8,
-    par: [18, 14, 13],
-    duh: [0.5, 0.2, 0.04],
-    vy: VYO(352, 398, 15, 283, 452, 84),
+    belly: [470, 530],
+    bellyV: 1.8,
+    pair: [18, 14, 13],
+    rainbow: [0.5, 0.2, 0.04],
+    vy: RELIEF(352, 398, 15, 283, 452, 84),
     cav: CAV(352, 398, 15, 283, 452),
-    barva:
+    color:
       BAR0 +
-      `vec3 z=sup(p+gn(u,9,3)*5.,SUPR);
+      `vec3 z=scaleBumps(p+gn(u,9,3)*5.,SCALE_R);
 float w=gn(u,14,5)*5.,te=smoothstep(425.,470.,p.x+w);
 vec3 mo=mix(vec3(.010,.30,.42),vec3(.05,.50,.40),smoothstep(.1,.8,rel));
 c=mix(mo,vec3(.82,.24,.26),smoothstep(.16,.03,z.y)*.8*te*smoothstep(.05,.2,rel)*smoothstep(1.,.86,rel));
@@ -1149,56 +1149,56 @@ c*=sum0;`,
   }),
 };
 
-// ---------- světelné orgány svítící ryby (Anomalops katoptron): pod každým okem jedna fazole plná svítících bakterií
-// Vzadu má orgán neprůsvitné zrcadlo, svítí tedy jen ven na svou stranu: zboku je vidět jedno světlo, zepředu obě a skrz tělo nic. Zhasne tak, že se otočí tmavou stranou ven
+// ---------- light organs of the flashlight fish (Anomalops katoptron): under each eye a bean full of glowing bacteria
+// The organ has an opaque mirror at the back, so it shines only outwards on its side: from the side one light is visible, from the front both and nothing through the body. It goes dark by turning its dark side out
 const ORGAN = `
 float organ(vec2 u){vec2 q=u-vec2(362.,444.);q.y+=q.x*q.x*.016;return length(q/vec2(20.,7.5));}
 `;
-const organSviti = (F) => {
-  if (F.d.cis != 5) return 0;
-  const nov = L.noc || 0,
+const organGlows = (F) => {
+  if (F.d.numParam != 5) return 0;
+  const newMoon = L.night || 0,
     k = Math.sin(T * (1.1 + F.fz * 0.12) + F.fz * 5 + F.p[0] * 0.05);
-  return ss(-0.25, 0.05, k) * (0.3 + 0.7 * nov) * (1 - SVIT * nov * ss(0.12, 0.42, F.fz / 6.283) * 0.96);
+  return ss(-0.25, 0.05, k) * (0.3 + 0.7 * newMoon) * (1 - GLOW * newMoon * ss(0.12, 0.42, F.fz / 6.283) * 0.96);
 };
 
-const KUZE = [], // kůže čekající na vykreslení; shadery se zatím překládají
-  KUZE_POZDEJI = []; // dravci a anthias: jedna za snímek, až když útes stojí, ať nezdrží start
-// program kůže druhu. Bez sítě a textur druhu, aby šla jeho roura na WebGPU připravit už při načítání
-const KUZE_PRG = new Map();
-function kuzePrg(D) {
-  let p = KUZE_PRG.get(D);
+const SKINS = [], // skins waiting to be drawn; the shaders are compiling meanwhile
+  SKINS_LATER = []; // predators and anthias: one per frame, only once the reef stands, so that they do not delay the start
+// the skin program of a species. Without the mesh and textures of the species, so that its WebGPU pipeline can be prepared during loading
+const SKIN_PROGRAMS = new Map();
+function skinPrg(D) {
+  let p = SKIN_PROGRAMS.get(D);
   if (p) return p;
   p = prog(
     VQ,
     HL +
-      SUMG +
+      NOISE_GLSL +
       ORGAN +
       `in vec2 q;out vec4 o;uniform int uCo;uniform sampler2D uPr;
 vec3 pf(float x){return texture(uPr,vec2((x-270.)/640.,.5)).xyz;}
-// překrývající se šupiny: přední překrývá zadní, volný okraj míří k ocasu. Vrací výšku, vzdálenost od okraje a číslo šupiny
-vec3 sup(vec2 p,float s){vec2 q=p/vec2(s*.62,s);float x0=floor(q.x);vec3 o=vec3(0.,1.,.5);for(int i=-1;i<2;i++){float cx=x0+float(i),of=mod(cx,2.)*.5,cy=floor(q.y-of+.5)+of;vec2 d=vec2((q.x-cx)*.62,q.y-cy);float r=length(d);if(d.x>-.0&&r<.64){float id=fract(sin(dot(vec2(cx,cy),vec2(12.9898,78.233)))*43758.5453);o=vec3(r/.64,.64-r,id);break;}}return o;}
+// overlapping scales: the front one covers the one behind, the free edge points to the tail. Returns the height, the distance from the edge and the number of the scale
+vec3 scaleBumps(vec2 p,float s){vec2 q=p/vec2(s*.62,s);float x0=floor(q.x);vec3 o=vec3(0.,1.,.5);for(int i=-1;i<2;i++){float cx=x0+float(i),of=mod(cx,2.)*.5,cy=floor(q.y-of+.5)+of;vec2 d=vec2((q.x-cx)*.62,q.y-cy);float r=length(d);if(d.x>-.0&&r<.64){float id=fract(sin(dot(vec2(cx,cy),vec2(12.9898,78.233)))*43758.5453);o=vec3(r/.64,.64-r,id);break;}}return o;}
 float us(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.));}
 float bz(vec2 p,vec2 a,vec2 b,vec2 c){float m=1e9;vec2 l=a;for(int i=1;i<=14;i++){float t=float(i)/14.;vec2 n=mix(mix(a,b,t),mix(b,c,t),t);m=min(m,us(p,l,n));l=n;}return m;}
-const float SUPR=${(D.vy.match(/gn\(u,9,3\)\*5\.,([\d.]+)\)/) || [0, '6.0'])[1]};${D.vy}void main(){vec2 p=vec2(270.,160.)+q*vec2(800.,480.);vec3 f=pf(p.x);
-if(uCo==0){float e=.55,h=vy(p);vec2 g=vec2(vy(p+vec2(e,0))-h,vy(p+vec2(0,e))-h)/e;float cav=0.;${D.cav || ''}o=vec4(clamp(g*.32+.5,0.,1.),cav,mix(.5,sup(p+gn(p/800.,9,3)*5.,SUPR).z,smoothstep(430.,500.,p.x)));return;}
-${D.barva}o=vec4(c,pas);}`,
-    'kůže',
+const float SCALE_R=${(D.vy.match(/gn\(u,9,3\)\*5\.,([\d.]+)\)/) || [0, '6.0'])[1]};${D.vy}void main(){vec2 p=vec2(270.,160.)+q*vec2(800.,480.);vec3 f=pf(p.x);
+if(uCo==0){float e=.55,h=vy(p);vec2 g=vec2(vy(p+vec2(e,0))-h,vy(p+vec2(0,e))-h)/e;float cav=0.;${D.cav || ''}o=vec4(clamp(g*.32+.5,0.,1.),cav,mix(.5,scaleBumps(p+gn(p/800.,9,3)*5.,SCALE_R).z,smoothstep(430.,500.,p.x)));return;}
+${D.color}o=vec4(c,band);}`,
+    'skin',
   );
-  KUZE_PRG.set(D, p);
+  SKIN_PROGRAMS.set(D, p);
   return p;
 }
-function druh(D) {
-  const { HOR, DOL, SIR, HRB, RIT, OCA } = D;
+function species(D) {
+  const { UPPER, LOWER, WIDTHS, DORSAL, ANAL, TAIL } = D;
   const RV = [],
     RI = [],
     PV = [],
-    PI = []; // tělo a oči; ploutve
-  const [ox, oy, or] = D.oko,
+    PI = []; // body and eyes; fins
+  const [ox, oy, or] = D.eye,
     ok_ = or / 24.5,
-    X0 = HOR[0][0],
-    XD = HOR.at(-1)[0] - X0,
+    X0 = UPPER[0][0],
+    XD = UPPER.at(-1)[0] - X0,
     lod = D.lod || 1;
-  const bod = (V, p, n, u, e) => {
+  const point = (V, p, n, u, e) => {
     V.push(...p, ...n, ...u, ...e);
     return V.length / 12 - 1;
   };
@@ -1211,11 +1211,11 @@ function druh(D) {
       },
       base = 0;
     const Q = [];
-    const po = (i, j) => {
+    const at = (i, j) => {
       const x = px(i),
-        a = hlad(HOR, x),
-        b = hlad(DOL, x),
-        w = hlad(SIR, x),
+        a = hunger(UPPER, x),
+        b = hunger(LOWER, x),
+        w = hunger(WIDTHS, x),
         th = (j / NR) * 2 * Math.PI,
         t = Math.sin(th),
         cz = Math.cos(th);
@@ -1236,14 +1236,14 @@ function druh(D) {
       return [x, py, z];
     };
     const zt = (x, y) => {
-      const a = hlad(HOR, x),
-        q = hlad(DOL, x),
-        w = hlad(SIR, x),
+      const a = hunger(UPPER, x),
+        q = hunger(LOWER, x),
+        w = hunger(WIDTHS, x),
         t = Math.max(-0.98, Math.min(0.98, ((a + q) / 2 - y) / ((q - a) / 2))),
         pr = Math.max(0, Math.min(1, (x - X0 - 51) / 170));
       return w * Math.pow(1 - Math.pow(Math.abs(t), t > 0 ? 1.75 : 1.85 + 0.5 * pr), t > 0 ? 1.02 : 0.86);
     };
-    for (let i = 0; i <= NX; i++) for (let j = 0; j < NR; j++) Q.push(po(i, j));
+    for (let i = 0; i <= NX; i++) for (let j = 0; j < NR; j++) Q.push(at(i, j));
     const N = Q.map(() => [0, 0, 0]),
       tri = [];
     for (let i = 0; i < NX; i++)
@@ -1264,17 +1264,17 @@ function druh(D) {
     let sm = 0;
     W.forEach((w, i) => (sm += N[i][2] * Math.sign(w[2] || 0)));
     const zn = sm > 0 ? 1 : -1;
-    W.forEach((w, i) => bod(RV, w, norm(N[i].map((x) => x * zn)), [Q[i][0], Q[i][1]], [0, 0, 0, Math.abs(Q[i][2])]));
-    const c = bod(
+    W.forEach((w, i) => point(RV, w, norm(N[i].map((x) => x * zn)), [Q[i][0], Q[i][1]], [0, 0, 0, Math.abs(Q[i][2])]));
+    const c = point(
       RV,
-      [bx(X0 - 1.5), by((HOR[0][1] + DOL[0][1]) / 2), 0],
+      [bx(X0 - 1.5), by((UPPER[0][1] + LOWER[0][1]) / 2), 0],
       [1, 0, 0],
-      [X0, (HOR[0][1] + DOL[0][1]) / 2],
+      [X0, (UPPER[0][1] + LOWER[0][1]) / 2],
       [0, 0, 0, 1],
     );
     for (const t of tri) RI.push(...t);
     for (let j = 0; j < NR; j++) RI.push(c, j, (j + 1) % NR);
-    // oči: klenba nad důlkem
+    // eyes: a dome above a dimple
     for (const s of [1, -1]) {
       const K = Math.round(12 / lod),
         M = Math.round(36 / lod),
@@ -1294,7 +1294,7 @@ function druh(D) {
               9.4 * ok_ * (Math.sqrt(1 - r * r * 0.86) - Math.sqrt(0.14)) +
               (gx * R * Math.cos(a) - gy * R * Math.sin(a)) * 0.92;
           const n = norm([-Math.cos(a) * r * 0.62 + gx, Math.sin(a) * r * 0.62 + gy, s * Math.sqrt(1 - r * r * 0.4)]);
-          bod(
+          point(
             RV,
             [bx(ox + R * Math.cos(a)), by(oy - R * Math.sin(a) * 1.0), s * z * BM],
             n,
@@ -1310,18 +1310,18 @@ function druh(D) {
         }
     }
   }
-  const list = (T, NT, NH, dr, par) => {
+  const list = (T, NT, NH, dr, pair) => {
     const b = PV.length / 12,
       K = [1, 2, 3, 4].map((k) => T.map((r) => [r[0], r[k]]));
     for (let i = 0; i <= NT; i++)
       for (let j = 0; j <= NH; j++) {
         const t = i / NT,
           h = j / NH,
-          p = K.map((k) => hlad(k, t));
+          p = K.map((k) => hunger(k, t));
         const oh = dr == 3 ? 0 : h * (1 - h) * 4;
         const x = p[0] + (p[2] - p[0]) * h - oh * (dr == 3 ? 0 : 5),
           y = p[1] + (p[3] - p[1]) * h;
-        bod(PV, [bx(x), by(y), 0], [0, 0, 1], [x, y], [t, h, dr, par]);
+        point(PV, [bx(x), by(y), 0], [0, 0, 1], [x, y], [t, h, dr, pair]);
       }
     for (let i = 0; i < NT; i++)
       for (let j = 0; j < NH; j++) {
@@ -1330,10 +1330,10 @@ function druh(D) {
       }
   };
   const nl = (n) => Math.max(4, Math.round(n / lod));
-  list(HRB, nl(150), nl(12), 1, D.par?.[0] || 28);
-  list(RIT, nl(130), nl(12), 2, D.par?.[1] || 24);
-  list(OCA, nl(64), nl(18), 3, D.par?.[2] || 17);
-  // prsní a břišní ploutve: vějíř kolem kloubu, polohu dopočítá stín
+  list(DORSAL, nl(150), nl(12), 1, D.pair?.[0] || 28);
+  list(ANAL, nl(130), nl(12), 2, D.pair?.[1] || 24);
+  list(TAIL, nl(64), nl(18), 3, D.pair?.[2] || 17);
+  // pectoral and pelvic fins: a fan around a joint, the shader computes the position
   for (const [dr, s] of [
     [4, 1],
     [4, -1],
@@ -1347,7 +1347,7 @@ function druh(D) {
       for (let j = 0; j <= NH; j++) {
         const t = i / NT,
           h = j / NH;
-        bod(PV, [0, 0, s], [0, 0, s], [t, h], [t, h, dr, dr == 4 ? 15 : 6]);
+        point(PV, [0, 0, s], [0, 0, s], [t, h], [t, h, dr, dr == 4 ? 15 : 6]);
       }
     for (let i = 0; i < NT; i++)
       for (let j = 0; j < NH; j++) {
@@ -1375,104 +1375,104 @@ function druh(D) {
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW);
     return { va, m: I.length, t: gl.UNSIGNED_SHORT };
   };
-  const TELO = vao(RV, RI),
-    PLOU = vao(PV, PI);
-  if (D.jenSit) return { TELO, PLOU };
-  const DAL = druh({ ...D, lod: lod * (lod > 3 ? 1.7 : 2.1), jenSit: true }); // hrubší síť pro stíny a vzdálené ryby
+  const BODY = vao(RV, RI),
+    FINS_VAO = vao(PV, PI);
+  if (D.meshOnly) return { BODY, FINS_VAO };
+  const FARTHER = species({ ...D, lod: lod * (lod > 3 ? 1.7 : 2.1), meshOnly: true }); // a coarser mesh for shadows and distant fish
   const T_PROF = (() => {
     const d = new Float32Array(1024 * 4);
     for (let i = 0; i < 1024; i++) {
       const x = 270 + (i / 1023) * 640,
         c = Math.max(X0, Math.min(X0 + XD, x));
-      d.set([hlad(HOR, c), hlad(DOL, c), hlad(SIR, c), 0], i * 4);
+      d.set([hunger(UPPER, c), hunger(LOWER, c), hunger(WIDTHS, c), 0], i * 4);
     }
     const t = tex(1024, 1, gl.RGBA32F);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 1024, 1, gl.RGBA, gl.FLOAT, d);
     return t;
   })();
-  const V = { kuze: false }; // hotový druh; dokud nemá kůži, nekreslí se
-  const TW = Math.round((D.kuze || 1536) * REZ.textury),
+  const V = { skin: false }; // a finished species; it is not drawn until it has a skin
+  const TW = Math.round((D.skin || 1536) * SAVING.textures),
     TH = Math.round(TW * 0.6),
-    T_KU = tex(TW, TH, gl.RGBA8, 0, 0, { mip: 1, an: 4 }),
-    T_KC = tex(TW, TH, gl.SRGB8_ALPHA8, 0, 0, { mip: 1, an: 4 });
+    T_SKIN = tex(TW, TH, gl.RGBA8, 0, 0, { mip: 1, an: 4 }),
+    T_SKIN_COLOR = tex(TW, TH, gl.SRGB8_ALPHA8, 0, 0, { mip: 1, an: 4 });
   {
-    const p = kuzePrg(D);
-    const nakresli = (jenZaznam) => {
-        const v0 = gl.vynechane || 0;
+    const p = skinPrg(D);
+    const paintIt = (recordingOnly) => {
+        const v0 = gl.omitted || 0;
         gl.disable(gl.DEPTH_TEST);
         gl.disable(gl.CULL_FACE);
         [
-          [T_KU, 0],
-          [T_KC, 1],
+          [T_SKIN, 0],
+          [T_SKIN_COLOR, 1],
         ].forEach(([t, c]) => {
           const f = fbo(t);
           gl.viewport(0, 0, TW, TH);
-          jed(p);
+          identityOf(p);
           un({ uCo: c, uPr: T_PROF });
-          plocha();
-          if (!jenZaznam) {
+          patchArea();
+          if (!recordingOnly) {
             gl.bindTexture(gl.TEXTURE_2D, t);
             gl.generateMipmap(gl.TEXTURE_2D);
           }
           gl.deleteFramebuffer(f);
         });
-        if (jenZaznam) return true;
-        if ((gl.vynechane || 0) != v0) return false;
+        if (recordingOnly) return true;
+        if ((gl.omitted || 0) != v0) return false;
         gl.deleteTexture(T_PROF);
         gl.deleteProgram(p.p);
-        KUZE_PRG.delete(D);
-        V.kuze = true;
+        SKIN_PROGRAMS.delete(D);
+        V.skin = true;
         return true;
       },
-      ukol = () => nakresli(false);
-    ukol.zaznam = () => nakresli(true);
-    (D.cis > 9 ? KUZE_POZDEJI : KUZE).push(ukol);
+      noTask = () => paintIt(false);
+    noTask.recording = () => paintIt(true);
+    (D.numParam > 9 ? SKINS_LATER : SKINS).push(noTask);
   }
 
   const zz = (p, y) => {
-    const a = hlad(HOR, p),
-      q = hlad(DOL, p),
+    const a = hunger(UPPER, p),
+      q = hunger(LOWER, p),
       t = Math.max(-0.95, Math.min(0.95, ((a + q) / 2 - y) / ((q - a) / 2)));
-    return hlad(SIR, p) * Math.pow(1 - Math.pow(Math.abs(t), 1.85), 0.86) * BM;
+    return hunger(WIDTHS, p) * Math.pow(1 - Math.pow(Math.abs(t), 1.85), 0.86) * BM;
   };
   Object.assign(V, {
-    TELO,
-    PLOU,
-    DAL,
-    KU: T_KU,
-    KC: T_KC,
+    BODY,
+    FINS_VAO,
+    FARTHER,
+    KU: T_SKIN,
+    KC: T_SKIN_COLOR,
     prs: [bx(D.prs[0]), by(D.prs[1]), zz(D.prs[0], D.prs[1]) * 0.95, D.prs[2]],
-    bri: [bx(D.bri[0]), by(D.bri[1]), 13 * BM, D.briV || 1.75],
-    vel: D.vel,
-    duh: D.duh,
-    cis: D.cis || 0,
+    belly: [bx(D.belly[0]), by(D.belly[1]), 13 * BM, D.bellyV || 1.75],
+    sizeF: D.sizeF,
+    rainbow: D.rainbow,
+    numParam: D.numParam || 0,
     tc: D.tl || [0, 0, 1, 0],
-    vej: D.vej || 0,
-    srp: D.srp || 0,
-    les: D.les || 0,
+    fanShape: D.fanShape || 0,
+    crescent: D.crescent || 0,
+    glassLine: D.glassLine || 0,
   });
   return V;
 }
-// ---------- pohyb těla
-const OHYB = `layout(location=0)in vec3 aP;
+// ---------- movement of the body
+const BEND_GLSL = `layout(location=0)in vec3 aP;
 layout(location=1)in vec3 aN;
 layout(location=2)in vec2 aU;
 layout(location=3)in vec4 aE;
 uniform mat4 uVP,uMF;
 uniform vec4 uPl;
 uniform float uFl,uCF,uStR;
-uniform vec4 uPrs,uBri;
+uniform vec4 uPrs,uBelly;
 uniform vec4 uOh;
-uniform vec4 uTc; // tlama v bodech předlohy: špička a koutek
-uniform vec4 uSk; // stisk čelistmi: kde na těle (x), jak silný, o kolik se konec za ním prohne dolů a do strany
-uniform float uHr; // odkud dopředu (x) je tělo stlačené v hrdle dravce
-uniform vec2 uTv; // rozevření tlamy, rozevření vějířových prsních ploutví (0 = obyčejné, −1 = dlouhé srpovité)
-// příčná vlna běží od hlavy k ocasu; výchylka a0+a1.s+a2.s², u čenichu malý protipohyb, největší na ocasu. Zatáčka ohne tělo do oblouku
+uniform vec4 uTc; // mouth in template points: tip and corner
+uniform vec4 uSk; // bite of the jaws: where on the body (x), how strong, how much the end behind it bends down and to the side
+uniform float uHr; // from where forward (x) the body is squeezed in the predator's throat
+uniform vec2 uTv; // opening of the mouth, spreading of the fan-like pectoral fins (0 = ordinary, −1 = long crescent-shaped)
+// the transverse wave runs from head to tail; deflection a0+a1.s+a2.s², a small counter-movement at the snout, the largest at the tail. A turn bends the body into an arc
 float zz(float x){
   float q=clamp((8.-x)/18.,0.,1.15),c=max(0.,1.-q/.30),e=x-1.;
   return (.08+1.35*q*q+uOh.z*c*c)*uPl.y*sin(uPl.x+x*.34)+e*e*(e>0.?uOh.x*.017:uOh.y*.021);
 }
-void tvar(out vec3 p,out vec3 n){
+void shape(out vec3 p,out vec3 n){
   p=aP;
   n=aN;
   float dr=aE.z,h=aE.y,t=aE.x;
@@ -1486,7 +1486,7 @@ void tvar(out vec3 p,out vec3 n){
       float vn=clamp(s*(uOh.x+uOh.y)*.6,-1.,1.);
       float fi=.60+.56*sin(fa)*uPl.w*(1.-.75*max(vn,0.))+.10*(1.-uPl.w)+.62*max(vn,0.);
       float a=(t-.5)*(.95+.12*cos(fa));
-      if(uTv.y>0.){ // perutýn: vějíř rozprostřený do stran, jen pomalu dýchá
+      if(uTv.y>0.){ // lionfish: a fan spread to the sides, only breathes slowly
         fi=mix(.34,1.02,uTv.y)+.07*sin(f0);
         a=(t-.5)*mix(1.5,2.75,uTv.y);
       }
@@ -1494,7 +1494,7 @@ void tvar(out vec3 p,out vec3 n){
       vec3 d=vec3(-cos(fi),0.,s*sin(fi));
       vec3 up=normalize(vec3(-.16,1.,s*.30*cos(fa)));
       float L=(.62+.20*sin(t*3.14159)+.24*t)*uPrs.w*h;
-      if(uTv.y<0.){ // kranas: úzký srp, nejdelší jsou horní paprsky a špička se stáčí dolů
+      if(uTv.y<0.){ // trevally: a narrow crescent, the upper rays are the longest and the tip turns down
         L=(.24+.86*t*t)*uPrs.w*h;
         a=(t-.5)*.95-.16-.34*h*h*t;
       } else a+=.20*h*h;
@@ -1503,8 +1503,8 @@ void tvar(out vec3 p,out vec3 n){
       n=normalize(cross(d,up))*s;
     } else{
       float a=(t-.5)*.42;
-      vec3 z=vec3(uBri.xy,s*uBri.z);
-      float L=(1.15-.55*t)*uBri.w*h;
+      vec3 z=vec3(uBelly.xy,s*uBelly.z);
+      float L=(1.15-.55*t)*uBelly.w*h;
       vec3 d=normalize(vec3(-.97,-.20-.10*sin(uFl*.5+s),s*.16));
       vec3 up=vec3(.2,.95,0.);
       p=z+(d*cos(a)+up*sin(a))*L+vec3((.5-t)*.3,0.,0.);
@@ -1513,29 +1513,29 @@ void tvar(out vec3 p,out vec3 n){
   } else if(dr>.5&&dr<2.5){
     p.z+=h*h*(.16*sin(uCF*1.7+aP.x*.95+dr)+.10*sin(uCF*1.1-aP.x*.55))+uPl.z*h*.5;
   } else if(dr>2.5&&dr<3.5){
-    float kr=(t-.5)*2.;
-    p.z+=h*h*uPl.y*1.25*sin(uPl.x-2.4-.75)-h*kr*kr*uPl.y*.42*cos(uPl.x-2.4)+h*kr*.13*sin(uCF*1.9)+h*h*uOh.y*
+    float shortV=(t-.5)*2.;
+    p.z+=h*h*uPl.y*1.25*sin(uPl.x-2.4-.75)-h*shortV*shortV*uPl.y*.42*cos(uPl.x-2.4)+h*shortV*.13*sin(uCF*1.9)+h*h*uOh.y*
       .55;
     p.y*=1.-.13*h*uPl.y+.05*h*sin(uCF*.7);
   }
-  // tlama: spodní čelist se otočí kolem koutku, horní se nadzvedne a povyjede, body na čáře rtů ustoupí dovnitř a vznikne dutina
+  // mouth: the lower jaw turns around the corner, the upper one lifts and slides out, points on the line of the lips move inwards and a cavity appears
   if(uTv.x>0.&&dr<.5&&aU.x<uTc.z){
     float k=(uTc.z-aU.x)/(uTc.z-uTc.x),ry=aU.y-mix(uTc.w,uTc.y,k);
-    float dol=smoothstep(0.,5.,ry),hor=smoothstep(0.,-5.,ry),st=1.-dol-hor;
+    float lowerPart=smoothstep(0.,5.,ry),horizon=smoothstep(0.,-5.,ry),st=1.-lowerPart-horizon;
     vec2 ko=vec2(600.-uTc.z,430.-uTc.w)*.022135,q=p.xy-ko;
-    float u=uTv.x*(.17*hor*smoothstep(1.,.5,-ry/60.)-.66*dol);
+    float u=uTv.x*(.17*horizon*smoothstep(1.,.5,-ry/60.)-.66*lowerPart);
     q=vec2(q.x*cos(u)-q.y*sin(u),q.x*sin(u)+q.y*cos(u));
-    q.x+=uTv.x*k*.35*hor;
+    q.x+=uTv.x*k*.35*horizon;
     q*=1.-.86*st*uTv.x;
     p.xy=ko+q;
-    p.z*=1.+uTv.x*(.22*k*dol-.5*st);
+    p.z*=1.+uTv.x*(.22*k*lowerPart-.5*st);
   }
   float e=.05,z0=zz(p.x),dz=(zz(p.x+e)-z0)/e;
   vec3 T=normalize(vec3(1.,0.,dz)),S=vec3(-T.z,0.,T.x);
   float zz0=p.z;
   p=vec3(p.x,p.y,z0)+S*zz0;
   n=normalize(T*n.x+vec3(0.,n.y,0.)+S*n.z);
-  // maso se pod zuby promáčkne, vedle nich vyboulí a volný konec těla visí a hází sebou
+  // flesh sinks in under the teeth and bulges beside them, and the free end of the body hangs and thrashes
   if(uSk.y>0.){
     float x=p.x-uSk.x,g=exp(-x*x*.55),b=exp(-(x-2.3)*(x-2.3)*.4)+exp(-(x+2.3)*(x+2.3)*.4);
     float sy=1.+uSk.y*(.17*b-.46*g),sz=1.+uSk.y*(.42*g+.10*b);
@@ -1552,16 +1552,16 @@ void tvar(out vec3 p,out vec3 n){
 `;
 const VR = (st) =>
   HL +
-  OHYB +
+  BEND_GLSL +
   (st
-    ? `void main(){vec3 p,n;tvar(p,n);gl_Position=uVP*uMF*vec4(p,1.);}`
+    ? `void main(){vec3 p,n;shape(p,n);gl_Position=uVP*uMF*vec4(p,1.);}`
     : `centroid out vec3 P,N;
 centroid out vec2 U;
 centroid out vec4 E;
 out mat3 M;
 void main(){
   vec3 p,n;
-  tvar(p,n);
+  shape(p,n);
   float dz=(zz(p.x+.05)-zz(p.x))/.05;
   vec3 T=normalize(vec3(1.,0.,dz));
   mat3 R=mat3(uMF);
@@ -1580,48 +1580,48 @@ centroid in vec2 U;
 centroid in vec4 E;
 in mat3 M;
 out vec4 o;
-uniform vec3 uDuh;
-uniform int uCis;
-uniform float uNoc;
-uniform sampler2D uHl,uPa;
-uniform vec2 uPosun,uRoz;` +
-  VODA +
-  STIN +
+uniform vec3 uRainbow;
+uniform int uCleaner;
+uniform float uNight;
+uniform sampler2D uDepth,uPa;
+uniform vec2 uShift,uRes;` +
+  WATER +
+  SHADOW +
   FILM +
   `
-uniform float uTma,uMal,uLes;
+uniform float uDark,uMal,uGlass;
 uniform vec4 uTc;
 uniform vec2 uTv;
 uniform vec4 uInd;
 uniform vec2 uPoh;
-vec4 hotovo(vec3 c,float a){
-  vec2 q=(gl_FragCoord.xy+uPosun)/uRoz;
+vec4 finished(vec3 c,float a){
+  vec2 q=(gl_FragCoord.xy+uShift)/uRes;
   vec4 x=texture(uPa,q);
-  float d=length(P-uOko);
-  c=mlha(c*uTma*ut(P.y),P)+x.rgb*min(d*.0008,1.);
+  float d=length(P-uEye);
+  c=fog(c*uDark*ut(P.y),P)+x.rgb*min(d*.0008,1.);
   return vec4(film(c,q)*a,a);
 }
 uniform mat4 uVPc;
-void zakryt(){
-  if(celyMaska(P)>.15)discard;
+void occluded(){
+  if(wholeMask(P)>.15)discard;
   vec4 c=uVPc*vec4(P,1.);
   c.xyz=c.xyz/c.w*.5+.5;
-  if(c.z>textureLod(uHl,c.xy,0.).r+3e-6)discard;
+  if(c.z>textureLod(uDepth,c.xy,0.).r+3e-6)discard;
 }
-vec3 zare(vec3 p,vec3 n){
-  return uSl*stinM(p)*kaust(p,1.);
+vec3 glowGlsl(vec3 p,vec3 n){
+  return uSl*shadowM(p)*causticAmount(p,1.);
 }`;
-const pTelo = prog(
+const pBody = prog(
   VR(0),
   FR +
     ORGAN +
     `uniform sampler2D uKU,uKC;
-uniform float uOrg;
+uniform float uOrgan;
 void main(){
-  zakryt();
-  vec3 n0=normalize(N),v=normalize(uOko-P);
-  vec3 sl=zare(P,n0);
-  if(E.z>.5){ // oko: rohovka, pod ní duhovka se zornicí
+  occluded();
+  vec3 n0=normalize(N),v=normalize(uEye-P);
+  vec3 sl=glowGlsl(P,n0);
+  if(E.z>.5){ // eye: cornea, under it the iris with the pupil
     float s=E.w;
     vec3 lv=transpose(M)*v;
     lv.z*=s;
@@ -1631,20 +1631,20 @@ void main(){
     vec2 d=e-pr-uPoh;
     float r=length(d),a=atan(d.y,d.x);
     float vl=sin(a*37.+sin(a*11.)*2.)*.5+sin(a*83.+r*9.)*.3;
-    vec3 c=mix(uDuh,uDuh*.45,smoothstep(.50,.80,r));
+    vec3 c=mix(uRainbow,uRainbow*.45,smoothstep(.50,.80,r));
     c*=.86+.22*vl*smoothstep(.45,.7,r);
-    c=mix(c,uDuh*1.7,smoothstep(.605,.575,r)*smoothstep(.53,.555,r)*.8);
-    c=mix(c,uDuh*1.7,smoothstep(.80,.95,r0));
+    c=mix(c,uRainbow*1.7,smoothstep(.605,.575,r)*smoothstep(.53,.555,r)*.8);
+    c=mix(c,uRainbow*1.7,smoothstep(.80,.95,r0));
     float zo=smoothstep(.565,.53,r);
     c=mix(c,vec3(.0015,.002,.0035),zo);
     float ok=smoothstep(1.0,.86,r0);
     float nl=max(dot(n0,uS)*.75+.25,0.);
-    vec3 k=c*(sl*nl*.8+okoli(n0)*.95)*mix(.45,1.,ok);
+    vec3 k=c*(sl*nl*.8+surroundings(n0)*.95)*mix(.45,1.,ok);
     vec3 nr=normalize(mix(n0,M*normalize(vec3(-E.x*.85,E.y*.85,s)),.7)),rf=reflect(-v,nr);
-    float okn=smoothstep(.58,.80,rf.y);
-    k+=(uNah*1.3+uSl*.22)*okn*.10*ok+uSl*pow(max(dot(rf,uS),0.),260.)*1.5*ok+uSl*pow(max(dot(rf,uS),0.),24.)*
-      .035*ok+okoli(rf)*(.045+.30*pow(1.-max(dot(nr,v),0.),4.))*ok;
-    o=hotovo(k,1.);
+    float eyeBump=smoothstep(.58,.80,rf.y);
+    k+=(uUpColor*1.3+uSl*.22)*eyeBump*.10*ok+uSl*pow(max(dot(rf,uS),0.),260.)*1.5*ok+uSl*pow(max(dot(rf,uS),0.),24.)*
+      .035*ok+surroundings(rf)*(.045+.30*pow(1.-max(dot(nr,v),0.),4.))*ok;
+    o=finished(k,1.);
     return;
   }
   vec2 uv=(U-vec2(270.,160.))/vec2(800.,480.);
@@ -1655,154 +1655,154 @@ void main(){
   vec3 n=normalize(n0+(-(g-n0*dot(g,n0)))*1.);
   vec3 alb=kc.rgb*uInd.y*(1.+.09*sin(U.x*.023+uInd.z*5.)*sin(U.y*.031+uInd.z*3.));
   alb*=vec3(1.+uInd.x,1.,1.-uInd.x*1.5);
-  float spod=mix(.62,1.,smoothstep(-.75,.35,n.y));
-  alb=mix(alb,mix(alb*vec3(.62,.60,2.)+vec3(.03),vec3(.78,.80,.78),kc.a*.85),uNoc);
+  float underside=mix(.62,1.,smoothstep(-.75,.35,n.y));
+  alb=mix(alb,mix(alb*vec3(.62,.60,2.)+vec3(.03),vec3(.78,.80,.78),kc.a*.85),uNight);
   float ao=1.-ku.z*.8;
   if(uTv.x>.01&&U.x<uTc.z){
     float k=(uTc.z-U.x)/(uTc.z-uTc.x),d=abs(U.y-mix(uTc.w,uTc.y,k)),v=smoothstep(6.5,3.5,d)*min(1.,uTv.x*4.);
     alb=mix(alb,vec3(.30,.07,.055),v);
     ao*=1.-v*mix(.92,.55,smoothstep(2.,5.,d));
   }
-  float sir=E.w;
-  alb*=mix(.78,1.,smoothstep(2.,24.,sir))*.90;
-  float tenk=exp(-sir*.085);
+  float thickness=E.w;
+  alb*=mix(.78,1.,smoothstep(2.,24.,thickness))*.90;
+  float thinness=exp(-thickness*.085);
   float nl=dot(n,uS);
   vec3 w=vec3(.30,.18,.04);
   vec3 dif=max((nl+w)/((1.+w)*(1.+w)),0.);
-  float sam=1.;
+  float alone=1.;
   if(uMal<.5){
     vec4 q=uMR*vec4(P+n0*.55,1.);
     vec3 c=q.xyz*.5+.5-vec3(0,0,.0028);
-    sam=0.;
-    for(int i=0;i<5;i++)sam+=texture(uSR,vec3(c.xy+K[i*2+1]*.0024,c.z));
-    sam*=.2;
+    alone=0.;
+    for(int i=0;i<5;i++)alone+=texture(uSR,vec3(c.xy+K[i*2+1]*.0024,c.z));
+    alone*=.2;
   }
-  vec3 c=alb*(sl*dif*mix(1.,sam,.85)*ao+okoli(normalize(n+vec3(0,.1,0)))*ao*spod*(1.+.35*alb));
-  c+=alb*vec3(1.,.72,.2)*sl*pow(max(dot(-n0,uS)*.6+.4,0.),2.)*tenk*.55; // prosvítání tenkých míst
+  vec3 c=alb*(sl*dif*mix(1.,alone,.85)*ao+surroundings(normalize(n+vec3(0,.1,0)))*ao*underside*(1.+.35*alb));
+  c+=alb*vec3(1.,.72,.2)*sl*pow(max(dot(-n0,uS)*.6+.4,0.),2.)*thinness*.55; // thin places showing through
   vec3 h=normalize(v+uS);
   float nh=max(dot(n,h),0.);
-  c+=sl*sam*max(nl,0.)*(pow(nh,9.)*.060*vec3(1.,.93,.72)+pow(nh,70.)*.10)*ao;
+  c+=sl*alone*max(nl,0.)*(pow(nh,9.)*.060*vec3(1.,.93,.72)+pow(nh,70.)*.10)*ao;
   if(uMal<.5){
     float id=ku.a-.5;
     vec3 nj=normalize(n+M*vec3(id*.42,sin(id*41.)*.26,0.));
-    float g=pow(max(dot(nj,h),0.),48.),sv=smoothstep(2.,22.,sir);
+    float g=pow(max(dot(nj,h),0.),48.),sv=smoothstep(2.,22.,thickness);
     vec3 du=.6+.4*cos(6.2832*(vec3(0.,.33,.67)+dot(nj,v)*1.6+id));
-    c+=sl*sam*g*ao*sv*mix(vec3(.16),du*.20+alb*.30,.6)*(.35+.65*smoothstep(.0,.12,dot(alb,vec3(.33))));
-    c+=okoli(reflect(-v,nj))*(.035+.05*abs(id))*ao*sv*
+    c+=sl*alone*g*ao*sv*mix(vec3(.16),du*.20+alb*.30,.6)*(.35+.65*smoothstep(.0,.12,dot(alb,vec3(.33))));
+    c+=surroundings(reflect(-v,nj))*(.035+.05*abs(id))*ao*sv*
       mix(vec3(dot(du,vec3(.33))),du,smoothstep(.0,.12,dot(alb,vec3(.33))));
-  } // každá šupina má trochu jiný sklon, při otočce se postupně rozsvěcejí
-  c+=okoli(reflect(-v,n))*uLes*ao*(.55+.45*spod)*mix(.6,1.,ku.a);
+  } // every scale has a slightly different tilt, during a turn they light up one after another
+  c+=surroundings(reflect(-v,n))*uGlass*ao*(.55+.45*underside)*mix(.6,1.,ku.a);
   float fr=pow(1.-max(dot(n,v),0.),3.5);
-  c+=okoli(reflect(-v,n))*(.022+.22*fr)*ao+alb*okoli(n)*fr*.35;
-  o=hotovo(c,1.);
-  if(uOrg>0.){
+  c+=surroundings(reflect(-v,n))*(.022+.22*fr)*ao+alb*surroundings(n)*fr*.35;
+  o=finished(c,1.);
+  if(uOrgan>0.){
     float d=organ(U),w=clamp(fwidth(d),.14,1.);
-    o.rgb=mix(o.rgb,mix(vec3(.40,.86,1.),vec3(.80,.99,1.),smoothstep(1.,.2,d)),smoothstep(1.+w,1.-w,d)*min(uOrg,1.));
+    o.rgb=mix(o.rgb,mix(vec3(.40,.86,1.),vec3(.80,.99,1.),smoothstep(1.,.2,d)),smoothstep(1.+w,1.-w,d)*min(uOrgan,1.));
   }
 }`,
-  'tělo',
+  'body',
 );
-// záře orgánu ve vodě. Posouvá se kousek ke kameře, aby ji neřezala vlastní hlava; cizí ryba, která pluje před ní, ji zakryje
-const pZar = prog(
+// glow of the organ in the water. It moves a little towards the camera so that its own head does not cut it; another fish swimming in front hides it
+const pGlow = prog(
   HL +
     `uniform mat4 uVP,uVPc;
-uniform vec4 uBod;
-uniform float uBliz;
-uniform vec2 uRoz;
-uniform sampler2D uHl;
+uniform vec4 uPoint;
+uniform float uNear;
+uniform vec2 uRes;
+uniform sampler2D uDepth;
 flat out float J;
 flat out vec3 Pw;
 void main(){
-  Pw=uBod.xyz;
-  vec4 p=uVP*vec4(uBod.xyz,1.),b=uVP*vec4(uBod.xyz+normalize(uOko-uBod.xyz)*uBliz,1.);
+  Pw=uPoint.xyz;
+  vec4 p=uVP*vec4(uPoint.xyz,1.),b=uVP*vec4(uPoint.xyz+normalize(uEye-uPoint.xyz)*uNear,1.);
   gl_Position=vec4(p.xy/p.w,b.z/b.w,1.);
-  float r=uBod.w*uRoz.y/p.w*3.917;
+  float r=uPoint.w*uRes.y/p.w*3.917;
   gl_PointSize=clamp(r,1.6,400.);
-  J=1.-.9*smoothstep(60.,160.,r); // zblízka je vidět sám orgán, zdálky ho zastoupí jasný střed
-  vec4 c=uVPc*vec4(uBod.xyz,1.);
+  J=1.-.9*smoothstep(60.,160.,r); // up close the organ itself is visible, from afar a bright centre stands for it
+  vec4 c=uVPc*vec4(uPoint.xyz,1.);
   c.xyz=c.xyz/c.w*.5+.5;
-  if(c.z>textureLod(uHl,c.xy,0.).r+2e-5)gl_Position=vec4(2.,2.,2.,1.);
+  if(c.z>textureLod(uDepth,c.xy,0.).r+2e-5)gl_Position=vec4(2.,2.,2.,1.);
 }`,
   HL +
     `flat in float J;
 flat in vec3 Pw;
-uniform float uOrg;
+uniform float uOrgan;
 out vec4 o;
 void main(){
-  if(celyMaska(Pw)>.15)discard;
+  if(wholeMask(Pw)>.15)discard;
   float r=length(gl_PointCoord*2.-1.);
   if(r>1.)discard;
-  o=vec4(vec3(.42,.86,1.)*(exp(-r*r*7.)*(.22+.33*J)+exp(-r*r*70.)*J)*uOrg*(1.-r),0.);
+  o=vec4(vec3(.42,.86,1.)*(exp(-r*r*7.)*(.22+.33*J)+exp(-r*r*70.)*J)*uOrgan*(1.-r),0.);
 }`,
-  'záře orgánu',
+  'glow of the organ',
 );
-PREDEM.push(pZar);
-function zareOrganu(s, pl, sk) {
-  sada(pZar, s, pl);
-  gl.bindVertexArray(prazdne);
+AHEAD.push(pGlow);
+function organGlow(s, pl, sk) {
+  setOf(pGlow, s, pl);
+  gl.bindVertexArray(empties);
   gl.depthMask(false);
   for (const F of sk) {
-    const a = organSviti(F) * (1.3 - 0.75 * SVIT),
+    const a = organGlows(F) * (1.3 - 0.75 * GLOW),
       M = F.MF;
     if (a < 0.02) continue;
     for (const st of [-1, 1]) {
       const p = [0, 1, 2].map((i) => M[12 + i] + M[i] * bx(362) + M[4 + i] * by(441) + M[8 + i] * st * 0.8),
-        v = norm(OKO.map((o, i) => o - p[i])),
-        ven = norm([0, 1, 2].map((i) => M[i] * 0.35 - M[4 + i] * 0.15 + M[8 + i] * st * 0.92)), // kam orgán míří: do strany, trochu dopředu a dolů
-        k = a * ss(-0.05, 0.4, ven[0] * v[0] + ven[1] * v[1] + ven[2] * v[2]);
+        v = norm(EYE.map((o, i) => o - p[i])),
+        out = norm([0, 1, 2].map((i) => M[i] * 0.35 - M[4 + i] * 0.15 + M[8 + i] * st * 0.92)), // where the organ points: to the side, a little forward and down
+        k = a * ss(-0.05, 0.4, out[0] * v[0] + out[1] * v[1] + out[2] * v[2]);
       if (k < 0.02) continue;
-      un({ uBod: [...p, 1.55 * F.k], uBliz: 2 * F.k, uOrg: k });
+      un({ uPoint: [...p, 1.55 * F.k], uNear: 2 * F.k, uOrgan: k });
       gl.drawArrays(gl.POINTS, 0, 1);
     }
   }
   gl.depthMask(true);
 }
-const pPlou = prog(
+const pFins = prog(
   VR(0),
   FR +
     `
 void main(){
-  zakryt();
-  vec3 n0=normalize(N),v=normalize(uOko-P);
+  occluded();
+  vec3 n0=normalize(N),v=normalize(uEye-P);
   if(dot(n0,v)<0.)n0=-n0;
   float t=E.x,h=E.y,dr=E.z,nr=E.w;
   float hh=h;
-  float r=t*nr,vet=smoothstep(.45,.75,h);
+  float r=t*nr,branchy=smoothstep(.45,.75,h);
   float f1=abs(fract(r)-.5)*2.;
   float r2=r+.0;
   float f2=abs(fract(r*2.+.5)-.5)*2.;
   float aa=max(fwidth(r)*1.6,.02);
-  float srust=smoothstep(0.,dr>2.5?.42:.22,h);
-  float sir=mix(.60,.46,h);
-  float pap=smoothstep(1.-sir-aa,1.-sir+aa*.6+.12,f1);
-  float pv=smoothstep(.62-aa,.80+aa,f2)*vet;
+  float fuse=smoothstep(0.,dr>2.5?.42:.22,h);
+  float thickness=mix(.60,.46,h);
+  float pap=smoothstep(1.-thickness-aa,1.-thickness+aa*.6+.12,f1);
+  float pv=smoothstep(.62-aa,.80+aa,f2)*branchy;
   pap=max(pap,pv*.85);
   pap=mix(pap,.62,clamp(aa*1.3-.35,0.,1.));
-  pap=mix(.95,pap,srust);
+  pap=mix(.95,pap,fuse);
   float cl=.90+.10*sin(h*(dr>2.5&&dr<3.5?60.:46.)+sin(r*3.))*smoothstep(.25,.5,h);
-  float kr=.962+.014*f1-.012*sin(r*1.7)-.009*sin(r*4.3+1.);
-  float okr=1.-smoothstep(kr,kr+.016,h);
+  float shortV=.962+.014*f1-.012*sin(r*1.7)-.009*sin(r*4.3+1.);
+  float limbFade=1.-smoothstep(shortV,shortV+.016,h);
   float hr=smoothstep(.0,.06,h);
   vec3 alb=mix(dr<1.5?vec3(.95,.44,.003):vec3(.84,.56,.006),vec3(.86,.64,.010),smoothstep(.05,.7,h));
-  if(uCis==11){ // perutýn: trny a paprsky jsou volné, blána drží jen u kořene
+  if(uCleaner==11){ // lionfish: spines and rays are free, the membrane holds only at the root
     float bl=dr<1.5?mix(.34,2.,smoothstep(.70,.76,t)):dr>3.5&&dr<4.5?.52+.10*sin(t*40.):2.;
     if(h>bl-.05*f1&&f1<mix(.52,.80,h))discard;
-    kr+=dr<1.5||dr>3.5?-.16*abs(sin(floor(r+.5)*2.4)):0.;
-    okr=1.-smoothstep(kr,kr+.016,h);
+    shortV+=dr<1.5||dr>3.5?-.16*abs(sin(floor(r+.5)*2.4)):0.;
+    limbFade=1.-smoothstep(shortV,shortV+.016,h);
   }
-  float dal=smoothstep(.45,1.,t);
-  float ne=(dr<2.5)?mix(1.,.72,dal*smoothstep(.05,.7,h)):(dr<3.5?mix(1.,.80,smoothstep(.25,1.,h)):(dr<4.5?.16+.16*(1.-h):.75));
-  float al=mix(ne,dr>3.5&&dr<4.5?.70*(1.-h*.35):.99,pap)*okr;
-  if(dr>3.5&&dr<4.5&&uCis==1)al=mix(mix(.50,.88,smoothstep(.62,.78,h)),.94,pap)*okr; // klaun má prsní ploutev sytou s černým lemem
-  if(dr>3.5&&dr<4.5&&uCis>9&&uCis<13)al=mix(uCis==12?.55:.86,.99,pap)*okr;
-  al*=mix(1.,(uCis==3?mix(.55,1.,pap):uCis==4?mix(.50,1.,pap):uCis==0||uCis==2?mix(.78,1.,pap):.94),smoothstep(.12,.75,h)*step(dr,3.5));
+  float farther=smoothstep(.45,1.,t);
+  float ne=(dr<2.5)?mix(1.,.72,farther*smoothstep(.05,.7,h)):(dr<3.5?mix(1.,.80,smoothstep(.25,1.,h)):(dr<4.5?.16+.16*(1.-h):.75));
+  float al=mix(ne,dr>3.5&&dr<4.5?.70*(1.-h*.35):.99,pap)*limbFade;
+  if(dr>3.5&&dr<4.5&&uCleaner==1)al=mix(mix(.50,.88,smoothstep(.62,.78,h)),.94,pap)*limbFade; // the clownfish has a rich pectoral fin with a black edge
+  if(dr>3.5&&dr<4.5&&uCleaner>9&&uCleaner<13)al=mix(uCleaner==12?.55:.86,.99,pap)*limbFade;
+  al*=mix(1.,(uCleaner==3?mix(.55,1.,pap):uCleaner==4?mix(.50,1.,pap):uCleaner==0||uCleaner==2?mix(.78,1.,pap):.94),smoothstep(.12,.75,h)*step(dr,3.5));
   al=mix(1.,al,dr<3.5?hr:1.);
   if(al<.02)discard;
   vec3 tt=normalize(M*vec3(.35,1.,0.));
-  vec3 n=normalize(n0+tt*(fract(r)-.5)*(1.-h*.3)*(f1>.3?1.1:.4)*srust);
-  if(uCis==0){
+  vec3 n=normalize(n0+tt*(fract(r)-.5)*(1.-h*.3)*(f1>.3?1.1:.4)*fuse);
+  if(uCleaner==0){
     if(dr>3.5&&dr<4.5)alb=mix(vec3(.80,.40,.03),vec3(.80,.62,.12),h);
-  } else if(uCis==1){
+  } else if(uCleaner==1){
     alb=vec3(.88,.20,.006);
     float e=dr>3.5?smoothstep(.72,.82,h):smoothstep(.70,.80,h);
     if(dr>2.5&&dr<3.5)alb=mix(vec3(.85,.88,.9),alb,smoothstep(.10,.16,h));
@@ -1812,9 +1812,9 @@ void main(){
     }
     alb=mix(alb,vec3(.006),e);
     alb=mix(alb,vec3(.75,.8,.85),smoothstep(.93,.97,h)*.55);
-  } else if(uCis==2){
+  } else if(uCleaner==2){
     alb=dr<2.5?mix(vec3(.010,.075,.60),vec3(.004,.006,.02),smoothstep(.70,.86,h)):dr<3.5?mix(vec3(.93,.66,.01),vec3(.004,.005,.012),max(smoothstep(.17,.07,t),smoothstep(.83,.93,t))):mix(vec3(.02,.09,.55),vec3(.85,.62,.03),smoothstep(.45,.8,h));
-  } else if(uCis==3){
+  } else if(uCleaner==3){
     vec2 q=U;
     float b=0.;
     alb=vec3(.80,.80,.74);
@@ -1827,19 +1827,19 @@ void main(){
     }
     if(dr<2.5)alb=mix(alb,vec3(.55,.75,.95),smoothstep(.90,.95,h)*.8);
     if(dr>2.5&&dr<3.5)alb=mix(alb,vec3(.03),smoothstep(.10,.16,h)*smoothstep(.30,.22,h));
-  } else if(uCis==6)alb=dr>2.5&&dr<3.5?mix(vec3(.004,.005,.012),vec3(.08,.42,.98),
+  } else if(uCleaner==6)alb=dr>2.5&&dr<3.5?mix(vec3(.004,.005,.012),vec3(.08,.42,.98),
     smoothstep(.28,.36,abs(t-.5))):dr<2.5?mix(vec3(.02,.05,.12),vec3(.10,.45,.98),
     smoothstep(.55,.75,h)):vec3(.7,.75,.75);
-  else if(uCis==7)alb=dr<1.5?mix(vec3(.93,.62,.014),vec3(.10,.30,.70),smoothstep(.86,.94,h)):
+  else if(uCleaner==7)alb=dr<1.5?mix(vec3(.93,.62,.014),vec3(.10,.30,.70),smoothstep(.86,.94,h)):
     dr<2.5?mix(vec3(.02,.05,.30),vec3(.16,.44,.80),smoothstep(.55,.75,abs(fract(h*4.)-.5)*2.)*.7):
     dr<3.5?vec3(.93,.60,.012):dr<4.5?vec3(.14,.20,.42):vec3(.03,.08,.34);
-  else if(uCis==8)alb=dr<1.5?mix(vec3(.93,.66,.012),vec3(.80,.86,.90),smoothstep(.90,.95,h)):
+  else if(uCleaner==8)alb=dr<1.5?mix(vec3(.93,.66,.012),vec3(.80,.86,.90),smoothstep(.90,.95,h)):
     dr<2.5?mix(vec3(.74,.80,.86),vec3(.10,.34,.80),smoothstep(.90,.95,h)):
     dr<3.5?mix(vec3(.78,.84,.88),vec3(.01,.012,.02),max(smoothstep(.12,.05,h),max(smoothstep(.10,.05,t),smoothstep(.90,.95,t)))):
     dr<4.5?vec3(.90,.62,.03):vec3(.78,.82,.86);
-  else if(uCis==9)alb=dr<2.5?mix(vec3(.80,.26,.24),vec3(.01,.40,.52),max(smoothstep(.22,.12,h),smoothstep(.72,.82,h))):
+  else if(uCleaner==9)alb=dr<2.5?mix(vec3(.80,.26,.24),vec3(.01,.40,.52),max(smoothstep(.22,.12,h),smoothstep(.72,.82,h))):
     dr<3.5?mix(vec3(.02,.38,.42),vec3(.80,.32,.20),smoothstep(.16,.10,abs(abs(t-.5)-.30))):vec3(.10,.42,.46);
-  else if(uCis==10){ // kanic: modré tečky pokračují na ploutvích, okraj měkkých ploutví je modrý
+  else if(uCleaner==10){ // grouper: blue dots go on over the fins, the edge of the soft fins is blue
     alb=dr<3.5?mix(vec3(.74,.10,.016),vec3(.40,.030,.012),smoothstep(.2,.95,h)):vec3(.86,.26,.05);
     if(dr<3.5){
       vec2 g=vec2(U.x,U.y)/17.,i0=floor(g);
@@ -1852,96 +1852,96 @@ void main(){
       alb=mix(alb,vec3(.10,.42,.98),smoothstep(.25,.15,s)*smoothstep(.04,.12,h));
       alb=mix(alb,vec3(.10,.34,.90),smoothstep(.93,.96,h)*(dr<1.5?smoothstep(.6,.7,t):1.));
     }
-  } else if(uCis==11){
+  } else if(uCleaner==11){
     float b=dr<1.5||dr>3.5?smoothstep(.35,.62,abs(fract(h*(dr<1.5?5.:dr<4.5?6.5:4.5)+sin(floor(r+.5)*1.7)*.12)-.5)*2.):
       smoothstep(.45,.2,length(vec2(fract(r)-.5,(fract(h*9.+floor(r)*.5)-.5)*.8)));
     vec3 sv=dr<2.5&&dr>1.5||dr<3.5&&dr>2.5||(dr<1.5&&t>.74)?vec3(.72,.66,.56):vec3(.84,.70,.58);
     if(dr<1.5&&t>.74)b=smoothstep(.45,.2,length(vec2(fract(r)-.5,(fract(h*8.+floor(r)*.5)-.5)*.8)));
     alb=mix(sv,vec3(.30,.030,.018),b);
-  } else if(uCis==12)alb=dr>3.5?(dr<4.5?mix(vec3(.62,.60,.30),vec3(.72,.70,.40),h):vec3(.5,.55,.55)):
+  } else if(uCleaner==12)alb=dr>3.5?(dr<4.5?mix(vec3(.62,.60,.30),vec3(.72,.70,.40),h):vec3(.5,.55,.55)):
     mix(vec3(.02,.22,.60),vec3(.02,.34,.92),smoothstep(.1,.7,h));
-  else if(uCis==13)alb=dr>2.5&&dr<3.5?mix(vec3(.95,.38,.05),vec3(.95,.60,.12),smoothstep(.2,.8,abs(t-.5)*2.)):mix(vec3(.95,.34,.03),vec3(.90,.45,.22),h);
-  else if(uCis==14)alb=dr<1.5?mix(vec3(.72,.12,.18),vec3(.86,.16,.30),h):dr>3.5&&dr<4.5?mix(vec3(.9,.45,.2),vec3(.72,.08,.38),smoothstep(.45,.75,h)):mix(vec3(.72,.12,.22),vec3(.60,.12,.42),h);
-  else if(uCis==4)alb=mix(vec3(.10,.42,.42),vec3(.25,.62,.62),h);
+  else if(uCleaner==13)alb=dr>2.5&&dr<3.5?mix(vec3(.95,.38,.05),vec3(.95,.60,.12),smoothstep(.2,.8,abs(t-.5)*2.)):mix(vec3(.95,.34,.03),vec3(.90,.45,.22),h);
+  else if(uCleaner==14)alb=dr<1.5?mix(vec3(.72,.12,.18),vec3(.86,.16,.30),h):dr>3.5&&dr<4.5?mix(vec3(.9,.45,.2),vec3(.72,.08,.38),smoothstep(.45,.75,h)):mix(vec3(.72,.12,.22),vec3(.60,.12,.42),h);
+  else if(uCleaner==4)alb=mix(vec3(.10,.42,.42),vec3(.25,.62,.62),h);
   else alb=vec3(.018,.022,.032);
-  if(uCis>0&&dr>3.5&&dr<4.5&&uCis!=1&&uCis!=2&&uCis<6)alb=vec3(.55,.55,.5);
-  alb*=mix(.80,1.05,pap)*mix(1.,cl,srust);
-  alb=mix(alb,alb*vec3(.62,.60,1.8)+.02,uNoc);
-  vec3 sl=zare(P,n0);
+  if(uCleaner>0&&dr>3.5&&dr<4.5&&uCleaner!=1&&uCleaner!=2&&uCleaner<6)alb=vec3(.55,.55,.5);
+  alb*=mix(.80,1.05,pap)*mix(1.,cl,fuse);
+  alb=mix(alb,alb*vec3(.62,.60,1.8)+.02,uNight);
+  vec3 sl=glowGlsl(P,n0);
   float nl=dot(n,uS);
-  float pred=max(nl,0.),zad=max(-nl,0.)*.8+.18*pow(max(dot(-v,uS),0.),2.);
+  float front=max(nl,0.),rear=max(-nl,0.)*.8+.18*pow(max(dot(-v,uS),0.),2.);
   alb*=uInd.y*vec3(1.+uInd.x,1.,1.-uInd.x*1.5);
-  vec3 pru=pow(alb,vec3(.80))*vec3(1.15,.95,.68)*(1.+.9*pow(max(dot(-v,uS),0.),3.));
-  vec3 c=alb*sl*(pred*mix(.98,.74,srust)+.08)+pru*sl*zad*mix(.95,.60,pap);
-  c+=alb*(okoli(n)*.62+okoli(-n)*.42);
+  vec3 translucency=pow(alb,vec3(.80))*vec3(1.15,.95,.68)*(1.+.9*pow(max(dot(-v,uS),0.),3.));
+  vec3 c=alb*sl*(front*mix(.98,.74,fuse)+.08)+translucency*sl*rear*mix(.95,.60,pap);
+  c+=alb*(surroundings(n)*.62+surroundings(-n)*.42);
   vec3 hf=normalize(v+uS);
   c+=sl*pow(max(dot(n,hf),0.),24.)*.05*max(nl,0.);
   if(al<.42&&dr<3.5)discard;
-  o=hotovo(c,clamp(al,0.,1.));
+  o=finished(c,clamp(al,0.,1.));
 }`,
-  'ploutve',
+  'fins',
 );
-const pRSt = prog(
+const pFishShadow = prog(
   VR(1),
   `#version 300 es
 void main(){}`,
-  'stín ryby',
+  'shadow of a fish',
 );
-// ---------- kreslení ryb: poloha a pohyb přicházejí ze života (life.js)
-const IND = (F) =>
+// ---------- drawing fish: position and movement come from life (life.js)
+const INSTANCE = (F) =>
   F.ind ||
   (F.ind = (() => {
     const a = [rn(), rn(), rn(), rn()];
     return [
-      F.d.cis ? (a[0] - 0.5) * (F.d.cis == 1 ? 0.14 : 0.08) : a[0] * 0.05,
+      F.d.numParam ? (a[0] - 0.5) * (F.d.numParam == 1 ? 0.14 : 0.08) : a[0] * 0.05,
       0.93 + 0.14 * a[1],
       a[2] * 6.28,
-      F === RYBY[0] ? 0 : (F.d.cis == 1 ? 0.01 : 0.005) * (a[3] * 2 - 1),
+      F === FISH[0] ? 0 : (F.d.numParam == 1 ? 0.01 : 0.005) * (a[3] * 2 - 1),
     ];
   })());
-// menší než osmina výšky obrazu: hrubší síť a jednodušší kůže
-const mala = (F) => (((F.dl * 2.6 * 3.917) / F.w) * 0.5 * Hh < (F.maly ? 70 : 230) ? F.d.DAL : F.d);
-const BEZ_STISKU = [0, 0, 0, 0];
+// smaller than an eighth of the height of the picture: a coarser mesh and simpler skin
+const small = (F) => (((F.len * 2.6 * 3.917) / F.w) * 0.5 * Hh < (F.small ? 70 : 230) ? F.d.FARTHER : F.d);
+const NO_PRESS = [0, 0, 0, 0];
 const uniR = (F) => ({
-  uSk: F.stisk || BEZ_STISKU,
-  uHr: F.hrdlo ?? 99,
-  uInd: IND(F),
-  uPoh: F.poh || [0, 0],
+  uSk: F.press || NO_PRESS,
+  uHr: F.throat ?? 99,
+  uInd: INSTANCE(F),
+  uPoh: F.motion || [0, 0],
   uMF: F.MF,
-  uPl: F.PLV,
+  uPl: F.SWIM,
   uOh: F.OH,
   uFl: F.fl,
   uCF: F.cf,
   uPrs: F.d.prs,
-  uBri: F.d.bri,
+  uBelly: F.d.belly,
   uTc: F.d.tc,
-  uTv: [F.tlama || 0, F.d.srp ? -1 : F.d.vej && (F.vejir ?? 0.7)],
-  uLes: F.d.les,
+  uTv: [F.mouth || 0, F.d.crescent ? -1 : F.d.fanShape && (F.fan ?? 0.7)],
+  uGlass: F.d.glassLine,
 });
-window.rybaStin = (S, up) => {
-  const c = [-4, OKO[1] - 3, 2];
-  MR = mul(orto(46, 1, 220), pohled([c[0] + S[0] * 100, c[1] + S[1] * 100, c[2] + S[2] * 100], c, up));
+window.fishShadow = (S, up) => {
+  const c = [-4, EYE[1] - 3, 2];
+  MR = mul(ortho(46, 1, 220), viewDir([c[0] + S[0] * 100, c[1] + S[1] * 100, c[2] + S[2] * 100], c, up));
   gl.disable(gl.CULL_FACE);
-  hadStin(MR);
-  jed(pRSt);
+  morayShadow(MR);
+  identityOf(pFishShadow);
   un({ uStR: 1, uVP: MR });
-  for (const F of RYBY)
-    if (!F.mimo && F.OH && Math.abs(F.p[1] - c[1]) < 60) {
+  for (const F of FISH)
+    if (!F.outside && F.OH && Math.abs(F.p[1] - c[1]) < 60) {
       un(uniR(F));
-      kresli(F.d.DAL.TELO);
-      kresli(F.d.DAL.PLOU);
+      draw(F.d.FARTHER.BODY);
+      draw(F.d.FARTHER.FINS_VAO);
     }
-  for (const h of HEJNA)
+  for (const h of SCHOOLS)
     if (Math.abs(h.c[1] - c[1]) < 50)
       for (const F of h.F)
-        if (!F.mimo && F.OH && F.MF[15]) {
+        if (!F.outside && F.OH && F.MF[15]) {
           un(uniR(F));
-          kresli(F.d.DAL.TELO);
+          draw(F.d.FARTHER.BODY);
         }
   return MR;
 };
-// skupina ryb dostane společné malé vyhlazené plátno
-window.rybaObal = (sk) => {
+// a group of fish gets a shared small smoothed canvas
+window.fishBounds = (sk) => {
   const m = VP;
   let b = [1e9, 1e9, -1e9, -1e9],
     z = 1e9,
@@ -1952,50 +1952,50 @@ window.rybaObal = (sk) => {
     if (w < NEAR + 4) continue;
     const x = (((m[0] * c[0] + m[4] * c[1] + m[8] * c[2] + m[12]) / w) * 0.5 + 0.5) * W,
       y = (((m[1] * c[0] + m[5] * c[1] + m[9] * c[2] + m[13]) / w) * 0.5 + 0.5) * Hh,
-      r = (((F.rr || 11.5 * F.d.vel * F.k) * Math.hypot(m[1], m[5], m[9])) / w) * 0.5 * Hh + 3;
+      r = (((F.rr || 11.5 * F.d.sizeF * F.k) * Math.hypot(m[1], m[5], m[9])) / w) * 0.5 * Hh + 3;
     b = [
       Math.max(0, Math.min(b[0], x - r)),
       Math.max(0, Math.min(b[1], y - r)),
       Math.min(W, Math.max(b[2], x + r)),
       Math.min(Hh, Math.max(b[3], y + r)),
     ];
-    const hl = F.manta ? F.rr * 0.6 : 0; // manta je hluboká přes půl útesu, u ryb stačí střed
+    const hl = F.manta ? F.rr * 0.6 : 0; // the manta is as deep as half of the reef, for fish the centre is enough
     z = Math.min(z, w - hl);
     yy = Math.max(yy, w + hl);
   }
   return b[2] > b[0] && b[3] > b[1] ? { sk, b, z, y: yy } : null;
 };
-window.rybaVrstva = (s, sk) => {
+window.fishLayer = (s, sk) => {
   const m = VP,
-    vid = [];
+    visibleNow = [];
   for (const F of sk) {
-    if (F.d && F.d.kuze === false) continue;
+    if (F.d && F.d.skin === false) continue;
     const c = F.p,
       w = m[3] * c[0] + m[7] * c[1] + m[11] * c[2] + m[15];
     if (w < NEAR + 4) continue;
     const sx = (((m[0] * c[0] + m[4] * c[1] + m[8] * c[2] + m[12]) / w) * 0.5 + 0.5) * W,
       sy = (((m[1] * c[0] + m[5] * c[1] + m[9] * c[2] + m[13]) / w) * 0.5 + 0.5) * Hh,
-      r = (((F.rr || 11.5 * F.d.vel * F.k) * Math.hypot(m[1], m[5], m[9])) / w) * 0.5 * Hh + 3;
+      r = (((F.rr || 11.5 * F.d.sizeF * F.k) * Math.hypot(m[1], m[5], m[9])) / w) * 0.5 * Hh + 3;
     if (sx + r < 0 || sx - r > W || sy + r < 0 || sy - r > Hh) continue;
     F.w = w;
-    vid.push({ F, b: [sx - r, sy - r, sx + r, sy + r] });
+    visibleNow.push({ F, b: [sx - r, sy - r, sx + r, sy + r] });
   }
-  if (!vid.length) return;
-  vid.sort((a, b) => (b.F.sas ? 1e9 : b.F.w) - (a.F.sas ? 1e9 : a.F.w));
-  const x0 = Math.floor(Math.max(0, Math.min(...vid.map((v) => v.b[0])))),
-    y0 = Math.floor(Math.max(0, Math.min(...vid.map((v) => v.b[1])))),
-    x1 = Math.ceil(Math.min(W, Math.max(...vid.map((v) => v.b[2])))),
-    y1 = Math.ceil(Math.min(Hh, Math.max(...vid.map((v) => v.b[3]))));
-  // Plátno ryb je na jemném displeji menší než obraz. Co se na něj nevejde (kanic zblízka, manta), nakreslí se po dílech
+  if (!visibleNow.length) return;
+  visibleNow.sort((a, b) => (b.F.homeAnemone ? 1e9 : b.F.w) - (a.F.homeAnemone ? 1e9 : a.F.w));
+  const x0 = Math.floor(Math.max(0, Math.min(...visibleNow.map((v) => v.b[0])))),
+    y0 = Math.floor(Math.max(0, Math.min(...visibleNow.map((v) => v.b[1])))),
+    x1 = Math.ceil(Math.min(W, Math.max(...visibleNow.map((v) => v.b[2])))),
+    y1 = Math.ceil(Math.min(Hh, Math.max(...visibleNow.map((v) => v.b[3]))));
+  // The fish canvas is smaller than the picture on a fine display. What does not fit (a grouper up close, the manta) is drawn in parts
   for (let y = y0; y < y1; y += R.rh)
     for (let x = x0; x < x1; x += R.rw) {
       const w = Math.min(R.rw, x1 - x),
         h = Math.min(R.rh, y1 - y),
-        dil = vid.filter(({ b }) => b[0] < x + w && b[2] > x && b[1] < y + h && b[3] > y).map((v) => v.F);
-      if (dil.length) rybaDil(s, dil, x, y, w, h);
+        drawTile = visibleNow.filter(({ b }) => b[0] < x + w && b[2] > x && b[1] < y + h && b[3] > y).map((v) => v.F);
+      if (drawTile.length) fishPart(s, drawTile, x, y, w, h);
     }
 };
-function rybaDil(s, vid, x0, y0, w, h) {
+function fishPart(s, visibleNow, x0, y0, w, h) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, R.mr.f);
   gl.viewport(-x0, -y0, W, Hh);
   gl.enable(gl.SCISSOR_TEST);
@@ -2006,44 +2006,44 @@ function rybaDil(s, vid, x0, y0, w, h) {
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.disable(gl.CULL_FACE);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  const pl = { uPosun: [x0, y0], uRoz: [W, Hh], uStR: 0 },
-    jina = vid.filter((F) => F.sas || F.dro !== undefined || F.manta || F.had || F.dira),
-    ryb = vid.filter((F) => !jina.includes(F));
-  for (const F of jina)
-    if (F.sas) sasKresli({ ...s, ...pl });
-    else if (F.had || F.dira) hadKresli(s, F, pl);
-    else if (F.dro !== undefined) drobKresli(s, F, pl);
-    else hostKresli({ ...s, ...pl }, F);
-  // nejdřív všechna těla, pak ploutve: hloubka pořadí ohlídá a program se přepíná jen jednou
-  if (ryb.length) {
-    const noc = L.noc || 0,
-      uni = ryb.map((F) => ({
+  const pl = { uShift: [x0, y0], uRes: [W, Hh], uStR: 0 },
+    differs = visibleNow.filter((F) => F.homeAnemone || F.smallLife !== undefined || F.manta || F.eel || F.hole),
+    fishRow = visibleNow.filter((F) => !differs.includes(F));
+  for (const F of differs)
+    if (F.homeAnemone) anemoneDraw({ ...s, ...pl });
+    else if (F.eel || F.hole) morayDraw(s, F, pl);
+    else if (F.smallLife !== undefined) crumbsDraw(s, F, pl);
+    else hostDraw({ ...s, ...pl }, F);
+  // first all bodies, then fins: depth takes care of the order and the program is switched only once
+  if (fishRow.length) {
+    const night = L.night || 0,
+      uni = fishRow.map((F) => ({
         ...uniR(F),
-        uCis: F.d.cis,
-        uNoc: noc * (F.d.cis ? 0.3 + 0.4 * (F.spi || 0) : 0.35 + 0.65 * (F.spi || 0)),
-        uTma: F.tma || 1,
-        uMal: F.maly ? 1 : 0,
-        uOrg: organSviti(F),
+        uCleaner: F.d.numParam,
+        uNight: night * (F.d.numParam ? 0.3 + 0.4 * (F.sleeps || 0) : 0.35 + 0.65 * (F.sleeps || 0)),
+        uDark: F.dark || 1,
+        uMal: F.small ? 1 : 0,
+        uOrgan: organGlows(F),
       })),
-      svit = ryb.filter((F) => F.d.cis == 5);
+      glow = fishRow.filter((F) => F.d.numParam == 5);
     gl.disable(gl.BLEND);
-    sada(pTelo, s, pl);
+    setOf(pBody, s, pl);
     let kd = null;
-    ryb.forEach((F, i) => {
+    fishRow.forEach((F, i) => {
       un(uni[i]);
       if (F.d !== kd) {
         kd = F.d;
-        un({ uKU: kd.KU, uKC: kd.KC, uDuh: kd.duh });
+        un({ uKU: kd.KU, uKC: kd.KC, uRainbow: kd.rainbow });
       }
-      kresli(mala(F).TELO);
+      draw(small(F).BODY);
     });
     gl.enable(gl.BLEND);
-    sada(pPlou, s, pl);
-    ryb.forEach((F, i) => {
+    setOf(pFins, s, pl);
+    fishRow.forEach((F, i) => {
       un(uni[i]);
-      kresli(mala(F).PLOU);
+      draw(small(F).FINS_VAO);
     });
-    if (svit.length) zareOrganu(s, pl, svit);
+    if (glow.length) organGlow(s, pl, glow);
   }
   gl.enable(gl.BLEND);
   gl.disable(gl.DEPTH_TEST);
@@ -2053,9 +2053,9 @@ function rybaDil(s, vid, x0, y0, w, h) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.viewport(0, 0, W, Hh);
   gl.scissor(x0, y0, w, h);
-  jed(pVrs);
-  un({ uX: R.rt, uPosun: [x0, y0] });
-  plocha();
+  identityOf(pVrs);
+  un({ uX: R.rt, uShift: [x0, y0] });
+  patchArea();
   gl.disable(gl.BLEND);
   gl.disable(gl.SCISSOR_TEST);
 }

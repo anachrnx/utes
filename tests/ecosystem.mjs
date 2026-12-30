@@ -1,502 +1,536 @@
-// Ověří model početnosti druhů a potřeby zvířat: node tests/ecosystem.mjs
-// Nejdřív spouští skutečný src/ecosystem.js bez prohlížeče. Hlídá, že nic nevymře ani se nepřemnoží, že se útes po výkyvu
-// vrátí a že se načte i postup uložený starší verzí. Potom nechá žít celý útes (tests/live-reef.mjs) a hlídá, že potřeby
-// opravdu rozhodují a že počet lovů a čištění zůstal, jaký býval.
-// Když něco z druhé části neprojde, vypíše adresy útesů, na kterých se to stalo.
+// Checks the model of species abundance and the needs of animals: node tests/ecosystem.mjs
+// First it runs the real src/ecosystem.js without a browser. It watches that nothing dies out or overgrows, that the reef returns after a swing
+// and that progress saved by an older version loads. Then it lets a whole reef live (tests/live-reef.mjs) and watches that the needs
+// really decide and that the number of hunts and cleanings stays as it was.
+// When something from the second part fails, it prints the addresses of the reefs where it happened.
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { spustVedle } from './live-reef.mjs';
+import { launchBeside } from './live-reef.mjs';
 import { repro } from './repro.mjs';
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const src = fs.readFileSync(path.join(dir, '../src/ecosystem.js'), 'utf8');
-const srcZas = fs.readFileSync(path.join(dir, '../src/disturbances.js'), 'utf8');
-const otevri = (ST, NAHLED = false) =>
+const srcDisturbances = fs.readFileSync(path.join(dir, '../src/disturbances.js'), 'utf8');
+const open = (ST, PREVIEW = false) =>
   new Function(
     'ST',
-    'NAHLED',
-    `let DNU=ST.dny,BOUR=0,NEPO=null;const TED=()=>new Date(2026,11,27),POC={mraky:0,dest:0},H=new Map(),ulozST=()=>{},
+    'PREVIEW',
+    `let DAYS=ST.days,STORM=0,TROUBLE=null;const NOW=()=>new Date(2026,11,27),WEATHER={clouds:0,rain:0},H=new Map(),saveState=()=>{},
     addEventListener=()=>{},document={addEventListener(){}};
-    let KORUB=0,rustDen=DNU,KUL=[];const KORUB_MAX=40,rust=()=>{rustDen=DNU},KOUL=()=>[];
+    let CORAL_LOSS=0,growthDay=DAYS,COLLISION_FIELD=[];const CORAL_LOSS_MAX=40,growth=()=>{growthDay=DAYS},GET_COLLISION_FIELD=()=>[];
     ${src};
-    ${srcZas};
-    return {ekoHistorie,ekoUdalost,ekoPriciny,ekoHistorieVzorek,historie:EKO_HIST,EKO0,ekoKrok,ekoNacti,ekoUloz,ekoVstup,ekoRas,eko:()=>EKO,ZASAHY_PORADI,zasahPridej,zasahVysvetleni,zasahPorovnejStav,zasahSrovnani,zasahSpust,zasahZnackyOsy}`,
-  )(ST, NAHLED);
-const V = { sv: 0.8, bour: 0, klaun: true, den: 200 },
-  DRAVCI = ['kan', 'per', 'mur', 'kra'],
-  KORIST = ['c', 'a', 'h', 'b'];
-const { EKO0, ekoKrok, ekoRas, ZASAHY_PORADI, zasahPridej, zasahVysvetleni, zasahPorovnejStav } = otevri({
-  dny: 200,
-});
-let chyb = 0;
-const over = (jm, ok, co) => {
-  console.log(`${ok ? 'ok   ' : 'CHYBA'} ${jm}${co ? ': ' + co : ''}`);
-  if (!ok) chyb++;
+    ${srcDisturbances};
+    return {ecoHistory,ecoEvent,ecoCauses,ecoHistorySample,history:ECO_HIST,ECO0,ecoStep,ecoLoad,ecoSave,ecoInput,ecoAlgae,eco:()=>ECO,DISTURBANCE_ORDER,disturbanceAdd,disturbanceExplanation,disturbanceCompareState,disturbanceComparison,disturbanceLaunch,disturbanceTimelineMarkers}`,
+  )(ST, PREVIEW);
+const V = { sv: 0.8, storminess: 0, clownfish: true, day: 200 },
+  PREDATORS = ['groupers', 'lionfishes', 'morays', 'jacks'],
+  PREY = ['c', 'a', 'h', 'b'];
+const { ECO0, ecoStep, ecoAlgae, DISTURBANCE_ORDER, disturbanceAdd, disturbanceExplanation, disturbanceCompareState } =
+  open({
+    days: 200,
+  });
+let errorCount = 0;
+const over = (kind, ok, what) => {
+  console.log(`${ok ? 'ok   ' : 'ERROR'} ${kind}${what ? ': ' + what : ''}`);
+  if (!ok) errorCount++;
 };
-const pis = (n) =>
+const sand = (n) =>
   Object.entries(n)
     .map(([k, v]) => k + ' ' + v.toFixed(2))
     .join(', ');
-// dny běží s péčí: ryby jsou syté a zpustlost nulová
-const bez = (e, dny, v = V, pece = true, f = () => {}) => {
-  for (let i = 0; i < dny; i++) {
-    if (pece) {
-      e.pe = 1;
+// the days run with care: fish are full and neglect is zero
+const without = (e, days, v = V, careLevel = true, f = () => {}) => {
+  for (let i = 0; i < days; i++) {
+    if (careLevel) {
+      e.care = 1;
       e.s = Math.max(e.s, 0.7);
     }
-    ekoKrok(e, v, 1);
+    ecoStep(e, v, 1);
     f(e, i);
   }
   return e;
 };
 {
   const m = { min: 9, max: 0 };
-  const e = bez(EKO0(), 800, V, true, (e) => {
+  const e = without(ECO0(), 800, V, true, (e) => {
     for (const x of Object.values(e.n)) {
       m.min = Math.min(m.min, x);
       m.max = Math.max(m.max, x);
     }
   });
-  over('800 dní s péčí drží rovnováhu', m.min > 0.7 && m.max < 1.3, pis(e.n));
+  over('800 days with care keep the balance', m.min > 0.7 && m.max < 1.3, sand(e.n));
 }
 {
-  const e = bez(EKO0(), 300, { ...V, den: 10 });
+  const e = without(ECO0(), 300, { ...V, day: 10 });
   over(
-    'bez dravců se kořist přemnoží',
-    KORIST.slice(0, 3).every((k) => e.n[k] > 1.2),
-    pis(e.n),
+    'without predators the prey overgrows',
+    PREY.slice(0, 3).every((k) => e.n[k] > 1.2),
+    sand(e.n),
   );
-  const f = bez(e, 300);
+  const f = without(e, 300);
   over(
-    's dravci se zase srovná',
-    KORIST.every((k) => f.n[k] < 1.2 && f.n[k] > 0.7),
-    pis(f.n),
+    'with predators it settles again',
+    PREY.every((k) => f.n[k] < 1.2 && f.n[k] > 0.7),
+    sand(f.n),
   );
 }
 {
-  const e = EKO0();
-  for (const k of KORIST) e.n[k] = 0.1;
+  const e = ECO0();
+  for (const k of PREY) e.n[k] = 0.1;
   let d = 0;
-  bez(e, 200, V, true, (e, i) => {
+  without(e, 200, V, true, (e, i) => {
     if (!d && e.n.c > 0.7 && e.n.a > 0.7) d = i + 1;
   });
-  over('vylovená hejna se vrátí', d > 5 && d < 120, `za ${d} dní na 70 %`);
+  over('fished-out schools return', d > 5 && d < 120, `in ${d} days to 70%`);
 }
 {
-  const e = EKO0();
-  for (const k of DRAVCI) e.n[k] = 0.08;
-  bez(e, 300);
+  const e = ECO0();
+  for (const k of PREDATORS) e.n[k] = 0.08;
+  without(e, 300);
   over(
-    'dravci se vrátí',
-    DRAVCI.every((k) => e.n[k] > 0.7),
-    pis(e.n),
+    'predators return',
+    PREDATORS.every((k) => e.n[k] > 0.7),
+    sand(e.n),
   );
 }
 {
-  const e = bez(EKO0(), 120, V, false);
+  const e = without(ECO0(), 120, V, false);
   over(
-    'zanedbaný útes zeslábne, ale nevymře',
+    'a neglected reef weakens but does not die out',
     Object.values(e.n).every((x) => x >= 0.08 && x < 0.9),
-    pis(e.n),
+    sand(e.n),
   );
-  bez(e, 200);
+  without(e, 200);
   over(
-    'po návratu péče ožije',
+    'it recovers when care returns',
     Object.values(e.n).every((x) => x > 0.65),
-    pis(e.n),
+    sand(e.n),
   );
 }
 {
-  const { n, bel, zas, zasLog, ...stary } = EKO0();
-  const ST = { dny: 60, eko: stary, ekoT: +new Date(2026, 11, 26) },
-    u = otevri(ST);
-  u.ekoNacti();
+  const { n, bleach, disturbances, disturbanceLog, ...old } = ECO0();
+  const ST = { days: 60, eco: old, ecoT: +new Date(2026, 11, 26) },
+    u = open(ST);
+  u.ecoLoad();
   over(
-    'starý uložený útes se načte',
-    Object.values(u.eko().n).every((x) => x > 0.9 && x < 1.1) && !u.eko().bel && !u.eko().zas.length,
-    pis(u.eko().n),
+    'an old saved reef loads',
+    Object.values(u.eco().n).every((x) => x > 0.9 && x < 1.1) && !u.eco().bleach && !u.eco().disturbances.length,
+    sand(u.eco().n),
   );
-  u.eko().n.c = 0.5;
-  u.ekoUloz();
-  ST.eko = JSON.parse(JSON.stringify(ST.eko));
-  const w = otevri(ST);
-  w.ekoNacti();
-  over('početnost druhů se uloží', Math.abs(w.eko().n.c - 0.5) < 0.05, pis(w.eko().n));
-  ST.eko.n = { c: 'x', a: 99, kan: null };
-  ST.eko.zas = [{ typ: 'nesmysl', sila: 5 }, { typ: 'otepleni', sila: 'x', t: -2, delka: 999 }];
-  const q = otevri(ST);
-  q.ekoNacti();
+  u.eco().n.c = 0.5;
+  u.ecoSave();
+  ST.eco = JSON.parse(JSON.stringify(ST.eco));
+  const w = open(ST);
+  w.ecoLoad();
+  over('the abundance of species is saved', Math.abs(w.eco().n.c - 0.5) < 0.05, sand(w.eco().n));
+  ST.eco.n = { c: 'x', a: 99, groupers: null };
+  ST.eco.disturbances = [
+    { type: 'nonsense', power: 5 },
+    { type: 'warming', power: 'x', t: -2, duration: 999 },
+  ];
+  const q = open(ST);
+  q.ecoLoad();
   over(
-    'poškozený záznam nevadí',
-    Object.values(q.eko().n).every((x) => x >= 0.08 && x <= 1.6) && q.eko().zas.length == 1 && q.eko().zas[0].sila <= 1,
-    pis(q.eko().n),
+    'a damaged record does not matter',
+    Object.values(q.eco().n).every((x) => x >= 0.08 && x <= 1.6) &&
+      q.eco().disturbances.length == 1 &&
+      q.eco().disturbances[0].power <= 1,
+    sand(q.eco().n),
   );
 }
-// ---------- zásahy do útesu: směr každého zásahu, srovnání, vysvětlení a zotavení po všech najednou
+// ---------- disturbances of the reef: the direction of each, comparison, explanation and recovery after all at once
 {
-  const zaklad = (dny) => bez(EKO0(), dny, V, true);
-  const spust = (typ, dny, sila = 0.9) => {
-    const e = EKO0();
-    zasahPridej(e, typ, sila, 200);
-    bez(e, dny, V, true);
+  const basis = (days) => without(ECO0(), days, V, true);
+  const launch = (type, days, power = 0.9) => {
+    const e = ECO0();
+    disturbanceAdd(e, type, power, 200);
+    without(e, days, V, true);
     return e;
   };
   {
-    const b = zaklad(10),
-      e = spust('otepleni', 10);
+    const b = basis(10),
+      e = launch('warming', 10);
     over(
-      'zásah oteplení: korály bělají a slábnou, řasy rostou',
-      e.bel > 0.55 && e.k < b.k - 0.18 && ekoRas(e) > ekoRas(b) + 0.06,
-      `bel ${e.bel.toFixed(2)}, k ${e.k.toFixed(2)} vs ${b.k.toFixed(2)}, r ${ekoRas(e).toFixed(2)} vs ${ekoRas(b).toFixed(2)}`,
+      'warming: corals bleach and weaken, algae grow',
+      e.bleach > 0.55 && e.k < b.k - 0.18 && ecoAlgae(e) > ecoAlgae(b) + 0.06,
+      `bleach ${e.bleach.toFixed(2)}, k ${e.k.toFixed(2)} vs ${b.k.toFixed(2)}, r ${ecoAlgae(e).toFixed(2)} vs ${ecoAlgae(b).toFixed(2)}`,
     );
   }
   {
-    const b = zaklad(14),
-      e = spust('bylozravci', 14);
+    const b = basis(14),
+      e = launch('grazers', 14);
     over(
-      'zásah vylovení býložravců: řasy přerůstají a korály slábnou',
-      e.n.b < 0.35 && ekoRas(e) > ekoRas(b) + 0.08 && e.k < b.k - 0.03,
-      `b ${e.n.b.toFixed(2)}, r ${ekoRas(e).toFixed(2)} vs ${ekoRas(b).toFixed(2)}, k ${e.k.toFixed(2)} vs ${b.k.toFixed(2)}`,
+      'fishing out grazers: algae overgrow and corals weaken',
+      e.n.b < 0.35 && ecoAlgae(e) > ecoAlgae(b) + 0.08 && e.k < b.k - 0.03,
+      `b ${e.n.b.toFixed(2)}, r ${ecoAlgae(e).toFixed(2)} vs ${ecoAlgae(b).toFixed(2)}, k ${e.k.toFixed(2)} vs ${b.k.toFixed(2)}`,
     );
   }
   {
-    const b = zaklad(18),
-      e = spust('dravci', 18);
+    const b = basis(18),
+      e = launch('predators', 18);
     over(
-      'zásah odlov dravců: kořist se přemnoží nad běžný stav',
-      DRAVCI.every((k) => e.n[k] < 0.35) && KORIST.slice(0, 3).every((k) => e.n[k] > b.n[k] + 0.06),
-      pis(e.n),
+      'hunting predators: prey grows above the usual state',
+      PREDATORS.every((k) => e.n[k] < 0.35) && PREY.slice(0, 3).every((k) => e.n[k] > b.n[k] + 0.06),
+      sand(e.n),
     );
   }
   {
-    const b = zaklad(9),
-      e = spust('ziviny', 9);
+    const b = basis(9),
+      e = launch('nutrients', 9);
     over(
-      'zásah splach živin: plankton a řasy kvetou, voda se zakalí',
-      e.z > b.z + 0.15 && e.p > b.p + 0.25 && ekoRas(e) > ekoRas(b) + 0.06 && e.kal > 0.3,
-      `z ${e.z.toFixed(2)}, p ${e.p.toFixed(2)}, r ${ekoRas(e).toFixed(2)}, kal ${e.kal.toFixed(2)}`,
+      'nutrient runoff: plankton and algae bloom, the water gets murky',
+      e.z > b.z + 0.15 && e.p > b.p + 0.25 && ecoAlgae(e) > ecoAlgae(b) + 0.06 && e.turbidity > 0.3,
+      `z ${e.z.toFixed(2)}, p ${e.p.toFixed(2)}, r ${ecoAlgae(e).toFixed(2)}, turbidity ${e.turbidity.toFixed(2)}`,
     );
   }
   {
-    const b = zaklad(2),
-      e = spust('boure', 2);
+    const b = basis(2),
+      e = launch('storm', 2);
     over(
-      'zásah bouřka: zvedne zákal, živiny a oslabí korály',
-      e.kal > 0.3 && e.z > b.z + 0.05 && e.k < b.k - 0.02,
-      `kal ${e.kal.toFixed(2)}, z ${e.z.toFixed(2)} vs ${b.z.toFixed(2)}, k ${e.k.toFixed(2)} vs ${b.k.toFixed(2)}`,
+      'storm: raises turbidity and nutrients and weakens corals',
+      e.turbidity > 0.3 && e.z > b.z + 0.05 && e.k < b.k - 0.02,
+      `turbidity ${e.turbidity.toFixed(2)}, z ${e.z.toFixed(2)} vs ${b.z.toFixed(2)}, k ${e.k.toFixed(2)} vs ${b.k.toFixed(2)}`,
     );
   }
   {
-    const b = zaklad(6),
-      e = spust('hvezda', 6);
-    over(
-      'zásah hvězdice: oslabí korály',
-      e.k < b.k - 0.06,
-      `k ${e.k.toFixed(2)} vs ${b.k.toFixed(2)}`,
-    );
+    const b = basis(6),
+      e = launch('starfish', 6);
+    over('starfish: weakens corals', e.k < b.k - 0.06, `k ${e.k.toFixed(2)} vs ${b.k.toFixed(2)}`);
   }
   {
-    const b = zaklad(6),
-      e = spust('sit', 6);
+    const b = basis(6),
+      e = launch('net', 6);
     over(
-      'zásah síť: oslabí korály a ryby',
+      'net: weakens corals and fish',
       e.k < b.k - 0.04 && e.h < b.h - 0.04 && e.n.c < b.n.c,
       `k ${e.k.toFixed(2)} vs ${b.k.toFixed(2)}, h ${e.h.toFixed(2)} vs ${b.h.toFixed(2)}`,
     );
   }
   {
-    const b = zaklad(7),
-      e = spust('lahev', 7);
+    const b = basis(7),
+      e = launch('bottle', 7);
     over(
-      'zásah lahev: oslabí korály a mírně přidá živiny',
+      'bottle: weakens corals and adds a few nutrients',
       e.k < b.k - 0.03 && e.z > b.z + 0.02,
       `k ${e.k.toFixed(2)} vs ${b.k.toFixed(2)}, z ${e.z.toFixed(2)} vs ${b.z.toFixed(2)}`,
     );
   }
   {
-    const b = zaklad(4),
-      e = spust('hlina', 4);
+    const b = basis(4),
+      e = launch('silt', 4);
     over(
-      'zásah hlína: zakalí vodu, usadí se na útesu a oslabí korály',
+      'silt: makes the water murky, settles on the reef and weakens corals',
       e.kh > 0.35 && e.hl > 0.45 && e.k < b.k - 0.04,
       `kh ${e.kh.toFixed(2)}, hl ${e.hl.toFixed(2)}, k ${e.k.toFixed(2)} vs ${b.k.toFixed(2)}`,
     );
   }
   {
-    const e = EKO0();
-    for (const typ of ZASAHY_PORADI) zasahPridej(e, typ, 1, 200);
-    let nejm = 9;
-    bez(e, 28, V, true, (s) => {
-      for (const x of Object.values(s.n)) nejm = Math.min(nejm, x);
+    const e = ECO0();
+    for (const type of DISTURBANCE_ORDER) disturbanceAdd(e, type, 1, 200);
+    let minimum = 9;
+    without(e, 28, V, true, (s) => {
+      for (const x of Object.values(s.n)) minimum = Math.min(minimum, x);
     });
-    bez(e, 260, V, true, (s) => {
-      for (const x of Object.values(s.n)) nejm = Math.min(nejm, x);
+    without(e, 260, V, true, (s) => {
+      for (const x of Object.values(s.n)) minimum = Math.min(minimum, x);
     });
     over(
-      'po všech zásazích najednou se útes s péčí zotaví a žádný druh nevymře',
-      nejm >= 0.08 &&
-        !e.zas.length &&
-        e.bel < 0.02 &&
-        e.kal < 0.02 &&
+      'after all disturbances at once the reef recovers with care and no species dies out',
+      minimum >= 0.08 &&
+        !e.disturbances.length &&
+        e.bleach < 0.02 &&
+        e.turbidity < 0.02 &&
         e.hl < 0.05 &&
         e.k > 0.78 &&
-        ekoRas(e) < 0.42 &&
+        ecoAlgae(e) < 0.42 &&
         Object.values(e.n).every((x) => x > 0.7),
-      `min ${nejm.toFixed(2)}, k ${e.k.toFixed(2)}, r ${ekoRas(e).toFixed(2)}, bel ${e.bel.toFixed(2)}, ${pis(e.n)}`,
+      `min ${minimum.toFixed(2)}, k ${e.k.toFixed(2)}, r ${ecoAlgae(e).toFixed(2)}, bleach ${e.bleach.toFixed(2)}, ${sand(e.n)}`,
     );
   }
   {
-    // věta zásah skloňuje („Po odlovu dravců“), proto se hledá kmen slova, ne přesný název; nový zásah tu musí mít svůj
-    const KMEN = {
-      otepleni: /oteplení/i,
-      bylozravci: /býložravc/i,
-      dravci: /dravc/i,
-      ziviny: /splach\S* živin/i,
-      boure: /bouřk/i,
-      hvezda: /trnová koruna/i,
-      sit: /síť/i,
-      lahev: /lahev/i,
-      hlina: /hlína/i,
+    // the sentence inflects the disturbance ("Po odlovu dravců"), so the stem of the word is looked for, not the exact title; a new disturbance has to have its own here
+    const STEMS = {
+      warming: /oteplení/i,
+      grazers: /býložravc/i,
+      predators: /dravc/i,
+      nutrients: /splach\S* živin/i,
+      storm: /bouřk/i,
+      starfish: /trnová koruna/i,
+      net: /síť/i,
+      bottle: /lahev/i,
+      silt: /hlína/i,
     };
-    const vsez = ZASAHY_PORADI.every((typ) => {
-      const e = EKO0();
-      zasahPridej(e, typ, 0.8, 200);
-      const v = zasahVysvetleni(e);
-      return v.priciny.some((p) => p.typ == typ) && !!KMEN[typ] && KMEN[typ].test(v.text);
+    const insert = DISTURBANCE_ORDER.every((type) => {
+      const e = ECO0();
+      disturbanceAdd(e, type, 0.8, 200);
+      const v = disturbanceExplanation(e);
+      return v.causes.some((p) => p.type == type) && !!STEMS[type] && STEMS[type].test(v.text);
     });
-    over('vysvětlení pojmenuje každý zásah jako příčinu', vsez && zasahVysvetleni(EKO0()).text === '');
+    over('the explanation names every disturbance as a cause', insert && disturbanceExplanation(ECO0()).text === '');
   }
   {
-    const ST = { dny: 200 },
-      u = otevri(ST);
-    u.zasahSpust('otepleni', 0.9);
-    const vstup = u.ekoVstup();
-    const otisk = JSON.stringify(u.eko());
-    const sr = u.zasahSrovnani(14),
-      ps = u.zasahPorovnejStav(u.eko(), 14, V, true);
+    const ST = { days: 200 },
+      u = open(ST);
+    u.disturbanceLaunch('warming', 0.9);
+    const input = u.ecoInput();
+    const fingerprint = JSON.stringify(u.eco());
+    const sr = u.disturbanceComparison(14),
+      ps = u.disturbanceCompareState(u.eco(), 14, V, true);
     over(
-      'srovnání bez zásahu nesahá na živý útes a ukáže rozdíl',
-      vstup.teplo > 0 &&
-        JSON.stringify(u.eko()) === otisk &&
-        sr.vyhled.rozdil.koraly < -0.15 &&
-        ps.rozdil.beleni > 0.3,
-      `Δk ${sr.vyhled.rozdil.koraly.toFixed(2)}, Δbel ${ps.rozdil.beleni.toFixed(2)}`,
+      'the comparison without the disturbance does not touch the live reef and shows the difference',
+      input.warmth > 0 &&
+        JSON.stringify(u.eco()) === fingerprint &&
+        sr.forecast.difference.corals < -0.15 &&
+        ps.difference.bleaching > 0.3,
+      `Δk ${sr.forecast.difference.corals.toFixed(2)}, Δbel ${ps.difference.bleaching.toFixed(2)}`,
     );
-    u.ekoUloz();
-    const u2 = otevri({ dny: 200, eko: JSON.parse(JSON.stringify(ST.eko)), ekoT: ST.ekoT });
-    u2.ekoNacti();
+    u.ecoSave();
+    const u2 = open({ days: 200, eco: JSON.parse(JSON.stringify(ST.eco)), ecoT: ST.ecoT });
+    u2.ecoLoad();
     over(
-      'aktivní zásah se uloží a po načtení pokračuje',
-      u2.eko().zas.length == 1 && u2.eko().zas[0].typ == 'otepleni',
-      JSON.stringify(u2.eko().zas),
+      'an active disturbance is saved and goes on after loading',
+      u2.eco().disturbances.length == 1 && u2.eco().disturbances[0].type == 'warming',
+      JSON.stringify(u2.eco().disturbances),
     );
   }
 }
 
 {
-  const u = otevri({ dny: 800 });
+  const u = open({ days: 800 });
   for (let d = 0; d <= 800; d += d < 14 ? 0.25 : 1) {
-    u.historie.t = d;
-    u.ekoHistorieVzorek(true);
+    u.history.t = d;
+    u.ecoHistorySample(true);
   }
-  u.ekoUdalost('lov', 'murena', 'zluty', [1, 2, 3], 0.9);
-  u.ekoUdalost('navstevnik', 'zelva', '', null, 0.8);
-  const vse = u.ekoHistorie(0, 800), murena = u.ekoHistorie(0, 800, 'murena');
-  over('historie 800 dní zůstává pod 200 kB', JSON.stringify(u.historie).length < 200000, `${u.historie.v.length} vzorků, ${JSON.stringify(u.historie).length} znaků`);
-  over('události a hodnoty lze číst podle času i tvora', vse.udalosti.length == 2 && murena.udalosti.length == 1 && murena.udalosti[0][1] == 'lov' && murena.druh.vzorky.length == vse.vzorky.length);
-  const e = u.eko(), a = u.ekoPriciny(e, V), puvodne = a.plankton.ziviny;
+  u.ecoEvent('hunt', 'moray', 'yellowTang', [1, 2, 3], 0.9);
+  u.ecoEvent('visitor', 'turtle', '', null, 0.8);
+  const all = u.ecoHistory(0, 800),
+    moray = u.ecoHistory(0, 800, 'moray');
+  over(
+    'a history of 800 days stays under 200 kB',
+    JSON.stringify(u.history).length < 200000,
+    `${u.history.v.length} samples, ${JSON.stringify(u.history).length} characters`,
+  );
+  over(
+    'events and values can be read by time and by creature',
+    all.events.length == 2 &&
+      moray.events.length == 1 &&
+      moray.events[0][1] == 'hunt' &&
+      moray.species.samples.length == all.samples.length,
+  );
+  const e = u.eco(),
+    a = u.ecoCauses(e, V),
+    originally = a.plankton.nutrients;
   e.z = 0.2;
-  const b = u.ekoPriciny(e, V);
-  over('příčina planktonu se přepočítá podle živin', b.plankton.ziviny != puvodne, `${puvodne.toFixed(3)} → ${b.plankton.ziviny.toFixed(3)}`);
-  // vysvětlení musí mířit tam, kam korály ve skutečnosti jdou
-  const z = u.eko(), k0 = z.k, cil = u.ekoPriciny(z, V).koraly.cil;
-  u.ekoKrok(z, V, 0.05);
-  over('cíl korálů ve vysvětlení odpovídá skutečnému vývoji', cil > 0.3 && Math.sign(z.k - k0) == Math.sign(cil - k0), `cíl ${cil.toFixed(2)}, ${k0.toFixed(3)} → ${z.k.toFixed(3)}`);
-  const ST = { dny: 40, eko: EKO0(), ekoHistorie: { t: 'bad', v: [{ nope: true }], u: 'bad' } };
-  const poskozeny = otevri(ST);
-  poskozeny.ekoNacti();
-  over('poškozená historie nebrání načtení útesu', poskozeny.eko().r.length == 12);
+  const b = u.ecoCauses(e, V);
+  over(
+    'the cause of plankton is recomputed by nutrients',
+    b.plankton.nutrients != originally,
+    `${originally.toFixed(3)} → ${b.plankton.nutrients.toFixed(3)}`,
+  );
+  // the explanation has to point where the corals really go
+  const z = u.eco(),
+    k0 = z.k,
+    target = u.ecoCauses(z, V).corals.target;
+  u.ecoStep(z, V, 0.05);
+  over(
+    'the target of corals in the explanation matches the real development',
+    target > 0.3 && Math.sign(z.k - k0) == Math.sign(target - k0),
+    `target ${target.toFixed(2)}, ${k0.toFixed(3)} → ${z.k.toFixed(3)}`,
+  );
+  const ST = { days: 40, eco: ECO0(), ecoHistory: { t: 'bad', v: [{ nope: true }], u: 'bad' } };
+  const damaged = open(ST);
+  damaged.ecoLoad();
+  over('a damaged history does not prevent the reef from loading', damaged.eco().r.length == 12);
 }
 
-// ---------- potřeby na živém útesu
-// části běží souběžně, vypíšou se ale vždy ve stejném pořadí
-const casti = [],
+// ---------- needs on a live reef
+// the parts run in parallel but are always printed in the same order
+const parts = [],
   cast = (f) => {
-    const zapis = [],
-      utesy = new Set();
-    casti.push(
+    const write = [],
+      reefs = new Set();
+    parts.push(
       f(
-        (...x) => zapis.push(x),
-        (kod, semeno = 1, adresa = DEN60) => {
-          utesy.add(repro({ adresa, semeno }));
-          return zij(kod, semeno, adresa);
+        (...x) => write.push(x),
+        (code, seed = 1, address = DAY60) => {
+          reefs.add(repro({ address, seed }));
+          return live(code, seed, address);
         },
-      ).then(() => ({ zapis, utesy })),
+      ).then(() => ({ write, reefs })),
     );
   };
-const DEN60 = 'stav=0&dni=60',
-  SPOLECNE = `UVOD=false;
-  const dt=1/60,krok=(s,f)=>{for(let i=0;i<s*60;i++){T+=dt;TK+=dt;krokZivota(dt);if(f&&f(i)===false)return i/60}return s},
-    vsichni=()=>[...RYBY,...HEJNA.flatMap((h)=>h.F),...(MUR?[MUR]:[])],
-    ryby=()=>RYBY.filter((F)=>['zluty','modry','klipka'].includes(F.n)&&!F.odch),
-    klidno=()=>{lovKrok=()=>{};murCiha=()=>false;akceT=kliT=honT=1e9},
-    dej=(F,o)=>Object.assign(F.po,{hlad:0,strach:0,unava:0,paraziti:0,samota:0,chce:'',drzi:0,t:0},o);
+const DAY60 = 'state=0&days=60',
+  SHARED = `INTRO=false;
+  const dt=1/60,step=(s,f)=>{for(let i=0;i<s*60;i++){T+=dt;TK+=dt;lifeStep(dt);if(f&&f(i)===false)return i/60}return s},
+    everyone=()=>[...FISH,...SCHOOLS.flatMap((h)=>h.F),...(MORAY?[MORAY]:[])],
+    fishes=()=>FISH.filter((F)=>['yellowTang','blueTang','butterflyfish'].includes(F.n)&&!F.leaving),
+    calmDown=()=>{huntStep=()=>{};morayLurks=()=>false;actionT=calmT=chaseT=1e9},
+    setNeeds=(F,o)=>Object.assign(F.needState,{hunger:0,fear:0,tiredness:0,parasites:0,loneliness:0,wants:'',holds:0,t:0},o);
   `,
-  zij = (kod, semeno = 1, adresa = DEN60) => spustVedle(adresa, `{${SPOLECNE}${kod}}`, { semeno }),
-  SEMENA = [1, 2, 3],
-  // pro porovnání potřeb je potřeba víc semen: se třemi semeny (9 rybami) vyšlo v úsporném režimu náhodně 29 s proti 32 s, přestože průměr ze 60 ryb je 30 s proti 53 s
-  SEMENA_HLAD = Array.from({ length: 20 }, (_, i) => i + 1),
-  // úkryt a spánek: ze tří semen je jen 9 a 6 ryb a výsledek skákal kolem prahu (4 z 6), ze 24 semen vychází 42 ze 48
-  // schová se zhruba 84 % ryb (48 semen, 144 ryb); z 36 ryb jich náhodou vyšlo i 25, proto je vzorek dvojnásobný a hranice stejná
-  SEMENA_KRYT = Array.from({ length: 24 }, (_, i) => i + 1),
-  prumer = (a) => a.reduce((x, y) => x + y, 0) / a.length;
-cast(async (over, zij) => {
-  const o = await zij(`krok(5);const spatne=[],druhy=new Set();
-    krok(120,(i)=>{if(i%30)return;for(const F of vsichni()){const q=potreby(F);druhy.add(F.had?'murena':F.n);
-      if(!POT_STAVY.includes(q.stav)||!POT_DUVODY.includes(q.duvod)||!['hlad','strach','unava','paraziti'].every((k)=>k in q.potreby)||
-        !Object.values(q.potreby).every((v)=>v>=0&&v<=1))spatne.push([F.n,q])}});
-    const K=KOR.map(podminky);
-    window.VEN={spatne:spatne.slice(0,3),druhy:[...druhy],koraly:K.length,
-      kor:K.every((k)=>['zdravi','svetlo','rasy','rust'].every((j)=>k[j]>=0&&k[j]<=1))}`);
+  live = (code, seed = 1, address = DAY60) => launchBeside(address, `{${SHARED}${code}}`, { seed }),
+  SEEDS = [1, 2, 3],
+  // comparing needs takes more seeds: with three seeds (9 fish) it came out as 29 s against 32 s by chance in the quiet mode, although the average of 60 fish is 30 s against 53 s
+  SEEDS_HUNGER = Array.from({ length: 20 }, (_, i) => i + 1),
+  // shelter and sleep: three seeds give only 9 and 6 fish and the result jumped around the threshold (4 of 6), with 24 seeds it is 42 of 48
+  // about 84% of fish hide (48 seeds, 144 fish); of 36 fish it was by chance as few as 25, so the sample is doubled and the limit is the same
+  SEEDS_COVER = Array.from({ length: 24 }, (_, i) => i + 1),
+  average = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+cast(async (over, live) => {
+  const o = await live(`step(5);const wrong=[],kinds=new Set();
+    step(120,(i)=>{if(i%30)return;for(const F of everyone()){const q=needsOf(F);kinds.add(F.eel?'moray':F.n);
+      if(!NEED_STATES.includes(q.state)||!NEED_REASONS.includes(q.reason)||!['hunger','fear','tiredness','parasites'].every((k)=>k in q.needs)||
+        !Object.values(q.needs).every((v)=>v>=0&&v<=1))wrong.push([F.n,q])}});
+    const K=CORALS.map(conditions);
+    window.OUT_DIR={wrong:wrong.slice(0,3),kinds:[...kinds],corals:K.length,
+      coralSpot:K.every((k)=>['health','light','algae','growth'].every((j)=>k[j]>=0&&k[j]<=1))}`);
   over(
-    'každé zvíře vydá potřeby, stav a důvod',
-    !o.spatne.length && o.druhy.length > 9,
-    o.spatne.length ? JSON.stringify(o.spatne) : o.druhy.join(', '),
+    'every animal gives needs, a state and a reason',
+    !o.wrong.length && o.kinds.length > 9,
+    o.wrong.length ? JSON.stringify(o.wrong) : o.kinds.join(', '),
   );
-  over('korály a sasanka vydají podmínky', o.kor && o.koraly > 0, `${o.koraly} korálů`);
+  over('corals and the anemone give conditions', o.coralSpot && o.corals > 0, `${o.corals} corals`);
 });
-cast(async (over, zij) => {
-  // tatáž ryba ve stejném útesu, jednou hladová a jednou sytá: za jak dlouho sní první sousto
-  const doba = async (hlad, semeno) =>
-    zij(
-      `klidno();krok(3);const R=ryby(),d=R.map(()=>90);
-      for(const F of R)dej(F,{hlad:${hlad}});
-      const t0=T;krok(90,()=>R.forEach((F,i)=>{if(F.po.hlad<${hlad}-0.1&&d[i]==90)d[i]=T-t0;F.po.hlad=${hlad}}));
-      window.VEN=d`,
-      semeno,
+cast(async (over, live) => {
+  // the same fish on the same reef, once hungry and once full: how soon it eats the first bite
+  const period = async (hunger, seed) =>
+    live(
+      `calmDown();step(3);const R=fishes(),d=R.map(()=>90);
+      for(const F of R)setNeeds(F,{hunger:${hunger}});
+      const t0=T;step(90,()=>R.forEach((F,i)=>{if(F.needState.hunger<${hunger}-0.1&&d[i]==90)d[i]=T-t0;F.needState.hunger=${hunger}}));
+      window.OUT_DIR=d`,
+      seed,
     );
   const h = [],
     s = [];
-  for (const [a, b] of await Promise.all(SEMENA_HLAD.map((k) => Promise.all([doba(0.95, k), doba(0.25, k)])))) {
+  for (const [a, b] of await Promise.all(SEEDS_HUNGER.map((k) => Promise.all([period(0.95, k), period(0.25, k)])))) {
     h.push(...a);
     s.push(...b);
   }
   over(
-    'hladová ryba jde za potravou dřív než sytá',
-    prumer(h) < prumer(s) * 0.8,
-    `${prumer(h).toFixed(0)} s proti ${prumer(s).toFixed(0)} s (${h.length} ryb)`,
+    'a hungry fish goes for food earlier than a full one',
+    average(h) < average(s) * 0.8,
+    `${average(h).toFixed(0)} s against ${average(s).toFixed(0)} s (${h.length} fish)`,
   );
 });
-cast(async (over, zij) => {
+cast(async (over, live) => {
   let n = 0,
-    kryt = 0,
-    hned = 0,
-    po = 0;
+    cover = 0,
+    immediately = 0,
+    after = 0;
   for (const o of await Promise.all(
-    SEMENA_KRYT.map((k) =>
-      zij(
-        `klidno();krok(3);const R=ryby();
-      for(const F of R){dej(F,{hlad:1,unava:1,paraziti:1});vystras(F,1)}
-      const hned=R.filter((F)=>potreby(F).stav=='utek'&&potreby(F).duvod=='dravec').length,v=new Set();
-      krok(40,()=>{for(const F of R)if(F.ukr&&F.ukr.tam&&F.po.stav=='kryt')v.add(F)});
-      krok(60);window.VEN={n:R.length,hned,kryt:v.size,po:R.filter((F)=>F.po.chce=='strach').length}`,
+    SEEDS_COVER.map((k) =>
+      live(
+        `calmDown();step(3);const R=fishes();
+      for(const F of R){setNeeds(F,{hunger:1,tiredness:1,parasites:1});frighten(F,1)}
+      const immediately=R.filter((F)=>needsOf(F).state=='flee'&&needsOf(F).reason=='predator').length,v=new Set();
+      step(40,()=>{for(const F of R)if(F.shelterSpot&&F.shelterSpot.arrived&&F.needState.state=='cover')v.add(F)});
+      step(60);window.OUT_DIR={n:R.length,immediately,cover:v.size,after:R.filter((F)=>F.needState.wants=='fear').length}`,
         k,
       ),
     ),
   )) {
     n += o.n;
-    kryt += o.kryt;
-    hned += o.hned;
-    po += o.po;
+    cover += o.cover;
+    immediately += o.immediately;
+    after += o.after;
   }
-  over('nebezpečí hned přebije všechno ostatní', hned == n, `${hned} z ${n}`);
-  over('vystrašená ryba se schová', kryt >= n * 0.7, `${kryt} z ${n}`);
-  over('strach zase opadne', !po, `bojí se ${po}`);
+  over('danger overrides everything else right away', immediately == n, `${immediately} of ${n}`);
+  over('a frightened fish hides', cover >= n * 0.7, `${cover} of ${n}`);
+  over('the fear goes away again', !after, `afraid ${after}`);
 });
-cast(async (over, zij) => {
+cast(async (over, live) => {
   let n = 0,
-    spi = 0,
-    svezi = 0;
+    sleeps = 0,
+    fresh = 0;
   for (const o of await Promise.all(
-    SEMENA_KRYT.map((k) =>
-      zij(
-        `klidno();krok(3);const R=ryby(),v=new Set(),w=new Set();
-      R.forEach((F,i)=>dej(F,{unava:i%2?0:0.95}));
-      krok(60,()=>{R.forEach((F,i)=>{if(F.spi>0.5&&F.po.stav=='spanek')(i%2?w:v).add(F)})});
-      window.VEN={n:R.filter((F,i)=>!(i%2)).length,spi:v.size,svezi:w.size}`,
+    SEEDS_COVER.map((k) =>
+      live(
+        `calmDown();step(3);const R=fishes(),v=new Set(),w=new Set();
+      R.forEach((F,i)=>setNeeds(F,{tiredness:i%2?0:0.95}));
+      step(60,()=>{R.forEach((F,i)=>{if(F.sleeps>0.5&&F.needState.state=='sleep')(i%2?w:v).add(F)})});
+      window.OUT_DIR={n:R.filter((F,i)=>!(i%2)).length,sleeps:v.size,fresh:w.size}`,
         k,
       ),
     ),
   )) {
     n += o.n;
-    spi += o.spi;
-    svezi += o.svezi;
+    sleeps += o.sleeps;
+    fresh += o.fresh;
   }
-  over('unavená ryba usne i ve dne, odpočatá ne', spi >= n * 0.7 && !svezi, `${spi} z ${n}`);
+  over(
+    'a tired fish falls asleep even by day, a rested one does not',
+    sleeps >= n * 0.7 && !fresh,
+    `${sleeps} of ${n}`,
+  );
 });
-cast(async (over, zij) => {
-  const o = await zij(
-    `krok(90);const s=(n)=>vsichni().filter((F)=>(F.had?'murena':F.n)==n).map((F)=>F.po.stav);
-    window.VEN={den:[...s('zluty'),...s('modry')],noc:s('bleskova')}`,
+cast(async (over, live) => {
+  const o = await live(
+    `step(90);const s=(n)=>everyone().filter((F)=>(F.eel?'moray':F.n)==n).map((F)=>F.needState.state);
+    window.OUT_DIR={day:[...s('yellowTang'),...s('blueTang')],night:s('flashlight')}`,
     1,
-    'stav=3&dni=60',
+    'state=3&days=60',
   );
   over(
-    'v noci denní ryby spí a noční jsou vzhůru',
-    o.den.every((x) => x == 'spanek' || x == 'kryt') && o.noc.length && !o.noc.includes('odpocinek'),
-    `${o.den} / ${[...new Set(o.noc)]}`,
+    'at night day fish sleep and night fish are awake',
+    o.day.every((x) => x == 'sleep' || x == 'cover') && o.night.length && !o.night.includes('rest'),
+    `${o.day} / ${[...new Set(o.night)]}`,
   );
 });
-cast(async (over, zij) => {
-  const o = await zij(`const ch=(h)=>{const D=RYBY.find((F)=>F.n=='kanic');dej(D,{hlad:h});return chutLovu(D)};
-    krok(3);const v=[ch(0.1),ch(0.5),ch(1)],n0=vsichni().length;let nejm=1;
-    krok(300,(i)=>{for(const F of vsichni()){F.po.hlad=F.po.paraziti=1;nejm=Math.min(nejm,slabost(F))}});
-    window.VEN={v,n0,n:vsichni().length,nejm,pocty:Object.values(EKO.n)}`);
+cast(async (over, live) => {
+  const o =
+    await live(`const ch=(h)=>{const D=FISH.find((F)=>F.n=='grouper');setNeeds(D,{hunger:h});return huntAppetite(D)};
+    step(3);const v=[ch(0.1),ch(0.5),ch(1)],n0=everyone().length;let minimum=1;
+    step(300,(i)=>{for(const F of everyone()){F.needState.hunger=F.needState.parasites=1;minimum=Math.min(minimum,weakness(F))}});
+    window.OUT_DIR={v,n0,n:everyone().length,minimum,counts:Object.values(ECO.n)}`);
   over(
-    'sytý dravec neloví, hladový tím spíš',
+    'a full predator does not hunt, a hungry one all the more',
     o.v[0] == 0 && o.v[1] > 0 && o.v[2] > o.v[1],
     o.v.map((x) => x.toFixed(1)).join(', '),
   );
   over(
-    'hlady nikdo neumírá, jen zpomalí',
-    o.nejm >= 0.85 && o.n >= o.n0 - 3 && o.pocty.every((x) => x > 0.4),
-    `zvířat ${o.n0} → ${o.n}`,
+    'nobody dies of hunger, they only slow down',
+    o.minimum >= 0.85 && o.n >= o.n0 - 3 && o.counts.every((x) => x > 0.4),
+    `animals ${o.n0} → ${o.n}`,
   );
 });
-cast(async (over, zij) => {
-  // dvacet minut života: před zavedením potřeb to bylo v průměru 14 lovů a 16 návštěv čističe
+cast(async (over, live) => {
+  // twenty minutes of life: before the needs were introduced it was 14 hunts and 16 visits to the cleaner on average
   const V = await Promise.all(
-    SEMENA.map((k) =>
-      zij(
-        `const M=new Map();let l=null,c=null,lov=0,cist=0,zmen=0,skok=0,n=0,min=9,max=0;
-      krok(1200,(i)=>{if(LOV&&LOV!==l)lov++;l=LOV;if(KLI&&KLI!==c)cist++;c=KLI;
-        if(i%60==0)for(const q in EKO.n){min=Math.min(min,EKO.n[q]);max=Math.max(max,EKO.n[q])}
-        const zv=(F)=>{const s=F.po.stav,m=M.get(F);if(!m){M.set(F,{s,i,b:''});n++;return}
-          if(m.s!==s){zmen++;if(m.b===s&&i-m.i<60)skok++;m.b=m.s;m.s=s;m.i=i}};
-        for(const F of RYBY)zv(F);for(const h of HEJNA)for(const F of h.F)zv(F);if(MUR)zv(MUR)});
-      window.VEN={lov,cist,zmen:zmen/n/20,skok:skok/n/20,min,max}`,
+    SEEDS.map((k) =>
+      live(
+        `const M=new Map();let l=null,c=null,hunt=0,cleaned=0,alter=0,jump=0,n=0,min=9,max=0;
+      step(1200,(i)=>{if(HUNT&&HUNT!==l)hunt++;l=HUNT;if(CALM&&CALM!==c)cleaned++;c=CALM;
+        if(i%60==0)for(const q in ECO.n){min=Math.min(min,ECO.n[q]);max=Math.max(max,ECO.n[q])}
+        const zv=(F)=>{const s=F.needState.state,m=M.get(F);if(!m){M.set(F,{s,i,b:''});n++;return}
+          if(m.s!==s){alter++;if(m.b===s&&i-m.i<60)jump++;m.b=m.s;m.s=s;m.i=i}};
+        for(const F of FISH)zv(F);for(const h of SCHOOLS)for(const F of h.F)zv(F);if(MORAY)zv(MORAY)});
+      window.OUT_DIR={hunt,cleaned,alter:alter/n/20,jump:jump/n/20,min,max}`,
         k,
       ),
     ),
   );
-  const p = (k) => prumer(V.map((o) => o[k]));
-  over('lovů je zhruba stejně jako dřív', p('lov') >= 7 && p('lov') <= 28, V.map((o) => o.lov).join(', '));
-  over('čištění je zhruba stejně jako dřív', p('cist') >= 8 && p('cist') <= 32, V.map((o) => o.cist).join(', '));
+  const p = (k) => average(V.map((o) => o[k]));
+  over('there are about as many hunts as before', p('hunt') >= 7 && p('hunt') <= 28, V.map((o) => o.hunt).join(', '));
   over(
-    'stavy nepřeskakují tam a zpět',
-    p('skok') < 0.05,
-    `${p('skok').toFixed(3)} návratu do vteřiny na zvíře a minutu, změn ${p('zmen').toFixed(1)}`,
+    'there is about as much cleaning as before',
+    p('cleaned') >= 8 && p('cleaned') <= 32,
+    V.map((o) => o.cleaned).join(', '),
   );
   over(
-    'živý útes drží početnost druhů',
+    'the states do not jump back and forth',
+    p('jump') < 0.05,
+    `${p('jump').toFixed(3)} returns within a second per animal and minute, changes ${p('alter').toFixed(1)}`,
+  );
+  over(
+    'a live reef keeps the abundance of species',
     V.every((o) => o.min > 0.4 && o.max < 1.3),
-    `${Math.min(...V.map((o) => o.min)).toFixed(2)} až ${Math.max(...V.map((o) => o.max)).toFixed(2)}`,
+    `${Math.min(...V.map((o) => o.min)).toFixed(2)} to ${Math.max(...V.map((o) => o.max)).toFixed(2)}`,
   );
 });
-for (const c of casti) {
-  const { zapis, utesy } = await c,
-    pred = chyb;
-  for (const x of zapis) over(...x);
-  if (chyb > pred) for (const a of utesy) console.log(`  Repro: ${a}`);
+for (const c of parts) {
+  const { write, reefs } = await c,
+    front = errorCount;
+  for (const x of write) over(...x);
+  if (errorCount > front) for (const a of reefs) console.log(`  Repro: ${a}`);
 }
-process.exit(chyb ? 1 : 0);
+process.exit(errorCount ? 1 : 0);

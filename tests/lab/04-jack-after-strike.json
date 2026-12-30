@@ -1,9 +1,9 @@
 {
-  "nazev": "Kranas po výpadu neodletí daleko od útesu",
-  "adresa": "lab=ryba:kranas+ryba:klipka&stav=lov&start=-1,0,1&semeno=1",
-  "sekund": 25,
-  "meze": {
-    "dal": 120
+  "title": "The jack does not fly far from the reef after a lunge",
+  "address": "lab=fish:jack+fish:butterflyfish&state=hunt&start=-1,0,1&seed=1",
+  "seconds": 25,
+  "bounds": {
+    "farther": 120
   },
-  "znamaChyba": 107
+  "knownBug": 107
 }

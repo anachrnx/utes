@@ -1,7 +1,7 @@
-# Název PR se při „Squash and merge“ stane commit message v main, ze které se počítá verze.
-name: Název PR
-# pull_request_target GitHub ve veřejných repozitářích od prosince 2026 blokuje, proto pull_request.
-# Release PR od robota by čekal na ruční schválení a po sloučení zčervenal; mění jen soubory níže, takže se pro něj běh vůbec nezaloží.
+# With "Squash and merge" the PR title becomes the commit message in main, from which the version is computed.
+name: PR title
+# GitHub blocks pull_request_target in public repositories since December 2026, hence pull_request.
+# The robot's release PR would wait for a manual approval and turn red after the merge; it changes only the files below, so no run is created for it.
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize]
@@ -11,7 +11,7 @@ on:
       - .release-please-manifest.json
 permissions: {}
 jobs:
-  nazev:
+  title:
     runs-on: ubuntu-latest
     steps:
       - env:
@@ -21,7 +21,7 @@ jobs:
             echo "::error::The PR title must be 'type: description' (Conventional Commits), see AGENTS.md."
             exit 1
           fi
-          # čeština se pozná podle háčků a čárek
+          # Czech is recognized by its diacritics
           if grep -q '[áčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]' <<<"${TITLE//Útes/}"; then
             echo "::error::The PR title must be in English, see AGENTS.md."
             exit 1

@@ -1,22 +1,22 @@
-# Sestaví web a nahraje ho na Cloudflare Pages. Volají ho web.yml (náhledy PR, staging) a release.yml (produkce).
-name: Nasazení
+# Builds the site and uploads it to Cloudflare Pages. Called by web.yml (PR previews, staging) and release.yml (production).
+name: Deploy
 on:
   workflow_call:
     inputs:
       ref:
-        description: commit, který se sestaví
+        description: the commit to build
         type: string
         required: true
       environment:
-        description: prostředí v GitHubu (preview, staging, production)
+        description: environment in GitHub (preview, staging, production)
         type: string
         required: true
       branch:
-        description: označení verze v Pages; production je ostrý web, ostatní mají vlastní adresu
+        description: label of the version in Pages; production is the live site, the others have their own address
         type: string
         required: true
       url:
-        description: adresa prostředí; když chybí, vezme se ta, kterou přidělí Pages
+        description: address of the environment; when missing, the one assigned by Pages is used
         type: string
         default: ''
     secrets:
@@ -27,8 +27,8 @@ on:
 permissions:
   contents: read
 jobs:
-  # Kód z PR běží jen tady, bez přístupu k tokenu.
-  sestaveni:
+  # Code from a PR runs only here, without access to the token.
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -46,8 +46,8 @@ jobs:
           path: web
           if-no-files-found: error
           retention-days: 7
-  nahrani:
-    needs: sestaveni
+  upload:
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:

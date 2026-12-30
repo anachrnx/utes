@@ -2,10 +2,10 @@
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-# Zobrazí dostupné příkazy
+# Lists the available commands
 default:
     @just --list
 
-# Otevře místní stránku pro namluvení vypravěče filmu
-namluvit *args:
-    node scripts/namluvit.mjs {{args}}
+# Opens the local page for recording the film narrator
+record *args:
+    node scripts/record-narration.mjs {{args}}

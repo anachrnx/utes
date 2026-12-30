@@ -1,209 +1,209 @@
-// ---------- laboratoř: zkušební nástroje, které se zapnou jen adresou. Bez voleb lab, semeno, skok, sleduj a debug se tu nespustí nic.
-//   #lab=ryba:kanic&koral=vetev@0,0,0+vetev@1.4,0,0&start=-3,0,0&cil=3,0,0&semeno=42   prázdná voda, jen vyjmenovaná zvířata a korály
-//   #semeno=3&dni=800&skok=412&sleduj=7&debug=vektory,stopa                             přesně ten útes, který našel test v Node
-//   #lab=reziser&zaber=12                                                                skok na záběr filmu
-//   #lab=zaznam                                                                          přehraje posledních 5 s zkopírovaných z ?vykon
-// Míry v adrese jsou v decimetrech (1 = 10 cm), nula je střed záběru; se skala=1 zůstane skutečný útes a nula je jeho počátek.
-// Čas běží v pevných krocích po 1/60 s, takže stejná adresa dá pokaždé totéž. Používají ho i tests/lab.mjs a scripts/find-repro.mjs.
+// ---------- lab: test tools switched on only by the address. Without the options lab, seed, jump, follow and debug nothing here runs.
+//   #lab=fish:grouper&coral=branch@0,0,0+branch@1.4,0,0&start=-3,0,0&target=3,0,0&seed=42   empty water, only the listed animals and corals
+//   #seed=3&days=800&jump=412&follow=7&debug=vectors,trail                             exactly the reef found by a test in Node
+//   #lab=director&shot=9                                                                 jumps to a shot of the film
+//   #lab=recording                                                                       plays the last 5 s copied from ?perf
+// Distances in the address are in decimetres (1 = 10 cm), zero is the centre of the shot; with rock=1 the real reef stays and zero is its origin.
+// Time runs in fixed steps of 1/60 s, so the same address always gives the same thing. tests/lab.mjs and scripts/find-repro.mjs use it too.
 let LAB = null;
-if (LAB_ADRESA) {
+if (LAB_ADDRESS) {
   const DM = 10,
-    KROK = 1 / 60,
-    bod = (s, d) => {
+    STEP = 1 / 60,
+    point = (s, d) => {
       const v = String(s || '').split(',').map(Number);
       return v.length == 3 && v.every(isFinite) ? v.map((x) => x * DM) : d;
     },
-    seznam = (s) => String(s || '').split(/[ +]+/).filter(Boolean), // „+“ v adrese čte URLSearchParams jako mezeru
-    RYCHLOSTI = { zluty: 4.6, modry: 6.2, klipka: 3.2, pomec: 4.4, beloprsy: 6, ploskozubec: 5, kanic: 5, perutyn: 3.4, kranas: 14 };
-  // ---- co se má postavit; H nebo jiná adresa ve stejném tvaru
-  const cti = (q) => {
-    const neznam = [],
+    list = (s) => String(s || '').split(/[ +]+/).filter(Boolean), // URLSearchParams reads "+" in an address as a space
+    SPEED_BY_SPECIES = { yellowTang: 4.6, blueTang: 6.2, butterflyfish: 3.2, coralButterfly: 4.4, powderTang: 6, parrotfish: 5, grouper: 5, lionfish: 3.4, jack: 14 };
+  // ---- what should be built; H or another address in the same form
+  const readSaved = (q) => {
+    const unknown = [],
       lab = q.get('lab') || '',
-      zvirata = [];
-    for (const z of seznam(lab.replace(/,(?=[a-z])/g, ' '))) {
+      animals = [];
+    for (const z of list(lab.replace(/,(?=[a-z])/g, ' '))) {
       const [a, b] = z.includes(':') ? z.split(':') : ['', z];
-      if (['prazdno', '1', 'reziser', 'zaznam'].includes(b)) continue;
-      if (['zelva', 'manta', 'murena'].includes(b)) zvirata.push({ co: b });
-      else if (DR[b]) zvirata.push({ co: a == 'hejno' ? 'hejno' : 'ryba', n: b });
-      else neznam.push(z);
+      if (['empty', '1', 'director', 'recording'].includes(b)) continue;
+      if (['turtle', 'manta', 'moray'].includes(b)) animals.push({ what: b });
+      else if (DR[b]) animals.push({ what: a == 'school' ? 'school' : 'fish', n: b });
+      else unknown.push(z);
     }
-    const koraly = [];
-    for (const k of seznam(q.get('koral'))) {
-      const [jm, c = '0,0,0'] = k.split('@'),
+    const corals = [];
+    for (const k of list(q.get('coral'))) {
+      const [kind, c = '0,0,0'] = k.split('@'),
         v = c.split(',').map(Number);
-      if (!(jm == 'koral' || TV[jm]) || jm == 'sasanka' || v.length < 3 || !v.every(isFinite)) neznam.push(k);
-      else koraly.push({ jm, p: v.slice(0, 3).map((x) => x * DM), k: v[3] || 0.8, f: v[4] || 0 });
+      if (!(kind == 'coral' || TV[kind]) || kind == 'anemone' || v.length < 3 || !v.every(isFinite)) unknown.push(k);
+      else corals.push({ kind, p: v.slice(0, 3).map((x) => x * DM), k: v[3] || 0.8, f: v[4] || 0 });
     }
     return {
-      zvirata,
-      koraly,
-      neznam,
-      skala: +q.get('skala') === 1 || lab == 'zaznam',
-      start: bod(q.get('start'), null),
-      cil: bod(q.get('cil'), null),
-      chovani: q.get('chovani') || (isNaN(+q.get('stav')) ? q.get('stav') : '') || 'plave',
-      rychlost: +q.get('rychlost') || 0,
-      velikost: +q.get('velikost') || 1,
+      animals,
+      corals,
+      unknown,
+      rock: +q.get('rock') === 1 || lab == 'recording',
+      start: point(q.get('start'), null),
+      target: point(q.get('target'), null),
+      behavior: q.get('behavior') || (isNaN(+q.get('state')) ? q.get('state') : '') || 'swim',
+      speed: +q.get('speed') || 0,
+      size: +q.get('size') || 1,
       yaw: +q.get('yaw') || 0,
     };
   };
 
-  // ---- prázdná voda: skála zmizí z pole vzdáleností i z obrazu, korály ze seznamu; všechno se dá vrátit
-  const mriz = new Int8Array(DATA.mriz.buffer),
-    mriz0 = mriz.slice(),
-    SITE = [...UTES, STENA, DALKA],
-    site0 = SITE.map((s) => [s.m, s.vid]),
-    KOR0 = KOR.map((c) => ({ c, den: c.den, d0: c.d0 })),
-    PRAZDNA = { D: new Int8Array(8).fill(127), a: [0, 0, 0], h: 1, nx: 2, ny: 2, nz: 2 },
-    drobSeznam0 = drobSeznam,
-    zijRyba0 = zijRyba,
-    zivot0 = krokZivota;
-  let scena = null,
-    skala = null,
-    stred = [0, 0, 0],
-    kroku = 0; // kolik kroků scéna odžila
-  const vyprazdni = (pryc) => {
-    if (PSKALA && PSKALA != PRAZDNA) skala = PSKALA;
-    PSKALA = pryc ? PRAZDNA : skala;
-    pryc ? mriz.fill(127) : mriz.set(mriz0);
-    SITE.forEach((s, i) => ([s.m, s.vid] = pryc ? [0, 0] : site0[i]));
-    for (const k of ['utes', 'stena', 'rasy']) {
-      const i = BEZ.indexOf(k);
-      if (pryc && i < 0) BEZ.push(k);
-      if (!pryc && i >= 0) BEZ.splice(i, 1);
+  // ---- empty water: the rock disappears from the distance field and the picture, the corals from the list; everything can be put back
+  const grid = new Int8Array(DATA.grid.buffer),
+    grid0 = grid.slice(),
+    SITE = [...REEF_PARTS_MESH, WALL, FAR_WALL],
+    site0 = SITE.map((s) => [s.m, s.visibleNow]),
+    CORALS0 = CORALS.map((c) => ({ c, day: c.day, d0: c.d0 })),
+    EMPTY_FIELD = { D: new Int8Array(8).fill(127), a: [0, 0, 0], h: 1, nx: 2, ny: 2, nz: 2 },
+    smallLifeList0 = smallLifeList,
+    liveFish0 = liveFish,
+    life0 = lifeStep;
+  let scene = null,
+    rock = null,
+    center = [0, 0, 0],
+    stepCount = 0; // how many steps the scene has lived
+  const emptyScene = (gone) => {
+    if (ROCK_FIELD && ROCK_FIELD != EMPTY_FIELD) rock = ROCK_FIELD;
+    ROCK_FIELD = gone ? EMPTY_FIELD : rock;
+    gone ? grid.fill(127) : grid.set(grid0);
+    SITE.forEach((s, i) => ([s.m, s.visibleNow] = gone ? [0, 0] : site0[i]));
+    for (const k of ['reef', 'wall', 'algae']) {
+      const i = WITHOUT.indexOf(k);
+      if (gone && i < 0) WITHOUT.push(k);
+      if (!gone && i >= 0) WITHOUT.splice(i, 1);
     }
-    drobSeznam = pryc ? () => [] : drobSeznam0;
-    KOR.length = KOR0.length;
-    for (const { c, den, d0 } of KOR0) {
-      c.den = pryc ? 1e9 : den;
-      c.d0 = pryc ? 1e9 : d0;
+    smallLifeList = gone ? () => [] : smallLifeList0;
+    CORALS.length = CORALS0.length;
+    for (const { c, day, d0 } of CORALS0) {
+      c.day = gone ? 1e9 : day;
+      c.d0 = gone ? 1e9 : d0;
     }
-    // hlavní korál se podle d0 neobměňuje, stačí mu nenarozený den
+    // the main coral is not renewed by d0, an unborn day is enough for it
   };
-  const postavKoral = ({ jm, p, k, f }) => {
-    const c = { jm, p: [...p], u: [0, 1, 0], k, f, b: 0.35, b0: 0.35, r: k * 8, den: -200, d0: -200, novy: true, i: KOR.length };
-    KOR.push(c);
-    rust();
-    // bod z adresy je střed korálu, ne jeho pata
-    const s = poleKoralu(jm).s;
+  const buildCoral = ({ kind, p, k, f }) => {
+    const c = { kind, p: [...p], u: [0, 1, 0], k, f, b: 0.35, b0: 0.35, r: k * 8, day: -200, d0: -200, isNew: true, i: CORALS.length };
+    CORALS.push(c);
+    growth();
+    // the point from the address is the centre of the coral, not its foot
+    const s = coralField(kind).s;
     c.p = p.map((v, i) => 2 * v - (c.M[i] * s[0] + c.M[4 + i] * s[1] + c.M[8 + i] * s[2] + c.M[12 + i]));
   };
-  const postav = (q) => {
+  const build = (q) => {
     if (typeof q == 'string') q = new URLSearchParams(q);
-    const S = cti(q);
-    if (q.has('semeno')) sR = semenoZ(semenoCas(semenoCislo(q.get('semeno'))));
-    if (LOV) lovKonec(0);
-    LOV = MUR = HOST = KLI = HON = AKCE = VOLA = DOTEK = NEPO = LAKA = null;
-    UVOD = false;
-    ZAZN = null;
-    UKAZ = null;
-    lovChci = null;
-    lovT = lovT0;
-    hostKdy = 1e9;
-    T = TK = BOUR = kroku = rybCislo = 0;
-    for (const a of [RYBY, HEJNA, ZRNA, DROBKY]) a.length = 0;
-    vyprazdni(!S.skala);
-    stred = S.skala ? [0, 0, 0] : [-5.5, -2.5, 0];
-    for (const k of S.koraly) postavKoral({ ...k, p: posun(k.p, stred, 1) });
-    rust();
-    KUL = KOUL();
-    KOLI = null;
-    if (!VP) kamera();
-    scena = S;
-    S.stredy = [];
-    S.koral = q.get('koral') || '';
-    const start = posun(S.start || [-30, 0, 0], stred, 1),
-      cil = S.cil && posun(S.cil, stred, 1);
-    S.zvirata.forEach((z, i) => {
-      const p = posun(start, [0, 1, 0.4], i * 9); // víc zvířat se nepostaví do sebe
-      if (z.co == 'murena') MUR = DIRY.length && S.skala ? murNova(0) : null;
-      else if (z.co == 'zelva' || z.co == 'manta') hostZacni(z.co, S.start && cil ? { draha: [start, cil], doba: 20 } : null), (HOST.f = [1, 0, 0]);
-      else if (z.co == 'hejno') {
-        const h = { j: z.n, M: 12, c: [...p], w: null, t: 0, R: [13, 7, 9], rych: 6, pasmo: [-100, 30], F: [] };
-        for (let j = 0; j < 14; j++) h.F.push(hejnuNova(h, z.n));
-        for (const F of h.F) F.por = 0;
-        HEJNA.push(h);
+    const S = readSaved(q);
+    if (q.has('seed')) sR = seedFrom(seedTime(seedNumber(q.get('seed'))));
+    if (HUNT) huntEnd(0);
+    HUNT = MORAY = HOST = CALM = CHASE = ACTION = CALLER = TOUCH = TROUBLE = LURE = null;
+    INTRO = false;
+    PLAYBACK = null;
+    SHOWCASE = null;
+    huntWanted = null;
+    huntT = huntT0;
+    hostWhen = 1e9;
+    T = TK = STORM = stepCount = fishNumber = 0;
+    for (const a of [FISH, SCHOOLS, FOOD_GRAINS, CRUMBS]) a.length = 0;
+    emptyScene(!S.rock);
+    center = S.rock ? [0, 0, 0] : [-5.5, -2.5, 0];
+    for (const k of S.corals) buildCoral({ ...k, p: addScaled(k.p, center, 1) });
+    growth();
+    COLLISION_FIELD = GET_COLLISION_FIELD();
+    COLLIDERS = null;
+    if (!VP) camera();
+    scene = S;
+    S.centers = [];
+    S.coral = q.get('coral') || '';
+    const start = addScaled(S.start || [-30, 0, 0], center, 1),
+      target = S.target && addScaled(S.target, center, 1);
+    S.animals.forEach((z, i) => {
+      const p = addScaled(start, [0, 1, 0.4], i * 9); // several animals are not placed inside each other
+      if (z.what == 'moray') MORAY = HOLES.length && S.rock ? morayNew(0) : null;
+      else if (z.what == 'turtle' || z.what == 'manta') hostStart(z.what, S.start && target ? { track: [start, target], period: 20 } : null), (HOST.f = [1, 0, 0]);
+      else if (z.what == 'school') {
+        const h = { j: z.n, M: 12, c: [...p], w: null, t: 0, R: [13, 7, 9], rate: 6, bandRange: [-100, 30], F: [] };
+        for (let j = 0; j < 14; j++) h.F.push(schoolAdd(h, z.n));
+        for (const F of h.F) F.rank = 0;
+        SCHOOLS.push(h);
       } else {
-        const drav = !!UTOK[z.n],
-          rych = S.rychlost || RYCHLOSTI[z.n] || 5,
-          F = nova(z.n, { p, rych, pasmo: [-120, 40], k: S.velikost, ...(drav ? { drav: 1 } : {}) });
-        priprav(F);
-        const d = cil ? cil.map((v, j) => v - p[j]) : [1, 0, 0];
+        const predatory = !!ATTACK[z.n],
+          rate = S.speed || SPEED_BY_SPECIES[z.n] || 5,
+          F = addFish(z.n, { p, rate, bandRange: [-120, 40], k: S.size, ...(predatory ? { predatory: 1 } : {}) });
+        prepareFish(F);
+        const d = target ? target.map((v, j) => v - p[j]) : [1, 0, 0];
         F.yaw = F.vy = S.yaw ? S.yaw * RD : Math.atan2(d[2], d[0]);
         F.f = [Math.cos(F.yaw), 0, Math.sin(F.yaw)];
-        F.v = rych;
-        F.labOd = [...p];
-        F.labCil = cil && posun(cil, [0, 1, 0.4], i * 9);
-        F.labRych = S.chovani == 'lov' ? rych * 2.2 : rych;
-        if (S.chovani == 'utek') F.utek = { t: 0, v: norm(d) };
-        matice(F);
-        RYBY.push(F);
+        F.v = rate;
+        F.labFrom = [...p];
+        F.labTarget = target && addScaled(target, [0, 1, 0.4], i * 9);
+        F.labSpeed = S.behavior == 'hunt' ? rate * 2.2 : rate;
+        if (S.behavior == 'flee') F.flee = { t: 0, v: norm(d) };
+        matrix(F);
+        FISH.push(F);
       }
     });
-    // dravec a kořist: skutečný lov se vším všudy, ne jen plavání k cíli
-    const D = RYBY.find((F) => F.drav),
-      K = RYBY.find((F) => F !== D);
-    if (S.chovani == 'lov' && D && K) lovZacni(D.n, { D, K });
-    else if (S.chovani == 'lov' && MUR && RYBY[0]) lovZacni('murena', { D: MUR, K: RYBY[0] });
-    MERENE = new WeakMap();
-    KOLEM.length = 0;
+    // a predator and prey: a real hunt with everything, not just swimming to a target
+    const D = FISH.find((F) => F.predatory),
+      K = FISH.find((F) => F !== D);
+    if (S.behavior == 'hunt' && D && K) huntStart(D.n, { D, K });
+    else if (S.behavior == 'hunt' && MORAY && FISH[0]) huntStart('moray', { D: MORAY, K: FISH[0] });
+    MEASURED = new WeakMap();
+    REWIND.length = 0;
     return S;
   };
-  const lovT0 = 1e9; // žádný lov nezačne sám
+  const huntT0 = 1e9; // no hunt starts by itself
 
-  const labRyba = (F, dt) => {
-    const S = scena,
-      vLovu = LOV && (LOV.D === F || LOV.K === F);
-    if (S.chovani == 'postoj') {
-      priprav(F);
-      F.p = [...F.labOd];
-      F.v = F.rych;
+  const labFish = (F, dt) => {
+    const S = scene,
+      inHunt = HUNT && (HUNT.D === F || HUNT.K === F);
+    if (S.behavior == 'stand') {
+      prepareFish(F);
+      F.p = [...F.labFrom];
+      F.v = F.rate;
       F.om = 0;
       F.f = [Math.cos(F.yaw), 0, Math.sin(F.yaw)];
-      return pohon(F, dt);
+      return drive(F, dt);
     }
-    if (F.chycen || vLovu || F.utek || !F.labCil || S.chovani == 'volno') return zijRyba0(F, dt);
-    CIZI = !F.doma;
-    const l = pluj(F, F.labCil, dt, F.labRych, { kUkolu: 1, zvana: 1 });
-    pohon(F, dt);
-    if (l < F.dl * 0.6 + 1.2) {
-      F.labDosla = (F.labDosla || 0) + 1;
-      [F.labOd, F.labCil] = [F.labCil, F.labOd]; // a zase zpátky
+    if (F.caught || inHunt || F.flee || !F.labTarget || S.behavior == 'free') return liveFish0(F, dt);
+    FOREIGN = !F.atHome;
+    const l = swimTo(F, F.labTarget, dt, F.labSpeed, { toTask: 1, invitedFish: 1 });
+    drive(F, dt);
+    if (l < F.len * 0.6 + 1.2) {
+      F.labArrived = (F.labArrived || 0) + 1;
+      [F.labFrom, F.labTarget] = [F.labTarget, F.labFrom]; // and back again
     }
   };
-  // jen to, co se týká vyjmenovaných zvířat: nic se nerodí, nepřiplouvá a nečistí, červi, ježci a plži stojí
-  const labZivot = (dt) => {
-    krokN++;
-    potrebyKrok(dt);
-    if (LOV) lovKrok(dt);
-    if (MUR) murKrok(casMureny(dt));
-    RYBY.forEach((F, i) => {
-      const c = casZvirete(F, i, dt);
-      if (c) labRyba(F, c);
+  // only what concerns the listed animals: nothing is born, arrives or cleans, worms, urchins and slugs stand still
+  const labLife = (dt) => {
+    stepN++;
+    needsStep(dt);
+    if (HUNT) huntStep(dt);
+    if (MORAY) morayStep(morayTime(dt));
+    FISH.forEach((F, i) => {
+      const c = animalTime(F, i, dt);
+      if (c) labFish(F, c);
     });
-    for (const h of HEJNA) zijHejno(h, dt);
-    rozestup(dt);
-    ulomkyKrok(dt);
-    if (HOST) hostKrok(dt);
+    for (const h of SCHOOLS) liveSchool(h, dt);
+    spacing(dt);
+    fragmentsStep(dt);
+    if (HOST) hostStep(dt);
   };
 
-  // ---- přehrání záznamu z ?vykon: zvířata jdou po zaznamenaných místech, nic se nepočítá
-  let ZAZN = null;
-  const cisla = (a, n) => Array.isArray(a) && (!n || a.length == n) && a.every(Number.isFinite),
-    vse = (a, f) => Array.isArray(a) && a.every(f),
-    SIRKA = { zelva: 6, manta: 6, murena: 8 }, // kolik čísel má jeden vzorek, ryba pět
-    platny = (D) =>
+  // ---- playing a recording from ?perf: animals go through the recorded places, nothing is computed
+  let PLAYBACK = null;
+  const numbers = (a, n) => Array.isArray(a) && (!n || a.length == n) && a.every(Number.isFinite),
+    all = (a, f) => Array.isArray(a) && a.every(f),
+    WIDTH = { turtle: 6, manta: 6, moray: 8 }, // how many numbers one sample has, a fish five
+    valid = (D) =>
       !!D &&
       D.v === 1 &&
       (D.lab === undefined || typeof D.lab == 'string') &&
-      cisla(D.vzorky) &&
-      D.vzorky.length > 0 &&
-      vse(D.snimky, (x) => cisla(x, 2)) &&
-      vse(D.vstupy, (x) => Array.isArray(x) && Number.isFinite(x[0]) && typeof x[1] == 'string') &&
-      vse(D.kamera, (x) => Array.isArray(x) && Number.isFinite(x[0]) && !!x[1] && (cisla(x[1], 2) || (cisla(x[1].c, 3) && cisla([x[1].a, x[1].e, x[1].d])))) &&
-      D.kamera.length > 0 &&
-      vse(D.zvirata, (z) => Array.isArray(z) && typeof z[0] == 'string' && cisla(z.slice(1, 4), 3) && cisla(z[4]) && z[4].length > 0 && z[4].length % (SIRKA[z[0]] || 5) == 0);
-  const nahraj = (text) => {
+      numbers(D.samples) &&
+      D.samples.length > 0 &&
+      all(D.frameShots, (x) => numbers(x, 2)) &&
+      all(D.inputs, (x) => Array.isArray(x) && Number.isFinite(x[0]) && typeof x[1] == 'string') &&
+      all(D.camera, (x) => Array.isArray(x) && Number.isFinite(x[0]) && !!x[1] && (numbers(x[1], 2) || (numbers(x[1].c, 3) && numbers([x[1].a, x[1].e, x[1].d])))) &&
+      D.camera.length > 0 &&
+      all(D.animals, (z) => Array.isArray(z) && typeof z[0] == 'string' && numbers(z.slice(1, 4), 3) && numbers(z[4]) && z[4].length > 0 && z[4].length % (WIDTH[z[0]] || 5) == 0);
+  const uploadTo = (text) => {
     const r = String(text).split('\n').find((x) => x.startsWith('UTES1:'));
     if (!r) return false;
     let D;
@@ -212,125 +212,125 @@ if (LAB_ADRESA) {
     } catch (e) {
       return false;
     }
-    if (!platny(D)) return false; // scéna se mění až s celým záznamem
-    postav(D.lab ? 'lab=prazdno&' + D.lab : 'lab=zaznam');
-    const hejna = {};
-    ZAZN = { ...D, delka: Math.max(0.2, D.vzorky.at(-1) / 1000), Z: [] };
-    for (const [n, k, maly, od, d] of D.zvirata) {
+    if (!valid(D)) return false; // the scene changes only with a whole recording
+    build(D.lab ? 'lab=empty&' + D.lab : 'lab=recording');
+    const schools = {};
+    PLAYBACK = { ...D, duration: Math.max(0.2, D.samples.at(-1) / 1000), Z: [] };
+    for (const [n, k, small, from, d] of D.animals) {
       const V = [],
-        N = SIRKA[n] || 5;
+        N = WIDTH[n] || 5;
       for (let i = 0; i < d.length; i += N) V.push(d.slice(i, i + N).map((x, j) => x + (i ? V[i / N - 1][j] : 0)));
-      if (n == 'murena' ? DIRY[maly] : SIRKA[n]) {
-        const F = n == 'murena' ? murNova(maly) : { manta: true, kdo: n, t: 0, y: 0, fl: 0, MF: new Float32Array(16), rr: n == 'zelva' ? 29 : 62, p: [0, 0, 0], f: [1, 0, 0], r: 0, draha: maly ? [] : null };
-        ZAZN.Z.push({ F, od, V, host: n });
+      if (n == 'moray' ? HOLES[small] : WIDTH[n]) {
+        const F = n == 'moray' ? morayNew(small) : { manta: true, who: n, t: 0, y: 0, fl: 0, MF: new Float32Array(16), rr: n == 'turtle' ? 29 : 62, p: [0, 0, 0], f: [1, 0, 0], r: 0, track: small ? [] : null };
+        PLAYBACK.Z.push({ F, from, V, host: n });
         continue;
       }
       if (!DR[n]) continue;
-      const h = maly && (hejna[n] = hejna[n] || { j: n, M: 0, c: [0, 0, 0], w: null, t: 0, R: [13, 7, 9], rych: 6, pasmo: [-100, 30], F: [] }),
-        F = nova(n, { k, ...(maly ? { maly: true, hejno: h, of: [0, 0, 0], fz: 0, por: 0 } : {}) });
-      priprav(F);
-      (maly ? h.F : RYBY).push(F);
-      ZAZN.Z.push({ F, od, V });
+      const h = small && (schools[n] = schools[n] || { j: n, M: 0, c: [0, 0, 0], w: null, t: 0, R: [13, 7, 9], rate: 6, bandRange: [-100, 30], F: [] }),
+        F = addFish(n, { k, ...(small ? { small: true, school: h, of: [0, 0, 0], fz: 0, rank: 0 } : {}) });
+      prepareFish(F);
+      (small ? h.F : FISH).push(F);
+      PLAYBACK.Z.push({ F, from, V });
     }
-    HEJNA.push(...Object.values(hejna));
-    prehraj(KROK);
-    zadej(Ld, 0.3); // korály a skála jsou jiné než před vložením, pozadí se musí nakreslit znovu
+    SCHOOLS.push(...Object.values(schools));
+    playIt(STEP);
+    submitDraw(Ld, 0.3); // the corals and rock differ from those before pasting, the background has to be drawn again
     return true;
   };
-  const prehrajHosta = (m, naklon, dt) => {
+  const playGuest = (m, tilt, dt) => {
     HOST = m;
-    m.r = naklon;
-    if (m.kdo == 'zelva') {
-      zelPlave(m, dt, 0);
-      zelMatice(m);
+    m.r = tilt;
+    if (m.who == 'turtle') {
+      turtleSwim(m, dt, 0);
+      turtleMatrix(m);
     } else {
       m.fl += dt * 1.6;
-      mantaMatice(m);
+      mantaMatrix(m);
     }
   };
-  // zaznamenaná je hlava; tělo z díry se dopočítá, plovoucí jde za hlavou po její stopě
-  const prehrajMurenu = (m, a, b, q, dt) => {
-    MUR = m;
-    const skok = vzdal(m.hl, m.p) > 6;
+  // the head is recorded; a body in a hole is computed, a swimming one follows the head along its trail
+  const playMoray = (m, a, b, q, dt) => {
+    MORAY = m;
+    const jump = dist(m.hl, m.p) > 6;
     m.hl = m.p;
     m.p = [...m.p];
-    m.zas = lerp(a[5], b[5], q) / 10;
+    m.knock = lerp(a[5], b[5], q) / 10;
     m.mu = lerp(a[7], b[7], q) / 100;
-    m.stav = a[6] ? 'plave' : 'dira';
+    m.state = a[6] ? 'swim' : 'hole';
     m.vl = a[6];
-    m.faz += dt * 7.2;
-    if (!a[6]) m.ST = murOblouk(m, DIRY[m.i]);
+    m.moonPhase += dt * 7.2;
+    if (!a[6]) m.ST = morayArc(m, HOLES[m.i]);
     else {
-      if (skok || !m.ST.length) m.ST = Array.from({ length: 60 }, (_, i) => posun(m.hl, m.f, -0.7 * (i + 1)));
-      murStopa(m);
+      if (jump || !m.ST.length) m.ST = Array.from({ length: 60 }, (_, i) => addScaled(m.hl, m.f, -0.7 * (i + 1)));
+      morayTrail(m);
     }
-    murTelo(m, a[6] ? [m.hl, ...m.ST] : m.ST, a[6] ? 0 : m.zas);
+    morayBody(m, a[6] ? [m.hl, ...m.ST] : m.ST, a[6] ? 0 : m.knock);
   };
-  const casZaznamu = () => (kroku / 60) % ZAZN.delka;
-  const prehraj = (dt) => {
-    const ms = casZaznamu() * 1000,
-      C = ZAZN.vzorky;
+  const recordingTime = () => (stepCount / 60) % PLAYBACK.duration;
+  const playIt = (dt) => {
+    const ms = recordingTime() * 1000,
+      C = PLAYBACK.samples;
     let i = 0;
     while (i < C.length - 2 && C[i + 1] <= ms) i++;
-    const q = C.length > 1 ? mez(0, 1, (ms - C[i]) / (C[i + 1] - C[i] || 1)) : 0;
-    HOST = MUR = null;
-    for (const { F, od, V, host } of ZAZN.Z) {
-      const a = V[i - od],
-        b = V[i - od + 1] || a;
+    const q = C.length > 1 ? clampTo(0, 1, (ms - C[i]) / (C[i + 1] - C[i] || 1)) : 0;
+    HOST = MORAY = null;
+    for (const { F, from, V, host } of PLAYBACK.Z) {
+      const a = V[i - from],
+        b = V[i - from + 1] || a;
       if (!a && host) continue;
-      F.mimo = !a;
+      F.outside = !a;
       if (!a) {
-        F.p = [0, -1e4, 0]; // kdo v té chvíli v záběru nebyl, čeká hluboko pod útesem
-        matice(F);
+        F.p = [0, -1e4, 0]; // whoever was not in the shot at that moment waits deep under the reef
+        matrix(F);
         continue;
       }
-      const uhel = (j) => a[j] / 100 + (((((b[j] - a[j]) / 100 + Math.PI) % 6.28319) + 6.28319) % 6.28319 - Math.PI) * q,
-        yaw = uhel(3),
-        p = uhel(4),
+      const angle = (j) => a[j] / 100 + (((((b[j] - a[j]) / 100 + Math.PI) % 6.28319) + 6.28319) % 6.28319 - Math.PI) * q,
+        yaw = angle(3),
+        p = angle(4),
         l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 10;
       F.p = [0, 1, 2].map((j) => lerp(a[j], b[j], q) / 10);
       if (host) {
         F.f = [Math.cos(yaw) * Math.cos(p), Math.sin(p), Math.sin(yaw) * Math.cos(p)];
-        host == 'murena' ? prehrajMurenu(F, a, b, q, dt) : prehrajHosta(F, lerp(a[5], b[5], q) / 100, dt);
+        host == 'moray' ? playMoray(F, a, b, q, dt) : playGuest(F, lerp(a[5], b[5], q) / 100, dt);
         continue;
       }
       F.yaw = F.vy = yaw;
       F.f = [Math.cos(yaw) * Math.cos(p), Math.sin(p), Math.sin(yaw) * Math.cos(p)];
       F.v = l / ((C[i + 1] - C[i]) / 1000 || 1);
-      pohon(F, dt);
-      matice(F);
+      drive(F, dt);
+      matrix(F);
     }
   };
 
-  // ---- měření: stopa posledních pěti vteřin a jak dlouho se ryba nehýbe, i když má
-  const STOPA = 50, // vzorků po desetině vteřiny
-    OKNO = 25;
-  let MERENE = new WeakMap();
-  const vsechny = () => [...RYBY, ...HEJNA.flatMap((h) => h.F)].filter((F) => !F.mimo && !F.chycen),
-    mereni = (F) => {
-      let m = MERENE.get(F);
-      if (!m) MERENE.set(F, (m = { stopa: [], zasek: 0, nejZasek: 0, hloubka: 0, nejV: 0, yMax: -1e9 }));
+  // ---- measurement: the trail of the last five seconds and how long a fish has not moved although it should
+  const TRAIL = 50, // samples every tenth of a second
+    WINDOW_LEN = 25;
+  let MEASURED = new WeakMap();
+  const allValue = () => [...FISH, ...SCHOOLS.flatMap((h) => h.F)].filter((F) => !F.outside && !F.caught),
+    measurement = (F) => {
+      let m = MEASURED.get(F);
+      if (!m) MEASURED.set(F, (m = { trail: [], stuck: 0, worstStuck: 0, depth: 0, bestV: 0, yMax: -1e9 }));
       return m;
     };
-  const zmer = (F) => {
-    const m = mereni(F),
-      b = m.stopa.length >= OKNO && m.stopa[m.stopa.length - OKNO],
-      // bez cíle jen dravec, který se plíží nebo vyráží; míření a polykání je klid schválně
-      lovi = LOV && LOV.D === F && !F.had && (LOV.faze == 'plizi' || LOV.faze == 'vypad'),
-      ma = !!((F.labCil || lovi) && !F.utek && !F.chycen && scena && scena.chovani != 'postoj');
-    m.zasek = ma && b && vzdal(b.p, F.p) < 0.2 * F.rych * (OKNO / 10) ? m.zasek + 0.1 : 0;
-    m.nejZasek = Math.max(m.nejZasek, m.zasek);
-    m.nejV = Math.max(m.nejV, F.v);
+  const measureFish = (F) => {
+    const m = measurement(F),
+      b = m.trail.length >= WINDOW_LEN && m.trail[m.trail.length - WINDOW_LEN],
+      // without a target only a predator that sneaks or lunges; aiming and swallowing are calm on purpose
+      hunting = HUNT && HUNT.D === F && !F.eel && (HUNT.phase == 'stalks' || HUNT.phase == 'strike'),
+      ma = !!((F.labTarget || hunting) && !F.flee && !F.caught && scene && scene.behavior != 'stand');
+    m.stuck = ma && b && dist(b.p, F.p) < 0.2 * F.rate * (WINDOW_LEN / 10) ? m.stuck + 0.1 : 0;
+    m.worstStuck = Math.max(m.worstStuck, m.stuck);
+    m.bestV = Math.max(m.bestV, F.v);
     m.yMax = Math.max(m.yMax, F.p[1]);
-    m.hloubka = Math.max(m.hloubka, F.kap && KOLI && dotykU(F, 0) ? -DOU.m : 0);
-    m.stopa.push({ p: [...F.p], v: F.v, zasek: m.zasek });
-    if (m.stopa.length > STOPA) m.stopa.shift();
+    m.depth = Math.max(m.depth, F.droplets && COLLIDERS && touchU(F, 0) ? -REEF_CONTACT.m : 0);
+    m.trail.push({ p: [...F.p], v: F.v, stuck: m.stuck });
+    if (m.trail.length > TRAIL) m.trail.shift();
   };
 
-  // ---- krok zpět: posledních pět vteřin stavu. Kopíruje se jen život, sítě, korály a modely zůstávají společné
-  const KOLEM = [],
-    KOLEM_MAX = 300;
-  const klon = (o, m) => {
+  // ---- a step back: the last five seconds of state. Only life is copied, meshes, corals and models stay shared
+  const REWIND = [],
+    REWIND_MAX = 300;
+  const clone = (o, m) => {
     if (o === null || typeof o != 'object') return o;
     if (m.has(o)) return m.get(o);
     if (ArrayBuffer.isView(o)) {
@@ -338,173 +338,173 @@ if (LAB_ADRESA) {
       m.set(o, c);
       return c;
     }
-    const pole = Array.isArray(o);
-    if (!pole && Object.getPrototypeOf(o) !== Object.prototype) return o;
-    const c = pole ? new Array(o.length) : {};
+    const field = Array.isArray(o);
+    if (!field && Object.getPrototypeOf(o) !== Object.prototype) return o;
+    const c = field ? new Array(o.length) : {};
     m.set(o, c);
     for (const k in o) {
-      // počítaná vlastnost (poloha kořisti) musí zůstat počítaná, opsaná hodnota by se už nehýbala
-      const g = !pole && k == 'p' && Object.getOwnPropertyDescriptor(o, k).get;
+      // a computed property (position of the prey) has to stay computed, a copied value would not move any more
+      const g = !field && k == 'p' && Object.getOwnPropertyDescriptor(o, k).get;
       if (g) Object.defineProperty(c, k, { get: g, enumerable: true, configurable: true });
-      else c[k] = k == 'd' ? o[k] : klon(o[k], m);
+      else c[k] = k == 'd' ? o[k] : clone(o[k], m);
     }
     return c;
   };
-  const spolecne = () => new Map([...KOR, ...DIRY, ...PEVNE, ...KORYSI, SAS, STAN, scena].filter(Boolean).map((o) => [o, o]));
-  // Drobní živočichové, plankton a medúzy losují ze stejné řady jako ryby, proto se vrací i oni. Ryby si na ně drží odkazy (co právě loví),
-  // takže objekty zůstávají a vrací se jen jejich obsah.
-  const PEVNE = [JEZCI, PLZI, ROJE, SMECKY, SMECKY.flatMap((h) => h.M), LILIE].flat(),
-    CERVICI = CERVI.flatMap((g) => g.w),
-    KORYSI = ROJE.flatMap((r) => r.K), // je jich přes pět set, proto jen čísla
-    KRATKE = [JISK, VIRY, PRACH],
-    drobStav = (m) => {
-      const n = new Float64Array(CERVICI.length * 2 + KORYSI.length * 8);
+  const common = () => new Map([...CORALS, ...HOLES, ...PERMANENT, ...CRUSTACEANS, ANEMONE, STATIONS, scene].filter(Boolean).map((o) => [o, o]));
+  // Small creatures, plankton and jellyfish draw from the same stream as fish, so they are put back too. Fish keep references to them (what they are hunting),
+  // so the objects stay and only their content is put back.
+  const PERMANENT = [URCHINS, SNAILS, SWARMS, JELLY_GROUPS, JELLY_GROUPS.flatMap((h) => h.M), CRINOIDS].flat(),
+    WORM_LIST = WORMS.flatMap((g) => g.w),
+    CRUSTACEANS = SWARMS.flatMap((r) => r.K), // there are over five hundred of them, so only numbers
+    SHORT_LIVED = [SPARKS, VORTICES, DUST],
+    crumbsState = (m) => {
+      const n = new Float64Array(WORM_LIST.length * 2 + CRUSTACEANS.length * 8);
       let i = 0;
-      for (const w of CERVICI) ((n[i++] = w.s), (n[i++] = w.e));
-      for (const { o, v, c, s } of KORYSI) for (const x of [o[0], o[1], o[2], v[0], v[1], v[2], c, s]) n[i++] = x;
+      for (const w of WORM_LIST) ((n[i++] = w.s), (n[i++] = w.e));
+      for (const { o, v, c, s } of CRUSTACEANS) for (const x of [o[0], o[1], o[2], v[0], v[1], v[2], c, s]) n[i++] = x;
       return {
         n,
-        x: klon([cervDen, plasi, medDluh, NEPO, VZAC, DOTEK, VOLA], m),
-        pevne: PEVNE.map((o) => {
+        x: clone([wormDay, scares, jellyDebt, TROUBLE, RARE, TOUCH, CALLER], m),
+        fixed: PERMANENT.map((o) => {
           const c = { ...o };
-          for (const k in c) if (k != 'K' && (Array.isArray(c[k]) || ArrayBuffer.isView(c[k]))) c[k] = klon(c[k], m);
+          for (const k in c) if (k != 'K' && (Array.isArray(c[k]) || ArrayBuffer.isView(c[k]))) c[k] = clone(c[k], m);
           return c;
         }),
-        kratke: klon(KRATKE, m),
+        short: clone(SHORT_LIVED, m),
       };
     },
-    drobVrat = ({ n, x, pevne, kratke }) => {
+    smallLifeReturn = ({ n, x, fixed, short }) => {
       let i = 0;
-      for (const w of CERVICI) ((w.s = n[i++]), (w.e = n[i++]));
-      for (const k of KORYSI) {
+      for (const w of WORM_LIST) ((w.s = n[i++]), (w.e = n[i++]));
+      for (const k of CRUSTACEANS) {
         k.o = [n[i++], n[i++], n[i++]];
         k.v = [n[i++], n[i++], n[i++]];
         k.c = n[i++];
         k.s = n[i++];
       }
-      [cervDen, plasi, medDluh, NEPO, VZAC, DOTEK, VOLA] = x;
-      pevne.forEach((o, i) => {
-        for (const k in PEVNE[i]) if (!(k in o)) delete PEVNE[i][k]; // co do té chvíle ještě nebylo
-        Object.assign(PEVNE[i], o);
+      [wormDay, scares, jellyDebt, TROUBLE, RARE, TOUCH, CALLER] = x;
+      fixed.forEach((o, i) => {
+        for (const k in PERMANENT[i]) if (!(k in o)) delete PERMANENT[i][k]; // what did not exist until that moment
+        Object.assign(PERMANENT[i], o);
       });
-      kratke.forEach((S, i) => KRATKE[i].splice(0, KRATKE[i].length, ...S));
+      short.forEach((S, i) => SHORT_LIVED[i].splice(0, SHORT_LIVED[i].length, ...S));
     };
-  const uloz = () => {
-    const m = spolecne(),
-      F = vsechny();
-    KOLEM.push({
-      s: klon(
-        { RYBY, HEJNA, ZRNA, DROBKY, LOV, MUR, HOST, KLI, HON, AKCE, LAKA, EKO, x: [lovT, lovChci, kliT, honT, akceT, krytT, murDluh, krokN, BOUR, T, TK, sR, kroku, rybCislo] },
+  const save = () => {
+    const m = common(),
+      F = allValue();
+    REWIND.push({
+      s: clone(
+        { FISH, SCHOOLS, FOOD_GRAINS, CRUMBS, HUNT, MORAY, HOST, CALM, CHASE, ACTION, LURE, ECO, x: [huntT, huntWanted, calmT, chaseT, actionT, coverT, morayDebt, stepN, STORM, T, TK, sR, stepCount, fishNumber] },
         m,
       ),
-      d: drobStav(m),
-      m: F.map((f) => [m.get(f), { ...mereni(f), stopa: [...mereni(f).stopa] }]),
+      d: crumbsState(m),
+      m: F.map((f) => [m.get(f), { ...measurement(f), trail: [...measurement(f).trail] }]),
     });
-    if (KOLEM.length > KOLEM_MAX) KOLEM.shift();
+    if (REWIND.length > REWIND_MAX) REWIND.shift();
   };
-  const zpet = () => {
-    const u = KOLEM.pop();
+  const back = () => {
+    const u = REWIND.pop();
     if (!u) return false;
     const { s } = u;
-    for (const [a, b] of [[RYBY, s.RYBY], [HEJNA, s.HEJNA], [ZRNA, s.ZRNA], [DROBKY, s.DROBKY]]) a.splice(0, a.length, ...b);
-    ({ LOV, MUR, HOST, KLI, HON, AKCE, LAKA, EKO } = s);
-    [lovT, lovChci, kliT, honT, akceT, krytT, murDluh, krokN, BOUR, T, TK, sR, kroku, rybCislo] = s.x;
-    drobVrat(u.d);
-    for (const [f, m] of u.m) MERENE.set(f, m);
+    for (const [a, b] of [[FISH, s.FISH], [SCHOOLS, s.SCHOOLS], [FOOD_GRAINS, s.FOOD_GRAINS], [CRUMBS, s.CRUMBS]]) a.splice(0, a.length, ...b);
+    ({ HUNT, MORAY, HOST, CALM, CHASE, ACTION, LURE, ECO } = s);
+    [huntT, huntWanted, calmT, chaseT, actionT, coverT, morayDebt, stepN, STORM, T, TK, sR, stepCount, fishNumber] = s.x;
+    smallLifeReturn(u.d);
+    for (const [f, m] of u.m) MEASURED.set(f, m);
     return true;
   };
 
-  // ---- jeden pevný krok života; stejně počítá čas i tests/live-reef.mjs
-  const zivot = (dt) => (ZAZN ? prehraj(dt) : scena ? labZivot(dt) : zivot0(dt));
-  const krokLab = (pamatuj = true) => {
-    if (pamatuj) uloz();
-    T += KROK;
-    TK += KROK;
-    zivot(KROK);
-    if (++kroku % 6 == 0) for (const F of vsechny()) zmer(F);
+  // ---- one fixed step of life; tests/live-reef.mjs computes time the same way
+  const lifeOf = (dt) => (PLAYBACK ? playIt(dt) : scene ? labLife(dt) : life0(dt));
+  const stepLab = (memorize = true) => {
+    if (memorize) save();
+    T += STEP;
+    TK += STEP;
+    lifeOf(STEP);
+    if (++stepCount % 6 == 0) for (const F of allValue()) measureFish(F);
   };
-  const LAB_OKNO = [461, 480]; // plátno, jaké vyjde v tests/live-reef.mjs; ryby se rozhodují i podle toho, co je v záběru
-  // přetočení se počítá ve stejně velkém okně a v plné kvalitě jako v Node, jinak by se ryby rozhodly jinak
-  let zbyvaSkok = Math.round(cis('skok', 0) * 60);
-  const skokem = (nejvys = Infinity) => {
-    const kon = performance.now() + nejvys,
-      [w, h, rez] = [cv.width, cv.height, REZ];
-    [cv.width, cv.height] = LAB_OKNO;
-    REZ = REZIMY.plna.S[0];
-    kamera();
-    while (zbyvaSkok > 0) {
-      krokLab(--zbyvaSkok < KOLEM_MAX);
-      if (performance.now() > kon) break;
+  const LAB_WINDOW = [461, 480]; // the canvas as it comes out in tests/live-reef.mjs; fish decide also by what is in the shot
+  // rewinding is computed in a window of the same size and at full quality as in Node, otherwise the fish would decide differently
+  let remainingJump = Math.round(numParam('jump', 0) * 60);
+  const byJump = (atMost = Infinity) => {
+    const ending = performance.now() + atMost,
+      [w, h, cutView] = [cv.width, cv.height, SAVING];
+    [cv.width, cv.height] = LAB_WINDOW;
+    SAVING = MODES.full.S[0];
+    camera();
+    while (remainingJump > 0) {
+      stepLab(--remainingJump < REWIND_MAX);
+      if (performance.now() > ending) break;
     }
-    REZ = rez;
+    SAVING = cutView;
     cv.width = w;
     cv.height = h;
-    kamera();
+    camera();
   };
 
-  const najdi = (id) =>
+  const findBy = (id) =>
     id == null || id === ''
       ? null
-      : vsechny().find((F) => (isNaN(+id) ? F.n == id : F.cislo == +id)) || (id == 'murena' && MUR ? { p: MUR.hl, f: MUR.f, v: 0, dl: 12, n: 'murena' } : null);
+      : allValue().find((F) => (isNaN(+id) ? F.n == id : F.number == +id)) || (id == 'moray' && MORAY ? { p: MORAY.hl, f: MORAY.f, v: 0, len: 12, n: 'moray' } : null);
   LAB = {
-    postav,
-    krok: krokLab,
-    zpet,
-    skoc: (s) => {
-      zbyvaSkok = Math.round(s * 60);
-      skokem();
+    build,
+    step: stepLab,
+    back,
+    jumpTo: (s) => {
+      remainingJump = Math.round(s * 60);
+      byJump();
     },
-    vsechny,
-    mereni,
-    najdi,
-    nahraj,
-    // jestli je útes na obrazovce celý (skládá se po dílech)
-    get vykresleno() {
-      return !!vrstvy().length && !prace;
+    all: allValue,
+    measurement,
+    findBy,
+    uploadTo,
+    // whether the reef on the screen is complete (it is put together in parts)
+    get wasDrawn() {
+      return !!layers().length && !workNow;
     },
-    // namíří a přiblíží obraz na zvíře tak, aby cm zabralo podil šířky (scripts/lab-sheet.mjs)
-    lupa: (id, cm, podil = 0.7) => {
-      const F = najdi(id) || HOST,
+    // aims and zooms the picture at an animal so that cm takes up the share of the width (scripts/lab-sheet.mjs)
+    magnifier: (id, cm, ratio = 0.7) => {
+      const F = findBy(id) || HOST,
         c = F && F.MF ? [...F.MF.slice(12, 15)] : F ? F.p : [-5.5, -2.5, 0];
-      H.delete('lupa');
-      kamera();
+      H.delete('magnifier');
+      camera();
       const w = VP[3] * c[0] + VP[7] * c[1] + VP[11] * c[2] + VP[15],
         [x, y] = [0, 1].map((i) => (VP[i] * c[0] + VP[4 + i] * c[1] + VP[8 + i] * c[2] + VP[12 + i]) / w);
-      H.set('lupa', [x, y, mez(0.5, 12, (podil * 2 * TGX * w) / cm)].map((v) => v.toFixed(4)).join());
-      kamera();
+      H.set('magnifier', [x, y, clampTo(0.5, 12, (ratio * 2 * TGX * w) / cm)].map((v) => v.toFixed(4)).join());
+      camera();
     },
-    // [čas záznamu v ms, záznam], když se nějaký přehrává
-    get zaznam() {
-      return ZAZN && [casZaznamu() * 1000, ZAZN];
+    // [time of the recording in ms, recording] when one is playing
+    get recording() {
+      return PLAYBACK && [recordingTime() * 1000, PLAYBACK];
     },
-    // korály a skála postavené scény pro záznamník, ať je v přehrání, o co se ryba zasekla; celý útes = null
-    get prostredi() {
-      return scena && !ZAZN ? new URLSearchParams({ skala: +scena.skala, koral: scena.koral }).toString() : null;
+    // corals and rock of the built scene for the flight recorder, so that the playback shows what the fish got stuck on; whole reef = null
+    get environment() {
+      return scene && !PLAYBACK ? new URLSearchParams({ rock: +scene.rock, coral: scene.coral }).toString() : null;
     },
-    get scena() {
-      return scena;
+    get scene() {
+      return scene;
     },
-    get kroku() {
-      return kroku;
+    get stepCount() {
+      return stepCount;
     },
   };
-  window.UTES_LAB = LAB; // pro skripty, které laboratoř řídí zvenku
-  UVOD = false;
-  const jeReziser = H.get('lab') == 'reziser';
-  if (H.has('lab') && !jeReziser) postav(H);
-  labOvladani(jeReziser, { skokem, zbyva: () => zbyvaSkok, uloz, zpet, krokLab, vsechny, mereni, najdi, scena: () => scena, stred: () => stred, KROK });
+  window.REEF_LAB = LAB; // for scripts that control the lab from outside
+  INTRO = false;
+  const isDirector = H.get('lab') == 'director';
+  if (H.has('lab') && !isDirector) build(H);
+  labControls(isDirector, { byJump, remaining: () => remainingJump, save, back, stepLab, all: allValue, measurement, findBy, scene: () => scene, center: () => center, STEP });
 }
 
-// ---------- ovládání laboratoře: lišta, klávesy, kreslení pomůcek přes obraz a záběry filmu
-function labOvladani(jeReziser, N) {
-  const { KROK } = N,
-    LADI = new Set((H.get('debug') || '').split(',').filter(Boolean)),
-    sleduj = H.get('sleduj');
-  let pauza = H.has('pauza'),
-    rychlost = mez(0.1, 10, cis('tempo', 1)),
-    ceka = 0; // nasčítaný čas, který ještě neudělal celý krok
+// ---------- lab controls: bar, keys, drawing of aids over the picture and shots of the film
+function labControls(isDirector, N) {
+  const { STEP } = N,
+    DEBUG = new Set((H.get('debug') || '').split(',').filter(Boolean)),
+    follow = H.get('follow');
+  let pause = H.has('pause'),
+    speed = clampTo(0.1, 10, numParam('tempo', 1)),
+    waits = 0; // accumulated time that has not made a whole step yet
 
-  // ---- lišta
+  // ---- bar
   const st = document.createElement('style');
   st.textContent =
     '#lab-c{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:60}' +
@@ -520,54 +520,54 @@ function labOvladani(jeReziser, N) {
   box.innerHTML =
     `<div class="r"><button id="lab-z" aria-label="${tx('lab.back')}">⏴</button><button id="lab-p"></button><button id="lab-v" aria-label="${tx('lab.forward')}">⏵</button>` +
     `<input id="lab-r" type="range" min="-1" max="1" step="0.05" aria-label="${tx('lab.speed')}"><output id="lab-o"></output>` +
-    `<button id="lab-k">${tx('lab.copy')}</button>${jeReziser ? '<button id="lab-j">CZ/EN</button>' : ''}</div><div id="lab-s" class="r z" hidden></div>${H.get('lab') == 'zaznam' ? `<textarea id="lab-x" placeholder="${tx('lab.paste')}" aria-label="${tx('lab.paste')}"></textarea>` : ''}<pre id="lab-t"></pre>`;
+    `<button id="lab-k">${tx('lab.copy')}</button>${isDirector ? '<button id="lab-j">CZ/EN</button>' : ''}</div><div id="lab-s" class="r z" hidden></div>${H.get('lab') == 'recording' ? `<textarea id="lab-x" placeholder="${tx('lab.paste')}" aria-label="${tx('lab.paste')}"></textarea>` : ''}<pre id="lab-t"></pre>`;
   document.body.append(box);
   for (const e of ['pointerdown', 'pointermove', 'pointerup', 'wheel']) box.addEventListener(e, (x) => x.stopPropagation());
   const $ = (i) => document.getElementById(i),
-    lista = () => {
-      $('lab-p').textContent = pauza ? '▶' : '⏸';
-      $('lab-p').setAttribute('aria-label', tx(pauza ? 'lab.play' : 'lab.pause'));
-      $('lab-r').value = Math.log10(rychlost);
-      $('lab-o').textContent = (rychlost < 1 ? rychlost.toFixed(1) : +rychlost.toFixed(1)) + '×';
+    bar = () => {
+      $('lab-p').textContent = pause ? '▶' : '⏸';
+      $('lab-p').setAttribute('aria-label', tx(pause ? 'lab.play' : 'lab.pause'));
+      $('lab-r').value = Math.log10(speed);
+      $('lab-o').textContent = (speed < 1 ? speed.toFixed(1) : +speed.toFixed(1)) + '×';
     };
-  const prepni = () => {
-      pauza = !pauza;
-      ceka = 0;
-      if (typeof FILM_BEZI != 'undefined' && FILM_BEZI) pauza ? REZISER.pozastav() : REZISER.pokracuj();
-      lista();
+  const toggle = () => {
+      pause = !pause;
+      waits = 0;
+      if (typeof FILM_RUNNING != 'undefined' && FILM_RUNNING) pause ? DIRECTOR.pauseIt() : DIRECTOR.resume();
+      bar();
     },
-    vpred = () => {
-      if (!pauza) prepni();
-      if (jeReziser) return skocNaZaber(vedle(1));
-      N.krokLab();
+    forward = () => {
+      if (!pause) toggle();
+      if (isDirector) return jumpToShot(beside(1));
+      N.stepLab();
     },
-    vzad = () => {
-      if (!pauza) prepni();
-      if (jeReziser) return skocNaZaber(vedle(-1));
-      N.zpet();
+    backward = () => {
+      if (!pause) toggle();
+      if (isDirector) return jumpToShot(beside(-1));
+      N.back();
     };
-  $('lab-p').onclick = prepni;
-  $('lab-v').onclick = vpred;
-  $('lab-z').onclick = vzad;
+  $('lab-p').onclick = toggle;
+  $('lab-v').onclick = forward;
+  $('lab-z').onclick = backward;
   $('lab-r').oninput = (e) => {
-    rychlost = 10 ** +e.target.value;
-    lista();
+    speed = 10 ** +e.target.value;
+    bar();
   };
-  // adresa téhle chvíle: stejné semeno a přetočení sem
-  const adresaTed = () => {
-    const q = new URLSearchParams(kotva);
-    q.set('semeno', SEMENO);
-    if (jeReziser) q.set('zaber', zaberTed);
-    else q.set('skok', (LAB.kroku / 60).toFixed(2));
+  // the address of this moment: the same seed and a rewind to here
+  const addressNow = () => {
+    const q = new URLSearchParams(anchor);
+    q.set('seed', SEED);
+    if (isDirector) q.set('shot', shotNow);
+    else q.set('jump', (LAB.stepCount / 60).toFixed(2));
     return location.href.split('#')[0] + '#' + decodeURIComponent(q.toString());
   };
   $('lab-k').onclick = async () => {
     let ok = true;
     try {
-      await navigator.clipboard.writeText(adresaTed());
+      await navigator.clipboard.writeText(addressNow());
     } catch (e) {
       const x = document.createElement('textarea');
-      x.value = adresaTed();
+      x.value = addressNow();
       x.style.cssText = 'position:fixed;opacity:0;user-select:text;-webkit-user-select:text';
       document.body.append(x);
       x.select();
@@ -581,7 +581,7 @@ function labOvladani(jeReziser, N) {
     'keydown',
     (e) => {
       if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && e.key != ' ') return;
-      const f = { ' ': prepni, '.': vpred, ',': vzad }[e.key];
+      const f = { ' ': toggle, '.': forward, ',': backward }[e.key];
       if (!f) return;
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -589,59 +589,59 @@ function labOvladani(jeReziser, N) {
     },
     true,
   );
-  if (!WEB) addEventListener('hashchange', () => location.reload()); // na webu to dělá core.js
+  if (!WEB) addEventListener('hashchange', () => location.reload()); // on the web core.js does this
 
   if ($('lab-x'))
     $('lab-x').oninput = (e) => {
       if (!e.target.value) return;
-      e.target.hidden = LAB.nahraj(e.target.value);
+      e.target.hidden = LAB.uploadTo(e.target.value);
       e.target.value = '';
       e.target.placeholder = tx('lab.noRecording');
       e.target.blur();
     };
 
-  // ---- záběry filmu: spustí se kopie scénáře, která začíná vybraným záběrem; scénář ani režisér se nemění
-  const FILM = jeReziser && FILM_SCENARE.scenare.find((s) => s.id == (H.get('film') || 'jeden-den')),
-    ZABERY = FILM ? FILM.sceny.flatMap((s, i) => s.zabery.map((z, j) => ({ i, j, s, z, n: z.cislo ?? +String(z.id).replace(/\D/g, '') }))) : [];
-  let zaberTed = 0,
-    chceZaber = 0;
-  const vedle = (o) => ZABERY[mez(0, ZABERY.length - 1, ZABERY.findIndex((q) => q.n == zaberTed) + o)].n;
-  function skocNaZaber(n) {
-    const q = ZABERY.find((x) => x.n == n);
+  // ---- shots of the film: a copy of the script starting with the chosen shot is launched; neither the script nor the director changes
+  const FILM = isDirector && FILM_SCRIPTS.scripts.find((s) => s.id == (H.get('film') || 'one-day')),
+    SHOTS_LIST = FILM ? FILM.scenes.flatMap((s, i) => s.shots.map((z, j) => ({ i, j, s, z, n: z.number ?? +String(z.id).replace(/\D/g, '') }))) : [];
+  let shotNow = 0,
+    wantsShot = 0;
+  const beside = (o) => SHOTS_LIST[clampTo(0, SHOTS_LIST.length - 1, SHOTS_LIST.findIndex((q) => q.n == shotNow) + o)].n;
+  function jumpToShot(n) {
+    const q = SHOTS_LIST.find((x) => x.n == n);
     if (!q) return false;
-    // první záběr nemá na co navázat, kamera proto začne ze svého místa
-    const prvni = { ...q.z, ...(q.z.kamera && { kamera: { ...q.z.kamera, navazuje: false } }) };
-    REZISER.spust({ ...FILM, sceny: [{ ...q.s, zabery: [prvni, ...q.s.zabery.slice(q.j + 1)] }, ...FILM.sceny.slice(q.i + 1)] });
-    zaberTed = n;
-    pauza = false;
-    const u = new URLSearchParams(kotva);
-    u.set('zaber', n);
+    // the first shot has nothing to continue from, so the camera starts from its own place
+    const first = { ...q.z, ...(q.z.camera && { camera: { ...q.z.camera, continues: false } }) };
+    DIRECTOR.launch({ ...FILM, scenes: [{ ...q.s, shots: [first, ...q.s.shots.slice(q.j + 1)] }, ...FILM.scenes.slice(q.i + 1)] });
+    shotNow = n;
+    pause = false;
+    const u = new URLSearchParams(anchor);
+    u.set('shot', n);
     history.replaceState(null, '', '#' + decodeURIComponent(u.toString()));
-    lista();
+    bar();
     return true;
   }
-  LAB.zaber = skocNaZaber;
-  LAB.zabery = ZABERY.map((q) => ({ cislo: q.n, id: q.z.id, sekund: q.z.sekund, scena: q.s.id }));
-  // film bez kreslení, pro obrázkový scénář (scripts/film-storyboard.mjs)
+  LAB.shot = jumpToShot;
+  LAB.shots = SHOTS_LIST.map((q) => ({ number: q.n, id: q.z.id, seconds: q.z.seconds, scene: q.s.id }));
+  // film without drawing, for the storyboard (scripts/film-storyboard.mjs)
   LAB.film = (s) => {
     for (let i = Math.round(s * 30); i > 0; i--) {
-      const m = filmKrok(1 / 30);
+      const m = filmStep(1 / 30);
       T += m / 30;
       TK += m / 30;
-      for (let r = m / 30; r > 1e-4; r -= KROK) krokZivota(Math.min(r, KROK));
+      for (let r = m / 30; r > 1e-4; r -= STEP) lifeStep(Math.min(r, STEP));
     }
   };
-  if (jeReziser) {
+  if (isDirector) {
     const s = $('lab-s');
     s.hidden = false;
-    let scena = null;
-    for (const n of [...new Set([...LAB_ZABERY, ...ZABERY.map((q) => q.n)])].sort((a, b) => a - b)) {
-      const q = ZABERY.find((x) => x.n == n),
+    let scene = null;
+    for (const n of [...new Set([...LAB_SHOTS, ...SHOTS_LIST.map((q) => q.n)])].sort((a, b) => a - b)) {
+      const q = SHOTS_LIST.find((x) => x.n == n),
         b = document.createElement('button');
-      if (q && q.s !== scena) {
-        scena = q.s;
+      if (q && q.s !== scene) {
+        scene = q.s;
         const h = document.createElement('span');
-        h.textContent = scena.nazev ? scena.nazev[JAZYK] || scena.nazev.cs : scena.id;
+        h.textContent = scene.title ? scene.title[LANG] || scene.title.cs : scene.id;
         h.style.cssText = 'opacity:.75;padding-left:6px';
         s.append(h);
       }
@@ -649,24 +649,24 @@ function labOvladani(jeReziser, N) {
       b.dataset.n = n;
       b.setAttribute('aria-label', tx(q ? 'lab.shot' : 'lab.noShot', { n }));
       b.disabled = !q;
-      b.onclick = () => skocNaZaber(n);
+      b.onclick = () => jumpToShot(n);
       s.append(b);
     }
     $('lab-j').onclick = () => {
       try {
-        localStorage.setItem('utes-jazyk', JAZYK == 'cs' ? 'en' : 'cs');
+        localStorage.setItem('utes-language', LANG == 'cs' ? 'en' : 'cs');
       } catch (e) {}
       location.reload();
     };
-    chceZaber = +H.get('zaber') || (ZABERY[0] || {}).n;
+    wantsShot = +H.get('shot') || (SHOTS_LIST[0] || {}).n;
   }
 
-  // ---- pomůcky přes obraz
+  // ---- aids over the picture
   const pl = document.createElement('canvas');
   pl.id = 'lab-c';
   document.body.append(pl);
   const c = pl.getContext('2d');
-  const naObraz = (p) => {
+  const toScreen = (p) => {
     const m = VP,
       w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
     return w < NEAR
@@ -674,19 +674,19 @@ function labOvladani(jeReziser, N) {
       : [
           ((m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w / 2 + 0.5) * PL.w,
           (0.5 - (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w / 2) * PL.h,
-          PL.h / (2 * TGY * w), // bodů na centimetr
+          PL.h / (2 * TGY * w), // pixels per centimetre
         ];
   };
-  const cara = (a, b, barva, sipka = true) => {
-      const p = naObraz(a),
-        q = naObraz(b);
+  const line = (a, b, color, arrow = true) => {
+      const p = toScreen(a),
+        q = toScreen(b);
       if (!p || !q) return;
-      c.strokeStyle = barva;
+      c.strokeStyle = color;
       c.beginPath();
       c.moveTo(p[0], p[1]);
       c.lineTo(q[0], q[1]);
       const l = Math.hypot(q[0] - p[0], q[1] - p[1]);
-      if (sipka && l > 6) {
+      if (arrow && l > 6) {
         const x = (q[0] - p[0]) / l,
           y = (q[1] - p[1]) / l;
         c.moveTo(q[0] - x * 6 - y * 4, q[1] - y * 6 + x * 4);
@@ -695,38 +695,38 @@ function labOvladani(jeReziser, N) {
       }
       c.stroke();
     },
-    kruh = (p, r, barva, plny = false) => {
-      const q = naObraz(p);
+    circle = (p, r, color, solid = false) => {
+      const q = toScreen(p);
       if (!q) return;
       c.beginPath();
       c.arc(q[0], q[1], Math.max(1, r * q[2]), 0, 6.2832);
-      if (plny) {
-        c.fillStyle = barva;
+      if (solid) {
+        c.fillStyle = color;
         c.fill();
       } else {
-        c.strokeStyle = barva;
+        c.strokeStyle = color;
         c.stroke();
       }
     };
-  // skutečné body větví korálu, řídce; ukážou, o kolik se od nich liší koule, kterou ryby obeplouvají
-  const VETVE = new WeakMap(),
-    vetve = (k) => {
-      let b = VETVE.get(k);
+  // real bodies of the coral branches, sparsely; they show how much the ball the fish swim around differs from them
+  const BRANCH_BODIES = new WeakMap(),
+    branches = (k) => {
+      let b = BRANCH_BODIES.get(k);
       if (b && b.v == k.v) return b.B;
-      const u = k.jm == 'koral' ? DATA.koral : DATA.tv[k.jm],
+      const u = k.kind == 'coral' ? DATA.coral : DATA.tv[k.kind],
         d = new DataView(u.buffer, u.byteOffset),
         n = d.getUint32(0, true),
-        mer = d.getFloat32(8, true) / 32767,
+        scale = d.getFloat32(8, true) / 32767,
         M = k.M;
       b = { v: k.v, B: [] };
       for (let i = 0; i < n; i += Math.max(1, Math.floor(n / 500))) {
-        const [x, y, z] = [0, 2, 4].map((o) => d.getInt16(20 + i * 20 + o, true) * mer);
+        const [x, y, z] = [0, 2, 4].map((o) => d.getInt16(20 + i * 20 + o, true) * scale);
         b.B.push([0, 1, 2].map((j) => M[j] * x + M[4 + j] * y + M[8 + j] * z + M[12 + j]));
       }
-      VETVE.set(k, b);
+      BRANCH_BODIES.set(k, b);
       return b.B;
     };
-  function kresliPomucky(S, V) {
+  function drawAids(S, V) {
     const w = Math.round(PL.w * devicePixelRatio),
       h = Math.round(PL.h * devicePixelRatio);
     if (pl.width != w || pl.height != h) {
@@ -739,155 +739,155 @@ function labOvladani(jeReziser, N) {
     c.clearRect(0, 0, PL.w, PL.h);
     if (!VP) return;
     c.lineWidth = 1.5;
-    if (LADI.has('sdf')) {
-      // řez vzdáleností k překážce v hloubce sledované ryby: červená uvnitř, žlutá do 5 cm, modrá volno
+    if (DEBUG.has('sdf')) {
+      // a cut of distances to an obstacle at the depth of the followed fish: red inside, yellow up to 5 cm, blue free
       const F = S || V[0],
-        o = F ? F.p : N.stred();
-      CIZI = true;
+        o = F ? F.p : N.center();
+      FOREIGN = true;
       for (let y = -30; y <= 30; y += 2.5)
         for (let x = -45; x <= 45; x += 2.5) {
           const p = [o[0] + x, o[1] + y, o[2]],
-            d = odstup(...p);
+            d = clearance(...p);
           if (d > 14) continue;
-          kruh(p, 0.35, d < 0 ? 'rgba(255,70,60,.9)' : d < 5 ? 'rgba(255,205,60,.8)' : 'rgba(90,170,255,.45)', true);
+          circle(p, 0.35, d < 0 ? 'rgba(255,70,60,.9)' : d < 5 ? 'rgba(255,205,60,.8)' : 'rgba(90,170,255,.45)', true);
         }
     }
-    if (LADI.has('hitbox')) {
-      for (const k of KOR)
-        if (k.v && k.jm != 'sasanka' && (!S || vzdal(k.p, S.p) < 45)) for (const b of vetve(k)) kruh(b, 0.12, 'rgba(120,255,160,.7)', true);
-      for (const k of KUL) if (!S || vzdal(k, S.p) < 45) kruh(k, k[3], 'rgba(255,255,255,.55)');
+    if (DEBUG.has('hitbox')) {
+      for (const k of CORALS)
+        if (k.v && k.kind != 'anemone' && (!S || dist(k.p, S.p) < 45)) for (const b of branches(k)) circle(b, 0.12, 'rgba(120,255,160,.7)', true);
+      for (const k of COLLISION_FIELD) if (!S || dist(k, S.p) < 45) circle(k, k[3], 'rgba(255,255,255,.55)');
       for (const F of S ? [S] : V)
-        if (F.kap) for (let i = 0; i < F.kap.n; i++) kruh([0, 1, 2].map((j) => F.p[j] + F.kap.B[i * 4 + j]), Math.max(0.15, F.kap.B[i * 4 + 3]), 'rgba(255,150,220,.8)');
+        if (F.droplets) for (let i = 0; i < F.droplets.n; i++) circle([0, 1, 2].map((j) => F.p[j] + F.droplets.B[i * 4 + j]), Math.max(0.15, F.droplets.B[i * 4 + 3]), 'rgba(255,150,220,.8)');
     }
-    if (LADI.has('stopa'))
-      for (const F of S && S.cislo ? [S] : V) {
-        const B = N.mereni(F).stopa;
+    if (DEBUG.has('trail'))
+      for (const F of S && S.number ? [S] : V) {
+        const B = N.measurement(F).trail;
         for (let i = 1; i < B.length; i++) {
-          const k = Math.min(1, B[i].v / Math.max(1, F.rych)); // červená stojí, zelená pluje, jak má
+          const k = Math.min(1, B[i].v / Math.max(1, F.rate)); // red stands, green swims as it should
           c.globalAlpha = 0.25 + (0.75 * i) / B.length;
-          cara(B[i - 1].p, B[i].p, B[i].zasek ? '#ff3b30' : `hsl(${Math.round(120 * k)} 90% 60%)`, false);
+          line(B[i - 1].p, B[i].p, B[i].stuck ? '#ff3b30' : `hsl(${Math.round(120 * k)} 90% 60%)`, false);
         }
         c.globalAlpha = 1;
       }
-    if (LADI.has('vektory'))
-      for (const F of S && S.cislo ? [S] : V) {
-        if (F.maly && !S) continue;
-        const cil = F.labCil || F.cil;
-        if (cil) cara(F.p, cil, 'rgba(120,210,226,.6)');
-        cara(F.p, posun(F.p, F.f, Math.max(2, F.v)), '#7dff9b'); // rychlost
-        if (F.vy !== undefined) cara(F.p, posun(F.p, [Math.cos(F.vy) * Math.cos(F.vp || 0), Math.sin(F.vp || 0), Math.sin(F.vy) * Math.cos(F.vp || 0)], F.dl), '#ffd23c'); // kam se rozhodla zatočit
-        if (F.od && Math.hypot(...F.od) > 0.3) cara(F.p, posun(F.p, F.od, 2), '#ff7ad1'); // co ji odtlačuje
-        if (F.dr && Math.hypot(...F.dr) > 0.3) cara(F.p, posun(F.p, F.dr, 2), '#ff9d3c'); // vyhýbání
-        if (F.ujizd) cara(F.p, posun(F.p, F.ujizd.s, F.dl * 1.5), '#ff3b30'); // couvá ze zaseknutí
+    if (DEBUG.has('vectors'))
+      for (const F of S && S.number ? [S] : V) {
+        if (F.small && !S) continue;
+        const target = F.labTarget || F.target;
+        if (target) line(F.p, target, 'rgba(120,210,226,.6)');
+        line(F.p, addScaled(F.p, F.f, Math.max(2, F.v)), '#7dff9b'); // speed
+        if (F.vy !== undefined) line(F.p, addScaled(F.p, [Math.cos(F.vy) * Math.cos(F.vp || 0), Math.sin(F.vp || 0), Math.sin(F.vy) * Math.cos(F.vp || 0)], F.len), '#ffd23c'); // where it decided to turn
+        if (F.from && Math.hypot(...F.from) > 0.3) line(F.p, addScaled(F.p, F.from, 2), '#ff7ad1'); // what pushes it away
+        if (F.dr && Math.hypot(...F.dr) > 0.3) line(F.p, addScaled(F.p, F.dr, 2), '#ff9d3c'); // avoiding
+        if (F.slip) line(F.p, addScaled(F.p, F.slip.s, F.len * 1.5), '#ff3b30'); // backing off from being stuck
       }
-    if (S && S.cislo) kruh(S.p, S.dl * 0.9, '#fff');
-    // dotyky ze záznamu: kroužek na místě prstu, 0,4 s dozní
-    if (LAB.zaznam) {
-      const [ms, D] = LAB.zaznam;
-      let klavesy = '';
-      for (const [kdy, typ, x, y] of D.vstupy) {
-        const s = (ms - kdy) / 400;
+    if (S && S.number) circle(S.p, S.len * 0.9, '#fff');
+    // touches from the recording: a ring at the place of the finger, fades within 0.4 s
+    if (LAB.recording) {
+      const [ms, D] = LAB.recording;
+      let keyList = '';
+      for (const [when, type, x, y] of D.inputs) {
+        const s = (ms - when) / 400;
         if (s < 0 || s > 1) continue;
-        if (typ == 'key') {
-          klavesy += ' ' + x;
+        if (type == 'key') {
+          keyList += ' ' + x;
           continue;
         }
         c.globalAlpha = 1 - s;
-        c.strokeStyle = typ == 'move' ? '#78d2e2' : '#ffd23c';
+        c.strokeStyle = type == 'move' ? '#78d2e2' : '#ffd23c';
         c.beginPath();
-        c.arc(x * PL.w, y * PL.h, typ == 'move' ? 8 : 20, 0, 6.2832);
+        c.arc(x * PL.w, y * PL.h, type == 'move' ? 8 : 20, 0, 6.2832);
         c.stroke();
       }
       c.globalAlpha = 1;
-      if (klavesy) {
+      if (keyList) {
         c.fillStyle = '#ffd23c';
         c.font = '600 20px system-ui';
-        c.fillText(klavesy, 20, PL.h - 24);
+        c.fillText(keyList, 20, PL.h - 24);
       }
     }
   }
 
-  let kresleno = 0;
-  const popis = (S) => {
-    if (performance.now() - kresleno < 150) return;
-    kresleno = performance.now();
-    const R = [tx('lab.state', { t: T.toFixed(2), semeno: LAB.zaznam ? LAB.zaznam[1].semeno : SEMENO, fps: FPS || Math.round(1000 / hz) })];
-    if (LAB.zaznam) {
-      const [ms, D] = LAB.zaznam,
-        s = D.snimky.filter((x) => Math.abs(x[0] - ms) < 500);
-      R.push(tx('lab.recording', { t: (ms / 1000).toFixed(1), z: D.delka.toFixed(1), fps: s.length ? Math.round(1000 / (s.reduce((a, x) => a + x[1], 0) / s.length)) : '-' }));
+  let drawn = 0;
+  const description = (S) => {
+    if (performance.now() - drawn < 150) return;
+    drawn = performance.now();
+    const R = [tx('lab.state', { t: T.toFixed(2), seed: LAB.recording ? LAB.recording[1].seed : SEED, fps: FPS || Math.round(1000 / hz) })];
+    if (LAB.recording) {
+      const [ms, D] = LAB.recording,
+        s = D.frameShots.filter((x) => Math.abs(x[0] - ms) < 500);
+      R.push(tx('lab.recording', { t: (ms / 1000).toFixed(1), z: D.duration.toFixed(1), fps: s.length ? Math.round(1000 / (s.reduce((a, x) => a + x[1], 0) / s.length)) : '-' }));
     }
-    if (N.zbyva() > 0) R.push(tx('lab.skipping', { s: ((LAB.kroku + N.zbyva()) / 60).toFixed(0) }));
-    if (N.scena() && N.scena().neznam.length) R.push(tx('lab.unknown', { co: N.scena().neznam.join(' ') }));
-    if (S && S.cislo) {
-      const m = N.mereni(S);
-      R.push(`#${S.cislo} ${S.n}/${S.po.stav} · ${S.v.toFixed(1)} cm/s · [${S.p.map((v) => v.toFixed(1))}]${m.zasek ? ' · ' + tx('lab.stuck', { s: m.zasek.toFixed(1) }) : ''}`);
+    if (N.remaining() > 0) R.push(tx('lab.skipping', { s: ((LAB.stepCount + N.remaining()) / 60).toFixed(0) }));
+    if (N.scene() && N.scene().unknown.length) R.push(tx('lab.unknown', { what: N.scene().unknown.join(' ') }));
+    if (S && S.number) {
+      const m = N.measurement(S);
+      R.push(`#${S.number} ${S.n}/${S.needState.state} · ${S.v.toFixed(1)} cm/s · [${S.p.map((v) => v.toFixed(1))}]${m.stuck ? ' · ' + tx('lab.stuck', { s: m.stuck.toFixed(1) }) : ''}`);
     }
-    if (jeReziser) {
-      const s = REZISER.stav();
-      if (s.zaberId) {
-        R.push(`${s.scenaId} / ${s.zaberId} · ${s.zaberT.toFixed(1)} s`);
-        zaberTed = (ZABERY.find((q) => q.z.id == s.zaberId) || {}).n || zaberTed;
+    if (isDirector) {
+      const s = DIRECTOR.state();
+      if (s.shotId) {
+        R.push(`${s.sceneId} / ${s.shotId} · ${s.shotT.toFixed(1)} s`);
+        shotNow = (SHOTS_LIST.find((q) => q.z.id == s.shotId) || {}).n || shotNow;
       }
       for (const b of $('lab-s').querySelectorAll('button')) {
-        const ted = +b.dataset.n == zaberTed;
-        if (ted && b.getAttribute('aria-current') != 'true') b.scrollIntoView({ block: 'nearest', inline: 'center' });
-        b.setAttribute('aria-current', ted);
+        const nowState = +b.dataset.n == shotNow;
+        if (nowState && b.getAttribute('aria-current') != 'true') b.scrollIntoView({ block: 'nearest', inline: 'center' });
+        b.setAttribute('aria-current', nowState);
       }
     }
     $('lab-t').textContent = R.join('\n');
   };
 
-  // ---- hlavní smyčka: život jde po pevných krocích, původní krok() už jen hýbe kamerou a kreslí
-  const krok0 = krok,
-    zmrazeno = () => {};
-  krok = (dt) => {
-    if (N.zbyva() > 0) {
-      N.skokem(120);
-      okno = []; // dlouhé snímky při přetáčení nesmí ubrat kvalitu
-      hzR = [];
-      return popis(null);
+  // ---- main loop: life goes in fixed steps, the original step() only moves the camera and draws
+  const step0 = step,
+    frozen = () => {};
+  step = (dt) => {
+    if (N.remaining() > 0) {
+      N.byJump(120);
+      windowEl = []; // long frames during rewinding must not lower the quality
+      hzRing = [];
+      return description(null);
     }
-    if (chceZaber) {
-      const n = chceZaber;
-      chceZaber = 0;
-      skocNaZaber(n);
+    if (wantsShot) {
+      const n = wantsShot;
+      wantsShot = 0;
+      jumpToShot(n);
     }
-    if (typeof FILM_BEZI != 'undefined' && FILM_BEZI) {
-      krok0(Math.min(0.05, dt * rychlost));
-      return popis(null);
+    if (typeof FILM_RUNNING != 'undefined' && FILM_RUNNING) {
+      step0(Math.min(0.05, dt * speed));
+      return description(null);
     }
-    if (!pauza) {
-      ceka = Math.min(ceka + dt * rychlost, 0.5);
-      const kon = performance.now() + 40;
-      for (; ceka >= KROK - 1e-9; ceka -= KROK) {
-        N.krokLab();
-        if (performance.now() > kon) ceka = 0;
+    if (!pause) {
+      waits = Math.min(waits + dt * speed, 0.5);
+      const ending = performance.now() + 40;
+      for (; waits >= STEP - 1e-9; waits -= STEP) {
+        N.stepLab();
+        if (performance.now() > ending) waits = 0;
       }
     }
-    const S = N.najdi(sleduj);
+    const S = N.findBy(follow);
     if (S) {
-      kam.cy = mez(DOLE, NAHORE, S.p[1] + 2.5);
-      kam.cx = mez(-1, 1, (S.p[0] + 5) / 25);
+      whereTo.cy = clampTo(BOTTOM, TOP, S.p[1] + 2.5);
+      whereTo.cx = clampTo(-1, 1, (S.p[0] + 5) / 25);
     }
-    if (LAB.zaznam) {
-      const [ms, D] = LAB.zaznam,
-        k = D.kamera.findLast((x) => x[0] <= ms) || D.kamera[0];
+    if (LAB.recording) {
+      const [ms, D] = LAB.recording,
+        k = D.camera.findLast((x) => x[0] <= ms) || D.camera[0];
       if (k && Array.isArray(k[1])) {
-        if (VOLNA_POZA()) VOLNA_POZA(null);
-        [kam.x, kam.y] = [kam.cx, kam.cy] = k[1];
+        if (FREE_POSE()) FREE_POSE(null);
+        [whereTo.x, whereTo.y] = [whereTo.cx, whereTo.cy] = k[1];
       }
-      else if (k) VOLNA_POZA(k[1]);
+      else if (k) FREE_POSE(k[1]);
     }
-    // kreslení nesmí změnit čas ani náhodu života
+    // drawing must not change the time or randomness of life
     const z = [T, TK, sR],
-      zivot = krokZivota;
-    krokZivota = zmrazeno;
-    krok0(dt);
-    krokZivota = zivot;
+      lifeOf = lifeStep;
+    lifeStep = frozen;
+    step0(dt);
+    lifeStep = lifeOf;
     [T, TK, sR] = z;
-    kresliPomucky(S, N.vsechny());
-    popis(S || N.vsechny()[0]);
+    drawAids(S, N.all());
+    description(S || N.all()[0]);
   };
-  lista();
+  bar();
 }

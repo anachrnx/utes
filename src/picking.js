@@ -1,22 +1,22 @@
-// ---------- výběr pod prstem: co je zrovna pod dotykem na obrazovce
-// Vrátí { druh, objekt, x, y } pro živočicha, korál, sasanku nebo drobného tvora, jinak null.
-// x a y jsou souřadnice nalezeného místa na obrazovce v CSS bodech. Počítá se jen při zavolání, ne každý snímek.
-const PRST = 22; // jak velký kus obrazovky prst zakryje (CSS body)
-function najdiPodPrstem(px, py) {
+// ---------- picking under the finger: what is under a touch on the screen right now
+// Returns { kind, object, x, y } for a creature, coral, the anemone or a small creature, otherwise null.
+// x and y are the coordinates of the place found on the screen in CSS pixels. Computed only when called, not in every frame.
+const FINGER_SIZE = 22; // how large a piece of the screen a finger covers (CSS pixels)
+function findUnderFinger(px, py) {
   const m = VP;
-  let nej = null,
-    nejDruh = '',
-    nejH = Infinity,
-    nejX = 0,
-    nejY = 0;
-  // promítne světový bod na obrazovku pomocí stejného mapování jako naObr(): [x, y, hloubka, měřítko]
+  let best = null,
+    bestSpecies = '',
+    bestH = Infinity,
+    bestX = 0,
+    bestY = 0;
+  // projects a world point to the screen with the same mapping as toImage(): [x, y, depth, scale]
   const proj = (p) => {
-    const q = naObr(p);
+    const q = toImage(p);
     if (!q) return null;
     return [q[0], q[1], m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15], q[2]];
   };
-  const vObraze = (x, y) => x >= 0 && x <= PL.vw && y >= 0 && y <= PL.vh;
-  const usecka = (x1, y1, x2, y2) => {
+  const inImage = (x, y) => x >= 0 && x <= PL.vw && y >= 0 && y <= PL.vh;
+  const segmentDist = (x1, y1, x2, y2) => {
     const dx = x2 - x1,
       dy = y2 - y1,
       l = dx * dx + dy * dy;
@@ -24,36 +24,36 @@ function najdiPodPrstem(px, py) {
     t = Math.max(0, Math.min(1, t));
     return Math.hypot(px - (x1 + dx * t), py - (y1 + dy * t));
   };
-  const vezmi = (druh, objekt, q) => {
-    if (q[2] >= nejH) return;
-    nejH = q[2];
-    nej = objekt;
-    nejDruh = druh;
-    nejX = q[0];
-    nejY = q[1];
+  const grab = (species, object, q) => {
+    if (q[2] >= bestH) return;
+    bestH = q[2];
+    best = object;
+    bestSpecies = species;
+    bestX = q[0];
+    bestY = q[1];
   };
-  // místo s kruhovým dosahem: korály, sasanka, drobní tvorové, medúzy
-  const zkus = (druh, objekt, p, polomer, kryt) => {
+  // a place with a round reach: corals, the anemone, small creatures, jellyfish
+  const tryIt = (species, object, p, radius, cover) => {
     const q = proj(p);
-    if (!q || !vObraze(q[0], q[1])) return;
-    const r = Math.max(PRST, polomer * q[3]),
+    if (!q || !inImage(q[0], q[1])) return;
+    const r = Math.max(FINGER_SIZE, radius * q[3]),
       dx = q[0] - px,
       dy = q[1] - py;
     if (dx * dx + dy * dy > r * r) return;
-    if (kryt && zakryte(p)) return;
-    vezmi(druh, objekt, q);
+    if (cover && occluders(p)) return;
+    grab(species, object, q);
   };
-  // ryba je delší než široká: kolem středu se měří oválem podle směru těla, k němu se připočte prst
-  const zkusRybu = (druh, objekt, F, kryt) => {
+  // a fish is longer than wide: around its centre it is measured with an oval along the direction of the body, and the finger is added to it
+  const tryFish = (species, object, F, cover) => {
     const p = F.p,
       q = proj(p);
-    if (!q || !vObraze(q[0], q[1])) return;
+    if (!q || !inImage(q[0], q[1])) return;
     const f = F.f,
-      l = F.dl * 1.05,
-      h = F.dl * 0.56;
+      l = F.len * 1.05,
+      h = F.len * 0.56;
     let up = null;
     if (F.MF && F.d) {
-      const k = F.d.vel * F.k;
+      const k = F.d.sizeF * F.k;
       if (k > 0 && (F.MF[4] || F.MF[5] || F.MF[6]))
         up = [F.MF[4] / k, F.MF[5] / k, F.MF[6] / k];
     }
@@ -62,15 +62,15 @@ function najdiPodPrstem(px, py) {
       b = proj([p[0] - f[0] * l, p[1] - f[1] * l, p[2] - f[2] * l]),
       c = proj([p[0] + up[0] * h, p[1] + up[1] * h, p[2] + up[2] * h]),
       d = proj([p[0] - up[0] * h, p[1] - up[1] * h, p[2] - up[2] * h]);
-    let trefa = false;
+    let hit = false;
     if (a && b && c && d) {
       const ax = [(a[0] - b[0]) / 2, (a[1] - b[1]) / 2],
         ay = [(c[0] - d[0]) / 2, (c[1] - d[1]) / 2],
         la = Math.hypot(ax[0], ax[1]),
         lb = Math.hypot(ay[0], ay[1]);
       if (la > 1e-3 && lb > 1e-3) {
-        const ra = 1 + PRST / la,
-          rb = 1 + PRST / lb;
+        const ra = 1 + FINGER_SIZE / la,
+          rb = 1 + FINGER_SIZE / lb;
         (ax[0] *= ra), (ax[1] *= ra), (ay[0] *= rb), (ay[1] *= rb);
         const det = ax[0] * ay[1] - ax[1] * ay[0],
           cx = (a[0] + b[0]) / 2,
@@ -80,93 +80,93 @@ function najdiPodPrstem(px, py) {
             dy = py - cy,
             u = (dx * ay[1] - dy * ay[0]) / det,
             v = (ax[0] * dy - ax[1] * dx) / det;
-          trefa = u * u + v * v <= 1;
+          hit = u * u + v * v <= 1;
         }
       }
     } else {
       const dx = q[0] - px,
         dy = q[1] - py,
-        r = Math.max(PRST, h * q[3]);
-      trefa = dx * dx + dy * dy <= r * r;
+        r = Math.max(FINGER_SIZE, h * q[3]);
+      hit = dx * dx + dy * dy <= r * r;
     }
-    if (!trefa) return;
-    if (kryt && zakryte(p)) return;
-    vezmi(druh, objekt, q);
+    if (!hit) return;
+    if (cover && occluders(p)) return;
+    grab(species, object, q);
   };
-  // ryby včetně těch v hejnech
-  const zobr = zobrazenych();
-  for (let i = 0; i < RYBY.length; i++) {
-    const F = RYBY[i];
-    if (F.mimo || (F.d && F.d.kuze === false) || (!F.host && i >= zobr)) continue;
-    zkusRybu('zvire', F, F, true);
+  // fish including those in schools
+  const shownFish = shownCount();
+  for (let i = 0; i < FISH.length; i++) {
+    const F = FISH[i];
+    if (F.outside || (F.d && F.d.skin === false) || (!F.host && i >= shownFish)) continue;
+    tryFish('animal', F, F, true);
   }
-  for (const h of HEJNA) {
-    const n = Math.round(h.F.length * NAS.ryby);
+  for (const h of SCHOOLS) {
+    const n = Math.round(h.F.length * SETTINGS.fishes);
     for (let i = 0; i < n; i++) {
       const F = h.F[i];
-      if (F.mimo || (F.d && F.d.kuze === false) || Math.abs(F.p[1] - OKO[1]) >= 34) continue;
-      zkusRybu('zvire', F, F, true);
+      if (F.outside || (F.d && F.d.skin === false) || Math.abs(F.p[1] - EYE[1]) >= 34) continue;
+      tryFish('animal', F, F, true);
     }
   }
-  // muréna: měří se k její páteři viditelné části
-  if (MUR && EKO.n.mur > 0.3 && !MUR.skryta && MUR.st && Math.abs(MUR.st[1] - OKO[1]) < 32 + MUR.rr) {
-    const q = proj(MUR.st);
-    if (q && vObraze(q[0], q[1]) && (MUR.stav == 'dira' || !zakryte(MUR.st))) {
-      const r = Math.max(PRST, 2 * q[3]),
-        krok = MUL / (MUB - 1),
-        n = Math.min(MUB, Math.max(1, Math.ceil((MUR.venku - MUR.zas) / krok) + 1));
+  // moray: measured to the spine of its visible part
+  if (MORAY && ECO.n.morays > 0.3 && !MORAY.isHidden && MORAY.st && Math.abs(MORAY.st[1] - EYE[1]) < 32 + MORAY.rr) {
+    const q = proj(MORAY.st);
+    if (q && inImage(q[0], q[1]) && (MORAY.state == 'hole' || !occluders(MORAY.st))) {
+      const r = Math.max(FINGER_SIZE, 2 * q[3]),
+        step = MORAY_LENGTH / (MORAY_POINTS - 1),
+        n = Math.min(MORAY_POINTS, Math.max(1, Math.ceil((MORAY.emerged - MORAY.knock) / step) + 1));
       let pos = null,
         d = Infinity;
       for (let i = 0; i < n; i++) {
-        const t = proj([MUR.B[i * 4], MUR.B[i * 4 + 1], MUR.B[i * 4 + 2]]);
+        const t = proj([MORAY.B[i * 4], MORAY.B[i * 4 + 1], MORAY.B[i * 4 + 2]]);
         if (!t) continue;
-        d = Math.min(d, pos ? usecka(pos[0], pos[1], t[0], t[1]) : Math.hypot(t[0] - px, t[1] - py));
+        d = Math.min(d, pos ? segmentDist(pos[0], pos[1], t[0], t[1]) : Math.hypot(t[0] - px, t[1] - py));
         pos = t;
       }
-      if (d <= r) vezmi('zvire', MUR, q);
+      if (d <= r) grab('animal', MORAY, q);
     }
   }
-  // vzácní hosté a medúzy
-  if (HOST && HOST.kdo && HOST.p) zkus('zvire', HOST, HOST.p, HOST.rr * 0.85, false);
-  for (const h of SMECKY) {
-    if (!medVidet(h)) continue;
-    for (const med of h.M) if (med.al > 0.02) zkus('zvire', med, med.p, med.k * 1.3, false);
+  // rare guests and jellyfish
+  if (HOST && HOST.who && HOST.p) tryIt('animal', HOST, HOST.p, HOST.rr * 0.85, false);
+  for (const h of JELLY_GROUPS) {
+    if (!jellyVisible(h)) continue;
+    for (const jelly of h.M) if (jelly.al > 0.02) tryIt('animal', jelly, jelly.p, jelly.k * 1.3, false);
   }
-  // korály a sasanka
-  for (const c of KOR) {
-    if (!c.v || c.hl || c.jm == 'sasanka') continue;
+  // corals and the anemone
+  for (const c of CORALS) {
+    if (!c.v || c.hl || c.kind == 'anemone') continue;
     const k = c.r * c.v;
-    zkus(
-      'koral',
+    tryIt(
+      'coral',
       c,
       [c.p[0] + c.u[0] * k * 0.4, c.p[1] + c.u[1] * k * 0.4, c.p[2] + c.u[2] * k * 0.4],
       k * 0.85,
       false,
     );
   }
-  const sf = sasPriprav();
-  if (sf) zkus('sasanka', SAS, sf.p, sf.rr * 0.8, false);
-  // ježci, plži, krevety, červi, lilijice a trnová koruna
-  for (const g of CERVI) {
-    if (!g.je || Math.abs(g.p[1] - OKO[1]) >= 24 + g.rr) continue;
-    for (const w of g.w) zkus('drobek', w, w.p, 1.6 * w.k, true);
+  const sf = anemonePrepare();
+  if (sf) tryIt('anemone', ANEMONE, sf.p, sf.rr * 0.8, false);
+  // urchins, slugs, shrimps, worms, feather stars and the crown-of-thorns starfish
+  for (const g of WORMS) {
+    if (!g.is || Math.abs(g.p[1] - EYE[1]) >= 24 + g.rr) continue;
+    for (const w of g.w) tryIt('crumb', w, w.p, 1.6 * w.k, true);
   }
-  for (const J of JEZCI)
-    if (DNU >= J.den) {
-      const q = naCeste(J.C, J.u),
+  for (const J of URCHINS)
+    if (DAYS >= J.day) {
+      const q = onTheWay(J.C, J.u),
         p = q.p.map((v, i) => v + q.n[i] * J.k * 0.55);
-      if (Math.abs(p[1] - OKO[1]) < 30) zkus('drobek', J, p, J.k * 5.9, true);
+      if (Math.abs(p[1] - EYE[1]) < 30) tryIt('crumb', J, p, J.k * 5.9, true);
     }
-  for (const P of PLZI)
-    if (DNU >= P.den && Math.abs(P.p[1] - OKO[1]) < 26) zkus('drobek', P, P.p, 1.7 * P.k + 0.3, true);
-  if (DNU >= 15)
-    for (const K of KREV)
-      if (Math.abs(K.a.p[1] - OKO[1]) < 28)
-        zkus('drobek', K, K.a.p.map((v, i) => v + K.a.n[i] * 0.5), 4.4 * K.k, true);
-  for (const l of LILIE)
-    if (l && DNU >= l.den && Math.abs(l.a.p[1] - OKO[1]) < 28)
-      zkus('drobek', l, [l.a.p[0], l.a.p[1] + 1.6 * l.k, l.a.p[2] + 0.6 * l.k], 3.6 * l.k, true);
-  if (NEPO && NEPO.typ == 'hvezda' && NEPO.st != 'pryc' && NEPO.M && Math.abs(NEPO.p[1] - OKO[1]) < 44)
-    zkus('drobek', NEPO, NEPO.p, NEPO.rr, true);
-  return nej ? { druh: nejDruh, objekt: nej, x: nejX, y: nejY } : null;
+  for (const P of SNAILS)
+    if (DAYS >= P.day && Math.abs(P.p[1] - EYE[1]) < 26) tryIt('crumb', P, P.p, 1.7 * P.k + 0.3, true);
+  if (DAYS >= 15)
+    for (const K of SHRIMPS)
+      if (Math.abs(K.a.p[1] - EYE[1]) < 28)
+        tryIt('crumb', K, K.a.p.map((v, i) => v + K.a.n[i] * 0.5), 4.4 * K.k, true);
+  for (const l of CRINOIDS)
+    if (l && DAYS >= l.day && Math.abs(l.a.p[1] - EYE[1]) < 28)
+      tryIt('crumb', l, [l.a.p[0], l.a.p[1] + 1.6 * l.k, l.a.p[2] + 0.6 * l.k], 3.6 * l.k, true);
+  if (TROUBLE && TROUBLE.type == 'starfish' && TROUBLE.st != 'gone' && TROUBLE.M && Math.abs(TROUBLE.p[1] - EYE[1]) < 44)
+    tryIt('crumb', TROUBLE, TROUBLE.p, TROUBLE.rr, true);
+  return best ? { species: bestSpecies, object: best, x: bestX, y: bestY } : null;
 }

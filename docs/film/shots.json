@@ -1,1330 +1,1330 @@
 {
-  "film": "Jeden den na útesu",
-  "delka_sekund": 464,
-  "kamera": "cil = bod, na který kamera míří [x, y, z]; azimut a vyska v radiánech; vzdalenost od cíle. Stejné jednotky jako volná kamera ve větvi spike/free-camera-test. Zorný úhel se mění podle orientace displeje.",
-  "zabery": [
+  "film": "One day on the reef",
+  "duration_seconds": 464,
+  "camera": "target = the point the camera aims at [x, y, z]; azimuth and height in radians; distance from the target. The same units as the free camera on branch spike/free-camera-test. The field of view changes with the orientation of the display.",
+  "shots": [
     {
-      "cislo": 1,
-      "zacatek": "0:00",
-      "sekund": 16,
-      "scena": "Nad hladinou",
-      "svetlo": "zlaté ráno",
-      "kamera": {
-        "od": null,
-        "do": null,
-        "pohyb": "pomalý let nízko nad vodou směrem vpřed"
+      "number": 1,
+      "start": "0:00",
+      "seconds": 16,
+      "scene": "Above the surface",
+      "light": "golden morning",
+      "camera": {
+        "from": null,
+        "to": null,
+        "motion": "slow flight low over the water, forward"
       },
-      "akce": "Klidné moře za svítání. Objeví se název filmu.",
-      "titulek": "Jeden den na útesu",
-      "hudba": "tichý úvod, drží se jeden tón a šum vln"
+      "action": "A calm sea at dawn. The name of the film appears.",
+      "subtitle": "One day on the reef",
+      "music": "quiet opening, one held tone and the sound of waves"
     },
     {
-      "cislo": 2,
-      "zacatek": "0:16",
-      "sekund": 12,
-      "scena": "Nad hladinou",
-      "svetlo": "zlaté ráno",
-      "kamera": {
-        "od": null,
-        "do": null,
-        "pohyb": "sklopení dolů a přiblížení k hladině"
+      "number": 2,
+      "start": "0:16",
+      "seconds": 12,
+      "scene": "Above the surface",
+      "light": "golden morning",
+      "camera": {
+        "from": null,
+        "to": null,
+        "motion": "tilting down and approaching the surface"
       },
-      "akce": "Kamera se sklání k vlnám, pod hladinou prosvítají tmavé obrysy útesu.",
-      "titulek": "",
-      "hudba": "přidají se měkké akordy"
+      "action": "The camera bends to the waves, dark outlines of the reef show through under the surface.",
+      "subtitle": "",
+      "music": "soft chords join in"
     },
     {
-      "cislo": 3,
-      "zacatek": "0:28",
-      "sekund": 12,
-      "scena": "Nad hladinou",
-      "svetlo": "zlaté ráno",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 3,
+      "start": "0:28",
+      "seconds": 12,
+      "scene": "Above the surface",
+      "light": "golden morning",
+      "camera": {
+        "from": {
+          "target": [
             -6,
             24,
             0
           ],
-          "azimut": 0,
-          "vyska": -0.3,
-          "vzdalenost": 62
+          "azimuth": 0,
+          "height": -0.3,
+          "distance": 62
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -6,
             10,
             0
           ],
-          "azimut": 0,
-          "vyska": 0.03,
-          "vzdalenost": 70
+          "azimuth": 0,
+          "height": 0.03,
+          "distance": 70
         },
-        "pohyb": "klesání od hladiny k vrcholu útesu"
+        "motion": "sinking from the surface to the top of the reef"
       },
-      "akce": "Ponor. Obraz projde hladinou a kamera klesá k útesu.",
-      "titulek": "Pod hladinou začíná ráno.",
-      "hudba": "vlny utichnou, nastoupí hlavní motiv"
+      "action": "The dive. The picture passes through the surface and the camera sinks to the reef.",
+      "subtitle": "Below the surface, morning begins.",
+      "music": "the waves fall silent, the main theme comes in"
     },
     {
-      "cislo": 4,
-      "zacatek": "0:40",
-      "sekund": 12,
-      "scena": "Probouzení",
-      "svetlo": "šikmé ranní paprsky",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 4,
+      "start": "0:40",
+      "seconds": 12,
+      "scene": "Awakening",
+      "light": "slanting morning rays",
+      "camera": {
+        "from": {
+          "target": [
             -7,
             -2,
             0
           ],
-          "azimut": -0.1,
-          "vyska": 0.06,
-          "vzdalenost": 82
+          "azimuth": -0.1,
+          "height": 0.06,
+          "distance": 82
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -7,
             -2,
             0
           ],
-          "azimut": -0.1,
-          "vyska": 0.06,
-          "vzdalenost": 82
+          "azimuth": -0.1,
+          "height": 0.06,
+          "distance": 82
         },
-        "pohyb": "pomalý sjezd dolů s mírným otáčením"
+        "motion": "slow move down with a slight turn"
       },
-      "akce": "Široký pohled na útes, ze kterého se zvedají první ryby.",
-      "titulek": "Ryby opouštějí noční úkryty.",
-      "hudba": "hlavní motiv, pomalý"
+      "action": "A wide view of the reef, from which the first fish rise.",
+      "subtitle": "Fish leave their night shelters.",
+      "music": "main theme, slow"
     },
     {
-      "cislo": 5,
-      "zacatek": "0:52",
-      "sekund": 12,
-      "scena": "Probouzení",
-      "svetlo": "šikmé ranní paprsky",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 5,
+      "start": "0:52",
+      "seconds": 12,
+      "scene": "Awakening",
+      "light": "slanting morning rays",
+      "camera": {
+        "from": {
+          "target": [
             -20,
             9,
             10
           ],
-          "azimut": -0.15,
-          "vyska": -0.05,
-          "vzdalenost": 44
+          "azimuth": -0.15,
+          "height": -0.05,
+          "distance": 44
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -14,
             9,
             10
           ],
-          "azimut": -0.15,
-          "vyska": -0.05,
-          "vzdalenost": 44
+          "azimuth": -0.15,
+          "height": -0.05,
+          "distance": 44
         },
-        "pohyb": "pomalý boční posun"
+        "motion": "slow sideways move"
       },
-      "akce": "Sapíni se rojí nad větevníky.",
-      "titulek": "Sapíni chytají drobné korýše nad větevníky.",
-      "hudba": "přidá se lehká figura"
+      "action": "Chromis swarm above the branching corals.",
+      "subtitle": "Chromis pick tiny crustaceans above the branching corals.",
+      "music": "a light figure joins in"
     },
     {
-      "cislo": 6,
-      "zacatek": "1:04",
-      "sekund": 12,
-      "scena": "Probouzení",
-      "svetlo": "šikmé ranní paprsky",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 6,
+      "start": "1:04",
+      "seconds": 12,
+      "scene": "Awakening",
+      "light": "slanting morning rays",
+      "camera": {
+        "from": {
+          "target": [
             -12,
             -2,
             19
           ],
-          "azimut": 0.2,
-          "vyska": 0.05,
-          "vzdalenost": 30
+          "azimuth": 0.2,
+          "height": 0.05,
+          "distance": 30
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -5,
             -2,
             19
           ],
-          "azimut": 0.2,
-          "vyska": 0.05,
-          "vzdalenost": 30
+          "azimuth": 0.2,
+          "height": 0.05,
+          "distance": 30
         },
-        "pohyb": "sledování ryby zleva doprava"
+        "motion": "following a fish from left to right"
       },
-      "akce": "Bodlok vyplouvá ze štěrbiny a protáhne se kolem kamery.",
-      "titulek": "Bodlok celý den spásá řasy.",
-      "hudba": "hravá figura"
+      "action": "The tang swims out of a crevice and squeezes past the camera.",
+      "subtitle": "The tang grazes on algae all day long.",
+      "music": "playful figure"
     },
     {
-      "cislo": 7,
-      "zacatek": "1:16",
-      "sekund": 12,
-      "scena": "Probouzení",
-      "svetlo": "šikmé ranní paprsky",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 7,
+      "start": "1:16",
+      "seconds": 12,
+      "scene": "Awakening",
+      "light": "slanting morning rays",
+      "camera": {
+        "from": {
+          "target": [
             -14,
             -7,
             25
           ],
-          "azimut": 0.1,
-          "vyska": 0.05,
-          "vzdalenost": 38
+          "azimuth": 0.1,
+          "height": 0.05,
+          "distance": 38
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -14,
             -7,
             25
           ],
-          "azimut": 0.1,
-          "vyska": 0.05,
-          "vzdalenost": 30.4
+          "azimuth": 0.1,
+          "height": 0.05,
+          "distance": 30.4
         },
-        "pohyb": "přiblížení k hejnu"
+        "motion": "approaching the school"
       },
-      "akce": "Hejno anthiasů vystupuje z úkrytu mezi korály. Jeden malý zůstává vzadu.",
-      "titulek": "",
-      "hudba": "motiv hrdiny: tři tóny"
+      "action": "The school of anthias comes out of its shelter among the corals. One small fish stays behind.",
+      "subtitle": "",
+      "music": "theme of the hero: three tones"
     },
     {
-      "cislo": 8,
-      "zacatek": "1:28",
-      "sekund": 12,
-      "scena": "Probouzení",
-      "svetlo": "šikmé ranní paprsky",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 8,
+      "start": "1:28",
+      "seconds": 12,
+      "scene": "Awakening",
+      "light": "slanting morning rays",
+      "camera": {
+        "from": {
+          "target": [
             -10,
             -3,
             23
           ],
-          "azimut": 0.25,
-          "vyska": 0.04,
-          "vzdalenost": 20
+          "azimuth": 0.25,
+          "height": 0.04,
+          "distance": 20
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -10,
             -3,
             23
           ],
-          "azimut": 0.4,
-          "vyska": 0.04,
-          "vzdalenost": 20
+          "azimuth": 0.4,
+          "height": 0.04,
+          "distance": 20
         },
-        "pohyb": "pomalé přiblížení a jemné obtočení"
+        "motion": "slow approach and a gentle orbit"
       },
-      "akce": "Detail: poznáváme hrdinu. Vyplave před kameru a rozhlédne se.",
-      "titulek": "Jeden z nich je ještě malý.\nDnes půjdeme s ním.",
-      "hudba": "motiv hrdiny, sólo"
+      "action": "Close-up: we meet the hero. It swims in front of the camera and looks around.",
+      "subtitle": "One of them is still small.\nToday we follow her.",
+      "music": "theme of the hero, solo"
     },
     {
-      "cislo": 9,
-      "zacatek": "1:40",
-      "sekund": 12,
-      "scena": "Město",
-      "svetlo": "poledne",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 9,
+      "start": "1:40",
+      "seconds": 12,
+      "scene": "City",
+      "light": "noon",
+      "camera": {
+        "from": {
+          "target": [
             -4,
             -42,
             0
           ],
-          "azimut": 0.18,
-          "vyska": 0.04,
-          "vzdalenost": 258.5
+          "azimuth": 0.18,
+          "height": 0.04,
+          "distance": 258.5
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -4,
             -42,
             0
           ],
-          "azimut": 0.18,
-          "vyska": 0.04,
-          "vzdalenost": 284.4
+          "azimuth": 0.18,
+          "height": 0.04,
+          "distance": 284.4
         },
-        "pohyb": "odjezd od hejna na celý útes"
+        "motion": "pulling back from the school to the whole reef"
       },
-      "akce": "Celý útes od hladiny po hloubku.",
-      "titulek": "Přes den je útes plný života.",
-      "hudba": "plný orchestr, hlavní motiv"
+      "action": "The whole reef from the surface to the deep.",
+      "subtitle": "By day, the reef is full of life.",
+      "music": "full orchestra, main theme"
     },
     {
-      "cislo": 10,
-      "zacatek": "1:52",
-      "sekund": 12,
-      "scena": "Město",
-      "svetlo": "poledne",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 10,
+      "start": "1:52",
+      "seconds": 12,
+      "scene": "City",
+      "light": "noon",
+      "camera": {
+        "from": {
+          "target": [
             -13.1,
             -11.3,
             9.6
           ],
-          "azimut": 0.1,
-          "vyska": 0.12,
-          "vzdalenost": 30
+          "azimuth": 0.1,
+          "height": 0.12,
+          "distance": 30
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -13.1,
             -11.3,
             9.6
           ],
-          "azimut": 0.4,
-          "vyska": 0.12,
-          "vzdalenost": 30
+          "azimuth": 0.4,
+          "height": 0.12,
+          "distance": 30
         },
-        "pohyb": "pomalé kroužení kolem sasanky"
+        "motion": "slow orbit around the anemone"
       },
-      "akce": "Klauni mezi chapadly sasanky.",
-      "titulek": "Klauni bydlí v sasance. Jiné ryby popálí,\nje chrání sliz.",
-      "hudba": "hravé, rytmické"
+      "action": "Clownfish among the tentacles of the anemone.",
+      "subtitle": "Clownfish live in the anemone. It stings other fish,\nbut slime protects them.",
+      "music": "playful, rhythmical"
     },
     {
-      "cislo": 11,
-      "zacatek": "2:04",
-      "sekund": 12,
-      "scena": "Město",
-      "svetlo": "poledne",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 11,
+      "start": "2:04",
+      "seconds": 12,
+      "scene": "City",
+      "light": "noon",
+      "camera": {
+        "from": {
+          "target": [
             -9.8,
             -22.5,
             13.2
           ],
-          "azimut": -0.1,
-          "vyska": 0.12,
-          "vzdalenost": 32
+          "azimuth": -0.1,
+          "height": 0.12,
+          "distance": 32
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -4.8,
             -22.5,
             13.2
           ],
-          "azimut": -0.1,
-          "vyska": 0.12,
-          "vzdalenost": 32
+          "azimuth": -0.1,
+          "height": 0.12,
+          "distance": 32
         },
-        "pohyb": "boční sledování těsně u skály"
+        "motion": "following from the side close to the rock"
       },
-      "akce": "Bodlok okusuje řasy na skále.",
-      "titulek": "Spásáním řas dělá korálům místo ke světlu.",
-      "hudba": "hravé, rytmické"
+      "action": "The tang nibbles algae on the rock.",
+      "subtitle": "By grazing algae, it clears space and light for corals.",
+      "music": "playful, rhythmical"
     },
     {
-      "cislo": 12,
-      "zacatek": "2:16",
-      "sekund": 12,
-      "scena": "Město",
-      "svetlo": "poledne",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 12,
+      "start": "2:16",
+      "seconds": 12,
+      "scene": "City",
+      "light": "noon",
+      "camera": {
+        "from": {
+          "target": [
             -8,
             -30,
             21
           ],
-          "azimut": 0.15,
-          "vyska": 0.08,
-          "vzdalenost": 28
+          "azimuth": 0.15,
+          "height": 0.08,
+          "distance": 28
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -8,
             -30,
             21
           ],
-          "azimut": 0.15,
-          "vyska": 0.08,
-          "vzdalenost": 23
+          "azimuth": 0.15,
+          "height": 0.08,
+          "distance": 23
         },
-        "pohyb": "pomalé přiblížení"
+        "motion": "slow approach"
       },
-      "akce": "Zobec vybírá kořist ze štěrbin ve skále.",
-      "titulek": "Zobec vybírá drobnou kořist\nze štěrbin dlouhým čenichem.",
-      "hudba": "jemná figura, dřevěné dechy"
+      "action": "The butterflyfish picks prey from crevices in the rock.",
+      "subtitle": "The butterflyfish picks tiny prey\nfrom crevices with its long snout.",
+      "music": "gentle figure, woodwinds"
     },
     {
-      "cislo": 13,
-      "zacatek": "2:28",
-      "sekund": 12,
-      "scena": "Město",
-      "svetlo": "poledne",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 13,
+      "start": "2:28",
+      "seconds": 12,
+      "scene": "City",
+      "light": "noon",
+      "camera": {
+        "from": {
+          "target": [
             -20,
             -4,
             23
           ],
-          "azimut": -0.1,
-          "vyska": 0.03,
-          "vzdalenost": 36
+          "azimuth": -0.1,
+          "height": 0.03,
+          "distance": 36
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -14,
             -4,
             23
           ],
-          "azimut": -0.1,
-          "vyska": 0.03,
-          "vzdalenost": 36
+          "azimuth": -0.1,
+          "height": 0.03,
+          "distance": 36
         },
-        "pohyb": "sledování hejna"
+        "motion": "following the school"
       },
-      "akce": "Hrdina v hejnu chytá plankton ve volné vodě. Je nejmenší.",
-      "titulek": "Drží se u svého hejna.",
-      "hudba": "hlavní motiv s motivem hrdiny"
+      "action": "The hero catches plankton with the school in open water. It is the smallest one.",
+      "subtitle": "She keeps close to her shoal.",
+      "music": "main theme with the theme of the hero"
     },
     {
-      "cislo": 14,
-      "zacatek": "2:40",
-      "sekund": 12,
-      "scena": "Čisticí stanice",
-      "svetlo": "odpoledne",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 14,
+      "start": "2:40",
+      "seconds": 12,
+      "scene": "Cleaning station",
+      "light": "afternoon",
+      "camera": {
+        "from": {
+          "target": [
             -5.8,
             -8.9,
             24.7
           ],
-          "azimut": 0.05,
-          "vyska": 0.08,
-          "vzdalenost": 56
+          "azimuth": 0.05,
+          "height": 0.08,
+          "distance": 56
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -5.8,
             -8.9,
             24.7
           ],
-          "azimut": 0.05,
-          "vyska": 0.08,
-          "vzdalenost": 44.8
+          "azimuth": 0.05,
+          "height": 0.08,
+          "distance": 44.8
         },
-        "pohyb": "klidný nájezd ke stanici"
+        "motion": "calm approach to the station"
       },
-      "akce": "Kanic připlouvá ke stanici čističe a zastaví se.",
-      "titulek": "I lovec si chodí pro očistu.",
-      "hudba": "lehký, pomalý valčík"
+      "action": "The grouper arrives at the cleaner's station and stops.",
+      "subtitle": "Even a hunter comes to be cleaned.",
+      "music": "light, slow waltz"
     },
     {
-      "cislo": 15,
-      "zacatek": "2:52",
-      "sekund": 12,
-      "scena": "Čisticí stanice",
-      "svetlo": "odpoledne",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 15,
+      "start": "2:52",
+      "seconds": 12,
+      "scene": "Cleaning station",
+      "light": "afternoon",
+      "camera": {
+        "from": {
+          "target": [
             -4.8,
             -8.9,
             24.7
           ],
-          "azimut": 0.25,
-          "vyska": 0.04,
-          "vzdalenost": 32
+          "azimuth": 0.25,
+          "height": 0.04,
+          "distance": 32
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -4.8,
             -8.9,
             24.7
           ],
-          "azimut": 0.5,
-          "vyska": 0.04,
-          "vzdalenost": 32
+          "azimuth": 0.5,
+          "height": 0.04,
+          "distance": 32
         },
-        "pohyb": "sledování čističe podél těla"
+        "motion": "following the cleaner along the body"
       },
-      "akce": "Pyskoun prohlíží kaniči bok a hlavu.",
-      "titulek": "Pyskoun rozpůlený vyzobává rybám parazity.",
-      "hudba": "valčík, přidá se pizzicato"
+      "action": "The wrasse inspects the side and head of the grouper.",
+      "subtitle": "The cleaner wrasse picks parasites off other fish.",
+      "music": "waltz, pizzicato joins in"
     },
     {
-      "cislo": 16,
-      "zacatek": "3:04",
-      "sekund": 14,
-      "scena": "Čisticí stanice",
-      "svetlo": "odpoledne",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 16,
+      "start": "3:04",
+      "seconds": 14,
+      "scene": "Cleaning station",
+      "light": "afternoon",
+      "camera": {
+        "from": {
+          "target": [
             2.7,
             -8.9,
             26.6
           ],
-          "azimut": 0.5,
-          "vyska": 0.02,
-          "vzdalenost": 19
+          "azimuth": 0.5,
+          "height": 0.02,
+          "distance": 19
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             2.7,
             -8.9,
             26.6
           ],
-          "azimut": 0.5,
-          "vyska": 0.02,
-          "vzdalenost": 16.1
+          "azimuth": 0.5,
+          "height": 0.02,
+          "distance": 16.1
         },
-        "pohyb": "velký detail tlamy"
+        "motion": "extreme close-up of the mouth"
       },
-      "akce": "Kanic otevře tlamu a čistič vpluje dovnitř. Lehčí, úsměvná chvíle.",
-      "titulek": "Velké ryby ho pustí i do tlamy.",
-      "hudba": "valčík se zastaví na pauze a vtipně dohraje"
+      "action": "The grouper opens its mouth and the cleaner swims inside. A lighter moment with a smile.",
+      "subtitle": "Big fish even let it inside their mouths.",
+      "music": "the waltz stops on a rest and ends wittily"
     },
     {
-      "cislo": 17,
-      "zacatek": "3:18",
-      "sekund": 12,
-      "scena": "Čisticí stanice",
-      "svetlo": "odpoledne",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 17,
+      "start": "3:18",
+      "seconds": 12,
+      "scene": "Cleaning station",
+      "light": "afternoon",
+      "camera": {
+        "from": {
+          "target": [
             -11.8,
             -5.9,
             30.7
           ],
-          "azimut": -0.25,
-          "vyska": 0.08,
-          "vzdalenost": 40
+          "azimuth": -0.25,
+          "height": 0.08,
+          "distance": 40
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -11.8,
             -5.9,
             30.7
           ],
-          "azimut": -0.4,
-          "vyska": 0.08,
-          "vzdalenost": 40
+          "azimuth": -0.4,
+          "height": 0.08,
+          "distance": 40
         },
-        "pohyb": "přeostření z hrdiny na stanici"
+        "motion": "refocus from the hero to the station"
       },
-      "akce": "Hrdina z povzdálí přihlíží, pak spěchá za hejnem.",
-      "titulek": "",
-      "hudba": "valčík doznívá"
+      "action": "The hero watches from a distance, then hurries after the school.",
+      "subtitle": "",
+      "music": "the waltz fades out"
     },
     {
-      "cislo": 18,
-      "zacatek": "3:30",
-      "sekund": 10,
-      "scena": "Návštěvník",
-      "svetlo": "pozdní odpoledne",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 18,
+      "start": "3:30",
+      "seconds": 10,
+      "scene": "Visitor",
+      "light": "late afternoon",
+      "camera": {
+        "from": {
+          "target": [
             -67.4,
             -4.5,
             -104.4
           ],
-          "azimut": 0.1,
-          "vyska": -0.05,
-          "vzdalenost": 120
+          "azimuth": 0.1,
+          "height": -0.05,
+          "distance": 120
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -67.4,
             -4.5,
             -104.4
           ],
-          "azimut": -0.1,
-          "vyska": -0.05,
-          "vzdalenost": 120
+          "azimuth": -0.1,
+          "height": -0.05,
+          "distance": 120
         },
-        "pohyb": "kamera pomalu otáčí k modré vodě"
+        "motion": "the camera turns slowly to the blue water"
       },
-      "akce": "Z modré vody se vynořuje velký stín.",
-      "titulek": "",
-      "hudba": "hluboký táhlý tón, vše ostatní ztichne"
+      "action": "A large shadow emerges from the blue water.",
+      "subtitle": "",
+      "music": "a deep long tone, everything else falls silent"
     },
     {
-      "cislo": 19,
-      "zacatek": "3:40",
-      "sekund": 14,
-      "scena": "Návštěvník",
-      "svetlo": "pozdní odpoledne",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 19,
+      "start": "3:40",
+      "seconds": 14,
+      "scene": "Visitor",
+      "light": "late afternoon",
+      "camera": {
+        "from": {
+          "target": [
             -38.7,
             -2.7,
             -72.9
           ],
-          "azimut": 0.25,
-          "vyska": -0.2,
-          "vzdalenost": 82
+          "azimuth": 0.25,
+          "height": -0.2,
+          "distance": 82
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -28.7,
             -2.7,
             -72.9
           ],
-          "azimut": 0.25,
-          "vyska": -0.2,
-          "vzdalenost": 82
+          "azimuth": 0.25,
+          "height": -0.2,
+          "distance": 82
         },
-        "pohyb": "sledování manty, pohled vzhůru"
+        "motion": "following the manta, looking up"
       },
-      "akce": "Manta proplouvá volnou vodou za hranou útesu, pohled mírně zdola.",
-      "titulek": "Manta měří od křídla ke křídlu\ntři až pět metrů.",
-      "hudba": "široké smyčce, úžas"
+      "action": "The manta glides through open water beyond the edge of the reef, seen slightly from below.",
+      "subtitle": "A manta ray measures three to five metres\nfrom wingtip to wingtip.",
+      "music": "broad strings, wonder"
     },
     {
-      "cislo": 20,
-      "zacatek": "3:54",
-      "sekund": 11,
-      "scena": "Návštěvník",
-      "svetlo": "pozdní odpoledne",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 20,
+      "start": "3:54",
+      "seconds": 11,
+      "scene": "Visitor",
+      "light": "late afternoon",
+      "camera": {
+        "from": {
+          "target": [
             -41.5,
             -3.7,
             -72.5
           ],
-          "azimut": 0.15,
-          "vyska": -0.12,
-          "vzdalenost": 100
+          "azimuth": 0.15,
+          "height": -0.12,
+          "distance": 100
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -37.5,
             -3.7,
             -72.5
           ],
-          "azimut": 0.15,
-          "vyska": -0.12,
-          "vzdalenost": 100
+          "azimuth": 0.15,
+          "height": -0.12,
+          "distance": 100
         },
-        "pohyb": "kamera drží hrdinu, manta jím prochází v pozadí"
+        "motion": "the camera holds the hero, the manta passes behind it"
       },
-      "akce": "Malý hrdina vpředu, za ním obrovské křídlo. Měřítko.",
-      "titulek": "Živí se planktonem.",
-      "hudba": "smyčce s motivem hrdiny"
+      "action": "The small hero in front, a huge wing behind it. Scale.",
+      "subtitle": "It feeds on plankton.",
+      "music": "strings with the theme of the hero"
     },
     {
-      "cislo": 21,
-      "zacatek": "4:05",
-      "sekund": 10,
-      "scena": "Návštěvník",
-      "svetlo": "pozdní odpoledne",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 21,
+      "start": "4:05",
+      "seconds": 10,
+      "scene": "Visitor",
+      "light": "late afternoon",
+      "camera": {
+        "from": {
+          "target": [
             -49.3,
             -0.6,
             -95.2
           ],
-          "azimut": 0.05,
-          "vyska": -0.05,
-          "vzdalenost": 125
+          "azimuth": 0.05,
+          "height": -0.05,
+          "distance": 125
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -49.3,
             -0.6,
             -95.2
           ],
-          "azimut": 0.05,
-          "vyska": -0.05,
-          "vzdalenost": 131.3
+          "azimuth": 0.05,
+          "height": -0.05,
+          "distance": 131.3
         },
-        "pohyb": "kamera zůstává, manta mizí v dálce"
+        "motion": "the camera stays, the manta disappears in the distance"
       },
-      "akce": "Manta odplouvá zpět do modré. Ryby se vracejí na svá místa.",
-      "titulek": "",
-      "hudba": "smyčce se ztišují"
+      "action": "The manta swims back into the blue. The fish return to their places.",
+      "subtitle": "",
+      "music": "the strings grow quiet"
     },
     {
-      "cislo": 22,
-      "zacatek": "4:15",
-      "sekund": 17,
-      "scena": "Soumrak",
-      "svetlo": "západ slunce",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 22,
+      "start": "4:15",
+      "seconds": 17,
+      "scene": "Dusk",
+      "light": "sunset",
+      "camera": {
+        "from": {
+          "target": [
             -13,
             2,
             6
           ],
-          "azimut": -0.2,
-          "vyska": 0.06,
-          "vzdalenost": 56
+          "azimuth": -0.2,
+          "height": 0.06,
+          "distance": 56
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -13,
             -4,
             6
           ],
-          "azimut": -0.2,
-          "vyska": 0.06,
-          "vzdalenost": 56
+          "azimuth": -0.2,
+          "height": 0.06,
+          "distance": 56
         },
-        "pohyb": "pomalý sjezd od hejna sapínů ke korálu"
+        "motion": "slow move from the school of chromis to a coral"
       },
-      "akce": "Slunce zapadá. Bodlok míří ke skále, sapíni se stahují mezi větve.",
-      "titulek": "Stmívá se. Sapíni se schovají\nmezi větve a tam budou spát.",
-      "hudba": "teplé, zpomalující; první nízké tóny"
+      "action": "The sun is setting. The tang heads for the rock, the chromis draw back among the branches.",
+      "subtitle": "Dusk falls. The chromis hide\namong the branches and will sleep there.",
+      "music": "warm, slowing down; the first low tones"
     },
     {
-      "cislo": 23,
-      "zacatek": "4:32",
-      "sekund": 15,
-      "scena": "Drama: pilot",
-      "svetlo": "západ slunce",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 23,
+      "start": "4:32",
+      "seconds": 15,
+      "scene": "Drama: pilot",
+      "light": "sunset",
+      "camera": {
+        "from": {
+          "target": [
             -12,
             2,
             24
           ],
-          "azimut": 0.15,
-          "vyska": 0.1,
-          "vzdalenost": 76
+          "azimuth": 0.15,
+          "height": 0.1,
+          "distance": 76
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -15,
             -5,
             26
           ],
-          "azimut": 0.02,
-          "vyska": 0.05,
-          "vzdalenost": 44
+          "azimuth": 0.02,
+          "height": 0.05,
+          "distance": 44
         },
-        "pohyb": "široký, pomalý sjezd dolů (15 s)"
+        "motion": "wide, slow move down (15 s)"
       },
-      "akce": "Široký záběr, pomalý sjezd. Hejno anthiasů se shromažďuje, mezi nimi hrdina.",
-      "titulek": "Anthiasové se stahují k sobě.",
-      "hudba": "klidný tep, hluboké smyčce",
+      "action": "A wide shot, a slow move down. The school of anthias gathers, the hero among them.",
+      "subtitle": "The anthias shoal gathers close.",
+      "music": "calm pulse, deep strings",
       "pilot": {
-        "beaty": [
+        "beats": [
           [
             "0:00–0:04",
-            "Celek stojí, hejno je rozptýlené. Hrdina plave na pravém okraji hejna."
+            "The wide shot stands still, the school is scattered. The hero swims at the right edge of the school."
           ],
           [
             "0:04–0:11",
-            "Kamera pomalu klesá a přibližuje se. Ryby se stahují k sobě."
+            "The camera sinks slowly and comes closer. The fish draw together."
           ],
           [
             "0:11–0:15",
-            "Hrdina zapluje do hejna. Kamera dojede na střední velikost záběru."
+            "The hero swims into the school. The camera arrives at a medium shot."
           ]
         ],
-        "zvuk": "Hluboké smyčce, pomalý tep asi 60 úderů za minutu.",
-        "vystavba": "Rozmístění hejna a plynulá jízda kamery po dané dráze."
+        "sound": "Deep strings, a slow pulse of about 60 beats a minute.",
+        "staging": "Placing the school and a smooth camera move along a given path."
       }
     },
     {
-      "cislo": 24,
-      "zacatek": "4:47",
-      "sekund": 13,
-      "scena": "Drama: pilot",
-      "svetlo": "poslední světlo",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 24,
+      "start": "4:47",
+      "seconds": 13,
+      "scene": "Drama: pilot",
+      "light": "last light",
+      "camera": {
+        "from": {
+          "target": [
             -26,
             -12,
             30
           ],
-          "azimut": 0.1,
-          "vyska": 0.04,
-          "vzdalenost": 46
+          "azimuth": 0.1,
+          "height": 0.04,
+          "distance": 46
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -20,
             -12,
             31
           ],
-          "azimut": 0.18,
-          "vyska": 0.04,
-          "vzdalenost": 34
+          "azimuth": 0.18,
+          "height": 0.04,
+          "distance": 34
         },
-        "pohyb": "sledování perutýna zboku, hejno vpravo"
+        "motion": "following the lionfish from the side, the school on the right"
       },
-      "akce": "Perutýn se plíží s roztaženými ploutvemi. Hejno se tiskne k sobě.",
-      "titulek": "Perutýn se plíží s roztaženými ploutvemi.",
-      "hudba": "tichý ostinátní motiv, napětí",
+      "action": "The lionfish sneaks with spread fins. The school huddles together.",
+      "subtitle": "The lionfish creeps in with fins spread wide.",
+      "music": "quiet ostinato, tension",
       "pilot": {
-        "beaty": [
+        "beats": [
           [
             "0:15–0:19",
-            "Perutýn vpluje zleva, ploutve roztažené. Hejno ho zatím nevnímá."
+            "The lionfish swims in from the left with spread fins. The school does not notice it yet."
           ],
           [
             "0:19–0:25",
-            "Kamera jede s ním doprava. Hejno se tiskne k sobě a ustupuje."
+            "The camera moves right with it. The school huddles together and draws back."
           ],
           [
             "0:25–0:28",
-            "Perutýn zastaví, střih ke skále. Hrdina zůstává nejdál od něj."
+            "The lionfish stops, cut to the rock. The hero stays farthest from it."
           ]
         ],
-        "zvuk": "Ostinátní motiv, velmi tiše; každé přiblížení o stupeň výš.",
-        "vystavba": "Perutýn na předem dané dráze, bez náhodného lovu."
+        "sound": "Ostinato, very quiet; every approach one step higher.",
+        "staging": "The lionfish on a path given in advance, without a random hunt."
       }
     },
     {
-      "cislo": 25,
-      "zacatek": "5:00",
-      "sekund": 12,
-      "scena": "Drama: pilot",
-      "svetlo": "soumrak přechází v měsíční svit",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 25,
+      "start": "5:00",
+      "seconds": 12,
+      "scene": "Drama: pilot",
+      "light": "dusk turns into moonlight",
+      "camera": {
+        "from": {
+          "target": [
             8.1,
             -7.2,
             19.7
           ],
-          "azimut": 0.1,
-          "vyska": 0.06,
-          "vzdalenost": 27
+          "azimuth": 0.1,
+          "height": 0.06,
+          "distance": 27
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             0.4,
             -5.1,
             22.5
           ],
-          "azimut": 0.1,
-          "vyska": 0.06,
-          "vzdalenost": 27
+          "azimuth": 0.1,
+          "height": 0.06,
+          "distance": 27
         },
-        "pohyb": "velmi pomalý nájezd, přeostření na hrdinu"
+        "motion": "very slow approach, refocus to the hero"
       },
-      "akce": "Detail: muréna v díře pomalu dýchá. Ostří přejde z ní na hrdinu.",
-      "titulek": "Ve skále čeká muréna.",
-      "hudba": "hudba skoro zmizí, zůstane pomalý tep",
+      "action": "Close-up: the moray breathes slowly in its hole. The focus passes from it to the hero.",
+      "subtitle": "A moray waits in the rock.",
+      "music": "the music almost disappears, a slow pulse stays",
       "pilot": {
-        "beaty": [
+        "beats": [
           [
             "0:28–0:32",
-            "Detail díry. Muréna pomalu otevírá a zavírá tlamu."
+            "Close-up of the hole. The moray slowly opens and closes its mouth."
           ],
           [
             "0:32–0:36",
-            "V pozadí vlevo připlouvá hrdina s jinou rybou."
+            "In the background on the left the hero arrives with another fish."
           ],
           [
             "0:36–0:40",
-            "Ostří se přenese z murény na hrdinu. Muréna otočí hlavu za ním."
+            "The focus moves from the moray to the hero. The moray turns its head after it."
           ]
         ],
-        "zvuk": "Hudba téměř zmizí, zůstane jen tep.",
-        "vystavba": "Přeostření (hra dnes ostří samočinně na skálu uprostřed záběru)."
+        "sound": "The music almost disappears, only the pulse stays.",
+        "staging": "Refocusing (the game now focuses by itself on the rock in the middle of the shot)."
       }
     },
     {
-      "cislo": 26,
-      "zacatek": "5:12",
-      "sekund": 8,
-      "scena": "Drama: pilot",
-      "svetlo": "měsíční svit",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 26,
+      "start": "5:12",
+      "seconds": 8,
+      "scene": "Drama: pilot",
+      "light": "moonlight",
+      "camera": {
+        "from": {
+          "target": [
             2.3,
             -6.4,
             22.1
           ],
-          "azimut": 0.05,
-          "vyska": 0.08,
-          "vzdalenost": 26
+          "azimuth": 0.05,
+          "height": 0.08,
+          "distance": 26
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             2.3,
             -6.4,
             22.1
           ],
-          "azimut": 0.05,
-          "vyska": 0.08,
-          "vzdalenost": 26
+          "azimuth": 0.05,
+          "height": 0.08,
+          "distance": 26
         },
-        "pohyb": "statický střední záběr, zpomalený pohyb"
+        "motion": "static medium shot, slow-motion"
       },
-      "akce": "Úder, zpomaleně. Muréna vyrazí z díry, hrdina uhne o vlásek a muréna chytí jinou rybu.",
-      "titulek": "",
-      "hudba": "vzestup přesně k úderu, pak uříznutí do ticha",
+      "action": "The strike, in slow motion. The moray shoots out of its hole, the hero dodges by a hair and the moray catches another fish.",
+      "subtitle": "",
+      "music": "a rise right to the strike, then cut off into silence",
       "pilot": {
-        "beaty": [
+        "beats": [
           [
             "0:40–0:42",
-            "Muréna se napne. Hudba vzestupuje."
+            "The moray tenses. The music rises."
           ],
           [
             "0:42–0:44",
-            "Výpad zpomaleně: hrdina uhne vzhůru, tlama ho mine."
+            "The lunge in slow motion: the hero dodges upwards, the mouth misses it."
           ],
           [
             "0:44–0:47",
-            "Muréna sevře jinou rybu a stahuje ji do díry. Obláček ve vodě."
+            "The moray grips another fish and pulls it into the hole. A small cloud in the water."
           ],
           [
             "0:47–0:48",
-            "Kamera se nehýbe, ticho."
+            "The camera does not move, silence."
           ]
         ],
-        "zvuk": "Vzestup, přesně na úderu uříznout. Po úderu jen voda.",
-        "vystavba": "Zpomalený čas a skriptovaný lov s pevným výsledkem a pevnou dráhou, aby byl úder vždy v záběru (20 z 20)."
+        "sound": "A rise, cut off exactly at the strike. After the strike only water.",
+        "staging": "Slowed time and a scripted hunt with a fixed result and a fixed path, so that the strike is always in the shot (20 of 20)."
       }
     },
     {
-      "cislo": 27,
-      "zacatek": "5:20",
-      "sekund": 6,
-      "scena": "Drama: pilot",
-      "svetlo": "měsíční svit",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 27,
+      "start": "5:20",
+      "seconds": 6,
+      "scene": "Drama: pilot",
+      "light": "moonlight",
+      "camera": {
+        "from": {
+          "target": [
             4.3,
             -5.3,
             25.2
           ],
-          "azimut": 0.05,
-          "vyska": 0.08,
-          "vzdalenost": 30
+          "azimuth": 0.05,
+          "height": 0.08,
+          "distance": 30
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             4.3,
             -5.3,
             25.2
           ],
-          "azimut": 0.05,
-          "vyska": 0.08,
-          "vzdalenost": 62
+          "azimuth": 0.05,
+          "height": 0.08,
+          "distance": 62
         },
-        "pohyb": "rychlý odjezd na široký záběr a zastavení"
+        "motion": "fast pull-back to a wide shot and a stop"
       },
-      "akce": "Hejno se rozprskne a zmizí. Ticho.",
-      "titulek": "",
-      "hudba": "ticho, jen voda",
+      "action": "The school scatters and disappears. Silence.",
+      "subtitle": "",
+      "music": "silence, only water",
       "pilot": {
-        "beaty": [
+        "beats": [
           [
             "0:48–0:50",
-            "Hejno se rozprskne do všech stran."
+            "The school scatters in all directions."
           ],
           [
             "0:50–0:54",
-            "Kamera odjede na celek a zastaví. Ve vodě zůstane prázdno."
+            "The camera pulls back to a wide shot and stops. The water stays empty."
           ]
         ],
-        "zvuk": "Ticho.",
-        "vystavba": "Rozprsknutí hejna podle skriptu."
+        "sound": "Silence.",
+        "staging": "Scattering of the school by the script."
       }
     },
     {
-      "cislo": 28,
-      "zacatek": "5:26",
-      "sekund": 6,
-      "scena": "Drama: pilot",
-      "svetlo": "měsíční svit",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 28,
+      "start": "5:26",
+      "seconds": 6,
+      "scene": "Drama: pilot",
+      "light": "moonlight",
+      "camera": {
+        "from": {
+          "target": [
             -10.2,
             -25.9,
             12.4
           ],
-          "azimut": 0.15,
-          "vyska": 0.2,
-          "vzdalenost": 22
+          "azimuth": 0.15,
+          "height": 0.2,
+          "distance": 22
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -10.2,
             -25.9,
             12.4
           ],
-          "azimut": 0.15,
-          "vyska": 0.2,
-          "vzdalenost": 22
+          "azimuth": 0.15,
+          "height": 0.2,
+          "distance": 22
         },
-        "pohyb": "detail, lehké chvění"
+        "motion": "close-up, slight shake"
       },
-      "akce": "Detail: hrdina se chvěje v úkrytu mezi korály.",
-      "titulek": "Tentokrát unikl.",
-      "hudba": "osamocený motiv hrdiny, velmi tiše",
+      "action": "Close-up: the hero trembles in its shelter among the corals.",
+      "subtitle": "This time, she escaped.",
+      "music": "lonely theme of the hero, very quiet",
       "pilot": {
-        "beaty": [
+        "beats": [
           [
             "0:54–0:57",
-            "Detail hrdiny mezi korály, chvěje se."
+            "Close-up of the hero among the corals, it trembles."
           ],
           [
             "0:57–1:00",
-            "Chvění slábne. Titulek zůstane, obraz se pomalu uklidní."
+            "The trembling fades. The subtitle stays, the picture slowly calms down."
           ]
         ],
-        "zvuk": "Tři tóny motivu hrdiny, velmi tiše.",
-        "vystavba": "Chvění a pevné místo úkrytu."
+        "sound": "Three tones of the theme of the hero, very quiet.",
+        "staging": "The shake and a fixed place of the shelter."
       }
     },
     {
-      "cislo": 29,
-      "zacatek": "5:32",
-      "sekund": 12,
-      "scena": "Ticho",
-      "svetlo": "měsíční svit",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 29,
+      "start": "5:32",
+      "seconds": 12,
+      "scene": "Silence",
+      "light": "moonlight",
+      "camera": {
+        "from": {
+          "target": [
             8.1,
             -7.2,
             19.7
           ],
-          "azimut": -0.15,
-          "vyska": 0.1,
-          "vzdalenost": 42
+          "azimuth": -0.15,
+          "height": 0.1,
+          "distance": 42
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             8.1,
             -7.2,
             19.7
           ],
-          "azimut": -0.15,
-          "vyska": 0.1,
-          "vzdalenost": 52.5
+          "azimuth": -0.15,
+          "height": 0.1,
+          "distance": 52.5
         },
-        "pohyb": "pomalý odjezd od díry"
+        "motion": "slow pull-back from the hole"
       },
-      "akce": "Muréna se stahuje zpět do díry. Voda se uklidňuje.",
-      "titulek": "",
-      "hudba": "dlouhý dozvuk, žádný rytmus"
+      "action": "The moray draws back into its hole. The water calms down.",
+      "subtitle": "",
+      "music": "long echo, no rhythm"
     },
     {
-      "cislo": 30,
-      "zacatek": "5:44",
-      "sekund": 20,
-      "scena": "Ticho",
-      "svetlo": "úplněk",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 30,
+      "start": "5:44",
+      "seconds": 20,
+      "scene": "Silence",
+      "light": "full moon",
+      "camera": {
+        "from": {
+          "target": [
             -49.9,
             4.1,
             -56.9
           ],
-          "azimut": -0.1,
-          "vyska": -0.05,
-          "vzdalenost": 46
+          "azimuth": -0.1,
+          "height": -0.05,
+          "distance": 46
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -49.9,
             12.1,
             -56.9
           ],
-          "azimut": -0.1,
-          "vyska": -0.05,
-          "vzdalenost": 46
+          "azimuth": -0.1,
+          "height": -0.05,
+          "distance": 46
         },
-        "pohyb": "pomalé stoupání mezi medúzami"
+        "motion": "slow rise among jellyfish"
       },
-      "akce": "Medúzy tiše plují modrou vodou.",
-      "titulek": "Talířovka je skoro celá z vody.\nNemá mozek ani srdce.",
-      "hudba": "skleněné tóny, velký prostor"
+      "action": "Jellyfish drift quietly through blue water.",
+      "subtitle": "A moon jelly is almost entirely water.\nIt has no brain and no heart.",
+      "music": "glassy tones, a large space"
     },
     {
-      "cislo": 31,
-      "zacatek": "6:04",
-      "sekund": 18,
-      "scena": "Ticho",
-      "svetlo": "hloubka v noci",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 31,
+      "start": "6:04",
+      "seconds": 18,
+      "scene": "Silence",
+      "light": "the deep at night",
+      "camera": {
+        "from": {
+          "target": [
             -25.4,
             -91.8,
             8.5
           ],
-          "azimut": 0.02,
-          "vyska": 0.02,
-          "vzdalenost": 36
+          "azimuth": 0.02,
+          "height": 0.02,
+          "distance": 36
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -17.4,
             -91.8,
             8.5
           ],
-          "azimut": 0.02,
-          "vyska": 0.02,
-          "vzdalenost": 36
+          "azimuth": 0.02,
+          "height": 0.02,
+          "distance": 36
         },
-        "pohyb": "pomalý boční posun"
+        "motion": "slow sideways move"
       },
-      "akce": "V hloubce blikají světloočky.",
-      "titulek": "Světloočka má pod okem váček\nplný svítících bakterií.",
-      "hudba": "jemné zvonky do rytmu blikání"
+      "action": "Flashlight fish blink in the deep.",
+      "subtitle": "The flashlight fish has a pouch under its eye\nfull of glowing bacteria.",
+      "music": "soft bells in the rhythm of the blinking"
     },
     {
-      "cislo": 32,
-      "zacatek": "6:22",
-      "sekund": 16,
-      "scena": "Ticho",
-      "svetlo": "úplněk",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 32,
+      "start": "6:22",
+      "seconds": 16,
+      "scene": "Silence",
+      "light": "full moon",
+      "camera": {
+        "from": {
+          "target": [
             -11.2,
             -26.1,
             13.4
           ],
-          "azimut": -0.2,
-          "vyska": 0.18,
-          "vzdalenost": 24
+          "azimuth": -0.2,
+          "height": 0.18,
+          "distance": 24
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -11.2,
             -26.1,
             13.4
           ],
-          "azimut": -0.2,
-          "vyska": 0.18,
-          "vzdalenost": 28.8
+          "azimuth": -0.2,
+          "height": 0.18,
+          "distance": 28.8
         },
-        "pohyb": "velmi pomalý odjezd"
+        "motion": "very slow pull-back"
       },
-      "akce": "Hrdina odpočívá schovaný mezi větvemi.",
-      "titulek": "",
-      "hudba": "motiv hrdiny, pomalu, jako ukolébavka"
+      "action": "The hero rests hidden among the branches.",
+      "subtitle": "",
+      "music": "theme of the hero, slow, like a lullaby"
     },
     {
-      "cislo": 33,
-      "zacatek": "6:38",
-      "sekund": 12,
-      "scena": "Úsvit",
-      "svetlo": "první světlo",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 33,
+      "start": "6:38",
+      "seconds": 12,
+      "scene": "Dawn",
+      "light": "first light",
+      "camera": {
+        "from": {
+          "target": [
             -17,
             -5,
             25
           ],
-          "azimut": 0.2,
-          "vyska": 0,
-          "vzdalenost": 30
+          "azimuth": 0.2,
+          "height": 0,
+          "distance": 30
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -17,
             0,
             25
           ],
-          "azimut": 0.2,
-          "vyska": 0,
-          "vzdalenost": 30
+          "azimuth": 0.2,
+          "height": 0,
+          "distance": 30
         },
-        "pohyb": "kamera stoupá s hrdinou"
+        "motion": "the camera rises with the hero"
       },
-      "akce": "Do vody proniká první světlo. Hrdina vyplouvá sám.",
-      "titulek": "Začíná nový den.",
-      "hudba": "motiv hrdiny, pomalu sílí"
+      "action": "The first light enters the water. The hero swims out alone.",
+      "subtitle": "A new day begins.",
+      "music": "theme of the hero, slowly growing"
     },
     {
-      "cislo": 34,
-      "zacatek": "6:50",
-      "sekund": 12,
-      "scena": "Úsvit",
-      "svetlo": "první světlo",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 34,
+      "start": "6:50",
+      "seconds": 12,
+      "scene": "Dawn",
+      "light": "first light",
+      "camera": {
+        "from": {
+          "target": [
             -16,
             -4,
             27
           ],
-          "azimut": 0,
-          "vyska": 0.05,
-          "vzdalenost": 36
+          "azimuth": 0,
+          "height": 0.05,
+          "distance": 36
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -16,
             -4,
             27
           ],
-          "azimut": 0,
-          "vyska": 0.05,
-          "vzdalenost": 45
+          "azimuth": 0,
+          "height": 0.05,
+          "distance": 45
         },
-        "pohyb": "sledování hrdiny do hejna a mírný odjezd"
+        "motion": "following the hero into the school and a slight pull-back"
       },
-      "akce": "Hrdina nachází své hejno.",
-      "titulek": "A hejno je zase spolu.",
-      "hudba": "hlavní motiv se vrací naplno"
+      "action": "The hero finds its school.",
+      "subtitle": "And the shoal is together again.",
+      "music": "the main theme returns in full"
     },
     {
-      "cislo": 35,
-      "zacatek": "7:02",
-      "sekund": 8,
-      "scena": "Návrat",
-      "svetlo": "ráno",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 35,
+      "start": "7:02",
+      "seconds": 8,
+      "scene": "Return",
+      "light": "morning",
+      "camera": {
+        "from": {
+          "target": [
             -7,
             16,
             4
           ],
-          "azimut": 0,
-          "vyska": -0.18,
-          "vzdalenost": 72
+          "azimuth": 0,
+          "height": -0.18,
+          "distance": 72
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -7,
             28,
             4
           ],
-          "azimut": 0,
-          "vyska": -0.18,
-          "vzdalenost": 72
+          "azimuth": 0,
+          "height": -0.18,
+          "distance": 72
         },
-        "pohyb": "stoupání přes vrchol útesu"
+        "motion": "rising over the top of the reef"
       },
-      "akce": "Kamera se od hejna zvedá k hladině.",
-      "titulek": "",
-      "hudba": "stoupající harmonie"
+      "action": "The camera rises from the school to the surface.",
+      "subtitle": "",
+      "music": "rising harmony"
     },
     {
-      "cislo": 36,
-      "zacatek": "7:10",
-      "sekund": 10,
-      "scena": "Návrat",
-      "svetlo": "ráno",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 36,
+      "start": "7:10",
+      "seconds": 10,
+      "scene": "Return",
+      "light": "morning",
+      "camera": {
+        "from": {
+          "target": [
             -6,
             38,
             -10
           ],
-          "azimut": 0,
-          "vyska": -0.35,
-          "vzdalenost": 44
+          "azimuth": 0,
+          "height": -0.35,
+          "distance": 44
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -6,
             38,
             -10
           ],
-          "azimut": 0,
-          "vyska": -0.35,
-          "vzdalenost": 44
+          "azimuth": 0,
+          "height": -0.35,
+          "distance": 44
         },
-        "pohyb": "pohled vzhůru do hladiny, prolnutí do bílé"
+        "motion": "looking up to the surface, fade to white"
       },
-      "akce": "Obraz se rozpustí v třpytu hladiny. Tady se nenápadně vymění útesy.",
-      "titulek": "",
-      "hudba": "třpyt, zvonky, na vrcholu krátké nadechnutí"
+      "action": "The picture dissolves in the glitter of the surface. Here the reefs are quietly exchanged.",
+      "subtitle": "",
+      "music": "glitter, bells, a short breath at the top"
     },
     {
-      "cislo": 37,
-      "zacatek": "7:20",
-      "sekund": 10,
-      "scena": "Tvůj útes",
-      "svetlo": "skutečná denní doba",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 37,
+      "start": "7:20",
+      "seconds": 10,
+      "scene": "Your reef",
+      "light": "real time of day",
+      "camera": {
+        "from": {
+          "target": [
             -6,
             38,
             -10
           ],
-          "azimut": 0,
-          "vyska": -0.35,
-          "vzdalenost": 44
+          "azimuth": 0,
+          "height": -0.35,
+          "distance": 44
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -6,
             14,
             0
           ],
-          "azimut": 0,
-          "vyska": -0.15,
-          "vzdalenost": 72
+          "azimuth": 0,
+          "height": -0.15,
+          "distance": 72
         },
-        "pohyb": "klesání z třpytu do obvyklého herního pohledu"
+        "motion": "sinking from the glitter to the usual view of the game"
       },
-      "akce": "Znovu se noříme, teď do hráčova útesu (v ukázce 12 dní starý).",
-      "titulek": "A tohle je tvůj útes.",
-      "hudba": "motiv hry, klidný"
+      "action": "We dive again, now into the player's reef (12 days old in the demo).",
+      "subtitle": "And this is your reef.",
+      "music": "theme of the game, calm"
     },
     {
-      "cislo": 38,
-      "zacatek": "7:30",
-      "sekund": 14,
-      "scena": "Tvůj útes",
-      "svetlo": "skutečná denní doba",
-      "kamera": {
-        "od": {
-          "cil": [
+      "number": 38,
+      "start": "7:30",
+      "seconds": 14,
+      "scene": "Your reef",
+      "light": "real time of day",
+      "camera": {
+        "from": {
+          "target": [
             -5.5,
             3,
             0
           ],
-          "azimut": 0.02,
-          "vyska": 0.03,
-          "vzdalenost": 79
+          "azimuth": 0.02,
+          "height": 0.03,
+          "distance": 79
         },
-        "do": {
-          "cil": [
+        "to": {
+          "target": [
             -5.5,
             3,
             0
           ],
-          "azimut": 0.02,
-          "vyska": 0.03,
-          "vzdalenost": 79
+          "azimuth": 0.02,
+          "height": 0.03,
+          "distance": 79
         },
-        "pohyb": "kamera se usadí na herní pohled a stojí"
+        "motion": "the camera settles on the view of the game and stands still"
       },
-      "akce": "Obvyklý pohled hry. Titulek zmizí a hra prostě běží dál.",
-      "titulek": "Tenhle útes je starý {N} dní.\nJeho příběh teprve začíná.",
-      "titulek_bez_utesu": "Tady začíná tvůj útes.\nJeho příběh teprve začíná.",
-      "hudba": "přejde do běžné hudby hry"
+      "action": "The usual view of the game. The subtitle disappears and the game simply goes on.",
+      "subtitle": "This reef is {N} days old.\nIts story is just beginning.",
+      "subtitle_no_reef": "Here begins your reef.\nIts story is just beginning.",
+      "music": "turns into the ordinary music of the game"
     }
   ]
 }

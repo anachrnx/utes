@@ -2,12 +2,12 @@
 
 Storyboard for the film *One day on the reef* (#65), made in #72. **Approved by the owner on 2026-12-29.**
 
-- `shots.json`: every shot with its number, start, length, scene, light, camera, action, subtitle and music. Texts are in Czech, because they are shown in the app. Shots of the one-minute pilot (#64) also carry `pilot` with second-by-second beats; those times are counted from the start of the pilot.
+- `shots.json`: every shot with its number, start, length, scene, light, camera, action, subtitle and music. Texts are in English; the subtitles shown in the app, in both languages, are in `data/film-scripts.json`. Shots of the one-minute pilot (#64) also carry `pilot` with second-by-second beats; those times are counted from the start of the pilot.
 - The illustrated page `storyboard.html` is not in git (pictures do not belong in `main`). It stays on the owner's computer, in `.noodle/storyboard/` of the checkout the storyboard was made in.
 
 The pictures are real frames from the free camera on branch `spike/free-camera-test`, with fish placed by a throwaway script. They show composition, not gameplay. The two shots above the water are sketches, because that view does not exist yet (#66).
 
-In the last subtitle `{N}` is the age of the player's reef; the Czech plural (den, dny, dní) has to follow it.
+In the last subtitle `{N}` is the age of the player's reef; the plural in both languages has to follow it.
 
 Camera positions use the units of that free camera: target point, azimuth and elevation in radians, distance from the target.
 
@@ -19,42 +19,42 @@ Approved together with the storyboard. They apply in the film only, the reef out
 - **Manta:** gets its own path over the reef instead of passing beyond its edge. Camera positions of shots 18 to 21 in `shots.json` were made for the old path and need adjusting.
 - **Night:** shots 25 to 32 are slightly brighter than the reef's own night, so that the hero can be seen in shelter.
 
-## Jak film drží obraz
+## How the film holds the picture
 
-- **Obloha je pro všechny stejná.** Scéna s číselnou `doba` běží na místě `poloha` (jinak 50° s. š., 15° v. d.) 24. prosince. Místo, datum ani pevně zvolené světlo hráče ji nemění. `doba: "skutecna"` vrátí oblohu hráče.
-- **Útes se kreslí z místa filmové kamery** (`src/film-picture.js`), ne z mřížky hry. Záběr smí být blízko, daleko i ze strany. Před střihem se obraz dokreslí celý.
-- `kamera.navazuje` spojí záběr s předchozím do jedné jízdy bez zastavení. Musí začínat přesně tam, kde předchozí končí.
-- `nazevFilmu` a `titulekOd`/`titulekDo` řídí velký název a čas titulku.
-- Akce `pozice` a `hejno` s `hned` při střihu ryby přemístí a `smer` je natočí. `naved` s `plynule` drží danou rychlost. `paseni` vede rybu po místech, kam se vejde.
-- Z výšky nad útesem je v zadní stěně vidět díra (kolem x −8, z −90). Sestup proto vede zprava.
-- Kdo v nové scéně není v `obsazeni`, přestane plnit úkoly z té předchozí a manta z ní zmizí.
-- Ryby větší než plátno ryb (1700 bodů) se kreslí po dílech, takže smí být přes celý obraz i na jemném displeji. Blíž než 12 jednotek před kamerou se zvíře nekreslí.
+- **The sky is the same for everyone.** A scene with a numeric `period` runs at `position` (otherwise 50° N, 15° E) on 24 December. The player's place, date or fixed light do not change it. `period: "real"` brings back the player's sky.
+- **The reef is drawn from the place of the film camera** (`src/film-picture.js`), not from the grid of the game. A shot may be close, far and from the side. The picture is finished completely before a cut.
+- `camera.continues` joins a shot with the previous one into a single move without a stop. It must begin exactly where the previous one ends.
+- `filmTitle` and `subtitleFrom`/`subtitleTo` control the large title and the time of the subtitle.
+- The actions `position` and `school` with `immediately` move the fish at a cut, and `direction` turns them. `lead` with `smoothly` keeps the given speed. `grazing_event` leads a fish through places where it fits.
+- From high above the reef a hole shows in the back wall (around x −8, z −90). The descent therefore comes from the right.
+- Whoever is not in the `cast` of a new scene stops doing the tasks of the previous one, and the manta disappears from it.
+- Fish larger than the fish canvas (1700 points) are drawn in parts, so they may span the whole picture even on a fine display. Closer than 12 units in front of the camera an animal is not drawn.
 
-## Scény s hosty
+## Scenes with visitors
 
-- `host` má pro každý záběr vlastní `draha` (body, kterými manta pluje) a `doba`. `tise` vynechá zvuk příchodu, když je to tatáž manta po střihu.
-- `cisteni` přivede klienta na čisticí stanici. `kde` říká, co čistič dělá: `tanec` čeká u stanice, `bok` jede po boku od ocasu k hlavě, `tlama` vpluje do tlamy a zase ven. `hned` klienta na stanici při střihu rovnou postaví, `yaw` ho natočí.
-- `zalez` stáhne murénu do díry. Před první scénou, kde hraje, není muréna ve filmu vůbec vidět.
-- Mantě uhýbají všechny ryby: `mantaUhni` v `src/manta.js` je pošle nad ni, nebo pod ni dřív, než připluje. Rybu vedenou scénářem (`filmCil`) odsune až skutečný dotyk, aby nezmizela ze záběru.
+- `host` has its own `track` (the points the manta swims through) and `period` for every shot. `quietly` leaves out the sound of the arrival when it is the same manta after a cut.
+- `cleaning` brings a client to the cleaning station. `where` says what the cleaner does: `dance` waits at the station, `side` runs along the side from tail to head, `mouth` swims into the mouth and out again. `immediately` puts the client at the station right at the cut, `yaw` turns it.
+- `hideIn` pulls the moray into its hole. Before the first scene it plays in, the moray is not visible in the film at all.
+- All fish give way to the manta: `mantaDodge` in `src/manta.js` sends them above or below it before it arrives. A fish led by the script (`filmTarget`) is pushed away only by a real contact, so that it does not disappear from the shot.
 
-## Návrat do hráčova útesu
+## Return to the player's reef
 
-- Poslední scéna má `tvujUtes: true`. Na jejím začátku se filmový útes vymění za hráčův, proto předchozí záběr končí a její první začíná pod bílou.
-- Póza kamery `"hra"` je místo, kde hráč útes před filmem opustil. Smí být jen ve scéně s `tvujUtes`. Poslední záběr v ní stojí, takže film přejde do hry bez střihu.
-- `titulekBezUtesu` nahradí titulek hráči, který má útes na dni 0.
-- Tlačítko Ukončit a Esc vedou stejnou cestou, jen kratší: obraz zakryje třpyt a pod ním se útes vrátí.
+- The last scene has `yourReef: true`. At its start the film reef is exchanged for the player's, so the previous shot ends and its first one begins under white.
+- The camera pose `"game"` is the place where the player left the reef before the film. It may be only in a scene with `yourReef`. The last shot stands still in it, so the film turns into the game without a cut.
+- `subtitleNoReef` replaces the subtitle for a player whose reef is on day 0.
+- The End button and Esc take the same way, only shorter: glitter covers the picture and the reef returns under it.
 
-## Zvuk
+## Sound
 
-- Film hraje i hráči, který má útes ztlumený: hudba na 75 %, útes na 20 % (`FILM_HUD`, `FILM_HLAS` v `src/sound.js`). Kdo má hlasitosti nastavené, tomu platí i ve filmu. Uložené nastavení film nemění.
-- `hudba` u záběru je nálada z `NALADY` v `src/director.js`. Nová začne hned prvním akordem, stará pod ní dozní. Ticho je ve filmu jen tam, kde ho má scénář (`ticho`), a pak je slyšet moře.
-- Pauza zvuk zastaví a po ní hudba naváže. Tlačítko zvuku a klávesa `m` film ztlumí do zavření stránky.
-- Z adresy `#film` smí prohlížeč pustit zvuk až po prvním klepnutí. Prvních 15 vteřin to film nabízí tlačítkem Zapnout zvuk, potom přeškrtnutým reproduktorem na liště.
+- The film plays even for a player whose reef is muted: music at 75 %, reef at 20 % (`FILM_MUSIC_GAIN`, `FILM_VOICE` in `src/sound.js`). Volumes the player has set apply in the film too. The film does not change the saved settings.
+- `music` of a shot is a mood from `MOODS` in `src/director.js`. A new one starts with its first chord right away and the old one fades out under it. The film is silent only where the script says so (`silence`), and then the sea is heard.
+- A pause stops the sound and the music goes on after it. The sound button and the `m` key mute the film until the page is closed.
+- From the address `#film` the browser may start the sound only after the first tap. For the first 15 seconds the film offers it with the button Turn on sound, later with a crossed-out speaker on the bar.
 
-## Zkoušky
+## Tests
 
-- `node tests/film-full.mjs`: celý film 10× na vnějším i vnitřním displeji, odchod z každé scény, uložený postup.
-- `node tests/director.mjs`, `film-frame.mjs`, `film-transitions.mjs`, `film-hard-cut.mjs`, `film-camera.mjs`: režisér, ovládání, prolínání, střihy, kamera.
-- `node tests/sound.mjs film`: zvuk filmu na výstupu, ztlumení, pauza, omezení iPhonu.
-- `node tests/manta-fish.mjs`: manta neproplouvá rybami, osm náhodných běhů.
-- `node tests/big-fish.mjs`: velká ryba na jemném displeji.
+- `node tests/film-full.mjs`: the whole film 10× on the outer and inner display, leaving from every scene, saved progress.
+- `node tests/director.mjs`, `film-frame.mjs`, `film-transitions.mjs`, `film-hard-cut.mjs`, `film-camera.mjs`: director, controls, crossfades, cuts, camera.
+- `node tests/sound.mjs film`: sound of the film at the output, muting, pause, iPhone restrictions.
+- `node tests/manta-fish.mjs`: the manta does not swim through fish, eight random runs.
+- `node tests/big-fish.mjs`: a large fish on a fine display.

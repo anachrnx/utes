@@ -1,13 +1,13 @@
-// ---------- překladač shaderů: GLSL ES 3.00 -> WGSL. Shadery útesu zůstávají na jednom místě a běží na WebGL2 i na WebGPU.
-// Umí tu část jazyka, kterou útes používá; na čemkoli jiném skončí chybou, nikdy ne tichým odhadem.
-const glslNaWgsl = (() => {
+// ---------- shader translator: GLSL ES 3.00 -> WGSL. The shaders of the reef stay in one place and run on both WebGL2 and WebGPU.
+// It knows the part of the language the reef uses; on anything else it ends with an error, never with a silent guess.
+const glslToWgsl = (() => {
   const T0 = { float: 'f32', int: 'i32', uint: 'u32', bool: 'bool' },
     SK = { vec: 'float', ivec: 'int', uvec: 'uint', bvec: 'bool' };
-  const poleT = (t) => {
+  const fieldT = (t) => {
     const m = /^(.*)\[(\d+)\]$/.exec(t);
     return m && [m[1], +m[2]];
   };
-  const vek = (t) => {
+  const age = (t) => {
     const m = /^([iub]?vec)([234])$/.exec(t);
     return m ? { s: SK[m[1]], n: +m[2] } : T0[t] ? { s: t, n: 1 } : null;
   };
@@ -17,19 +17,19 @@ const glslNaWgsl = (() => {
   };
   const vt = (s, n) => (n == 1 ? s : { float: '', int: 'i', uint: 'u', bool: 'b' }[s] + 'vec' + n);
   const wt = (t) => {
-    const p = poleT(t);
+    const p = fieldT(t);
     if (p) return `array<${wt(p[0])},${p[1]}>`;
     if (T0[t]) return T0[t];
-    const v = vek(t);
+    const v = age(t);
     if (v) return `vec${v.n}<${T0[v.s]}>`;
     const m = mat(t);
     if (m) return `mat${m}x${m}<f32>`;
     if (t == 'sampler2D') return 'texture_2d<f32>';
     if (t == 'sampler2DShadow') return 'texture_depth_2d';
-    throw Error('neznámý typ ' + t);
+    throw Error('unknown type ' + t);
   };
-  const jeTyp = (t) => !!(vek(t) || mat(t) || t == 'void' || t == 'sampler2D' || t == 'sampler2DShadow');
-  const KVAL = new Set([
+  const isType = (t) => !!(age(t) || mat(t) || t == 'void' || t == 'sampler2D' || t == 'sampler2DShadow');
+  const QUALIFIERS = new Set([
     'highp',
     'mediump',
     'lowp',
@@ -44,7 +44,7 @@ const glslNaWgsl = (() => {
     'layout',
   ]);
 
-  function priprav(s) {
+  function prepareFish(s) {
     s = s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/.*/g, '');
     const def = new Set(),
       st = [],
@@ -55,19 +55,19 @@ const glslNaWgsl = (() => {
         const [, k, a] = m;
         if (k == 'define') {
           if (/^\s*#\s*define\s+\w+\s*$/.test(r)) def.add(a);
-          else throw Error('makro s hodnotou: ' + r);
+          else throw Error('macro with a value: ' + r);
         } else if (k == 'ifdef') st.push(def.has(a));
         else if (k == 'ifndef') st.push(!def.has(a));
         else if (k == 'else') st.push(!st.pop());
         else if (k == 'endif') st.pop();
-        else if (k != 'version' && k != 'extension') throw Error('direktiva ' + k);
+        else if (k != 'version' && k != 'extension') throw Error('directive ' + k);
         continue;
       }
       if (st.every((x) => x)) o.push(r);
     }
     return o.join('\n');
   }
-  function slova(s) {
+  function wordsList(s) {
     const R =
         /\s+|((?:\d+\.\d*|\.\d+|\d+(?=[eE]))(?:[eE][-+]?\d+)?[fF]?)|(0[xX][0-9a-fA-F]+[uU]?|\d+[uU]?)|([A-Za-z_]\w*)|(<<=|>>=|\+\+|--|<<|>>|<=|>=|==|!=|&&|\|\||\^\^|[-+*\/%&|^]=|[-+*\/%&|^~!<>=?:;,.(){}\[\]])/y,
       o = [];
@@ -75,18 +75,18 @@ const glslNaWgsl = (() => {
     while (R.lastIndex < s.length) {
       const p = R.lastIndex;
       m = R.exec(s);
-      if (!m) throw Error('znak ' + s.slice(p, p + 20));
+      if (!m) throw Error('mark ' + s.slice(p, p + 20));
       if (m[1]) o.push({ k: 'f', v: m[1] });
       else if (m[2]) o.push({ k: 'i', v: m[2] });
       else if (m[3]) o.push({ k: 'n', v: m[3] });
       else if (m[4]) o.push({ k: 'o', v: m[4] });
     }
-    o.push({ k: 'k', v: '<konec>' });
+    o.push({ k: 'k', v: '<end>' });
     return o;
   }
 
-  // ---- rozbor na strom
-  const PRED = [
+  // ---- parsing to a tree
+  const PRECEDENCE = [
       ['||'],
       ['^^'],
       ['&&'],
@@ -99,40 +99,40 @@ const glslNaWgsl = (() => {
       ['+', '-'],
       ['*', '/', '%'],
     ],
-    PRIR = new Set(['=', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '<<=', '>>=']);
-  function rozbor(src) {
-    const S = slova(priprav(src));
+    ASSIGN_OPS = new Set(['=', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '<<=', '>>=']);
+  function analysis(src) {
+    const S = wordsList(prepareFish(src));
     let i = 0;
     const v = () => S[i].v,
-      je = (x) => S[i].k != 'k' && S[i].v === x && (++i, true),
-      chci = (x) => {
-        if (!je(x))
+      is = (x) => S[i].k != 'k' && S[i].v === x && (++i, true),
+      wanted = (x) => {
+        if (!is(x))
           throw Error(
-            `čekám ${x}, je ${S.slice(Math.max(0, i - 6), i + 4)
+            `expected ${x}, is ${S.slice(Math.max(0, i - 6), i + 4)
               .map((t) => t.v)
               .join(' ')}`,
           );
       },
-      jm = () => {
-        if (S[i].k != 'n') throw Error('čekám jméno, je ' + v());
+      kind = () => {
+        if (S[i].k != 'n') throw Error('expected a name, found ' + v());
         return S[i++].v;
       };
-    const cislo = () => {
-      const e = cele(vyraz(1));
+    const number = () => {
+      const e = whole(expression(1));
       return e;
     };
-    const cele = (e) => {
+    const whole = (e) => {
       if (e.k == 'i') return parseInt(e.v);
-      throw Error('délka pole musí být číslo');
+      throw Error('the length of an array must be a number');
     };
-    const pole = (t) => {
-      while (je('[')) {
-        t += `[${cislo()}]`;
-        chci(']');
+    const field = (t) => {
+      while (is('[')) {
+        t += `[${number()}]`;
+        wanted(']');
       }
       return t;
     };
-    function zaklad() {
+    function basis() {
       const t = S[i];
       if (t.k == 'f') {
         i++;
@@ -142,192 +142,192 @@ const glslNaWgsl = (() => {
         i++;
         return { k: /u$/i.test(t.v) ? 'u' : 'i', v: t.v.replace(/u$/i, '') };
       }
-      if (je('(')) {
-        const e = vyraz(0);
-        chci(')');
+      if (is('(')) {
+        const e = expression(0);
+        wanted(')');
         return e;
       }
-      if (t.k != 'n') throw Error('výraz začíná ' + t.v);
+      if (t.k != 'n') throw Error('an expression starts with ' + t.v);
       i++;
       if (t.v == 'true' || t.v == 'false') return { k: 'b', v: t.v };
-      if (jeTyp(t.v) && v() == '[') {
+      if (isType(t.v) && v() == '[') {
         i++;
-        const n = v() == ']' ? 0 : cislo();
-        chci(']');
-        chci('(');
+        const n = v() == ']' ? 0 : number();
+        wanted(']');
+        wanted('(');
         const a = arg();
-        return { k: 'pole', t: `${t.v}[${n || a.length}]`, a };
+        return { k: 'field', t: `${t.v}[${n || a.length}]`, a };
       }
-      if (je('(')) return { k: 'fce', v: t.v, a: arg() };
+      if (is('(')) return { k: 'func', v: t.v, a: arg() };
       return { k: 'n', v: t.v };
     }
     const arg = () => {
       const a = [];
-      if (je(')')) return a;
-      do a.push(vyraz(1));
-      while (je(','));
-      chci(')');
+      if (is(')')) return a;
+      do a.push(expression(1));
+      while (is(','));
+      wanted(')');
       return a;
     };
-    function pripona() {
-      let e = zaklad();
+    function suffix() {
+      let e = basis();
       for (;;) {
-        if (je('.')) e = { k: '.', e, v: jm() };
-        else if (je('[')) {
-          const x = vyraz(0);
-          chci(']');
+        if (is('.')) e = { k: '.', e, v: kind() };
+        else if (is('[')) {
+          const x = expression(0);
+          wanted(']');
           e = { k: '[]', e, x };
         } else if (v() == '++' || v() == '--') e = { k: '++', o: S[i++].v, e };
         else return e;
       }
     }
-    function unar() {
+    function unary() {
       const o = v();
       if (S[i].k == 'o' && ['-', '+', '!', '~'].includes(o)) {
         i++;
-        const e = unar();
+        const e = unary();
         return o == '+' ? e : { k: 'un', o, e };
       }
       if (o == '++' || o == '--') {
         i++;
-        return { k: '++', o, e: unar() };
+        return { k: '++', o, e: unary() };
       }
-      return pripona();
+      return suffix();
     }
     const bin = (u) => {
-      if (u == PRED.length) return unar();
+      if (u == PRECEDENCE.length) return unary();
       let a = bin(u + 1);
-      while (S[i].k == 'o' && PRED[u].includes(v())) {
+      while (S[i].k == 'o' && PRECEDENCE[u].includes(v())) {
         const o = S[i++].v;
         a = { k: 'bin', o, a, b: bin(u + 1) };
       }
       return a;
     };
-    // u=1: bez operátoru čárka
-    function vyraz(u) {
+    // u=1: without the comma operator
+    function expression(u) {
       let a = bin(0);
-      if (je('?')) {
-        const b = vyraz(1);
-        chci(':');
-        a = { k: '?', c: a, a: b, b: vyraz(1) };
-      } else if (S[i].k == 'o' && PRIR.has(v())) {
+      if (is('?')) {
+        const b = expression(1);
+        wanted(':');
+        a = { k: '?', c: a, a: b, b: expression(1) };
+      } else if (S[i].k == 'o' && ASSIGN_OPS.has(v())) {
         const o = S[i++].v;
-        a = { k: '=', o, a, b: vyraz(1) };
+        a = { k: '=', o, a, b: expression(1) };
       }
       if (!u && v() == ',') {
         const l = [a];
-        while (je(',')) l.push(vyraz(1));
+        while (is(',')) l.push(expression(1));
         return { k: ',', l };
       }
       return a;
     }
-    const kval = () => {
+    const readQualifiers = () => {
       const q = {};
-      while (S[i].k == 'n' && KVAL.has(v())) {
-        const k = jm();
+      while (S[i].k == 'n' && QUALIFIERS.has(v())) {
+        const k = kind();
         if (k == 'layout') {
-          chci('(');
-          chci('location');
-          chci('=');
-          q.loc = cislo();
-          chci(')');
+          wanted('(');
+          wanted('location');
+          wanted('=');
+          q.loc = number();
+          wanted(')');
         } else q[k] = true;
       }
       return q;
     };
-    const zacDek = () => S[i].k == 'n' && (KVAL.has(v()) || (jeTyp(v()) && S[i + 1].k == 'n'));
-    function dekl(q, t0) {
+    const declStart = () => S[i].k == 'n' && (QUALIFIERS.has(v()) || (isType(v()) && S[i + 1].k == 'n'));
+    function declaration(q, t0) {
       const d = [];
       do {
-        const n = jm(),
-          t = pole(t0);
-        d.push({ n, t, x: je('=') ? vyraz(1) : null });
-      } while (je(','));
-      chci(';');
-      return { k: 'dek', q, d };
+        const n = kind(),
+          t = field(t0);
+        d.push({ n, t, x: is('=') ? expression(1) : null });
+      } while (is(','));
+      wanted(';');
+      return { k: 'decl', q, d };
     }
-    function prikaz() {
-      if (je('{')) {
+    function command() {
+      if (is('{')) {
         const l = [];
-        while (!je('}')) l.push(prikaz());
-        return { k: 'blok', l };
+        while (!is('}')) l.push(command());
+        return { k: 'block', l };
       }
-      if (je(';')) return { k: 'blok', l: [] };
-      if (je('if')) {
-        chci('(');
-        const c = vyraz(0);
-        chci(')');
-        const a = prikaz();
-        return { k: 'if', c, a, b: je('else') ? prikaz() : null };
+      if (is(';')) return { k: 'block', l: [] };
+      if (is('if')) {
+        wanted('(');
+        const c = expression(0);
+        wanted(')');
+        const a = command();
+        return { k: 'if', c, a, b: is('else') ? command() : null };
       }
-      if (je('for')) {
-        chci('(');
-        const z = je(';') ? null : prikaz(),
-          c = v() == ';' ? null : vyraz(0);
-        chci(';');
-        const u = v() == ')' ? null : vyraz(0);
-        chci(')');
-        return { k: 'for', z, c, u, t: prikaz() };
+      if (is('for')) {
+        wanted('(');
+        const z = is(';') ? null : command(),
+          c = v() == ';' ? null : expression(0);
+        wanted(';');
+        const u = v() == ')' ? null : expression(0);
+        wanted(')');
+        return { k: 'for', z, c, u, t: command() };
       }
-      if (je('while')) {
-        chci('(');
-        const c = vyraz(0);
-        chci(')');
-        return { k: 'for', z: null, c, u: null, t: prikaz() };
+      if (is('while')) {
+        wanted('(');
+        const c = expression(0);
+        wanted(')');
+        return { k: 'for', z: null, c, u: null, t: command() };
       }
-      if (je('return')) {
-        const e = v() == ';' ? null : vyraz(0);
-        chci(';');
+      if (is('return')) {
+        const e = v() == ';' ? null : expression(0);
+        wanted(';');
         return { k: 'ret', e };
       }
       for (const k of ['discard', 'break', 'continue'])
-        if (je(k)) {
-          chci(';');
-          return { k: 'slovo', v: k };
+        if (is(k)) {
+          wanted(';');
+          return { k: 'word', v: k };
         }
-      if (zacDek()) {
-        const q = kval();
-        return dekl(q, pole(jm()));
+      if (declStart()) {
+        const q = readQualifiers();
+        return declaration(q, field(kind()));
       }
-      const e = vyraz(0);
-      chci(';');
-      return { k: 'vyr', e };
+      const e = expression(0);
+      wanted(';');
+      return { k: 'viewRect', e };
     }
     const G = [],
       F = [];
     while (S[i].k != 'k') {
-      if (je('precision')) {
-        jm();
-        jm();
-        chci(';');
+      if (is('precision')) {
+        kind();
+        kind();
+        wanted(';');
         continue;
       }
-      if (je(';')) continue;
-      const q = kval(),
-        t = pole(jm());
+      if (is(';')) continue;
+      const q = readQualifiers(),
+        t = field(kind());
       if (S[i + 1].v == '(') {
-        const n = jm(),
+        const n = kind(),
           p = [];
-        chci('(');
-        if (!je(')')) {
+        wanted('(');
+        if (!is(')')) {
           do {
-            if (je('void')) break;
-            const q = kval(),
-              t = pole(jm()),
-              n = jm();
-            p.push({ q, n, t: pole(t) });
-          } while (je(','));
-          chci(')');
+            if (is('void')) break;
+            const q = readQualifiers(),
+              t = field(kind()),
+              n = kind();
+            p.push({ q, n, t: field(t) });
+          } while (is(','));
+          wanted(')');
         }
-        if (je(';')) continue;
-        F.push({ n, t, p, b: prikaz() });
-      } else for (const d of dekl(q, t).d) G.push({ q, ...d });
+        if (is(';')) continue;
+        F.push({ n, t, p, b: command() });
+      } else for (const d of declaration(q, t).d) G.push({ q, ...d });
     }
     return { G, F };
   }
 
-  // ---- převod jednoho shaderu; druh 'v' nebo 'f'
-  const POROV = {
+  // ---- converting one shader; kind 'v' or 'f'
+  const COMPARE_OPS = {
     lessThan: '<',
     greaterThan: '>',
     lessThanEqual: '<=',
@@ -335,7 +335,7 @@ const glslNaWgsl = (() => {
     equal: '==',
     notEqual: '!=',
   };
-  const STEJNE = new Set([
+  const SAME_FNS = new Set([
     'sin',
     'cos',
     'tan',
@@ -359,7 +359,7 @@ const glslNaWgsl = (() => {
     'radians',
     'degrees',
   ]);
-  const VEST = {
+  const BUILTINS = {
     gl_Position: ['vec4', 'gl_Position'],
     gl_PointSize: ['float', 'gl_PointSize'],
     gl_VertexID: ['int', 'gl_VertexID'],
@@ -369,52 +369,52 @@ const glslNaWgsl = (() => {
     gl_FrontFacing: ['bool', 'gl_FrontFacing'],
     gl_FragDepth: ['float', 'gl_FragDepth'],
   };
-  function preved(src, druh) {
-    const { G, F } = rozbor(src),
+  function converted(src, species) {
+    const { G, F } = analysis(src),
       glob = new Map(G.map((g) => [g.n, g])),
-      pouzG = new Set(),
-      vest = new Set(),
-      pomoc = new Set(),
-      fce = new Map();
+      useG = new Set(),
+      builtins = new Set(),
+      help = new Set(),
+      func = new Map();
     for (const f of F) {
-      if (!fce.has(f.n)) fce.set(f.n, []);
-      fce.get(f.n).push(f);
-      f.w = f.n + '_' + (fce.get(f.n).length > 1 ? fce.get(f.n).length + '_' : '');
+      if (!func.has(f.n)) func.set(f.n, []);
+      func.get(f.n).push(f);
+      f.w = f.n + '_' + (func.get(f.n).length > 1 ? func.get(f.n).length + '_' : '');
     }
     const hot = new Map();
     let R = null,
       O = [],
       tmp = 0,
-      Z = null; // R rozsahy jmen, O rozepsané příkazy, Z funkce
-    const vys = (s) => O.push(s),
-      najdi = (n) => {
+      Z = null; // R scopes of names, O unrolled statements, Z functions
+    const explanation = (s) => O.push(s),
+      findBy = (n) => {
         for (let j = R.length - 1; j >= 0; j--) if (R[j].has(n)) return R[j].get(n);
         return null;
       };
-    const cis = (v) => {
+    const numParam = (v) => {
       const x = Number(v);
-      if (!isFinite(x)) throw Error('číslo ' + v);
+      if (!isFinite(x)) throw Error('number ' + v);
       let s = String(x);
       if (!/[.e]/.test(s)) s += '.0';
       return s + 'f';
     };
-    const roz = (e, t) => {
-      const a = vek(e.t),
-        b = vek(t);
+    const layout = (e, t) => {
+      const a = age(e.t),
+        b = age(t);
       if (a.n == b.n) return e.c;
-      if (a.n != 1) throw Error(`nejde ${e.t} na ${t}`);
+      if (a.n != 1) throw Error(`cannot convert ${e.t} to ${t}`);
       return `${wt(t)}(${e.c})`;
-    }; // skalár na vektor
-    const jednoduchy = (e) => /^[\w.()*]+$/.test(e.c),
-      docas = (e) => {
-        if (jednoduchy(e)) return e;
+    }; // scalar to vector
+    const simple = (e) => /^[\w.()*]+$/.test(e.c),
+      temporarily = (e) => {
+        if (simple(e)) return e;
         const n = 'T' + tmp++;
-        vys(`let ${n}=${e.c};`);
+        explanation(`let ${n}=${e.c};`);
         return { t: e.t, c: n };
       };
-    function binar(o, a, b) {
-      const A = vek(a.t),
-        B = vek(b.t);
+    function binary(o, a, b) {
+      const A = age(a.t),
+        B = age(b.t);
       if (o == '&&' || o == '||') return { t: 'bool', c: `(${a.c}${o}${b.c})` };
       if (o == '^^') return { t: 'bool', c: `(${a.c}!=${b.c})` };
       if (o == '==' || o == '!=') {
@@ -437,11 +437,11 @@ const glslNaWgsl = (() => {
       }
       if (!A || !B || A.s != B.s || (A.n != B.n && A.n != 1 && B.n != 1)) throw Error(`${a.t}${o}${b.t}`);
       const t = A.n >= B.n ? a.t : b.t;
-      if ('&|^'.includes(o)) return { t, c: `(${roz(a, t)}${o}${roz(b, t)})` };
+      if ('&|^'.includes(o)) return { t, c: `(${layout(a, t)}${o}${layout(b, t)})` };
       return { t, c: `(${a.c}${o}${b.c})` };
     }
-    // výraz s vedlejšími příkazy uvnitř větve: vrátí i to, co se musí provést předem
-    const vetev = (e) => {
+    // an expression with side statements inside a branch: also returns what has to run beforehand
+    const branch = (e) => {
         const z = O;
         O = [];
         const r = V(e),
@@ -449,42 +449,42 @@ const glslNaWgsl = (() => {
         O = z;
         return { r, p };
       },
-      drahy = (e) =>
+      tracks = (e) =>
         !!e &&
         typeof e == 'object' &&
-        ((e.k == 'fce' && (fce.has(e.v) || /^tex/.test(e.v))) ||
-          Object.values(e).some((x) => (Array.isArray(x) ? x.some(drahy) : drahy(x))));
-    const smpl = (e) => {
-      if (e.k != 'n') throw Error('textura musí být jméno');
-      const l = najdi(e.v);
+        ((e.k == 'func' && (func.has(e.v) || /^tex/.test(e.v))) ||
+          Object.values(e).some((x) => (Array.isArray(x) ? x.some(tracks) : tracks(x))));
+    const samplerExpr = (e) => {
+      if (e.k != 'n') throw Error('a texture must be a name');
+      const l = findBy(e.v);
       if (l) return { t: l.t, x: l.c + '_t', s: l.c + '_s' };
       const g = glob.get(e.v);
-      if (!g) throw Error('neznámá textura ' + e.v);
-      pouzG.add(e.v);
+      if (!g) throw Error('unknown texture ' + e.v);
+      useG.add(e.v);
       return { t: g.t, x: e.v + '_t', s: e.v + '_s' };
     };
-    function konstr(t, a) {
+    function constructorOf(t, a) {
       const n = mat(t);
       if (n) {
         if (a.length == 1 && mat(a[0].t)) {
           const m = mat(a[0].t);
           if (m == n) return a[0];
-          if (m < n) throw Error('zvětšení matice');
-          const x = docas(a[0]);
+          if (m < n) throw Error('enlarging a matrix');
+          const x = temporarily(a[0]);
           return {
             t,
             c: `${wt(t)}(${Array.from({ length: n }, (_, i) => `${x.c}[${i}].${'xyzw'.slice(0, n)}`).join(',')})`,
           };
         }
-        if (a.length == 1) throw Error('matice z čísla');
+        if (a.length == 1) throw Error('matrix from a number');
         return {
           t,
-          c: `${wt(t)}(${a.map((x) => (vek(x.t).s == 'float' ? x.c : `${wt(vt('float', vek(x.t).n))}(${x.c})`)).join(',')})`,
+          c: `${wt(t)}(${a.map((x) => (age(x.t).s == 'float' ? x.c : `${wt(vt('float', age(x.t).n))}(${x.c})`)).join(',')})`,
         };
       }
-      const v = vek(t);
+      const v = age(t);
       if (a.length == 1) {
-        const b = vek(a[0].t);
+        const b = age(a[0].t);
         if (b.n == 1) return { t, c: `${wt(t)}(${v.n > 1 && b.s != v.s ? `${T0[v.s]}(${a[0].c})` : a[0].c})` };
         if (b.n < v.n) throw Error(`${t}(${a[0].t})`);
         const c = b.n > v.n ? `${a[0].c}.${'xyzw'.slice(0, v.n)}` : a[0].c;
@@ -492,33 +492,35 @@ const glslNaWgsl = (() => {
       }
       let k = 0;
       const l = a.map((x) => {
-        const b = vek(x.t);
+        const b = age(x.t);
         k += b.n;
         return b.s == v.s ? x.c : `${wt(vt(v.s, b.n))}(${x.c})`;
       });
-      if (k != v.n) throw Error(`${t} z ${k} složek`);
+      if (k != v.n) throw Error(`${t} z ${k} components`);
       return { t, c: `${wt(t)}(${l.join(',')})` };
     }
-    function volani(e) {
+    function calling(e) {
       const n = e.v;
-      if (jeTyp(n)) return konstr(n, e.a.map(V));
-      if (fce.has(n)) {
-        let kand = fce.get(n);
+      if (isType(n)) return constructorOf(n, e.a.map(V));
+      if (func.has(n)) {
+        let candidates = func.get(n);
         const at = e.a.map((x) =>
-          x.k == 'n' && /^sampler/.test((najdi(x.v) || glob.get(x.v) || {}).t || '') ? { sm: smpl(x) } : V(x),
+          x.k == 'n' && /^sampler/.test((findBy(x.v) || glob.get(x.v) || {}).t || '') ? { sm: samplerExpr(x) } : V(x),
         );
-        if (kand.length > 1)
-          kand = kand.filter((f) => f.p.length == at.length && f.p.every((p, i) => p.t == (at[i].sm || at[i]).t));
-        const f = kand[0];
-        if (!f || f.p.length != at.length) throw Error('volání ' + n);
-        prevFce(f);
+        if (candidates.length > 1)
+          candidates = candidates.filter(
+            (f) => f.p.length == at.length && f.p.every((p, i) => p.t == (at[i].sm || at[i]).t),
+          );
+        const f = candidates[0];
+        if (!f || f.p.length != at.length) throw Error('call ' + n);
+        prevFn(f);
         const c = at
           .map((x, i) => {
             const p = f.p[i];
             if (x.sm) return `${x.sm.x},${x.sm.s}`;
-            if (x.t != p.t) throw Error(`${n}: ${x.t} místo ${p.t}`);
+            if (x.t != p.t) throw Error(`${n}: ${x.t} instead of ${p.t}`);
             if (p.q.out || p.q.inout) {
-              if (!/^\w+$/.test(x.c)) throw Error('výstupní parametr ' + x.c);
+              if (!/^\w+$/.test(x.c)) throw Error('output parameter ' + x.c);
               return '&' + x.c;
             }
             return x.c;
@@ -527,20 +529,20 @@ const glslNaWgsl = (() => {
         return { t: f.t, c: `${f.w}(${c})` };
       }
       if (/^tex/.test(n)) {
-        const s = smpl(e.a[0]),
+        const s = samplerExpr(e.a[0]),
           a = e.a.slice(1).map(V);
         if (n == 'textureSize') return { t: 'ivec2', c: `vec2<i32>(textureDimensions(${s.x},${a[0].c}))` };
         if (n == 'texelFetch') return { t: 'vec4', c: `textureLoad(${s.x},${a[0].c},${a[1].c})` };
         if (s.t == 'sampler2DShadow') {
-          if (n != 'texture') throw Error(n + ' na stínu');
-          const p = docas(a[0]);
+          if (n != 'texture') throw Error(n + ' on a shadow');
+          const p = temporarily(a[0]);
           return { t: 'float', c: `textureSampleCompareLevel(${s.x},${s.s},${p.c}.xy,${p.c}.z)` };
         }
         if (n == 'texture' && a.length == 1)
           return {
             t: 'vec4',
             c:
-              druh == 'v'
+              species == 'v'
                 ? `textureSampleLevel(${s.x},${s.s},${a[0].c},0.0f)`
                 : `textureSample(${s.x},${s.s},${a[0].c})`,
           };
@@ -552,9 +554,9 @@ const glslNaWgsl = (() => {
       }
       const a = e.a.map(V),
         t = a[0].t,
-        sir = () => a.reduce((m, x) => (vek(x.t).n > vek(m).n ? x.t : m), t);
-      if (STEJNE.has(n)) return { t, c: `${n}(${a[0].c})` };
-      if (POROV[n]) return { t: vt('bool', vek(t).n), c: `(${a[0].c}${POROV[n]}${a[1].c})` };
+        thickness = () => a.reduce((m, x) => (age(x.t).n > age(m).n ? x.t : m), t);
+      if (SAME_FNS.has(n)) return { t, c: `${n}(${a[0].c})` };
+      if (COMPARE_OPS[n]) return { t: vt('bool', age(t).n), c: `(${a[0].c}${COMPARE_OPS[n]}${a[1].c})` };
       switch (n) {
         case 'inversesqrt':
           return { t, c: `inverseSqrt(${a[0].c})` };
@@ -588,47 +590,47 @@ const glslNaWgsl = (() => {
         case 'min':
         case 'max':
         case 'pow': {
-          const s = sir();
-          return { t: s, c: `${n}(${roz(a[0], s)},${roz(a[1], s)})` };
+          const s = thickness();
+          return { t: s, c: `${n}(${layout(a[0], s)},${layout(a[1], s)})` };
         }
         case 'clamp': {
-          const s = sir();
-          return { t: s, c: `clamp(${a.map((x) => roz(x, s)).join(',')})` };
+          const s = thickness();
+          return { t: s, c: `clamp(${a.map((x) => layout(x, s)).join(',')})` };
         }
         case 'step': {
-          const s = sir();
-          return { t: s, c: `step(${roz(a[0], s)},${roz(a[1], s)})` };
+          const s = thickness();
+          return { t: s, c: `step(${layout(a[0], s)},${layout(a[1], s)})` };
         }
         case 'mod': {
-          const s = sir();
-          pomoc.add('mod' + vek(s).n);
-          return { t: s, c: `mod${vek(s).n}(${a.map((x) => roz(x, s)).join(',')})` };
+          const s = thickness();
+          help.add('mod' + age(s).n);
+          return { t: s, c: `mod${age(s).n}(${a.map((x) => layout(x, s)).join(',')})` };
         }
         case 'smoothstep': {
-          const s = sir();
-          pomoc.add('sst' + vek(s).n);
-          return { t: s, c: `sst${vek(s).n}(${a.map((x) => roz(x, s)).join(',')})` };
+          const s = thickness();
+          help.add('sst' + age(s).n);
+          return { t: s, c: `sst${age(s).n}(${a.map((x) => layout(x, s)).join(',')})` };
         }
         case 'mix':
-          if (vek(a[2].t).s == 'bool') return { t, c: `select(${a.map((x) => x.c).join(',')})` };
-          return { t, c: `mix(${a[0].c},${a[1].c},${roz(a[2], t)})` };
+          if (age(a[2].t).s == 'bool') return { t, c: `select(${a.map((x) => x.c).join(',')})` };
+          return { t, c: `mix(${a[0].c},${a[1].c},${layout(a[2], t)})` };
       }
-      throw Error('neznámá funkce ' + n);
+      throw Error('unknown function ' + n);
     }
-    const jmeno = (n) => {
-      const l = najdi(n);
+    const name = (n) => {
+      const l = findBy(n);
       if (l) return { t: l.t, c: l.c };
-      if (VEST[n]) {
-        vest.add(n);
-        return { t: VEST[n][0], c: n };
+      if (BUILTINS[n]) {
+        builtins.add(n);
+        return { t: BUILTINS[n][0], c: n };
       }
       const g = glob.get(n);
-      if (!g) throw Error('neznámé jméno ' + n);
-      pouzG.add(n);
+      if (!g) throw Error('unknown name ' + n);
+      useG.add(n);
       if (g.q.uniform) return { t: g.t, c: 'U.' + n };
       return { t: g.t, c: n + '_' };
     };
-    const slozky = (v) =>
+    const components = (v) =>
       [...v]
         .map(
           (c) =>
@@ -638,7 +640,7 @@ const glslNaWgsl = (() => {
     function V(e) {
       switch (e.k) {
         case 'f':
-          return { t: 'float', c: cis(e.v) };
+          return { t: 'float', c: numParam(e.v) };
         case 'i':
           return { t: 'int', c: `${parseInt(e.v)}i` };
         case 'u':
@@ -646,93 +648,93 @@ const glslNaWgsl = (() => {
         case 'b':
           return { t: 'bool', c: e.v };
         case 'n':
-          return jmeno(e.v);
+          return name(e.v);
         case '.': {
           const x = V(e.e),
-            b = vek(x.t);
-          if (!b || b.n == 1) throw Error('složka z ' + x.t);
-          return { t: vt(b.s, e.v.length), c: `${x.c}.${slozky(e.v)}` };
+            b = age(x.t);
+          if (!b || b.n == 1) throw Error('component of ' + x.t);
+          return { t: vt(b.s, e.v.length), c: `${x.c}.${components(e.v)}` };
         }
         case '[]': {
           const x = V(e.e),
             i = V(e.x),
-            p = poleT(x.t),
-            t = p ? p[0] : mat(x.t) ? 'vec' + mat(x.t) : vt(vek(x.t).s, 1);
+            p = fieldT(x.t),
+            t = p ? p[0] : mat(x.t) ? 'vec' + mat(x.t) : vt(age(x.t).s, 1);
           return { t, c: `${x.c}[${i.c}]` };
         }
         case 'un': {
           const x = V(e.e);
-          if (mat(x.t)) throw Error('záporná matice');
+          if (mat(x.t)) throw Error('negative matrix');
           return { t: x.t, c: `(${e.o}${x.c})` };
         }
         case 'bin': {
           const a = V(e.a);
           if (e.o == '&&' || e.o == '||') {
-            const { r, p } = vetev(e.b);
+            const { r, p } = branch(e.b);
             if (p.length) {
               const n = 'T' + tmp++;
-              vys(`var ${n}=${a.c};if(${e.o == '&&' ? '' : '!'}${n}){${p.join('')}${n}=${r.c};}`);
+              explanation(`var ${n}=${a.c};if(${e.o == '&&' ? '' : '!'}${n}){${p.join('')}${n}=${r.c};}`);
               return { t: 'bool', c: n };
             }
-            return binar(e.o, a, r);
+            return binary(e.o, a, r);
           }
-          return binar(e.o, a, V(e.b));
+          return binary(e.o, a, V(e.b));
         }
         case '?': {
           const c = V(e.c),
-            a = vetev(e.a),
-            b = vetev(e.b);
+            a = branch(e.a),
+            b = branch(e.b);
           if (a.r.t != b.r.t) throw Error(`?: ${a.r.t}/${b.r.t}`);
-          const t = a.r.t; // volání funkcí a textur se počítá jen ve větvi, která platí
-          if (vek(t) && !a.p.length && !b.p.length && !drahy(e.a) && !drahy(e.b))
+          const t = a.r.t; // calls of functions and textures are computed only in the branch that applies
+          if (age(t) && !a.p.length && !b.p.length && !tracks(e.a) && !tracks(e.b))
             return { t, c: `select(${b.r.c},${a.r.c},${c.c})` };
           const n = 'T' + tmp++;
-          vys(`var ${n}:${wt(t)};if(${c.c}){${a.p.join('')}${n}=${a.r.c};}else{${b.p.join('')}${n}=${b.r.c};}`);
+          explanation(`var ${n}:${wt(t)};if(${c.c}){${a.p.join('')}${n}=${a.r.c};}else{${b.p.join('')}${n}=${b.r.c};}`);
           return { t, c: n };
         }
-        case 'pole':
+        case 'field':
           return { t: e.t, c: `${wt(e.t)}(${e.a.map((x) => V(x).c).join(',')})` };
-        case 'fce':
-          return volani(e);
+        case 'func':
+          return calling(e);
         case '=': {
-          prirad(e);
+          assign(e);
           const a = V(e.a);
           return a;
         }
         case '++':
-          throw Error('++ uvnitř výrazu');
+          throw Error('++ inside an expression');
         case ',':
-          throw Error('čárka uvnitř výrazu');
+          throw Error('comma inside an expression');
       }
-      throw Error('výraz ' + e.k);
+      throw Error('expression ' + e.k);
     }
-    function prirad(e) {
+    function assign(e) {
       let b = V(e.b);
-      if (e.o != '=') b = binar(e.o.slice(0, -1), V(e.a), b);
+      if (e.o != '=') b = binary(e.o.slice(0, -1), V(e.a), b);
       if (e.a.k == '.' && e.a.v.length > 1) {
         const L = V(e.a.e),
-          s = slozky(e.a.v),
+          s = components(e.a.v),
           n = 'T' + tmp++;
-        if (vek(b.t).n != s.length) throw Error('přiřazení složek');
-        vys(`let ${n}=${b.c};`);
-        [...s].forEach((c, i) => vys(`${L.c}.${c}=${n}.${'xyzw'[i]};`));
+        if (age(b.t).n != s.length) throw Error('assignment to components');
+        explanation(`let ${n}=${b.c};`);
+        [...s].forEach((c, i) => explanation(`${L.c}.${c}=${n}.${'xyzw'[i]};`));
         return;
       }
       const a = V(e.a);
       if (a.t != b.t) throw Error(`${a.t}=${b.t}`);
-      vys(`${a.c}=${b.c};`);
+      explanation(`${a.c}=${b.c};`);
     }
-    function samo(e) {
-      if (e.k == ',') return e.l.forEach(samo);
-      if (e.k == '=') return prirad(e);
+    function assignTarget(e) {
+      if (e.k == ',') return e.l.forEach(assignTarget);
+      if (e.k == '=') return assign(e);
       if (e.k == '++') {
-        vys(V(e.e).c + e.o + ';');
+        explanation(V(e.e).c + e.o + ';');
         return;
       }
       const x = V(e);
-      vys(e.k == 'fce' && x.t == 'void' ? x.c + ';' : `_=${x.c};`);
+      explanation(e.k == 'func' && x.t == 'void' ? x.c + ';' : `_=${x.c};`);
     }
-    const vBloku = (f) => {
+    const inBlock = (f) => {
       const z = O;
       O = [];
       R.push(new Map());
@@ -744,43 +746,43 @@ const glslNaWgsl = (() => {
     };
     function P(s) {
       switch (s.k) {
-        case 'blok': {
-          const l = vBloku(() => s.l.forEach(P));
-          if (l.length) vys(`{${l.join('')}}`);
+        case 'block': {
+          const l = inBlock(() => s.l.forEach(P));
+          if (l.length) explanation(`{${l.join('')}}`);
           return;
         }
-        case 'vyr':
-          return samo(s.e);
-        case 'slovo':
-          vys(s.v + ';');
+        case 'viewRect':
+          return assignTarget(s.e);
+        case 'word':
+          explanation(s.v + ';');
           return;
         case 'ret':
-          vys(s.e ? `return ${V(s.e).c};` : 'return;');
+          explanation(s.e ? `return ${V(s.e).c};` : 'return;');
           return;
-        case 'dek':
+        case 'decl':
           for (const d of s.d) {
             const x = d.x && V(d.x);
             if (x && x.t != d.t) throw Error(`${d.t} ${d.n}=${x.t}`);
             R[R.length - 1].set(d.n, { t: d.t, c: d.n + '_' });
-            vys(`${s.q.const ? 'let' : 'var'} ${d.n}_:${wt(d.t)}${x ? '=' + x.c : ''};`);
+            explanation(`${s.q.const ? 'let' : 'var'} ${d.n}_:${wt(d.t)}${x ? '=' + x.c : ''};`);
           }
           return;
         case 'if': {
           const c = V(s.c),
-            a = vBloku(() => P(s.a)),
-            b = s.b ? vBloku(() => P(s.b)) : [];
-          vys(`if(${c.c}){${a.join('')}}${b.length ? `else{${b.join('')}}` : ''}`);
+            a = inBlock(() => P(s.a)),
+            b = s.b ? inBlock(() => P(s.b)) : [];
+          explanation(`if(${c.c}){${a.join('')}}${b.length ? `else{${b.join('')}}` : ''}`);
           return;
         }
         case 'for': {
-          const l = vBloku(() => {
+          const l = inBlock(() => {
             if (s.z) P(s.z);
             const z = O;
             O = [];
             const c = s.c && V(s.c),
               pc = O;
             O = [];
-            if (s.u) samo(s.u);
+            if (s.u) assignTarget(s.u);
             const u = O;
             O = [];
             R.push(new Map());
@@ -789,29 +791,32 @@ const glslNaWgsl = (() => {
             const t = O;
             O = z;
             if (!pc.length && u.length < 2)
-              vys(`for(;${c ? c.c : ''};${(u[0] || '').replace(/;$/, '')}){${t.join('')}}`);
-            else vys(`loop{${pc.join('')}${c ? `if(!${c.c}){break;}` : ''}${t.join('')}continuing{${u.join('')}}}`);
+              explanation(`for(;${c ? c.c : ''};${(u[0] || '').replace(/;$/, '')}){${t.join('')}}`);
+            else
+              explanation(
+                `loop{${pc.join('')}${c ? `if(!${c.c}){break;}` : ''}${t.join('')}continuing{${u.join('')}}}`,
+              );
           });
           const m = l.length == 2 && /^var \w+:[^;]*;$/.test(l[0]) && l[1].startsWith('for(;');
-          vys(m ? `for(${l[0]}${l[1].slice(5)}` : `{${l.join('')}}`);
+          explanation(m ? `for(${l[0]}${l[1].slice(5)}` : `{${l.join('')}}`);
           return;
         }
       }
-      throw Error('příkaz ' + s.k);
+      throw Error('statement ' + s.k);
     }
-    const zmenen = (n, x) =>
+    const changedFlag = (n, x) =>
         !!x &&
         typeof x == 'object' &&
-        ((x.k == '=' && koren(x.a) == n) ||
-          (x.k == '++' && koren(x.e) == n) ||
-          (x.k == 'fce' &&
-            fce.has(x.v) &&
+        ((x.k == '=' && root(x.a) == n) ||
+          (x.k == '++' && root(x.e) == n) ||
+          (x.k == 'func' &&
+            func.has(x.v) &&
             x.a.some(
-              (a, i) => koren(a) == n && fce.get(x.v).some((f) => f.p[i] && (f.p[i].q.out || f.p[i].q.inout)),
+              (a, i) => root(a) == n && func.get(x.v).some((f) => f.p[i] && (f.p[i].q.out || f.p[i].q.inout)),
             )) ||
-          Object.values(x).some((y) => (Array.isArray(y) ? y.some((z) => zmenen(n, z)) : zmenen(n, y)))),
-      koren = (e) => (e.k == 'n' ? e.v : e.k == '.' || e.k == '[]' ? koren(e.e) : null);
-    function prevFce(f) {
+          Object.values(x).some((y) => (Array.isArray(y) ? y.some((z) => changedFlag(n, z)) : changedFlag(n, y)))),
+      root = (e) => (e.k == 'n' ? e.v : e.k == '.' || e.k == '[]' ? root(e.e) : null);
+    function prevFn(f) {
       if (hot.has(f)) return;
       hot.set(f, null);
       const z = [R, O, tmp, Z];
@@ -832,7 +837,7 @@ const glslNaWgsl = (() => {
           R[0].set(a.n, { t: a.t, c: `(*${c})` });
           continue;
         }
-        if (zmenen(a.n, f.b)) {
+        if (changedFlag(a.n, f.b)) {
           p.push(`P${c}:${wt(a.t)}`);
           O.push(`var ${c}=P${c};`);
         } else p.push(`${c}:${wt(a.t)}`);
@@ -847,39 +852,39 @@ const glslNaWgsl = (() => {
       hot.set(f, `fn ${f.w}(${p.join(',')})${f.t == 'void' ? '' : '->' + wt(f.t)}{${O.join('\n')}}`);
       [R, O, tmp, Z] = z;
     }
-    const hl = fce.get('main')[0];
-    prevFce(hl);
-    // hodnoty globálních proměnných
+    const hl = func.get('main')[0];
+    prevFn(hl);
+    // values of global variables
     const gl = new Map();
     for (let zm = true; zm;) {
       zm = false;
-      for (const n of [...pouzG]) {
+      for (const n of [...useG]) {
         const g = glob.get(n);
         if (gl.has(n) || g.q.uniform) continue;
         zm = true;
         R = [new Map()];
         O = [];
         const x = g.x && V(g.x);
-        if (O.length) throw Error('složitá globální hodnota ' + n);
+        if (O.length) throw Error('complex global value ' + n);
         gl.set(n, g.q.const ? `const ${n}_:${wt(g.t)}=${x.c};` : `var<private> ${n}_:${wt(g.t)}${x ? '=' + x.c : ''};`);
       }
     }
-    const vybrat = (f) => G.filter((g) => pouzG.has(g.n) && f(g));
+    const chooseLabel = (f) => G.filter((g) => useG.has(g.n) && f(g));
     return {
-      prazdny: !hl.b.l.length,
-      funkce: [...hot.values()],
-      globalni: G.filter((g) => gl.has(g.n)).map((g) => gl.get(g.n)),
-      vest,
-      pomoc,
-      uni: vybrat((g) => g.q.uniform && !/^sampler/.test(g.t)),
-      tex: vybrat((g) => g.q.uniform && /^sampler/.test(g.t)),
-      vst: G.filter((g) => g.q.in && pouzG.has(g.n)),
-      vys: G.filter((g) => g.q.out && (druh == 'v' || pouzG.has(g.n))),
+      empty: !hl.b.l.length,
+      functions: [...hot.values()],
+      globalSource: G.filter((g) => gl.has(g.n)).map((g) => gl.get(g.n)),
+      builtins,
+      help,
+      uni: chooseLabel((g) => g.q.uniform && !/^sampler/.test(g.t)),
+      tex: chooseLabel((g) => g.q.uniform && /^sampler/.test(g.t)),
+      entry: G.filter((g) => g.q.in && useG.has(g.n)),
+      explanation: G.filter((g) => g.q.out && (species == 'v' || useG.has(g.n))),
       glob,
     };
   }
 
-  const POM = {
+  const HELPER_FNS = {
     mod: (n) => {
       const t = wt(vt('float', n));
       return `fn mod${n}(x:${t},y:${t})->${t}{return x-y*floor(x/y);}`;
@@ -889,57 +894,57 @@ const glslNaWgsl = (() => {
       return `fn sst${n}(a:${t},b:${t},x:${t})->${t}{let t=clamp((x-a)/(b-a),${t}(0.0f),${t}(1.0f));return t*t*(3.0f-2.0f*t);}`;
     },
   };
-  const pomocne = (s) => [...s].map((k) => POM[k.slice(0, 3)](+k[3])).join('\n');
-  const zarov = (t) => {
-    const p = poleT(t);
+  const helper = (s) => [...s].map((k) => HELPER_FNS[k.slice(0, 3)](+k[3])).join('\n');
+  const underLimit = (t) => {
+    const p = fieldT(t);
     if (p) {
-      const v = zarov(p[0]);
-      if (v[1] % 16) throw Error('pole v uniformech smí být jen z vec4 a mat4');
+      const v = underLimit(p[0]);
+      if (v[1] % 16) throw Error('arrays in uniforms may only be of vec4 and mat4');
       return [16, v[1] * p[1]];
     }
     if (t == 'mat4') return [16, 64];
-    const v = vek(t);
+    const v = age(t);
     if (!v || v.s == 'bool') throw Error('uniform ' + t);
     return [[4, 8, 16, 16][v.n - 1], v.n * 4];
   };
   const VZ = ['', '', '@interpolate(flat) ', '@interpolate(perspective,centroid) '];
 
-  // celý program: dvojice shaderů, rozložení uniformů, textury, vstupy
+  // the whole program: a pair of shaders, layout of uniforms, textures, inputs
   return (vs, fs) => {
-    const v = preved(vs, 'v'),
-      f = preved(fs, 'f');
-    // uniformy: nejdřív velké, aby v bloku nevznikaly díry; prvních 32 bajtů patří výřezu
-    const jm = new Map();
+    const v = converted(vs, 'v'),
+      f = converted(fs, 'f');
+    // uniforms: the large ones first so that no gaps appear in the block; the first 32 bytes belong to the viewport
+    const kind = new Map();
     for (const u of [...v.uni, ...f.uni]) {
-      if (jm.has(u.n) && jm.get(u.n) != u.t) throw Error('uniform ' + u.n);
-      jm.set(u.n, u.t);
+      if (kind.has(u.n) && kind.get(u.n) != u.t) throw Error('uniform ' + u.n);
+      kind.set(u.n, u.t);
     }
-    const uni = [...jm]
-      .map(([n, t]) => ({ n, t, z: zarov(t) }))
+    const uni = [...kind]
+      .map(([n, t]) => ({ n, t, z: underLimit(t) }))
       .sort((a, b) => (b.z[1] >= 16 && a.z[1] < 16 ? 1 : a.z[1] >= 16 && b.z[1] < 16 ? -1 : b.z[0] - a.z[0]));
-    let vel = 32;
+    let sizeF = 32;
     for (const u of uni) {
-      vel = Math.ceil(vel / u.z[0]) * u.z[0];
-      u.o = vel;
-      vel += u.z[1];
+      sizeF = Math.ceil(sizeF / u.z[0]) * u.z[0];
+      u.o = sizeF;
+      sizeF += u.z[1];
     }
-    vel = Math.ceil(vel / 16) * 16;
+    sizeF = Math.ceil(sizeF / 16) * 16;
     const tx = new Map();
     for (const [s, m] of [
       [v, 1],
       [f, 2],
     ])
       for (const x of s.tex) {
-        const q = tx.get(x.n) || { n: x.n, stin: x.t == 'sampler2DShadow', vid: 0 };
-        q.vid |= m;
+        const q = tx.get(x.n) || { n: x.n, shadowAt: x.t == 'sampler2DShadow', visibleNow: 0 };
+        q.visibleNow |= m;
         tx.set(x.n, q);
       }
     const tex = [...tx.values()];
     tex.forEach((x, i) => (x.b = i * 2));
-    const blok = `struct Uni{VYR:vec4<f32>,ROZ:vec4<f32>,${uni.map((u) => `@align(${u.z[0]}) ${u.n}:${wt(u.t)}`).join(',')}}\n@group(0)@binding(0) var<uniform> U:Uni;\n`,
-      hlav = (s) =>
+    const block = `struct Uni{VIEW_RECT:vec4<f32>,RES:vec4<f32>,${uni.map((u) => `@align(${u.z[0]}) ${u.n}:${wt(u.t)}`).join(',')}}\n@group(0)@binding(0) var<uniform> U:Uni;\n`,
+      header = (s) =>
         `diagnostic(off,derivative_uniformity);\n` +
-        blok +
+        block +
         s.tex
           .map((x) => {
             const b = tx.get(x.n).b;
@@ -947,20 +952,20 @@ const glslNaWgsl = (() => {
           })
           .join('\n') +
         '\n' +
-        pomocne(s.pomoc) +
+        helper(s.help) +
         '\n' +
-        s.globalni.join('\n') +
+        s.globalSource.join('\n') +
         '\n';
-    // co vertex shader posílá dál a fragment shader čte; matice jde po sloupcích
+    // what the vertex shader passes on and the fragment shader reads; a matrix goes by columns
     let loc = 0;
     const pr = [];
-    for (const g of f.vst) {
-      const w = v.vys.find((x) => x.n == g.n);
-      if (!w || w.t != g.t) throw Error('vstup ' + g.n);
-      if (!v.globalni.some((x) => x.startsWith(`var<private> ${g.n}_:`)))
-        v.globalni.push(`var<private> ${g.n}_:${wt(g.t)};`);
+    for (const g of f.entry) {
+      const w = v.explanation.find((x) => x.n == g.n);
+      if (!w || w.t != g.t) throw Error('input ' + g.n);
+      if (!v.globalSource.some((x) => x.startsWith(`var<private> ${g.n}_:`)))
+        v.globalSource.push(`var<private> ${g.n}_:${wt(g.t)};`);
       const m = mat(g.t),
-        z = VZ[g.q.flat || (!m && vek(g.t).s != 'float') ? 2 : g.q.centroid ? 3 : 0];
+        z = VZ[g.q.flat || (!m && age(g.t).s != 'float') ? 2 : g.q.centroid ? 3 : 0];
       for (let k = 0; k < (m || 1); k++)
         pr.push({
           n: g.n,
@@ -969,50 +974,50 @@ const glslNaWgsl = (() => {
           d: `@location(${loc++}) ${z}V${loc - 1}:${wt(m ? 'vec' + m : g.t)}`,
         });
     }
-    const body = v.vest.has('gl_PointSize');
+    const body = v.builtins.has('gl_PointSize');
     if (body) {
       pr.push({ ps: 'gl_PointCoord', j: 'BOD', d: `@location(${loc++}) BOD:vec2<f32>` });
     }
     const vg = ['gl_Position', 'gl_PointSize', 'gl_VertexID', 'gl_InstanceID']
-      .filter((x) => v.vest.has(x) || x == 'gl_Position')
-      .map((x) => `var<private> ${x}:${wt(VEST[x][0])};`)
+      .filter((x) => v.builtins.has(x) || x == 'gl_Position')
+      .map((x) => `var<private> ${x}:${wt(BUILTINS[x][0])};`)
       .join('');
     const VS =
-      hlav(v) +
+      header(v) +
       vg +
       (body ? 'var<private> gl_PointCoord:vec2<f32>;' : '') +
       '\n' +
-      v.funkce.join('\n') +
-      `\nstruct Vys{@builtin(position) POL:vec4<f32>,${pr.map((x) => x.d).join(',')}}\n@vertex fn vs(@builtin(vertex_index) VI:u32,@builtin(instance_index) II:u32${v.vst.map((a) => `,@location(${a.q.loc}) A${a.q.loc}:${wt(a.t)}`).join('')})->Vys{${v.vest.has('gl_VertexID') ? 'gl_VertexID=i32(VI);' : ''}${v.vest.has('gl_InstanceID') ? 'gl_InstanceID=i32(II);' : ''}${v.vst.map((a) => `${a.n}_=A${a.q.loc};`).join('')}main_();var p=gl_Position;` +
-      // osa y se otáčí, aby řádek 0 textury byl dole jako v OpenGL; hloubka z -1..1 na 0..1
+      v.functions.join('\n') +
+      `\nstruct Out{@builtin(position) POL:vec4<f32>,${pr.map((x) => x.d).join(',')}}\n@vertex fn vs(@builtin(vertex_index) VI:u32,@builtin(instance_index) II:u32${v.entry.map((a) => `,@location(${a.q.loc}) A${a.q.loc}:${wt(a.t)}`).join('')})->Out{${v.builtins.has('gl_VertexID') ? 'gl_VertexID=i32(VI);' : ''}${v.builtins.has('gl_InstanceID') ? 'gl_InstanceID=i32(II);' : ''}${v.entry.map((a) => `${a.n}_=A${a.q.loc};`).join('')}main_();var p=gl_Position;` +
+      // the y axis is flipped so that row 0 of a texture is at the bottom as in OpenGL; depth from -1..1 to 0..1
       (body
-        ? `let r=array<vec2<f32>,6>(vec2<f32>(0,0),vec2<f32>(1,0),vec2<f32>(0,1),vec2<f32>(0,1),vec2<f32>(1,0),vec2<f32>(1,1));let k=r[VI];gl_PointCoord=k;p=vec4<f32>(p.xy+vec2<f32>(k.x-.5f,.5f-k.y)*2.0f*gl_PointSize/U.ROZ.xy*p.w,p.zw);`
+        ? `let r=array<vec2<f32>,6>(vec2<f32>(0,0),vec2<f32>(1,0),vec2<f32>(0,1),vec2<f32>(0,1),vec2<f32>(1,0),vec2<f32>(1,1));let k=r[VI];gl_PointCoord=k;p=vec4<f32>(p.xy+vec2<f32>(k.x-.5f,.5f-k.y)*2.0f*gl_PointSize/U.RES.xy*p.w,p.zw);`
         : '') +
-      `p=vec4<f32>(p.xy*U.VYR.xy+p.w*U.VYR.zw,(p.z+p.w)*.5f,p.w);p.y=-p.y;var o:Vys;o.POL=p;${pr.map((x) => `o.${x.j}=${x.ps};`).join('')}return o;}`;
-    const vy = f.vys.map((g, i) => ({ n: g.n, t: g.t, l: g.q.loc ?? 0 })),
-      hl = f.vest.has('gl_FragDepth');
+      `p=vec4<f32>(p.xy*U.VIEW_RECT.xy+p.w*U.VIEW_RECT.zw,(p.z+p.w)*.5f,p.w);p.y=-p.y;var o:Out;o.POL=p;${pr.map((x) => `o.${x.j}=${x.ps};`).join('')}return o;}`;
+    const vy = f.explanation.map((g, i) => ({ n: g.n, t: g.t, l: g.q.loc ?? 0 })),
+      hl = f.builtins.has('gl_FragDepth');
     let FS = null;
-    if (!f.prazdny) {
-      const fv = pr.filter((x) => x.j != 'BOD' || f.vest.has('gl_PointCoord')),
+    if (!f.empty) {
+      const fv = pr.filter((x) => x.j != 'BOD' || f.builtins.has('gl_PointCoord')),
         fg = ['gl_FragCoord', 'gl_PointCoord', 'gl_FrontFacing', 'gl_FragDepth']
-          .filter((x) => f.vest.has(x))
-          .map((x) => `var<private> ${x}:${wt(VEST[x][0])};`)
+          .filter((x) => f.builtins.has(x))
+          .map((x) => `var<private> ${x}:${wt(BUILTINS[x][0])};`)
           .join('');
       FS =
-        hlav(f) +
+        header(f) +
         fg +
         '\n' +
-        f.funkce.join('\n') +
-        `\nstruct Barvy{${vy.map((x) => `@location(${x.l}) ${x.n}_:${wt(x.t)}`).join(',')}${hl ? ',@builtin(frag_depth) HL:f32' : ''}}\n@fragment fn fs(@builtin(position) POL:vec4<f32>,@builtin(front_facing) CEL:bool${fv.map((x) => ',' + x.d).join('')})->Barvy{${f.vest.has('gl_FragCoord') ? 'gl_FragCoord=POL;' : ''}${f.vest.has('gl_FrontFacing') ? 'gl_FrontFacing=CEL;' : ''}${fv.map((x) => `${x.ps}=${x.j};`).join('')}main_();var o:Barvy;${vy.map((x) => `o.${x.n}_=${x.n}_;`).join('')}${hl ? 'o.HL=gl_FragDepth;' : ''}return o;}`;
+        f.functions.join('\n') +
+        `\nstruct FsOut{${vy.map((x) => `@location(${x.l}) ${x.n}_:${wt(x.t)}`).join(',')}${hl ? ',@builtin(frag_depth) HL:f32' : ''}}\n@fragment fn fs(@builtin(position) POL:vec4<f32>,@builtin(front_facing) CEL:bool${fv.map((x) => ',' + x.d).join('')})->FsOut{${f.builtins.has('gl_FragCoord') ? 'gl_FragCoord=POL;' : ''}${f.builtins.has('gl_FrontFacing') ? 'gl_FrontFacing=CEL;' : ''}${fv.map((x) => `${x.ps}=${x.j};`).join('')}main_();var o:FsOut;${vy.map((x) => `o.${x.n}_=${x.n}_;`).join('')}${hl ? 'o.HL=gl_FragDepth;' : ''}return o;}`;
     }
     return {
       vs: VS,
       fs: FS,
       uni,
-      vel,
+      sizeF,
       tex,
-      vst: v.vst.map((a) => ({ n: a.n, l: a.q.loc, t: a.t })),
-      vys: vy.map((x) => x.l),
+      entry: v.entry.map((a) => ({ n: a.n, l: a.q.loc, t: a.t })),
+      explanation: vy.map((x) => x.l),
       body,
     };
   };

@@ -1,14 +1,15 @@
-# osobní nastavení (poloha), nikdy do repozitáře
+# personal settings (location), never in the repository; the second name is the one used up to 0.10.2
+settings.js
 nastaveni.js
-# výstupy sestavení
+# build outputs
 /web/
 /utes-web.html
-# starší verze nainstalovaná v počítači
+# an older version installed on the computer
 /utes
 /utes.html
-# výstupy testů
+# test outputs
 /tests/output/
-# infrastruktura: závislosti, místní nastavení a cokoli, kde by mohlo být tajemství
+# infrastructure: dependencies, local settings and anything that could hold a secret
 node_modules/
 /infra/Pulumi.*.yaml
 /infra/.pulumi/

@@ -10,7 +10,7 @@ There isn't much to learn. Drag up or down to travel along the rock, all the way
 
 ## A reef of your own
 
-The link above is a showcase, a reef that is already 60 days old. At [`#hra`](https://utes.mtesar.com/#hra) you start from the very first coral, and your progress stays in your browser.
+The link above is a showcase, a reef that is already 60 days old. At [`#game`](https://utes.mtesar.com/#game) you start from the very first coral, and your progress stays in your browser.
 
 Stay away too long and the reef gets run down. Nothing in it dies, though, and with some care it recovers. And every few weeks or so, a manta or a turtle may swim by while you happen to be watching.
 
@@ -22,10 +22,10 @@ The menu button stays on screen and adapts its look and position to the device: 
 
 | Tab | What's inside |
 |---|---|
-| Moře (Sea) | what the picture shows right now: time of day (you drag the sun), weather, moon and events: a passing cloud, a drifting bottle, a lost net or silt from the shore. Here you also switch between **Útes** (Reef, clean picture), **Výzkum** (Research, live data, charts and animal need markers right in the picture) and **Film**, which plays a short film and then returns you to where you were |
-| Život (Life) | every animal and coral in one place: how big it is, what it eats, what makes it interesting, whether it is here right now, and a button that brings it, sends it hunting or shows it. A fish that doesn't live on the reef comes for a four-minute visit |
-| Stav (Health) | how the reef is doing, how many of each species live on it, how fast its time runs, care |
-| Nastavení (Settings) | sound and music, picture, blood during hunts (off), language, reset to defaults, version, news, licence and terms |
+| Sea | what the picture shows right now: time of day (you drag the sun), weather, moon and events: a passing cloud, a drifting bottle, a lost net or silt from the shore. Here you also switch between **Reef** (clean picture), **Research** (live data, charts and animal need markers right in the picture) and **Film**, which plays a short film and then returns you to where you were |
+| Life | every animal and coral in one place: how big it is, what it eats, what makes it interesting, whether it is here right now, and a button that brings it, sends it hunting or shows it. A fish that doesn't live on the reef comes for a four-minute visit |
+| Health | how the reef is doing, how many of each species live on it, how fast its time runs, care |
+| Settings | sound and music, picture, blood during hunts (off), language, reset to defaults, version, news, licence and terms |
 | Lab | only on a developer's computer, on staging and in pull request previews: build and device details to copy, shortcuts to every mood, lab scenes, single shots of the film, replays and debugging tools |
 
 ## Shortcuts to other moods
@@ -33,12 +33,12 @@ The menu button stays on screen and adapts its look and position to the device: 
 | Address | What you get |
 |---|---|
 | [`/`](https://utes.mtesar.com/) | the showcase: a reef after 60 days |
-| [`#hra`](https://utes.mtesar.com/#hra) | the real game from the first coral, progress saved in the browser |
-| [`#vyzkum`](https://utes.mtesar.com/#vyzkum) | Research mode: live reef summary with trends, charts with explanations and animal need markers |
+| [`#game`](https://utes.mtesar.com/#game) | the real game from the first coral, progress saved in the browser |
+| [`#research`](https://utes.mtesar.com/#research) | Research mode: live reef summary with trends, charts with explanations and animal need markers |
 | [`#film`](https://utes.mtesar.com/#film) | Film: one day on the reef. You can pause it, skip a scene or end it at any time, and your own reef stays as it was |
-| [`#noc`](https://utes.mtesar.com/#noc), [`#zapad`](https://utes.mtesar.com/#zapad), [`#hloubka`](https://utes.mtesar.com/#hloubka), [`#zpustly`](https://utes.mtesar.com/#zpustly) | night, sunset, the deep, a neglected reef |
-| [`#okus`](https://utes.mtesar.com/#okus), [`#proplav`](https://utes.mtesar.com/#proplav), [`#drbani`](https://utes.mtesar.com/#drbani), [`#kryt`](https://utes.mtesar.com/#kryt), [`#naraz`](https://utes.mtesar.com/#naraz) | fish on repeat: nibbling, swimming behind a coral, scratching on the rock, the shoal hiding in the branches, a fish hitting the coral |
-| [`#lov`](https://utes.mtesar.com/#lov), [`#murena`](https://utes.mtesar.com/#murena), [`#kanic`](https://utes.mtesar.com/#kanic), [`#perutyn`](https://utes.mtesar.com/#perutyn), [`#kranas`](https://utes.mtesar.com/#kranas) | predators hunting on repeat, all of them or just one species |
+| [`#night`](https://utes.mtesar.com/#night), [`#sunset`](https://utes.mtesar.com/#sunset), [`#depth`](https://utes.mtesar.com/#depth), [`#neglected`](https://utes.mtesar.com/#neglected) | night, sunset, the deep, a neglected reef |
+| [`#nibble`](https://utes.mtesar.com/#nibble), [`#swimThrough`](https://utes.mtesar.com/#swimThrough), [`#scratching`](https://utes.mtesar.com/#scratching), [`#cover`](https://utes.mtesar.com/#cover), [`#collision`](https://utes.mtesar.com/#collision) | fish on repeat: nibbling, swimming behind a coral, scratching on the rock, the shoal hiding in the branches, a fish hitting the coral |
+| [`#hunt`](https://utes.mtesar.com/#hunt), [`#moray`](https://utes.mtesar.com/#moray), [`#grouper`](https://utes.mtesar.com/#grouper), [`#lionfish`](https://utes.mtesar.com/#lionfish), [`#jack`](https://utes.mtesar.com/#jack) | predators hunting on repeat, all of them or just one species |
 
 ## Predators and balance
 
@@ -57,7 +57,7 @@ Only one hunt runs at a time. The predator picks a fish at the edge of the shoal
 
 `src/needs.js` gives every animal needs from 0 to 1: hunger, fear, tiredness, parasites and, in a shoal, company. Each species has its own temperament. The strongest need decides what the animal does: a hungry fish looks for food, a hungry predator hunts, a frightened fish hides, a tired one sleeps and an itchy one waits near the cleaner. Fear overrides everything at once, the others hold for at least four seconds, so animals do not flicker between two states. Nobody starves, a very hungry animal is only up to 15 % slower.
 
-`potreby(F)` returns the needs, one state and one reason as keys (`POT_STAVY`, `POT_DUVODY`), never as sentences. `podminky(c)` returns the health, light, algae and growth of a coral or the anemone. Each animal is worked out about twice a second, each in a different frame.
+`needState(F)` returns the needs, one state and one reason as keys (`NEED_STATES`, `NEED_REASONS`), never as sentences. `conditions(c)` returns the health, light, algae and growth of a coral or the anemone. Each animal is worked out about twice a second, each in a different frame.
 
 ## Sound and music
 
@@ -65,7 +65,7 @@ It's silent by default. The `m` key turns both on and off, and in the menu the r
 
 The film is the exception: it plays with sound even when the reef is silent, and leaves the saved volumes alone. The speaker button on its bar or the `m` key mutes it, and pausing it stops the sound too. Opened straight from `#film`, it can only start its sound after the first tap or key press, because browsers don't allow it sooner; until then it offers **Turn on sound**.
 
-The browser makes all of it (Web Audio) in `src/sound.js` and `src/music.js`: no recordings, samples or third-party libraries, so that sound carries no one else's licence. The one exception is the narration of the film: finished files in `data/narace/`, generated offline by `scripts/narace.mjs` (see Models used for their licences) and played by `src/narrator.js`, which downloads them only while the film runs with sound on. The narrator can be switched off in the menu. The game never runs a model. The music is composed as it plays: every day of the reef has its own motif, and key, tempo and density follow the time of day, the depth, storms and the health of the reef.
+The browser makes all of it (Web Audio) in `src/sound.js` and `src/music.js`: no recordings, samples or third-party libraries, so that sound carries no one else's licence. The one exception is the narration of the film: finished files in `data/narration/`, generated offline by `scripts/narration.mjs` (see Models used for their licences) and played by `src/narrator.js`, which downloads them only while the film runs with sound on. The narrator can be switched off in the menu. The game never runs a model. The music is composed as it plays: every day of the reef has its own motif, and key, tempo and density follow the time of day, the depth, storms and the health of the reef.
 
 ## Under the surface
 
@@ -73,11 +73,11 @@ The rest is for the curious and for anyone who wants to get into the code. Útes
 
 ### Renderer
 
-The scene and its shaders (GLSL) exist only once. `src/webgpu.js` offers the reef the same calls as WebGL2 but draws through WebGPU, and `src/glsl-to-wgsl.js` translates the shaders to WGSL at startup. If the browser lacks WebGPU or it fails, the reef starts on WebGL2 by itself. The Obraz tab in the menu shows which one is running. Add `?webgl` to the address to force the old one, for example `/?webgl#noc`.
+The scene and its shaders (GLSL) exist only once. `src/webgpu.js` offers the reef the same calls as WebGL2 but draws through WebGPU, and `src/glsl-to-wgsl.js` translates the shaders to WGSL at startup. If the browser lacks WebGPU or it fails, the reef starts on WebGL2 by itself. The Picture tab in the menu shows which one is running. Add `?webgl` to the address to force the old one, for example `/?webgl#night`.
 
 ```bash
 npm run test:renderers              # both renderers on the same scenes, image pixel by pixel and fish state frame by frame
-npm run test:renderers -- den zapad # selected scenes only, the list is in tests/compare-renderers.mjs
+npm run test:renderers -- day sunset # selected scenes only, the list is in tests/compare-renderers.mjs
 npm run test:fallback               # startup without WebGPU and when it fails
 npm run test:sound                  # music and effects reach the output, iPhone restrictions included
 npm run test:narrator               # the film's narrator: ducking, pause, missing recordings, nothing downloaded with sound off
@@ -143,11 +143,11 @@ The code is formatted with Prettier (`npx prettier --write src scripts tests`).
 
 ### Versions
 
-The version of the running page, the list of changes, the licence and the terms are on the Nastavení (Settings) tab in the menu. History is in [CHANGELOG.md](CHANGELOG.md), versioning rules in [AGENTS.md](AGENTS.md).
+The version of the running page, the list of changes, the licence and the terms are on the Settings tab in the menu. History is in [CHANGELOG.md](CHANGELOG.md), versioning rules in [AGENTS.md](AGENTS.md).
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). [Terms and privacy](PODMINKY.en.md), also [in Czech](PODMINKY.md), which is the version that applies.
+The code is under the [MIT licence](LICENSE). [Terms and privacy](TERMS.en.md), also [in Czech](TERMS.cs.md), which is the version that applies.
 
 ## Models used
 

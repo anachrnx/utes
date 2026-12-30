@@ -1,10 +1,10 @@
 {
-  "nazev": "Bodlok se dostane z kapsy mezi mozkovníky",
-  "adresa": "lab=ryba:zluty&koral=mozek@1,0,0+mozek@0,0.9,0+mozek@0,-0.9,0&start=0,0,0.2&cil=3,0,0&semeno=7",
-  "sekund": 40,
-  "meze": {
-    "zasek": 2,
-    "hloubka": 1.5,
-    "dosla": 1
+  "title": "The tang gets out of a pocket between brain corals",
+  "address": "lab=fish:yellowTang&coral=brain@1,0,0+brain@0,0.9,0+brain@0,-0.9,0&start=0,0,0.2&target=3,0,0&seed=7",
+  "seconds": 40,
+  "bounds": {
+    "stuck": 2,
+    "depth": 1.5,
+    "arrived": 1
   }
 }

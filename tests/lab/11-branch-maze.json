@@ -1,10 +1,10 @@
 {
-  "nazev": "Běloprsý propluje bludištěm větevníků",
-  "adresa": "lab=ryba:beloprsy&koral=vetev@-1.2,0,0+vetev@0,0.8,0.3+vetev@0,-0.8,-0.3+vetev@1.2,0,0&start=-3,0,0&cil=3,0,0&semeno=11",
-  "sekund": 15,
-  "meze": {
-    "zasek": 2,
-    "hloubka": 1.5,
-    "dosla": 1
+  "title": "The whitebreast fish swims through a maze of branching corals",
+  "address": "lab=fish:powderTang&coral=branch@-1.2,0,0+branch@0,0.8,0.3+branch@0,-0.8,-0.3+branch@1.2,0,0&start=-3,0,0&target=3,0,0&seed=11",
+  "seconds": 15,
+  "bounds": {
+    "stuck": 2,
+    "depth": 1.5,
+    "arrived": 1
   }
 }

@@ -1,13 +1,13 @@
-// Ověří kartu tvora v reálném prohlížeči: dlouhé stisky na viditelné tvory, gesta, deník a jména v #hra,
-// staré uložení bez nových dat, anglickou stránku a umístění na širokém rozložení. node tests/creature-card.mjs (po npm run build)
-// Potřebuje Playwright s Chromem a sestavený utes-web.html. Jednotlivé případy (--jen=, --dil=, --vypis) popisuje tests/pripady.mjs
-import { chromium, bezKresleni, odlehci, PREP_SW } from './browser-pool.mjs';
+// Checks the creature card in a real browser: long presses on visible creatures, gestures, the diary and names in #game,
+// an old save without the new data, the English page and the placement in the wide layout. node tests/creature-card.mjs (after npm run build)
+// Needs Playwright with Chrome and a built utes-web.html. The single cases (--case=, --part=, --names) are described in tests/cases.mjs
+import { chromium, withoutDrawing, lighten, PREP_SW } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { PREP } from './compare-renderers.mjs';
-import { spustPripady, vyberPripady } from './pripady.mjs';
+import { runCases, chooseCases } from './cases.mjs';
 
 const HTML = path.join(path.dirname(fileURLToPath(import.meta.url)), '../utes-web.html');
 
@@ -15,66 +15,66 @@ const HELPER = `
 window.__cardTest = {
   targets() {
     const out = [], seen = new Set();
-    const add = (druh, obj, p) => {
+    const add = (species, obj, p) => {
       if (!obj || seen.has(obj)) return;
-      const q = naObr(p);
+      const q = toImage(p);
       if (!q || q[0] < 6 || q[1] < 6 || q[0] > PL.vw - 6 || q[1] > PL.vh - 6) return;
       if (document.elementFromPoint(q[0], q[1]) !== cv) return;
-      const r = najdiPodPrstem(q[0], q[1]);
-      if (!r || r.objekt !== obj) return;
+      const r = findUnderFinger(q[0], q[1]);
+      if (!r || r.object !== obj) return;
       seen.add(obj);
       const id =
         obj.cardId ||
-        (r.druh == 'zvire' && (obj.n || obj.had || (obj.kdo && !obj.jm)) ? creatureAssign(obj) : creatureAtlasKey(r)) ||
+        (r.species == 'animal' && (obj.n || obj.eel || (obj.who && !obj.kind)) ? creatureAssign(obj) : creatureAtlasKey(r)) ||
         '';
       out.push({
         x: Math.round(q[0] * 10) / 10,
         y: Math.round(q[1] * 10) / 10,
         id: String(id),
-        kind: r.druh,
-        n: obj.n || obj.jm || obj.kdo || obj.typ || '',
-        hejno: !!obj.hejno,
+        kind: r.species,
+        n: obj.n || obj.kind || obj.who || obj.type || '',
+        school: !!obj.school,
       });
     };
-    for (let i = 0; i < RYBY.length; i++) {
-      const F = RYBY[i];
-      if (F.mimo || (F.d && F.d.kuze === false) || (!F.host && i >= zobrazenych())) continue;
-      add('zvire', F, F.p);
+    for (let i = 0; i < FISH.length; i++) {
+      const F = FISH[i];
+      if (F.outside || (F.d && F.d.skin === false) || (!F.host && i >= shownCount())) continue;
+      add('animal', F, F.p);
     }
-    for (const h of HEJNA) {
-      const n = Math.round(h.F.length * NAS.ryby);
+    for (const h of SCHOOLS) {
+      const n = Math.round(h.F.length * SETTINGS.fishes);
       for (let i = 0; i < n; i++) {
         const F = h.F[i];
-        if (F.mimo || (F.d && F.d.kuze === false) || Math.abs(F.p[1] - OKO[1]) >= 34) continue;
-        add('zvire', F, F.p);
+        if (F.outside || (F.d && F.d.skin === false) || Math.abs(F.p[1] - EYE[1]) >= 34) continue;
+        add('animal', F, F.p);
       }
     }
-    if (MUR && EKO.n.mur > 0.3 && !MUR.skryta && MUR.st && Math.abs(MUR.st[1] - OKO[1]) < 32 + MUR.rr)
-      add('zvire', MUR, MUR.st);
-    if (HOST && HOST.kdo && HOST.p) add('zvire', HOST, HOST.p);
-    for (const c of KOR) {
-      if (!c.v || c.hl || c.jm == 'sasanka') continue;
+    if (MORAY && ECO.n.morays > 0.3 && !MORAY.isHidden && MORAY.st && Math.abs(MORAY.st[1] - EYE[1]) < 32 + MORAY.rr)
+      add('animal', MORAY, MORAY.st);
+    if (HOST && HOST.who && HOST.p) add('animal', HOST, HOST.p);
+    for (const c of CORALS) {
+      if (!c.v || c.hl || c.kind == 'anemone') continue;
       const k = c.r * c.v;
-      add('koral', c, [c.p[0] + c.u[0] * k * 0.4, c.p[1] + c.u[1] * k * 0.4, c.p[2] + c.u[2] * k * 0.4]);
+      add('coral', c, [c.p[0] + c.u[0] * k * 0.4, c.p[1] + c.u[1] * k * 0.4, c.p[2] + c.u[2] * k * 0.4]);
     }
-    const sf = sasPriprav();
-    if (sf) add('sasanka', SAS, sf.p);
-    for (const J of JEZCI)
-      if (DNU >= J.den) {
-        const q = naCeste(J.C, J.u),
+    const sf = anemonePrepare();
+    if (sf) add('anemone', ANEMONE, sf.p);
+    for (const J of URCHINS)
+      if (DAYS >= J.day) {
+        const q = onTheWay(J.C, J.u),
           p = q.p.map((v, i) => v + q.n[i] * J.k * 0.55);
-        if (Math.abs(p[1] - OKO[1]) < 30) add('drobek', J, p);
+        if (Math.abs(p[1] - EYE[1]) < 30) add('crumb', J, p);
       }
-    for (const P of PLZI) if (DNU >= P.den && Math.abs(P.p[1] - OKO[1]) < 26) add('drobek', P, P.p);
-    if (DNU >= 15)
-      for (const K of KREV)
-        if (Math.abs(K.a.p[1] - OKO[1]) < 28)
-          add('drobek', K, K.a.p.map((v, i) => v + K.a.n[i] * 0.5));
-    for (const l of LILIE)
-      if (l && DNU >= l.den && Math.abs(l.a.p[1] - OKO[1]) < 28)
-        add('drobek', l, [l.a.p[0], l.a.p[1] + 1.6 * l.k, l.a.p[2] + 0.6 * l.k]);
-    if (NEPO && NEPO.typ == 'hvezda' && NEPO.st != 'pryc' && NEPO.M && Math.abs(NEPO.p[1] - OKO[1]) < 44)
-      add('drobek', NEPO, NEPO.p);
+    for (const P of SNAILS) if (DAYS >= P.day && Math.abs(P.p[1] - EYE[1]) < 26) add('crumb', P, P.p);
+    if (DAYS >= 15)
+      for (const K of SHRIMPS)
+        if (Math.abs(K.a.p[1] - EYE[1]) < 28)
+          add('crumb', K, K.a.p.map((v, i) => v + K.a.n[i] * 0.5));
+    for (const l of CRINOIDS)
+      if (l && DAYS >= l.day && Math.abs(l.a.p[1] - EYE[1]) < 28)
+        add('crumb', l, [l.a.p[0], l.a.p[1] + 1.6 * l.k, l.a.p[2] + 0.6 * l.k]);
+    if (TROUBLE && TROUBLE.type == 'starfish' && TROUBLE.st != 'gone' && TROUBLE.M && Math.abs(TROUBLE.p[1] - EYE[1]) < 44)
+      add('crumb', TROUBLE, TROUBLE.p);
     return out;
   },
   freeWater() {
@@ -82,7 +82,7 @@ window.__cardTest = {
     for (let y = 24; y < PL.vh - 24; y += 12)
       for (let x = 24; x < PL.vw - 24; x += 12) {
         if (document.elementFromPoint(x, y) !== cv) continue;
-        if (najdiPodPrstem(x, y)) continue;
+        if (findUnderFinger(x, y)) continue;
         const d = Math.min(x, PL.vw - x, y, PL.vh - y);
         if (d > bestD) { bestD = d; best = { x, y }; }
       }
@@ -97,10 +97,10 @@ window.__cardTest = {
       rect: r ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height } : null,
       active: document.activeElement ? String(document.activeElement.id || document.activeElement.className || document.activeElement.tagName) : '',
       inCard: !!(e && document.activeElement && e.contains(document.activeElement)),
-      zrna: ZRNA.length,
-      krmeni: EKO_HIST.u.filter((u) => u[1] == 'krmeni').length,
-      uhel: ((VOLNA_POZA && VOLNA_POZA()) || { a: 0 }).a * 57.29578, // o kolik je kamera otočená kolem útesu
-      roz: PL.roz,
+      grains: FOOD_GRAINS.length,
+      feeding: ECO_HIST.u.filter((u) => u[1] == 'feeding').length,
+      angle: ((FREE_POSE && FREE_POSE()) || { a: 0 }).a * 57.29578, // how far the camera is turned around the reef
+      layout: PL.layout,
       vw: PL.vw,
       vh: PL.vh,
       diary: e ? [...e.querySelectorAll('.cc-diary li')].map((x) => x.textContent) : [],
@@ -112,7 +112,7 @@ window.__cardTest = {
       scroll: e
         ? (() => {
             const sc = e.querySelector('.cc-scroll');
-            return sc ? { sh: sc.scrollHeight, ch: sc.clientHeight, st: sc.scrollTop, vic: e.dataset.vic || '' } : null;
+            return sc ? { sh: sc.scrollHeight, ch: sc.clientHeight, st: sc.scrollTop, more: e.dataset.more || '' } : null;
           })()
         : null,
       hasMeter: e ? !!e.querySelector('meter') : false,
@@ -136,21 +136,21 @@ window.__cardTest = {
   follow() {
     const x = CREATURE_STATE.target,
       e = document.getElementById('creature-card');
-    if (!x || !e || !x.objekt) return null;
-    const p = x.objekt.p || x.objekt.st || x.objekt.hl,
-      q = p ? naObr(p) : null,
+    if (!x || !e || !x.object) return null;
+    const p = x.object.p || x.object.st || x.object.hl,
+      q = p ? toImage(p) : null,
       r = e.getBoundingClientRect();
     return {
       gone: !!creatureIsGone(x),
       q: q ? [q[0], q[1]] : null,
       y: q ? q[1] : null,
       cardTop: r.top,
-      kamCy: kam.cy,
-      kamY: kam.y,
-      dole: DOLE,
-      nahore: NAHORE,
+      whereToCy: whereTo.cy,
+      whereToY: whereTo.y,
+      below: BOTTOM,
+      top: TOP,
       above: !!(q && q[1] < r.top && q[1] >= 0),
-      atLimit: !!(q && q[1] >= r.top && kam.cy <= DOLE + 0.5),
+      atLimit: !!(q && q[1] >= r.top && whereTo.cy <= BOTTOM + 0.5),
     };
   },
   namesInfo() {
@@ -160,59 +160,59 @@ window.__cardTest = {
       if (!G.cardId || !G.cardName) creatureAssign(G);
       all.push(String(G.cardName || ''));
     };
-    for (const G of RYBY) if (!G.mimo) add(G);
-    for (const h of HEJNA) for (const G of h.F) if (!G.mimo) add(G);
-    if (MUR) add(MUR);
+    for (const G of FISH) if (!G.outside) add(G);
+    for (const h of SCHOOLS) for (const G of h.F) if (!G.outside) add(G);
+    if (MORAY) add(MORAY);
     if (HOST) add(HOST);
     const dup = [...new Set(all.filter((n, i) => all.indexOf(n) !== i))],
-      stare = all.filter((n) => /^.* \d+$/.test(n));
-    return { count: all.length, empty: all.filter((n) => !n).length, dup, stare, names: all };
+      old = all.filter((n) => /^.* \d+$/.test(n));
+    return { count: all.length, empty: all.filter((n) => !n).length, dup, old, names: all };
   },
-  // co by karta napsala nad tvory, které nejde v obraze spolehlivě potkat
+  // what the card would say about creatures that cannot be reliably met in the picture
   smallNames() {
-    const w = (druh, objekt) => objekt && creatureWords({ druh, objekt });
+    const w = (species, object) => object && creatureWords({ species, object });
     return Object.fromEntries(
       Object.entries({
-        plz: w('drobek', PLZI[0]),
-        cerv: w('drobek', CERVI[0] && CERVI[0].w[0]),
-        jezek: w('drobek', JEZCI[0]),
-        meduza: w('zvire', SMECKY[0] && SMECKY[0].M[0]),
+        snail: w('crumb', SNAILS[0]),
+        worm: w('crumb', WORMS[0] && WORMS[0].w[0]),
+        urchin: w('crumb', URCHINS[0]),
+        jellyfish: w('animal', JELLY_GROUPS[0] && JELLY_GROUPS[0].M[0]),
       }).map(([k, v]) => [k, v ? { key: v.key, name: v.name, species: tx('species.' + k) } : null]),
     );
   },
   placeFishCenter() {
-    const F = RYBY.find((f) => f.n && !f.mimo) || RYBY[0];
+    const F = FISH.find((f) => f.n && !f.outside) || FISH[0];
     if (!F) return null;
-    F.p = naPlose(PL.vw / 2, PL.vh / 2, 18);
+    F.p = onSurface(PL.vw / 2, PL.vh / 2, 18);
     F.f = [1, 0, 0];
-    F.mimo = false;
-    F.odch = false;
-    F.cil = null;
+    F.outside = false;
+    F.leaving = false;
+    F.target = null;
     F.zr = null;
     F.v = 0;
     return { x: PL.vw / 2, y: PL.vh / 2, id: F.cardId || creatureAssign(F), n: F.n };
   },
-  eventForTarget(typ) {
+  eventForTarget(type) {
     const x = CREATURE_STATE.target;
     if (!x) return false;
-    ekoUdalost(typ, x.objekt, '', x.objekt.p || null, 0.4);
+    ecoEvent(type, x.object, '', x.object.p || null, 0.4);
     return true;
   },
   clearFood() {
-    ZRNA.length = 0;
+    FOOD_GRAINS.length = 0;
   },
-  // zastaví svět i kameru: mezi výběrem místa a dotykem pak nic nepřipluje pod prst
-  stop(ano) {
-    this.krok = this.krok || krok;
-    krok = ano ? () => {} : this.krok;
+  // stops both the world and the camera: between picking the place and the touch nothing then swims under the finger
+  stop(on) {
+    this.step = this.step || step;
+    step = on ? () => {} : this.step;
   },
-  // příští stisk se zasekne: snímek trvá od 300. do 1000. ms, takže puštění prstu předběhne časovač podržení
+  // the next press gets stuck: a frame lasts from 300 to 1000 ms, so the release of the finger comes before the hold timer
   jank() {
-    const zasek = () => {
+    const stuck = () => {
       const a = performance.now();
       while (performance.now() - a < 700);
     };
-    addEventListener('pointerdown', () => setTimeout(zasek, 300), { capture: true, once: true });
+    addEventListener('pointerdown', () => setTimeout(stuck, 300), { capture: true, once: true });
   },
   focusCanvas() {
     cv.focus();
@@ -232,206 +232,242 @@ window.__cardTest = {
 };
 `;
 
-const SNIMKY = process.env.CARD_SHOTS; // složka na snímky karty pro ruční kontrolu
+const SHOTS = process.env.CARD_SHOTS; // folder for pictures of the card for a manual check
 let b, URL_;
-const DEN = 'cas=2026-12-26T11:30:00&mraky=0';
-const NOC = 'cas=2027-01-07T23:30:00&mraky=0';
+const DAY = 'time=2026-12-26T11:30:00&clouds=0';
+const NIGHT = 'time=2027-01-07T23:30:00&clouds=0';
 
-const stranka = async (kontext, adresa) => {
-  const p = await kontext.newPage(),
+const page = async (context, address) => {
+  const p = await context.newPage(),
     ch = [];
   p.setDefaultTimeout(110000);
-  if (PREP === PREP_SW && !SNIMKY) await bezKresleni(p); // procesorem se útes kreslí minuty
+  if (PREP === PREP_SW && !SHOTS) await withoutDrawing(p); // on a processor the reef is drawn for minutes
   p.on('pageerror', (e) => ch.push(e.message));
   p.on('console', (m) => {
     if (m.type() == 'error' && !/404/.test(m.text())) ch.push(m.text().slice(0, 300));
   });
-  await p.goto(URL_ + adresa + (SNIMKY ? '' : '&mer=.2'));
+  await p.goto(URL_ + address + (SHOTS ? '' : '&scale=.2'));
   await p.waitForFunction(() => window.__cardTest && window.__cardTest.targets().length > 0);
   return { p, ch };
 };
-const dlouhy = async (p, t, ms = 650) => {
+const long = async (p, t, ms = 650) => {
   await p.mouse.move(t.x, t.y);
   await p.mouse.down();
   await p.waitForTimeout(ms);
   await p.mouse.up();
   await p.waitForTimeout(90);
 };
-const zavri = async (p) => {
+const close = async (p) => {
   await p.keyboard.press('Escape');
   await p.waitForFunction(() => {
     const e = document.getElementById('creature-card');
     return !e || e.hidden;
   });
 };
-// posun: kolikátý nepoužitý tvor to má být; stránky vedle sebe tak nezkoušejí všechny toho prvního
-const vyber = async (p, pouzite = new Set(), zvirata = true, posun = 0) => {
+// shift: which unused creature it should be; this way pages next to each other do not all try the first one
+const pick = async (p, used = new Set(), animals = true, shift = 0) => {
   const ts = await p.evaluate(() => __cardTest.targets());
-  const podle = (t) => `${t.kind}:${t.id}:${t.n}`;
-  let S = ts.filter((t) => (zvirata ? t.kind == 'zvire' : true));
+  const byRule = (t) => `${t.kind}:${t.id}:${t.n}`;
+  let S = ts.filter((t) => (animals ? t.kind == 'animal' : true));
   if (!S.length) S = ts;
-  const velke = S.filter((t) => !t.hejno);
-  if (velke.length) S = velke;
-  const volne = S.filter((t) => !pouzite.has(podle(t)));
-  const V = volne.length ? volne : S;
-  return V[posun % V.length] || null;
+  const big = S.filter((t) => !t.school);
+  if (big.length) S = big;
+  const free = S.filter((t) => !used.has(byRule(t)));
+  const V = free.length ? free : S;
+  return V[shift % V.length] || null;
 };
 
-// zapíše tvorovi s otevřenou kartou událost a počká, až ji karta ukáže
-const zapisDoDeniku = async (p) => {
-  const pred = await p.evaluate(() => __cardTest.state().diary.join());
-  await p.evaluate(() => __cardTest.eventForTarget('okusovani'));
-  await p.waitForFunction((x) => __cardTest.state().diary.join() != x, pred, { polling: 50, timeout: 10000 }).catch(() => {});
+// writes an event to the creature with the open card and waits until the card shows it
+const writeToDiary = async (p) => {
+  const front = await p.evaluate(() => __cardTest.state().diary.join());
+  await p.evaluate(() => __cardTest.eventForTarget('nibbling'));
+  await p
+    .waitForFunction((x) => __cardTest.state().diary.join() != x, front, { polling: 50, timeout: 10000 })
+    .catch(() => {});
 };
 
-// i-tý z dvaceti dlouhých stisků: jestli otevřel správnou kartu a kde je tvor po třech vteřinách sledování
-const jedenStisk = async (p, i, pouzite) => {
-  const v = { i, trefa: false, kde: '' };
-  // prvních šest z výchozího místa, dál střídavě o kus níž a výš, ať se vystřídá víc tvorů
-  let t = await vyber(p, pouzite, true, i);
+// the i-th of twenty long presses: whether it opened the right card and where the creature is after three seconds of following
+const onePress = async (p, i, used) => {
+  const v = { i, hit: false, where: '' };
+  // the first six from the default place, then in turns a bit lower and higher so that more creatures take turns
+  let t = await pick(p, used, true, i);
   if (!t || i >= 6) {
     await p.evaluate((d) => dispatchEvent(new WheelEvent('wheel', { deltaY: d })), i % 2 ? 90 : -90);
     await p.waitForTimeout(260);
   }
-  // svět stojí jen od výběru po otevření karty, sledování tvora pak běží naživo
+  // the world stands still only from the pick until the card opens, following the creature then runs live
   await p.evaluate(() => __cardTest.stop(true));
-  t = await vyber(p, pouzite, true, i);
+  t = await pick(p, used, true, i);
   if (!t) {
     await p.evaluate(() => __cardTest.stop(false));
-    v.selhani = `${i}: žádný viditelný tvor`;
+    v.failure = `${i}: no visible creature`;
     return v;
   }
-  pouzite.add(`${t.kind}:${t.id}:${t.n}`);
-  await dlouhy(p, t);
+  used.add(`${t.kind}:${t.id}:${t.n}`);
+  await long(p, t);
   const s = await p.evaluate(() => __cardTest.state());
   await p.evaluate(() => __cardTest.stop(false));
-  v.trefa = s.visible && s.id === t.id;
-  v.selhani = `${i}: cíl ${t.kind} ${t.id} na ${t.x},${t.y} -> ${s.visible ? 'karta ' + s.id : 'zavřeno'}`;
+  v.hit = s.visible && s.id === t.id;
+  v.failure = `${i}: target ${t.kind} ${t.id} to ${t.x},${t.y} -> ${s.visible ? 'card ' + s.id : 'closed'}`;
   if (s.visible) {
-    v.karta = s;
+    v.card = s;
     await p.waitForTimeout(3000);
     const f = await p.evaluate(() => __cardTest.follow());
-    // tvora mezitím mohl někdo ulovit nebo odplaval pryč, pak není co sledovat a počítá se jako limit
-    v.kde = f && f.above ? 'nad' : f && (f.atLimit || f.gone) ? 'limit' : 'jinde';
-    v.sledovani = `${i}: ${t.kind} ${t.id} pryč=${f && f.gone} y=${f && f.y ? f.y.toFixed(0) : '?'} top=${f ? f.cardTop.toFixed(0) : '?'} cy=${f ? f.kamCy.toFixed(1) : '?'}`;
-    await zavri(p);
+    // somebody may have hunted the creature meanwhile or it swam away, then there is nothing to follow and it counts as a limit
+    v.where = f && f.above ? 'above' : f && (f.atLimit || f.gone) ? 'limit' : 'elsewhere';
+    v.following = `${i}: ${t.kind} ${t.id} gone=${f && f.gone} y=${f && f.y ? f.y.toFixed(0) : '?'} top=${f ? f.cardTop.toFixed(0) : '?'} cy=${f ? f.whereToCy.toFixed(1) : '?'}`;
+    await close(p);
   }
   await p.waitForTimeout(120);
   return v;
 };
 
-// případ dostane otevri(nastavení, adresa, příprava) = nová stránka ve vlastním kontextu; všechny se po něm zavřou, i když selže
-const pripad = (jm, s, telo) => ({
-  jm,
+// a case gets open(settings, address, preparation) = a new page in its own context; all are closed after it, even when it fails
+const addCase = (kind, s, body) => ({
+  kind,
   s,
-  async beh(over) {
-    const okna = [];
+  async run(over) {
+    const windows = [];
     try {
-      await telo(over, async (o, adresa, priprav) => {
-        const c = await b.newContext({ locale: 'cs-CZ', viewport: { width: 430, height: 620 }, reducedMotion: 'reduce', ...o });
-        okna.push(c);
-        if (priprav) await c.addInitScript(priprav);
-        return stranka(c, adresa);
+      await body(over, async (o, address, prepare) => {
+        const c = await b.newContext({
+          locale: 'cs-CZ',
+          viewport: { width: 430, height: 620 },
+          reducedMotion: 'reduce',
+          ...o,
+        });
+        windows.push(c);
+        if (prepare) await c.addInitScript(prepare);
+        return page(c, address);
       });
     } finally {
-      for (const c of okna) await c.close();
+      for (const c of windows) await c.close();
     }
   },
 });
 
-const PRIPADY = [
-  // Dlouhé stisky, sledování tvora nad kartou, jména, věty, pruhy a náznak posouvání
-  pripad('dvacet dlouhých stisků', 25, async (over, otevri) => {
-    const { p, ch } = await otevri({}, `/?webgl#${DEN}&dni=60&panel=1`);
-    const jmena = await p.evaluate(() => __cardTest.namesInfo());
+const CASES = [
+  // Long presses, following a creature above the card, names, sentences, bars and a hint of scrolling
+  addCase('twenty long presses', 25, async (over, open) => {
+    const { p, ch } = await open({}, `/?webgl#${DAY}&days=60&panel=1`);
+    const names = await p.evaluate(() => __cardTest.namesInfo());
     over(
-      'živé ryby mají krátká jména bez opakování',
-      jmena.count > 0 && !jmena.empty && !jmena.dup.length && !jmena.stare.length,
-      `${jmena.count} ryb, opakování ${jmena.dup.slice(0, 3).join(',') || 0}, stará jména ${jmena.stare.slice(0, 3).join(',') || 0}`,
+      'live fish have short names without repeats',
+      names.count > 0 && !names.empty && !names.dup.length && !names.old.length,
+      `${names.count} fish, repeats ${names.dup.slice(0, 3).join(',') || 0}, old names ${names.old.slice(0, 3).join(',') || 0}`,
     );
-    const drobni = await p.evaluate(() => __cardTest.smallNames());
+    const smallFish = await p.evaluate(() => __cardTest.smallNames());
     over(
-      'drobní tvorové a medúzy mají na kartě jméno druhu',
-      Object.entries(drobni).every(([k, v]) => v && v.key === k && v.name === v.species),
-      Object.entries(drobni).map(([k, v]) => `${k}: ${v ? v.name : 'chybí'}`).join(', '),
+      'small creatures and jellyfish have the name of the species on the card',
+      Object.entries(smallFish).every(([k, v]) => v && v.key === k && v.name === v.species),
+      Object.entries(smallFish)
+        .map(([k, v]) => `${k}: ${v ? v.name : 'missing'}`)
+        .join(', '),
     );
-    // na iPhonu Duo je dokument větší než okno; bez toho ho gesto v Safari zmenší a kolem útesu zůstanou pruhy
+    // on the iPhone Duo the document is larger than the window; without this a pinch in Safari would shrink it and strips would stay around the reef
     const vp = await p.evaluate(() => document.querySelector('meta[name=viewport]').content);
-    over('stránku nejde zmenšit pod její velikost', /minimum-scale=1(,|$)/.test(vp), vp);
-    // 20 stisků na pěti stránkách vedle sebe (bez grafické karty jen na dvou, víc by se jich nenačetlo), počítají se dohromady. Pořadí i míchání tvorů i sjezdy kamery jsou stejné jako na jedné
-    const STRANEK = PREP === PREP_SW ? 2 : 5,
-      STISKU = 20;
-    const stranky = [{ p, ch }, ...(await Promise.all(Array.from({ length: STRANEK - 1 }, () => otevri({}, `/?webgl#${DEN}&dni=60&panel=1`))))];
-    const stisky = await Promise.all(
-      stranky.map(async ({ p }, k) => {
-        const pouzite = new Set(),
+    over('the page cannot be shrunk below its size', /minimum-scale=1(,|$)/.test(vp), vp);
+    // 20 presses on five pages next to each other (without a graphics card only on two, more would not load), counted together. The order, the mixing of creatures and the camera moves are the same as on one
+    const PAGES_COUNT = PREP === PREP_SW ? 2 : 5,
+      PRESSES = 20;
+    const pages = [
+      { p, ch },
+      ...(await Promise.all(Array.from({ length: PAGES_COUNT - 1 }, () => open({}, `/?webgl#${DAY}&days=60&panel=1`)))),
+    ];
+    const presses = await Promise.all(
+      pages.map(async ({ p }, k) => {
+        const used = new Set(),
           out = [];
-        for (let i = k; i < STISKU; i += STRANEK) out.push(await jedenStisk(p, i, pouzite));
+        for (let i = k; i < PRESSES; i += PAGES_COUNT) out.push(await onePress(p, i, used));
         return out;
       }),
     );
-    const V = stisky.flat().sort((a, b) => a.i - b.i),
-      kolik = (co) => V.filter((v) => v.kde == co).length,
-      trefy = V.filter((v) => v.trefa).length,
-      nad = kolik('nad'),
-      limitu = kolik('limit'),
-      jinde = kolik('jinde'),
-      selhani = V.filter((v) => !v.trefa).map((v) => v.selhani),
-      sledovani = V.filter((v) => v.kde == 'jinde').map((v) => v.sledovani),
-      prvni = V.find((v) => v.karta)?.karta;
-    over('stisků bylo přesně 20', V.length == STISKU, V.length);
-    over('20 dlouhých stisků otevře správnou kartu aspoň 18krát', trefy >= 18, `${trefy}/20${selhani.length ? ', ' + selhani.slice(0, 4).join(' | ') : ''}`);
+    const V = presses.flat().sort((a, b) => a.i - b.i),
+      howMany = (what) => V.filter((v) => v.where == what).length,
+      hits = V.filter((v) => v.hit).length,
+      above = howMany('above'),
+      limitCount = howMany('limit'),
+      elsewhere = howMany('elsewhere'),
+      failure = V.filter((v) => !v.hit).map((v) => v.failure),
+      following = V.filter((v) => v.where == 'elsewhere').map((v) => v.following),
+      first = V.find((v) => v.card)?.card;
+    over('there were exactly 20 presses', V.length == PRESSES, V.length);
     over(
-      '3 s po otevření je tvor nad horní hranou karty aspoň 18krát (mimo limit kamery)',
-      jinde === 0 && nad >= Math.min(18, 20 - limitu),
-      `${nad}/20 nad kartou, ${limitu} na limitu kamery, ${jinde} jinde${sledovani.length ? ': ' + sledovani.slice(0, 3).join(' | ') : ''}`,
+      '20 long presses open the right card at least 18 times',
+      hits >= 18,
+      `${hits}/20${failure.length ? ', ' + failure.slice(0, 4).join(' | ') : ''}`,
     );
-    if (prvni) {
-      const r = prvni.rect;
+    over(
+      '3 s after opening the creature is above the top edge of the card at least 18 times (outside the camera limit)',
+      elsewhere === 0 && above >= Math.min(18, 20 - limitCount),
+      `${above}/20 above the card, ${limitCount} at the camera limit, ${elsewhere} elsewhere${following.length ? ': ' + following.slice(0, 3).join(' | ') : ''}`,
+    );
+    if (first) {
+      const r = first.rect;
       over(
-        'karta na telefonu je nejvýš v polovině výšky a celá v okně',
-        prvni.visible && r.height <= 310.5 && r.left >= -1 && r.right <= 431 && r.top >= -1 && r.bottom <= 621,
-        r ? `${Math.round(r.width)}×${Math.round(r.height)} z 430×620` : 'neviditelná',
-      );
-      over('po otevření má fokus uvnitř karty', prvni.inCard && prvni.active.includes('cc-close'), prvni.active);
-      over('karta je na spodním rozložení mimo boční panel', prvni.roz === 'spodek');
-      over(
-        'věta stavu je celá a věk mluví o útesu',
-        /\.$/.test(prvni.stateText) && !/běžné chování|kvůli/.test(prvni.stateText) && !/v této záloze/.test(prvni.age) && (!prvni.age || /^Na útesu \d+ (den|dny|dní)$/.test(prvni.age)),
-        `${prvni.stateText} | ${prvni.age}`,
+        'on a phone the card is at most half of the height and entirely in the window',
+        first.visible && r.height <= 310.5 && r.left >= -1 && r.right <= 431 && r.top >= -1 && r.bottom <= 621,
+        r ? `${Math.round(r.width)}×${Math.round(r.height)} of 430×620` : 'invisible',
       );
       over(
-        'pruhy potřeb nejsou výchozí meter, mají 6 px a číslo',
-        !prvni.hasMeter && prvni.bars.length > 0 && prvni.bars.every((b) => b.h >= 5.5 && b.h <= 6.5 && b.fill.startsWith('scaleX')),
-        `${prvni.bars.length} pruhů, výška ${prvni.bars.map((b) => b.h).join('/')}`,
+        'after opening the focus is inside the card',
+        first.inCard && first.active.includes('cc-close'),
+        first.active,
+      );
+      over('in the bottom layout the card is outside the side panel', first.layout === 'bottom');
+      over(
+        'the state sentence is complete and the age talks about the reef',
+        /\.$/.test(first.stateText) &&
+          !/běžné chování|kvůli/.test(first.stateText) &&
+          !/v této záloze/.test(first.age) &&
+          (!first.age || /^Na útesu \d+ (den|dny|dní)$/.test(first.age)),
+        `${first.stateText} | ${first.age}`,
       );
       over(
-        'karta naznačuje posouvání a má graf, deník i odkaz do Atlasu',
-        prvni.hasChart && prvni.hasDiary && prvni.hasAtlas && prvni.scroll && prvni.scroll.vic === 'true' && prvni.scroll.sh > prvni.scroll.ch,
-        prvni.scroll ? `obsah ${prvni.scroll.sh}px, okno ${prvni.scroll.ch}px, fade ${prvni.scroll.vic}` : 'bez posouvání',
+        'the need bars are not the default meter, they are 6 px high and have a number',
+        !first.hasMeter &&
+          first.bars.length > 0 &&
+          first.bars.every((b) => b.h >= 5.5 && b.h <= 6.5 && b.fill.startsWith('scaleX')),
+        `${first.bars.length} bars, height ${first.bars.map((b) => b.h).join('/')}`,
       );
-    } else over('karta na telefonu je nejvýš v polovině výšky a celá v okně', false, 'žádný cíl');
-    const chS = stranky.flatMap((x) => x.ch);
-    over('bez chyb stránky při dlouhých stiscích', !chS.length, chS.slice(0, 3).join(' | '));
+      over(
+        'the card hints at scrolling and has a graph, a diary and a link to the Atlas',
+        first.hasChart &&
+          first.hasDiary &&
+          first.hasAtlas &&
+          first.scroll &&
+          first.scroll.more === 'true' &&
+          first.scroll.sh > first.scroll.ch,
+        first.scroll
+          ? `content ${first.scroll.sh}px, window ${first.scroll.ch}px, fade ${first.scroll.more}`
+          : 'without scrolling',
+      );
+    } else over('on a phone the card is at most half of the height and entirely in the window', false, 'no target');
+    const errorsS = pages.flatMap((x) => x.ch);
+    over('no page errors during long presses', !errorsS.length, errorsS.slice(0, 3).join(' | '));
   }),
-  // Klepnutí, tažení a Enter na plátně se nepletou s dlouhým stiskem
-  pripad('klepnutí, tažení a klávesnice', 6, async (over, otevri) => {
-    const { p, ch } = await otevri({}, `/?webgl#${DEN}&dni=60&panel=1`);
-    let t = await vyber(p, new Set(), true);
+  // A tap, a drag and Enter on the canvas are not confused with a long press
+  addCase('tap, drag and keyboard', 6, async (over, open) => {
+    const { p, ch } = await open({}, `/?webgl#${DAY}&days=60&panel=1`);
+    let t = await pick(p, new Set(), true);
     await p.evaluate(() => __cardTest.clearFood());
-    const pred = await p.evaluate(() => __cardTest.state());
-    // klepnutí na tvora nakrmí, ale neotevře kartu
+    const front = await p.evaluate(() => __cardTest.state());
+    // a tap on a creature feeds but does not open the card
     await p.mouse.move(t.x, t.y);
     await p.mouse.down();
     await p.waitForTimeout(45);
     await p.mouse.up();
     await p.waitForTimeout(160);
-    const poTapu = await p.evaluate(() => __cardTest.state());
-    over('klepnutí na tvora neotevře kartu a nakrmí', poTapu.hidden && (poTapu.zrna > pred.zrna || poTapu.krmeni > pred.krmeni), `zrna ${pred.zrna}→${poTapu.zrna}, krmení ${pred.krmeni}→${poTapu.krmeni}`);
+    const afterTaps = await p.evaluate(() => __cardTest.state());
+    over(
+      'a tap on a creature does not open the card and feeds',
+      afterTaps.hidden && (afterTaps.grains > front.grains || afterTaps.feeding > front.feeding),
+      `grains ${front.grains}→${afterTaps.grains}, feeding ${front.feeding}→${afterTaps.feeding}`,
+    );
 
-    // tažení od tvora do strany otočí kameru, neotevře kartu a nenakrmí
-    t = await vyber(p, new Set(), true);
-    const predD = await p.evaluate(() => __cardTest.state());
+    // a sideways drag from a creature turns the camera, does not open the card and does not feed
+    t = await pick(p, new Set(), true);
+    const frontD = await p.evaluate(() => __cardTest.state());
     const dx = t.x < 300 ? 90 : -90;
     await p.mouse.move(t.x, t.y);
     await p.mouse.down();
@@ -442,214 +478,248 @@ const PRIPADY = [
     await p.waitForTimeout(520);
     await p.mouse.up();
     await p.waitForTimeout(120);
-    const poDragu = await p.evaluate(() => __cardTest.state());
+    const afterDrag = await p.evaluate(() => __cardTest.state());
     over(
-      'tažení neotevře kartu a otočí kameru',
-      poDragu.hidden && Math.abs(poDragu.uhel - predD.uhel) > 5 && poDragu.krmeni === predD.krmeni,
-      `karta ${poDragu.hidden ? 'zavřená' : 'otevřená'}, úhel ${predD.uhel.toFixed(1)} → ${poDragu.uhel.toFixed(1)}°`,
+      'a drag does not open the card and turns the camera',
+      afterDrag.hidden && Math.abs(afterDrag.angle - frontD.angle) > 5 && afterDrag.feeding === frontD.feeding,
+      `card ${afterDrag.hidden ? 'closed' : 'open'}, angle ${frontD.angle.toFixed(1)} → ${afterDrag.angle.toFixed(1)}°`,
     );
 
-    // klávesnice: Enter uprostřed obrazu otevře kartu a Esc vrátí fokus na plátno
-    // před rybu uprostřed může vplout jiná, proto až tři pokusy
-    let stred, poKl;
+    // keyboard: Enter in the middle of the picture opens the card and Esc returns the focus to the canvas
+    // another fish may swim in front of the one in the middle, hence up to three attempts
+    let center, afterClick;
     for (let k = 0; k < 3; k++) {
-      stred = await p.evaluate(() => __cardTest.placeFishCenter());
+      center = await p.evaluate(() => __cardTest.placeFishCenter());
       await p.waitForTimeout(30);
       await p.evaluate(() => __cardTest.focusCanvas());
       await p.keyboard.press('Enter');
       await p.waitForTimeout(100);
-      poKl = await p.evaluate(() => __cardTest.state());
-      if (!poKl.visible || poKl.id === stred.id || k == 2) break;
+      afterClick = await p.evaluate(() => __cardTest.state());
+      if (!afterClick.visible || afterClick.id === center.id || k == 2) break;
       await p.keyboard.press('Escape');
       await p.waitForTimeout(80);
     }
-    over('Enter na plátně otevře kartu tvora uprostřed', poKl.visible && poKl.id === stred.id && poKl.inCard, `${poKl.visible ? poKl.id : 'zavřeno'}, fokus ${poKl.active}`);
+    over(
+      'Enter on the canvas opens the card of the creature in the middle',
+      afterClick.visible && afterClick.id === center.id && afterClick.inCard,
+      `${afterClick.visible ? afterClick.id : 'closed'}, focus ${afterClick.active}`,
+    );
     await p.keyboard.press('Escape');
     await p.waitForTimeout(80);
-    const poEsc = await p.evaluate(() => __cardTest.state());
-    over('Esc zavře kartu a vrátí fokus na plátno', poEsc.hidden && poEsc.active === 'c', `fokus ${poEsc.active}`);
-    over('bez chyb stránky při gestech', !ch.length, ch.slice(0, 3).join(' | '));
+    const afterEsc = await p.evaluate(() => __cardTest.state());
+    over(
+      'Esc closes the card and returns the focus to the canvas',
+      afterEsc.hidden && afterEsc.active === 'c',
+      `focus ${afterEsc.active}`,
+    );
+    over('no page errors during gestures', !ch.length, ch.slice(0, 3).join(' | '));
   }),
-  // Dlouhý stisk na tvora a do volné vody, v původní i volné kameře
-  pripad('dlouhý stisk a prázdná voda', 12, async (over, otevri) => {
-    const { p, ch } = await otevri({}, `/?webgl#${DEN}&dni=60&panel=1`);
-    // dlouhý stisk na tvora otevře jeho kartu, na volné vodě nic neudělá; ani když se obraz při držení zasekne
-    const stisky = async (kde) => {
+  // A long press on a creature and into open water, in the original and the free camera
+  addCase('long press and empty water', 12, async (over, open) => {
+    const { p, ch } = await open({}, `/?webgl#${DAY}&days=60&panel=1`);
+    // a long press on a creature opens its card, on open water it does nothing; not even when the picture freezes while holding
+    const presses = async (where) => {
       await p.evaluate(() => __cardTest.stop(true));
-      for (const zasek of [false, true]) {
-        const jak = `${kde}${zasek ? ', zaseknutý obraz' : ''}`;
-        const cil = await vyber(p, new Set(), true);
-        if (zasek) await p.evaluate(() => __cardTest.jank());
-        await dlouhy(p, cil);
-        const poDl = await p.evaluate(() => __cardTest.state());
-        over(`dlouhý stisk otevře správnou kartu (${jak})`, poDl.visible && poDl.id === cil.id, `${cil.kind} ${cil.id} → ${poDl.visible ? poDl.id : 'zavřeno'}`);
-        if (poDl.visible) {
+      for (const stuck of [false, true]) {
+        const how = `${where}${stuck ? ', frozen picture' : ''}`;
+        const target = await pick(p, new Set(), true);
+        if (stuck) await p.evaluate(() => __cardTest.jank());
+        await long(p, target);
+        const afterLong = await p.evaluate(() => __cardTest.state());
+        over(
+          `a long press opens the right card (${how})`,
+          afterLong.visible && afterLong.id === target.id,
+          `${target.kind} ${target.id} → ${afterLong.visible ? afterLong.id : 'closed'}`,
+        );
+        if (afterLong.visible) {
           await p.locator('#creature-card .cc-close').click();
-          const poZav = await p.evaluate(() => __cardTest.state());
-          over(`tlačítko Zavřít kartu zavře (${jak})`, poZav.hidden);
+          const afterClose = await p.evaluate(() => __cardTest.state());
+          over(`the Close card button closes it (${how})`, afterClose.hidden);
         }
 
         const w = await p.evaluate(() => __cardTest.freeWater());
         await p.evaluate(() => __cardTest.clearFood());
-        const predW = await p.evaluate(() => __cardTest.state());
+        const frontW = await p.evaluate(() => __cardTest.state());
         if (w) {
-          if (zasek) await p.evaluate(() => __cardTest.jank());
-          await dlouhy(p, w);
-          const poW = await p.evaluate(() => __cardTest.state());
+          if (stuck) await p.evaluate(() => __cardTest.jank());
+          await long(p, w);
+          const afterWait = await p.evaluate(() => __cardTest.state());
           over(
-            `dlouhý stisk volné vody nic neudělá (${jak})`,
-            poW.hidden && poW.krmeni === predW.krmeni && poW.zrna === 0,
-            `karta ${poW.hidden ? 'zavřená' : 'otevřená'}, krmení ${predW.krmeni}→${poW.krmeni}, zrna ${poW.zrna}`,
+            `a long press on open water does nothing (${how})`,
+            afterWait.hidden && afterWait.feeding === frontW.feeding && afterWait.grains === 0,
+            `card ${afterWait.hidden ? 'closed' : 'open'}, feeding ${frontW.feeding}→${afterWait.feeding}, grains ${afterWait.grains}`,
           );
-          if (!poW.hidden) await zavri(p);
-        } else over(`dlouhý stisk volné vody nic neudělá (${jak})`, false, 'nenašla se volná voda');
+          if (!afterWait.hidden) await close(p);
+        } else over(`a long press on open water does nothing (${how})`, false, 'no open water found');
       }
       await p.evaluate(() => __cardTest.stop(false));
     };
-    await stisky('původní kamera');
+    await presses('original camera');
 
-    // volná kamera má vlastní gesta; zapne ji sevření prstů na touchpadu (kolečko s ctrl)
+    // the free camera has its own gestures; a pinch on the touchpad turns it on (wheel with ctrl)
     await p.evaluate(() => dispatchEvent(new WheelEvent('wheel', { deltaY: -12, ctrlKey: true, cancelable: true })));
     await p.waitForTimeout(1200);
-    over('volná kamera je zapnutá', await p.locator('#volna-kamera button').isVisible());
-    await stisky('volná kamera');
-    await p.locator('#volna-kamera button').click();
-    await p.locator('#volna-kamera').waitFor({ state: 'hidden' });
-    over('bez chyb stránky při gestech', !ch.length, ch.slice(0, 3).join(' | '));
+    over('the free camera is on', await p.locator('#free-camera button').isVisible());
+    await presses('free camera');
+    await p.locator('#free-camera button').click();
+    await p.locator('#free-camera').waitFor({ state: 'hidden' });
+    over('no page errors during gestures', !ch.length, ch.slice(0, 3).join(' | '));
   }),
-  // Přejmenovaná ryba v #hra má po obnovení stejné jméno i deník
-  pripad('přejmenování v #hra', 7, async (over, otevri) => {
-    const { p, ch } = await otevri({}, '/?webgl#hra');
-    let t = await vyber(p, new Set(), true);
-    if (!t) throw Error('#hra nemá viditelnou rybu');
-    await dlouhy(p, t);
-    const otevreno = await p.evaluate(() => __cardTest.state());
-    const novy = 'Berta';
-    await p.locator('#creature-card .cc-name').fill(novy);
+  // A renamed fish in #game has the same name and diary after a reload
+  addCase('renaming in #game', 7, async (over, open) => {
+    const { p, ch } = await open({}, '/?webgl#game');
+    let t = await pick(p, new Set(), true);
+    if (!t) throw Error('#game has no visible fish');
+    await long(p, t);
+    const opened = await p.evaluate(() => __cardTest.state());
+    const isNew = 'Berta';
+    await p.locator('#creature-card .cc-name').fill(isNew);
     await p.keyboard.press('Enter');
     await p.waitForTimeout(150);
-    // Zapsat skutečnou událost do deníku přes běžnou cestu historie
-    await zapisDoDeniku(p);
-    const pred = await p.evaluate(() => __cardTest.state());
-    const diarPred = JSON.stringify(pred.diary);
-    over('přejmenování a deník před obnovením', otevreno.visible && pred.visible && pred.name === novy && pred.diary.length > 0 && !pred.diary[0].includes('žádná'), `${pred.name}; ${pred.diary.join(' | ')}`);
-    await zavri(p);
+    // Write a real event to the diary through the usual way of the history
+    await writeToDiary(p);
+    const front = await p.evaluate(() => __cardTest.state());
+    const diaryBefore = JSON.stringify(front.diary);
+    over(
+      'renaming and diary before the reload',
+      opened.visible &&
+        front.visible &&
+        front.name === isNew &&
+        front.diary.length > 0 &&
+        !front.diary[0].includes('none'),
+      `${front.name}; ${front.diary.join(' | ')}`,
+    );
+    await close(p);
     await p.reload();
     await p.waitForFunction(() => window.__cardTest && window.__cardTest.targets().length > 0);
-    t = await vyber(p, new Set(), true);
-    if (!t) throw Error('po obnovení není viditelná ryba');
-    await dlouhy(p, t);
-    const po = await p.evaluate(() => __cardTest.state());
+    t = await pick(p, new Set(), true);
+    if (!t) throw Error('no visible fish after the reload');
+    await long(p, t);
+    const after = await p.evaluate(() => __cardTest.state());
     over(
-      'po obnovení má stejné jméno i deník',
-      po.visible && po.name === novy && JSON.stringify(po.diary) === diarPred,
-      `jméno ${po.name}; deník ${po.diary.join(' | ')}`,
+      'after the reload it has the same name and diary',
+      after.visible && after.name === isNew && JSON.stringify(after.diary) === diaryBefore,
+      `name ${after.name}; diary ${after.diary.join(' | ')}`,
     );
-    over('bez chyb stránky při #hra', !ch.length, ch.slice(0, 3).join(' | '));
+    over('no page errors in #game', !ch.length, ch.slice(0, 3).join(' | '));
   }),
-  // Staré uložení bez nových dat se načte
-  pripad('staré uložení', 4, async (over, otevri) => {
-    const stareUlozeni = () => {
+  // An old save without the new data loads
+  addCase('old save', 4, async (over, open) => {
+    const oldSave = () => {
       const d = new Date(),
-        den = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+        day = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
       if (!sessionStorage.getItem('old-save-set')) {
-        localStorage.setItem('utes', JSON.stringify({ dny: 60, den, prvni: false }));
-        localStorage.setItem('utes-panel', JSON.stringify({ paprsky: 0.8, ryby: 0.5 }));
+        localStorage.setItem('utes', JSON.stringify({ days: 60, day, first: false }));
+        localStorage.setItem('utes-panel', JSON.stringify({ sunRays: 0.8, fishes: 0.5 }));
         sessionStorage.setItem('old-save-set', '1');
       }
     };
-    const { p, ch } = await otevri({}, '/?webgl#hra', stareUlozeni);
-    const t = await vyber(p, new Set(), true);
-    if (t) await dlouhy(p, t);
+    const { p, ch } = await open({}, '/?webgl#game', oldSave);
+    const t = await pick(p, new Set(), true);
+    if (t) await long(p, t);
     const s = await p.evaluate(() => ({
       state: __cardTest.state(),
       panel: JSON.parse(localStorage.getItem('utes-panel') || '{}'),
     }));
     over(
-      'staré uložení bez nových dat se načte a karta se otevře',
-      !ch.length && s.state.visible && s.state.name.length > 0 && !/undefined|null/.test(s.state.name) && s.panel.paprsky === 0.8,
+      'an old save without the new data loads and the card opens',
+      !ch.length &&
+        s.state.visible &&
+        s.state.name.length > 0 &&
+        !/undefined|null/.test(s.state.name) &&
+        s.panel.sunRays === 0.8,
       ch.length ? ch.slice(0, 2).join(' | ') : `${s.state.name}, panel ${JSON.stringify(s.panel)}`,
     );
   }),
-  // Anglická stránka nemá v kartě žádnou češtinu
-  pripad('anglická karta', 5, async (over, otevri) => {
-    const { p, ch } = await otevri({ locale: 'en-US' }, `/?webgl#${DEN}&dni=60&panel=1`);
-    const t = await vyber(p, new Set(), true);
-    await dlouhy(p, t);
-    await zapisDoDeniku(p);
-    const texty = await p.evaluate(() => __cardTest.cardTexts());
-    const cesky = (T) => [...new Set(T)].filter((x) => /[áčďéěíňóřšťúůýž]/i.test(x)).map((x) => x.slice(0, 80));
-    const klice = (T) => T.filter((x) => /^(card|species|atlas|value)\.[\w.]+$/.test(x));
+  // The English page has no Czech in the card
+  addCase('English card', 5, async (over, open) => {
+    const { p, ch } = await open({ locale: 'en-US' }, `/?webgl#${DAY}&days=60&panel=1`);
+    const t = await pick(p, new Set(), true);
+    await long(p, t);
+    await writeToDiary(p);
+    const texts = await p.evaluate(() => __cardTest.cardTexts());
+    const inCzech = (T) => [...new Set(T)].filter((x) => /[áčďéěíňóřšťúůýž]/i.test(x)).map((x) => x.slice(0, 80));
+    const keys = (T) => T.filter((x) => /^(card|species|atlas|value)\.[\w.]+$/.test(x));
     over(
-      'anglická karta neobsahuje češtinu ani klíče',
-      !cesky(texty).length && !klice(texty).length && texty.includes('Close card'),
-      [...cesky(texty), ...klice(texty)].slice(0, 3).join(' | ') || `anglicky: ${texty.slice(0, 6).join(' / ')}`,
+      'the English card has neither Czech nor keys',
+      !inCzech(texts).length && !keys(texts).length && texts.includes('Close card'),
+      [...inCzech(texts), ...keys(texts)].slice(0, 3).join(' | ') || `in English: ${texts.slice(0, 6).join(' / ')}`,
     );
-    if (texty.includes('Close card')) await zavri(p);
-    // i karta korálu v angličtině
-    const kor = (await p.evaluate(() => __cardTest.targets())).find((x) => x.kind == 'koral' || x.kind == 'sasanka');
-    if (kor) {
-      await dlouhy(p, kor);
+    if (texts.includes('Close card')) await close(p);
+    // the coral card in English too
+    const coralSpot = (await p.evaluate(() => __cardTest.targets())).find(
+      (x) => x.kind == 'coral' || x.kind == 'anemone',
+    );
+    if (coralSpot) {
+      await long(p, coralSpot);
       const t2 = await p.evaluate(() => __cardTest.cardTexts());
-      over('anglická karta korálu neobsahuje češtinu', !cesky(t2).length && !klice(t2).length, [...cesky(t2), ...klice(t2)].slice(0, 3).join(' | '));
+      over(
+        'the English coral card has no Czech',
+        !inCzech(t2).length && !keys(t2).length,
+        [...inCzech(t2), ...keys(t2)].slice(0, 3).join(' | '),
+      );
     }
-    over('bez chyb stránky v angličtině', !ch.length, ch.slice(0, 3).join(' | '));
+    over('no page errors in English', !ch.length, ch.slice(0, 3).join(' | '));
   }),
-  // Široké rozložení vloží kartu do #vyzkum-panel
-  pripad('široké rozložení', 4, async (over, otevri) => {
-    const { p, ch } = await otevri({ viewport: { width: 960, height: 600 } }, `/?webgl#${DEN}&dni=60&panel=1`);
-    const t = await vyber(p, new Set(), true);
-    await dlouhy(p, t);
+  // The wide layout puts the card into #research-panel
+  addCase('wide layout', 4, async (over, open) => {
+    const { p, ch } = await open({ viewport: { width: 960, height: 600 } }, `/?webgl#${DAY}&days=60&panel=1`);
+    const t = await pick(p, new Set(), true);
+    await long(p, t);
     const v = await p.evaluate(() => {
       const e = document.getElementById('creature-card'),
         st = __cardTest.state();
       return {
-        roz: st.roz,
+        layout: st.layout,
         visible: !!(e && !e.hidden && e.getBoundingClientRect().width > 0),
         parent: e && e.parentElement ? e.parentElement.id : '',
-        inPanel: !!(e && e.closest('#vyzkum-panel')),
+        inPanel: !!(e && e.closest('#research-panel')),
         vh: innerHeight,
       };
     });
-    over('na širokém rozložení je karta ve #vyzkum-panel', v.roz === 'bok' && v.visible && v.parent === 'vyzkum-panel' && v.inPanel, JSON.stringify(v));
-    over('bez chyb stránky na širokém rozložení', !ch.length, ch.slice(0, 3).join(' | '));
+    over(
+      'in the wide layout the card is in #research-panel',
+      v.layout === 'side' && v.visible && v.parent === 'research-panel' && v.inPanel,
+      JSON.stringify(v),
+    );
+    over('no page errors in the wide layout', !ch.length, ch.slice(0, 3).join(' | '));
   }),
 ];
-// Volitelně snímky karty na telefonu 430×620 (den, noc a korál)
-if (SNIMKY)
-  PRIPADY.push(
-    pripad('snímky karty', 10, async (over, otevri) => {
-      fs.mkdirSync(SNIMKY, { recursive: true });
-      for (const [jm, adresa, druh] of [
-        ['card-day', `/?webgl#${DEN}&dni=60&panel=1`, 'zvire'],
-        ['card-night', `/?webgl#${NOC}&dni=60&panel=1`, 'zvire'],
-        ['card-coral', `/?webgl#${DEN}&dni=60&panel=1`, 'koral'],
+// Optionally pictures of the card on a 430×620 phone (day, night and a coral)
+if (SHOTS)
+  CASES.push(
+    addCase('pictures of the card', 10, async (over, open) => {
+      fs.mkdirSync(SHOTS, { recursive: true });
+      for (const [kind, address, species] of [
+        ['card-day', `/?webgl#${DAY}&days=60&panel=1`, 'animal'],
+        ['card-night', `/?webgl#${NIGHT}&days=60&panel=1`, 'animal'],
+        ['card-coral', `/?webgl#${DAY}&days=60&panel=1`, 'coral'],
       ]) {
-        const { p } = await otevri({}, adresa);
+        const { p } = await open({}, address);
         const t =
-          druh == 'koral'
-            ? (await p.evaluate(() => __cardTest.targets())).find((x) => x.kind == 'koral' || x.kind == 'sasanka')
-            : await vyber(p, new Set(), true);
+          species == 'coral'
+            ? (await p.evaluate(() => __cardTest.targets())).find((x) => x.kind == 'coral' || x.kind == 'anemone')
+            : await pick(p, new Set(), true);
         if (t) {
-          await dlouhy(p, t);
+          await long(p, t);
           await p.waitForTimeout(350);
-          await p.screenshot({ path: path.join(SNIMKY, jm + '.png') });
+          await p.screenshot({ path: path.join(SHOTS, kind + '.png') });
         }
-        over('snímek ' + jm, !!t);
+        over('picture ' + kind, !!t);
       }
     }),
   );
-vyberPripady(PRIPADY); // --vypis tady skončí, bez prohlížeče
+chooseCases(CASES); // --names ends here, without a browser
 
-const cela = fs.readFileSync(HTML, 'utf8'),
-  html = (SNIMKY ? cela.replace('PEC = 4096', 'PEC = 256') : odlehci(cela)).replace(
-    'requestAnimationFrame(smycka)})</script>',
-    () => HELPER + ';requestAnimationFrame(smycka)})</script>',
+const wholeScene = fs.readFileSync(HTML, 'utf8'),
+  html = (SHOTS ? wholeScene.replace('BAKE = 4096', 'BAKE = 256') : lighten(wholeScene)).replace(
+    'requestAnimationFrame(mainLoop)})</script>',
+    () => HELPER + ';requestAnimationFrame(mainLoop)})</script>',
   );
-if (!html.includes('window.__cardTest')) throw Error('sestavení se změnilo: chybí konec smyčky');
+if (!html.includes('window.__cardTest')) throw Error('the build has changed: the end of the loop is missing');
 const srv = http.createServer((q, r) => {
   const u = q.url.split('?')[0];
-  if (u == '/stav' || u == '/zije') {
+  if (u == '/state' || u == '/alive') {
     r.setHeader('content-type', 'application/json');
     r.end('{}');
     return;
@@ -665,11 +735,11 @@ const srv = http.createServer((q, r) => {
 await new Promise((r) => srv.listen(0, r));
 URL_ = `http://localhost:${srv.address().port}`;
 b = await chromium.launch({ args: PREP });
-let chyb = 1;
+let errorCount = 1;
 try {
-  chyb = await spustPripady(PRIPADY);
+  errorCount = await runCases(CASES);
 } finally {
   await b.close();
   srv.close();
 }
-process.exit(chyb ? 1 : 0);
+process.exit(errorCount ? 1 : 0);

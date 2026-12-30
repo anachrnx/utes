@@ -1,22 +1,22 @@
-// Krok zpět v laboratoři (src/lab.js) vrátí úplně všechno, na čem další život závisí: node tests/lab-rewind.mjs
-import { spustUtes } from './live-reef.mjs';
-let chyb = 0;
-const over = (jm, ok, co = '') => {
-  console.log(`${ok ? 'ok   ' : 'CHYBA'} ${jm}${co ? ': ' + co : ''}`);
-  if (!ok) chyb++;
+// A step back in the lab (src/lab.js) returns everything that further life depends on: node tests/lab-rewind.mjs
+import { launchReef } from './live-reef.mjs';
+let errorCount = 0;
+const over = (kind, ok, what = '') => {
+  console.log(`${ok ? 'ok   ' : 'ERROR'} ${kind}${what ? ': ' + what : ''}`);
+  if (!ok) errorCount++;
 };
-// krok zpět v laboratoři (čárka): po návratu o dvě vteřiny musí tytéž dvě vteřiny dopadnout úplně stejně, i s červy, ježky a plži
-const z = await spustUtes(
-  'semeno=1798000000000&stav=0&dni=800', // obří číslo schválně, dřív rozbilo datum
-  `const otisk=()=>JSON.stringify([sR,RYBY.map((F)=>[F.cislo,F.p]),HEJNA.map((h)=>h.F.map((F)=>F.p)),CERVI.map((g)=>g.w.map((w)=>[w.s,w.e])),JEZCI.map((J)=>J.u),PLZI.map((P)=>[P.t,P.a.p,P.b&&P.b.p])]);
-  for(let i=0;i<120;i++)LAB.krok(false);
-  const zac=otisk(),jdi=()=>{const V=[];for(let i=0;i<120;i++){LAB.krok();V.push(otisk())}return V},A=jdi();
-  for(let i=0;i<120;i++)LAB.zpet();
-  const zpatky=otisk()==zac,B=jdi();
-  const cislo=()=>LAB.postav('lab=ryba:kanic&semeno=4')&&RYBY[0].cislo;
-  window.VEN={datum:[+TED(),rocni()],zpatky,lisi:A.findIndex((x,i)=>x!=B[i]),cisla:[cislo(),cislo()]}`,
+// a step back in the lab (comma): after going back two seconds the same two seconds have to turn out exactly the same, with worms, urchins and slugs too
+const z = await launchReef(
+  'seed=1798000000000&state=0&days=800', // a huge number on purpose, it used to break the date
+  `const fingerprint=()=>JSON.stringify([sR,FISH.map((F)=>[F.number,F.p]),SCHOOLS.map((h)=>h.F.map((F)=>F.p)),WORMS.map((g)=>g.w.map((w)=>[w.s,w.e])),URCHINS.map((J)=>J.u),SNAILS.map((P)=>[P.t,P.a.p,P.b&&P.b.p])]);
+  for(let i=0;i<120;i++)LAB.step(false);
+  const startedAt=fingerprint(),goOn=()=>{const V=[];for(let i=0;i<120;i++){LAB.step();V.push(fingerprint())}return V},A=goOn();
+  for(let i=0;i<120;i++)LAB.back();
+  const back=fingerprint()==startedAt,B=goOn();
+  const number=()=>LAB.build('lab=fish:grouper&seed=4')&&FISH[0].number;
+  window.OUT_DIR={date:[+NOW(),seasonal()],back,differs:A.findIndex((x,i)=>x!=B[i]),numbers:[number(),number()]}`,
 );
-over('dvě vteřiny zpět a znovu vpřed dají totéž', z.zpatky && z.lisi < 0, z.lisi < 0 ? '' : 'liší se od kroku ' + z.lisi);
-over('znovu postavená scéna čísluje ryby stejně', z.cisla[0] == z.cisla[1], z.cisla.join(', '));
-over('obří semeno nerozbije datum', z.datum.every(Number.isFinite), z.datum.join(', '));
-process.exit(chyb ? 1 : 0);
+over('two seconds back and forward again give the same', z.back && z.differs < 0, z.differs < 0 ? '' : 'they differ from step ' + z.differs);
+over('a scene built again numbers the fish the same way', z.numbers[0] == z.numbers[1], z.numbers.join(', '));
+over('a huge seed does not break the date', z.date.every(Number.isFinite), z.date.join(', '));
+process.exit(errorCount ? 1 : 0);

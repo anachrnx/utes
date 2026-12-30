@@ -1,19 +1,19 @@
-// ---------- kareta obrovská: model "Sea Turtle" od vinish.dev (CC BY 4.0, upraveno). Kostra se ohýbá v grafice, záběry a klouzání se plynule střídají
+// ---------- sea turtle: the model "Sea Turtle" by vinish.dev (CC BY 4.0, modified). The skeleton bends in the graphics, strokes and gliding alternate smoothly
 const ZE = (() => {
-  const u = b64(DATA.zelva),
+  const u = b64(DATA.turtle),
     d = new DataView(u.buffer),
     hl = d.getUint32(0, true),
     h = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + hl)));
   let o = 4 + hl;
-  const kus = (n) => {
+  const chunk = (n) => {
     const r = u.slice(o, o + n);
     o += n;
     return r;
   };
-  const vb = kus(h.b * 36),
-    ib = new Float32Array(kus(h.kosti * 64).buffer),
-    kl = h.D.map(() => new Float32Array(kus(h.FR * h.kosti * 28).buffer)),
-    ix = kus(h.i * 2);
+  const vb = chunk(h.b * 36),
+    ib = new Float32Array(chunk(h.bones * 64).buffer),
+    kl = h.D.map(() => new Float32Array(chunk(h.FR * h.bones * 28).buffer)),
+    ix = chunk(h.i * 2);
   const va = gl.createVertexArray();
   gl.bindVertexArray(va);
   const b = gl.createBuffer();
@@ -40,12 +40,13 @@ const ZE = (() => {
     va,
     m: h.i,
     t: gl.UNSIGNED_SHORT,
-    KO: new Float32Array(h.kosti * 16),
-    G: Array.from({ length: h.kosti }, () => new Float32Array(16)),
+    KO: new Float32Array(h.bones * 16),
+    G: Array.from({ length: h.bones }, () => new Float32Array(16)),
   };
 })();
 let ZT = null;
-const zelTex = () => ZT || (ZT = [obr('z0', true), obr('z1'), obr('z2', true), obr('z3'), obr('z4', true)]);
+const turtleTex = () =>
+  ZT || (ZT = [imageTex('z0', true), imageTex('z1'), imageTex('z2', true), imageTex('z3'), imageTex('z4', true)]);
 const kv = (a, b, t) => {
     let s = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -1 : 1;
     const r = [0, 1, 2, 3].map((i) => a[i] + (b[i] * s - a[i]) * t),
@@ -59,9 +60,9 @@ const kv = (a, b, t) => {
     a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
   ];
 const kq = (y, x) => kn([0, Math.sin(y / 2), 0, Math.cos(y / 2)], [Math.sin(x / 2), 0, 0, Math.cos(x / 2)]);
-// póza: záběr (faze 0–1) prolnutý s klouzáním; páteř a hlava navíc míří do zatáčky
-function zelPoza(m) {
-  const n = ZE.kosti,
+// pose: a stroke (phase 0–1) blended with gliding; the spine and head also point into the turn
+function turtlePose(m) {
+  const n = ZE.bones,
     sm = (k, f, j) => {
       const x = (((f % 1) + 1) % 1) * ZE.FR,
         i = x | 0,
@@ -77,9 +78,9 @@ function zelPoza(m) {
   for (let j = 0; j < n; j++) {
     const a = sm(0, m.fl / 6.2832, j),
       b = sm(1, m.gl / ZE.D[1], j);
-    let q = kv(b[0], a[0], m.zab);
-    const t = b[1].map((v, i) => v + (a[1][i] - v) * m.zab),
-      J = ZE.jmena[j];
+    let q = kv(b[0], a[0], m.onceFired);
+    const t = b[1].map((v, i) => v + (a[1][i] - v) * m.onceFired),
+      J = ZE.names[j];
     if (J == 'Head') q = kn(q, kq(m.hy, m.hx));
     else if (J == 'Chest' || J == 'Spine1') q = kn(q, kq(m.hy * 0.12, 0));
     const [x, y, z, w] = q,
@@ -99,12 +100,12 @@ function zelPoza(m) {
         ...t,
         1,
       ],
-      r = ZE.rodic[j];
+      r = ZE.parent[j];
     ZE.G[j] = r < 0 ? new Float32Array(L) : mul(ZE.G[r], L);
     ZE.KO.set(mul(ZE.G[j], ZE.ib.subarray(j * 16, j * 16 + 16)), j * 16);
   }
 }
-const pZel = prog(
+const pTurtle = prog(
   HL +
     `layout(location=0)in vec3 a;
 layout(location=1)in vec4 b;
@@ -128,15 +129,15 @@ void main(){
   gl_Position=uVP*p;
 }`,
   HL +
-    VODA +
-    STIN +
+    WATER +
+    SHADOW +
     FILM +
     `in vec3 P,N;
 in vec2 U;
 flat in float C;
 out vec4 o;
-uniform vec2 uPosun,uRoz;
-uniform sampler2D uHl,uPa,uT0,uT1,uT2,uT3,uT4;
+uniform vec2 uShift,uRes;
+uniform sampler2D uDepth,uPa,uT0,uT1,uT2,uT3,uT4;
 uniform mat4 uVPc;
 void main(){
   vec4 z=uVPc*vec4(P,1.);
@@ -154,55 +155,55 @@ void main(){
     al=textureGrad(uT4,U,dx,dy).rgb;
     m=vec3(.5,.5,1.);
   }
-  if(z.z>textureLod(uHl,z.xy,0.).r+3e-6)discard;
-  if(celyMaska(P)>.15)discard;
-  vec3 n0=normalize(N),v=normalize(uOko-P);
+  if(z.z>textureLod(uDepth,z.xy,0.).r+3e-6)discard;
+  if(wholeMask(P)>.15)discard;
+  vec3 n0=normalize(N),v=normalize(uEye-P);
   m=m*2.-1.;
   vec3 t1=cross(py,n0),t2=cross(n0,px),T=t1*dx.x+t2*dy.x,Bi=-(t1*dx.y+t2*dy.y);
   float s=inversesqrt(max(max(dot(T,T),dot(Bi,Bi)),1e-20));
   vec3 n=normalize(T*s*m.x*1.3+Bi*s*m.y*1.3+n0*m.z);
   if(dot(n,v)<0.)n=normalize(n-v*dot(n,v)*1.05);
-  float nl=dot(n,uS),df=max((nl+.22)/1.4884,0.),spod=mix(.60,1.,smoothstep(-.8,.35,n0.y));
-  vec3 sl=uSl*stinB(P,n0)*kaust(P,1.3);
-  vec3 c=al*(sl*df+okoli(normalize(n+vec3(0.,.08,0.)))*spod*(1.+.4*al));
+  float nl=dot(n,uS),df=max((nl+.22)/1.4884,0.),underside=mix(.60,1.,smoothstep(-.8,.35,n0.y));
+  vec3 sl=uSl*shadowB(P,n0)*causticAmount(P,1.3);
+  vec3 c=al*(sl*df+surroundings(normalize(n+vec3(0.,.08,0.)))*underside*(1.+.4*al));
   vec3 h=normalize(v+uS);
   float nh=max(dot(n,h),0.);
-  bool oko=C>1.5;
-  c+=sl*max(nl,0.)*(oko?pow(nh,240.)*1.2:pow(nh,26.)*.075+pow(nh,90.)*.05);
-  c+=okoli(reflect(-v,n))*(.02+.20*pow(1.-max(dot(n,v),0.),3.5))*spod;
-  vec2 q=(gl_FragCoord.xy+uPosun)/uRoz;
-  c=mlha(c*ut(P.y),P)+texture(uPa,q).rgb*min(length(P-uOko)*.0008,1.);
+  bool eye=C>1.5;
+  c+=sl*max(nl,0.)*(eye?pow(nh,240.)*1.2:pow(nh,26.)*.075+pow(nh,90.)*.05);
+  c+=surroundings(reflect(-v,n))*(.02+.20*pow(1.-max(dot(n,v),0.),3.5))*underside;
+  vec2 q=(gl_FragCoord.xy+uShift)/uRes;
+  c=fog(c*ut(P.y),P)+texture(uPa,q).rgb*min(length(P-uEye)*.0008,1.);
   o=vec4(film(c,q),1.);
 }`,
-  'kareta',
+  'seaTurtle',
 );
-function zelKresli(s, F) {
-  zelPoza(F);
-  const t = zelTex();
-  jed(pZel);
+function turtleDraw(s, F) {
+  turtlePose(F);
+  const t = turtleTex();
+  identityOf(pTurtle);
   un({ ...s, uMF: F.MF, uKo: ZE.KO, uT0: t[0], uT1: t[1], uT2: t[2], uT3: t[3], uT4: t[4] });
   gl.disable(gl.BLEND);
-  kresli(ZE);
+  draw(ZE);
 }
-// tři až pět záběrů ploutvemi, pak dlouhé klouzání; rychlost jde s nimi
-function zelPlave(m, dt, k) {
-  if (m.zab === undefined) {
-    m.zab = 1;
+// three to five flipper strokes, then a long glide; the speed goes with them
+function turtleSwim(m, dt, k) {
+  if (m.onceFired === undefined) {
+    m.onceFired = 1;
     m.gl = 0;
     m.zt = 5;
     m.hy = m.hx = 0;
-    m.jde = true;
+    m.going = true;
   }
   m.zt -= dt;
   if (m.zt < 0) {
-    m.jde = !m.jde;
-    m.zt = m.jde ? 5 + rn() * 3 : 2.2 + rn() * 1.8;
+    m.going = !m.going;
+    m.zt = m.going ? 5 + rn() * 3 : 2.2 + rn() * 1.8;
   }
-  const c = m.jde ? 1 : 0;
-  m.zab += (c - m.zab) * (1 - Math.exp(-dt * 1.6));
-  m.fl += dt * (1.15 + 0.95 * m.zab);
+  const c = m.going ? 1 : 0;
+  m.onceFired += (c - m.onceFired) * (1 - Math.exp(-dt * 1.6));
+  m.fl += dt * (1.15 + 0.95 * m.onceFired);
   m.gl += dt;
-  m.hy += (mez(-0.5, 0.5, -k * 1.5 + 0.1 * Math.sin(m.gl * 0.5)) - m.hy) * (1 - Math.exp(-dt * 1.3));
+  m.hy += (clampTo(-0.5, 0.5, -k * 1.5 + 0.1 * Math.sin(m.gl * 0.5)) - m.hy) * (1 - Math.exp(-dt * 1.3));
   m.hx += (0.06 * Math.sin(m.gl * 0.37) - m.hx) * (1 - Math.exp(-dt));
-  return 0.86 + 0.24 * m.zab;
+  return 0.86 + 0.24 * m.onceFired;
 }

@@ -1,25 +1,25 @@
-// ---------- dravci a jejich kořist: kanic (Cephalopholis miniata), perutýn (Pterois volitans), kranas (Caranx melampygus) a hejno anthias (Pseudanthias squamipinnis)
-// Obrysy jsou rovnou v bodech předlohy: hlava vlevo, [x, hřbet, břicho, půlka šířky]. tl = tlama: [x,y špičky, x,y koutku]
-const obrys = (B, pl, d) =>
-  prevod(
+// ---------- predators and their prey: grouper (Cephalopholis miniata), lionfish (Pterois volitans), jack (Caranx melampygus) and the school of anthias (Pseudanthias squamipinnis)
+// The outlines are directly in template points: head on the left, [x, back, belly, half of the width]. The mouth is [x,y of the tip, x,y of the corner]
+const outline = (B, pl, d) =>
+  conversion(
     {
       B: B.map(([x, a, b, w]) => [1160 - x, a + 10, b + 10, w]),
       pl: pl.map((p) => p.map((l) => l.map(([x, y]) => [1160 - x, y + 10]))),
     },
     d,
   );
-const usta = ([a, b, c, d]) =>
+const mouthOf = ([a, b, c, d]) =>
   `h-=2.6*smoothstep(3.,0.,us(p,vec2(${a}.,${b}.),vec2(${c}.,${d}.)));
   h+=1.4*smoothstep(4.,0.,abs(us(p,vec2(${a}.,${b}.),vec2(${c}.,${d}.))-9.))*step(${b}.,p.y+14.);
   return h;
 }
 `;
-const vySTlamou = (vy, tl) => vy.replace(/return h;\s*}\s*$/, usta(tl));
-const cavSTlamou = (cav, [a, b, c, d]) =>
+const heightWithMouth = (vy, tl) => vy.replace(/return h;\s*}\s*$/, mouthOf(tl));
+const cavWithMouth = (cav, [a, b, c, d]) =>
   cav + `cav=max(cav,smoothstep(3.6,.4,us(p,vec2(${a}.,${b}.),vec2(${c}.,${d}.)))*.95);`;
-const TLAMY = { kanic: [281, 434, 372, 472], perutyn: [281, 446, 356, 476], kranas: [281, 446, 336, 466] };
-const ANT = (samec) =>
-  obrys(
+const MOUTHS = { grouper: [281, 434, 372, 472], lionfish: [281, 446, 356, 476], jack: [281, 446, 336, 466] };
+const ANT = (male) =>
+  outline(
     [
       [279, 430, 446, 8],
       [290, 414, 462, 17],
@@ -44,10 +44,32 @@ const ANT = (samec) =>
           [730, 375],
           [810, 393],
         ],
-        // samec má jediný dlouhý paprsek, tenký jako vlákno
-        samec
-          ? [[410, 322], [436, 302], [452, 172], [482, 300], [523, 291], [562, 293], [604, 296], [650, 300], [700, 306], [745, 312], [790, 320], [828, 340], [860, 368]]
-          : [[418, 318], [452, 284], [505, 292], [600, 296], [710, 306], [800, 322], [860, 368]],
+        // the male has a single long ray, thin as a thread
+        male
+          ? [
+              [410, 322],
+              [436, 302],
+              [452, 172],
+              [482, 300],
+              [523, 291],
+              [562, 293],
+              [604, 296],
+              [650, 300],
+              [700, 306],
+              [745, 312],
+              [790, 320],
+              [828, 340],
+              [860, 368],
+            ]
+          : [
+              [418, 318],
+              [452, 284],
+              [505, 292],
+              [600, 296],
+              [710, 306],
+              [800, 322],
+              [860, 368],
+            ],
       ],
       [
         [
@@ -81,21 +103,21 @@ const ANT = (samec) =>
       ],
     ],
     {
-      cis: samec ? 14 : 13,
+      numParam: male ? 14 : 13,
       lod: 4,
-      kuze: 640,
-      vel: samec ? 0.52 : 0.44,
-      oko: [352, 412, 21],
+      skin: 640,
+      sizeF: male ? 0.52 : 0.44,
+      eye: [352, 412, 21],
       prs: [448, 446, 3.0],
-      bri: [440, 512],
-      briV: 1.9,
-      par: [17, 11, 13],
-      duh: samec ? [0.3, 0.12, 0.3] : [0.34, 0.2, 0.36],
-      vy: VYO(352, 412, 21, 285, 442, 120),
+      belly: [440, 512],
+      bellyV: 1.9,
+      pair: [17, 11, 13],
+      rainbow: male ? [0.3, 0.12, 0.3] : [0.34, 0.2, 0.36],
+      vy: RELIEF(352, 412, 21, 285, 442, 120),
       cav: CAV(352, 412, 21, 285, 442),
-      barva:
+      color:
         BAR0 +
-        (samec
+        (male
           ? `c=mix(vec3(.62,.07,.20),vec3(.80,.24,.30),smoothstep(.2,.95,rel));
 c=mix(c,vec3(.86,.34,.10),smoothstep(420.,300.,p.x)*.55);`
           : `c=mix(vec3(.93,.23,.015),vec3(.97,.47,.10),smoothstep(.15,.95,rel));`) +
@@ -107,8 +129,8 @@ c*=sum0;`,
 Object.assign(DR, {
   anthias: ANT(false),
   anthiasM: ANT(true),
-  // kanic: mohutná hlava s velkou tlamou, zakulacený ocas, na červeném těle i ploutvích jasně modré tečky
-  kanic: obrys(
+  // grouper: a massive head with a large mouth, a rounded tail, bright blue dots on the red body and fins
+  grouper: outline(
     [
       [279, 428, 440, 6],
       [286, 418, 452, 13],
@@ -183,20 +205,20 @@ Object.assign(DR, {
       ],
     ],
     {
-      cis: 10,
+      numParam: 10,
       lod: 1.3,
-      kuze: 1536,
-      vel: 1.5,
-      oko: [382, 394, 18],
+      skin: 1536,
+      sizeF: 1.5,
+      eye: [382, 394, 18],
       prs: [482, 460, 4.1],
-      bri: [474, 522],
-      briV: 2.5,
-      par: [23, 13, 16],
-      duh: [0.36, 0.09, 0.02],
-      tl: TLAMY.kanic,
-      vy: vySTlamou(VYO(382, 394, 18, 281, 434, 170), TLAMY.kanic),
-      cav: cavSTlamou(CAV(382, 394, 18, 281, 434), TLAMY.kanic),
-      barva:
+      belly: [474, 522],
+      bellyV: 2.5,
+      pair: [23, 13, 16],
+      rainbow: [0.36, 0.09, 0.02],
+      tl: MOUTHS.grouper,
+      vy: heightWithMouth(RELIEF(382, 394, 18, 281, 434, 170), MOUTHS.grouper),
+      cav: cavWithMouth(CAV(382, 394, 18, 281, 434), MOUTHS.grouper),
+      color:
         BAR0 +
         `c=mix(vec3(.50,.045,.010),vec3(.86,.15,.022),smoothstep(.05,.8,rel+fb(u,5,41,3)*.3));
 c=mix(c,vec3(.36,.035,.014),smoothstep(.1,.5,fb(u,6,47,3)+.18*sin(p.x*.034))*.45*smoothstep(.9,.4,rel));
@@ -215,8 +237,8 @@ c=mix(c,vec3(.03,.012,.05),smoothstep(2.6,.6,s)*.75);
 c=mix(c,vec3(.12,.44,.98),smoothstep(.8,-.8,s));`,
     },
   ),
-  // perutýn: vysoké volné trny, prsní ploutve jako vějíř, svislé vínové pruhy
-  perutyn: obrys(
+  // lionfish: tall free spines, pectoral fins like a fan, vertical wine-red stripes
+  lionfish: outline(
     [
       [279, 440, 452, 6],
       [288, 426, 466, 14],
@@ -288,21 +310,21 @@ c=mix(c,vec3(.12,.44,.98),smoothstep(.8,-.8,s));`,
       ],
     ],
     {
-      cis: 11,
+      numParam: 11,
       lod: 1.4,
-      kuze: 1536,
-      vel: 1.15,
-      vej: 1,
-      oko: [364, 392, 18],
+      skin: 1536,
+      sizeF: 1.15,
+      fanShape: 1,
+      eye: [364, 392, 18],
       prs: [456, 470, 9.2],
-      bri: [462, 530],
-      briV: 4.2,
-      par: [18, 10, 15],
-      duh: [0.3, 0.1, 0.05],
-      tl: TLAMY.perutyn,
-      vy: vySTlamou(VYO(364, 392, 18, 281, 446, 170), TLAMY.perutyn),
-      cav: cavSTlamou(CAV(364, 392, 18, 281, 446), TLAMY.perutyn),
-      barva:
+      belly: [462, 530],
+      bellyV: 4.2,
+      pair: [18, 10, 15],
+      rainbow: [0.3, 0.1, 0.05],
+      tl: MOUTHS.lionfish,
+      vy: heightWithMouth(RELIEF(364, 392, 18, 281, 446, 170), MOUTHS.lionfish),
+      cav: cavWithMouth(CAV(364, 392, 18, 281, 446), MOUTHS.lionfish),
+      color:
         BAR0 +
         `float w=gn(u,14,5)*9.+gn(u,40,8)*3.,x=p.x-(p.y-430.)*.10*smoothstep(420.,300.,p.x)+w;
 float f1=x/47.,k=floor(f1),q=abs(fract(f1)-.5)*2.;
@@ -316,8 +338,8 @@ c=mix(c,vec3(.86,.78,.70),smoothstep(.82,.98,rel)*.55);
 c*=sum0;`,
     },
   ),
-  // kranas: stříbrný lovec volné vody, srpovitý ocas na tenkém násadci, modré ploutve
-  kranas: obrys(
+  // jack: a silver hunter of open water, a crescent tail on a thin stalk, blue fins
+  jack: outline(
     [
       [279, 440, 452, 5],
       [288, 424, 462, 12],
@@ -384,22 +406,22 @@ c*=sum0;`,
       ],
     ],
     {
-      cis: 12,
+      numParam: 12,
       lod: 1.4,
-      kuze: 1536,
-      vel: 1.9,
-      les: 0.55,
-      oko: [352, 408, 17],
+      skin: 1536,
+      sizeF: 1.9,
+      glassLine: 0.55,
+      eye: [352, 408, 17],
       prs: [470, 446, 4.7],
-      srp: 1,
-      bri: [470, 526],
-      briV: 1.5,
-      par: [24, 20, 18],
-      duh: [0.42, 0.34, 0.1],
-      tl: TLAMY.kranas,
-      vy: vySTlamou(VYO(352, 408, 17, 281, 446, 300), TLAMY.kranas),
-      cav: cavSTlamou(CAV(352, 408, 17, 281, 446), TLAMY.kranas),
-      barva:
+      crescent: 1,
+      belly: [470, 526],
+      bellyV: 1.5,
+      pair: [24, 20, 18],
+      rainbow: [0.42, 0.34, 0.1],
+      tl: MOUTHS.jack,
+      vy: heightWithMouth(RELIEF(352, 408, 17, 281, 446, 300), MOUTHS.jack),
+      cav: cavWithMouth(CAV(352, 408, 17, 281, 446), MOUTHS.jack),
+      color:
         BAR0 +
         `c=mix(vec3(.10,.17,.17),vec3(.50,.54,.50),smoothstep(.05,.62,rel));
 c=mix(c,vec3(.30,.32,.13),smoothstep(.0,.25,rel)*smoothstep(.55,.28,rel)*.45);

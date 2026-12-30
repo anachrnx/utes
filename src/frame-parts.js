@@ -1,208 +1,208 @@
-// ---------- co běželo v dlouhém snímku (jen s ?roury nebo ?vykon): obalí hotové funkce hry a volání grafiky měřením času.
-// Bez těchto parametrů v adrese se nic neobalí a pro běžné hráče se nic nemění.
-// Musí být až za free-camera.js, které stejné funkce vyměňuje, a před oběma panely: jejich tik čte snímek, který tu právě skončil.
-let CASTI = null;
-if (['roury', 'vykon'].some((k) => new URLSearchParams(location.search).has(k))) {
-  const DLOUHY = 50, // ms
-    ted = () => performance.now(),
-    cas = {},
-    zas = [], // vnořená měření: čas vnitřní části se nepočítá do vnější
-    log = { svetlo: null, pocasi: null },
-    prum = { n: 0, js: 0, gpu: 0, nGpu: 0 },
-    pocet = { svetlo: 0, pocasi: 0, kvalita: 0 },
-    cekaGpu = [];
+// ---------- what ran in a long frame (only with ?pipelines or ?perf): wraps finished functions of the game and graphics calls with time measurement.
+// Without these parameters in the address nothing is wrapped and nothing changes for ordinary players.
+// It has to come after free-camera.js, which swaps the same functions, and before both panels: their tick reads the frame that has just ended here.
+let PARTS = null;
+if (['pipelines', 'perf'].some((k) => new URLSearchParams(location.search).has(k))) {
+  const LONG_MS = 50, // ms
+    nowState = () => performance.now(),
+    time = {},
+    knock = [], // nested measurements: the time of the inner part does not count to the outer one
+    log = { light: null, weather: null },
+    averageOf = { n: 0, js: 0, gpu: 0, gpuCount: 0 },
+    count = { light: 0, weather: 0, qualityName: 0 },
+    waitsGpu = [];
   let gpuMax = 0,
-    tep = ted(),
-    tepMax = 0,
-    skryto = document.hidden,
+    heat = nowState(),
+    heatMax = 0,
+    hiddenBy = document.hidden,
     minT = 0,
-    minMer = MERIT,
-    minPl = '',
-    dilu = 0,
-    stav = null;
-  const mer = (k, f) =>
+    minScale = RES_SCALE,
+    minCanvas = '',
+    tileCount = 0,
+    state = null;
+  const scale = (k, f) =>
     function (...a) {
-      const t = ted();
-      zas.push(0);
+      const t = nowState();
+      knock.push(0);
       try {
         return f.apply(this, a);
       } finally {
-        const d = ted() - t;
-        cas[k] = (cas[k] || 0) + d - zas.pop();
-        if (zas.length) zas[zas.length - 1] += d;
+        const d = nowState() - t;
+        time[k] = (time[k] || 0) + d - knock.pop();
+        if (knock.length) knock[knock.length - 1] += d;
       }
     };
 
-  // hra
-  const krok0 = krok,
-    svetlo0 = noveSvetlo,
-    pocasi0 = pocasi;
-  krok = mer('other', (dt) => {
-    stav = {
-      prace: prace ? (prace.klice ? 'light' : 'picture') : 'none',
-      dil: prace && prace.K ? prace.k + 1 + '/' + prace.K.length : '-',
-      prol: PROL ? 1 : 0,
-      pohyb: pohyb ? 1 : 0,
-      volna: VOLNA_VZ ? 1 : 0,
-      ceka: stoji ? 1 : 0,
-      prstu: prsty.size,
+  // game
+  const step0 = step,
+    light0 = newLight,
+    weather0 = fetchWeather;
+  step = scale('other', (dt) => {
+    state = {
+      work: workNow ? (workNow.keys ? 'light' : 'picture') : 'none',
+      drawTile: workNow && workNow.K ? workNow.k + 1 + '/' + workNow.K.length : '-',
+      blendT: CROSSFADE ? 1 : 0,
+      motion: motionActive ? 1 : 0,
+      free: FREE_DIST ? 1 : 0,
+      waits: standing ? 1 : 0,
+      fingerCount: fingers.size,
     };
-    krok0(dt);
-    if (gl.dokresleno) {
-      const z = { t: ted() };
-      cekaGpu.push(z);
-      gl.dokresleno().then(
+    step0(dt);
+    if (gl.drawnDone) {
+      const z = { t: nowState() };
+      waitsGpu.push(z);
+      gl.drawnDone().then(
         () => {
-          const d = ted() - z.t;
+          const d = nowState() - z.t;
           gpuMax = Math.max(gpuMax, d);
-          prum.gpu += d;
-          prum.nGpu++;
-          cekaGpu.splice(cekaGpu.indexOf(z), 1);
+          averageOf.gpu += d;
+          averageOf.gpuCount++;
+          waitsGpu.splice(waitsGpu.indexOf(z), 1);
         },
-        () => cekaGpu.splice(cekaGpu.indexOf(z), 1),
+        () => waitsGpu.splice(waitsGpu.indexOf(z), 1),
       );
     }
   });
-  noveSvetlo = mer('light', (dur) => {
+  newLight = scale('light', (dur) => {
     const l = Ld;
-    svetlo0(dur);
-    if (Ld === l) return; // světlo se skoro nezměnilo, nic se nepřepočítává
-    log.svetlo = ted();
-    pocet.svetlo++;
+    light0(dur);
+    if (Ld === l) return; // the light hardly changed, nothing is recomputed
+    log.light = nowState();
+    count.light++;
   });
-  pocasi = mer('light', () => {
-    log.pocasi = ted();
-    pocet.pocasi++;
-    return pocasi0();
+  fetchWeather = scale('light', () => {
+    log.weather = nowState();
+    count.weather++;
+    return weather0();
   });
-  const pracuj0 = pracuj;
-  pracuj = mer('pictures', () => {
-    dilu++;
-    return pracuj0();
+  const doWork0 = doWork;
+  doWork = scale('pictures', () => {
+    tileCount++;
+    return doWork0();
   });
-  stinyKrok = mer('shadows', stinyKrok);
-  stinRyby = mer('shadows', stinRyby);
-  tvar = mer('shape', tvar);
-  platna = mer('canvas', platna);
-  odZacatku = mer('canvas', odZacatku);
-  snimek = mer('drawing', snimek);
-  krokZivota = mer('life', krokZivota);
-  hostNaplanuj = mer('planning', hostNaplanuj);
-  neporNaplanuj = mer('planning', neporNaplanuj);
-  vzacNaplanuj = mer('planning', vzacNaplanuj);
-  zvukKrok = mer('sound', zvukKrok);
-  vyzkumKrok = mer('research', vyzkumKrok);
-  cockyKrok = mer('research', cockyKrok);
-  osaKrok = mer('timeline', osaKrok);
+  shadowsStep = scale('shadows', shadowsStep);
+  shadowFish = scale('shadows', shadowFish);
+  resizeAll = scale('shape', resizeAll);
+  resizeTargets = scale('canvas', resizeTargets);
+  sinceStart = scale('canvas', sinceStart);
+  renderFrame = scale('drawing', renderFrame);
+  lifeStep = scale('life', lifeStep);
+  hostSchedule = scale('planning', hostSchedule);
+  troubleSchedule = scale('planning', troubleSchedule);
+  rareSchedule = scale('planning', rareSchedule);
+  soundStep = scale('sound', soundStep);
+  researchStep = scale('research', researchStep);
+  lensStep = scale('research', lensStep);
+  timelineStep = scale('timeline', timelineStep);
 
-  // prohlížeč a grafika; na obrazovku nebo na místo v paměti může Safari čekat právě tady
-  const obal = (o, jm, k) => {
-    if (o && typeof o.prototype[jm] == 'function') o.prototype[jm] = mer(k, o.prototype[jm]);
+  // browser and graphics; Safari may be waiting for the screen or for memory right here
+  const wrap = (o, kind, k) => {
+    if (o && typeof o.prototype[kind] == 'function') o.prototype[kind] = scale(k, o.prototype[kind]);
   };
-  obal(window.GPUQueue, 'submit', 'submit');
-  obal(window.GPUQueue, 'writeBuffer', 'upload');
-  obal(window.GPUQueue, 'writeTexture', 'upload');
-  obal(window.GPUQueue, 'copyExternalImageToTexture', 'upload');
-  obal(window.GPUCanvasContext, 'getCurrentTexture', 'screen');
-  obal(window.GPUDevice, 'createTexture', 'memory');
-  obal(window.GPUDevice, 'createBuffer', 'memory');
-  obal(window.Storage, 'setItem', 'storage');
-  // tep: když se zastaví, stálo hlavní vlákno, i kdyby v něm zrovna neběžel kód hry
-  const tepni = () => {
-    const t = ted();
-    tepMax = Math.max(tepMax, t - tep);
-    tep = t;
+  wrap(window.GPUQueue, 'submit', 'submit');
+  wrap(window.GPUQueue, 'writeBuffer', 'upload');
+  wrap(window.GPUQueue, 'writeTexture', 'upload');
+  wrap(window.GPUQueue, 'copyExternalImageToTexture', 'upload');
+  wrap(window.GPUCanvasContext, 'getCurrentTexture', 'screen');
+  wrap(window.GPUDevice, 'createTexture', 'memory');
+  wrap(window.GPUDevice, 'createBuffer', 'memory');
+  wrap(window.Storage, 'setItem', 'storage');
+  // heartbeat: when it stops, the main thread was blocked even if no code of the game was running in it
+  const pulse = () => {
+    const t = nowState();
+    heatMax = Math.max(heatMax, t - heat);
+    heat = t;
   };
-  setInterval(tepni, 10);
+  setInterval(pulse, 10);
   for (const k of ['setTimeout', 'setInterval']) {
     const f0 = window[k].bind(window);
-    window[k] = (f, ...a) => f0(typeof f == 'function' ? mer('timers', f) : f, ...a);
+    window[k] = (f, ...a) => f0(typeof f == 'function' ? scale('timers', f) : f, ...a);
   }
-  const prsty = new Set();
+  const fingers = new Set();
   for (const k of ['pointerdown', 'pointerup', 'pointercancel'])
-    addEventListener(k, (e) => (k == 'pointerdown' ? prsty.add(e.pointerId) : prsty.delete(e.pointerId)), true);
-  document.addEventListener('visibilitychange', () => (skryto = true));
+    addEventListener(k, (e) => (k == 'pointerdown' ? fingers.add(e.pointerId) : fingers.delete(e.pointerId)), true);
+  document.addEventListener('visibilitychange', () => (hiddenBy = true));
 
-  const pred = (t) => (t == null ? '-' : ((ted() - t) / 1000).toFixed(1));
-  CASTI = {
-    DLOUHY,
-    mer,
-    snimek: null, // snímek, který skončil začátkem tohoto
-    // řádek zprávy k jednomu dlouhému snímku
-    radek: (s) =>
+  const front = (t) => (t == null ? '-' : ((nowState() - t) / 1000).toFixed(1));
+  PARTS = {
+    LONG_MS,
+    scale,
+    renderFrame: null, // the frame that ended with the start of this one
+    // a line of the report about one long frame
+    row: (s) =>
       tx('diag.parts', {
         js: Math.round(s.js),
-        parts: s.casti.map(([k, v]) => tx('diag.part.' + k) + ' ' + Math.round(v)).join(', ') || '-',
-        block: Math.round(s.stalo),
+        parts: s.parts.map(([k, v]) => tx('diag.part.' + k) + ' ' + Math.round(v)).join(', ') || '-',
+        block: Math.round(s.itStood),
         gpu: s.gpu == null ? '-' : Math.round(s.gpu),
-        light: s.svetlo,
-        weather: s.pocasi,
-        work: tx('diag.work.' + s.stav.prace),
-        piece: s.stav.dil,
-        fade: s.stav.prol,
-        moving: s.stav.pohyb,
-        fingers: s.stav.prstu,
-        free: s.stav.volna,
-        waiting: s.stav.ceka,
-        pieces: s.dilu,
-        quality: s.kvalita,
-        canvas: s.platno,
+        light: s.light,
+        weather: s.weather,
+        work: tx('diag.work.' + s.state.work),
+        piece: s.state.drawTile,
+        fade: s.state.blendT,
+        moving: s.state.motion,
+        fingers: s.state.fingerCount,
+        free: s.state.free,
+        waiting: s.state.waits,
+        pieces: s.tileCount,
+        quality: s.qualityName,
+        canvas: s.canvas,
       }),
-    // nejdelší snímky, seřazené podle času
-    nejdelsi: (a, n = 40) =>
+    // the longest frames, sorted by time
+    longest: (a, n = 40) =>
       [...a]
         .sort((x, y) => y.ms - x.ms)
         .slice(0, n)
         .sort((x, y) => x.t - y.t),
-    souhrn: () =>
+    summary: () =>
       tx('diag.usual', {
-        js: (prum.js / (prum.n || 1)).toFixed(1),
-        gpu: prum.nGpu ? (prum.gpu / prum.nGpu).toFixed(1) : '-',
-        light: pocet.svetlo,
-        weather: pocet.pocasi,
-        quality: pocet.kvalita,
+        js: (averageOf.js / (averageOf.n || 1)).toFixed(1),
+        gpu: averageOf.gpuCount ? (averageOf.gpu / averageOf.gpuCount).toFixed(1) : '-',
+        light: count.light,
+        weather: count.weather,
+        quality: count.qualityName,
       }),
   };
-  // Délka se bere ze skutečných hodin, ne z času, který dostane requestAnimationFrame: ten se po zaseknutí opozdí o snímek
-  // a rozbor by patřil k jinému snímku, než který byl dlouhý
-  const tik = () => {
-    requestAnimationFrame(tik);
-    tepni();
-    const n = ted(),
+  // The length comes from the real clock, not from the time requestAnimationFrame gets: after a freeze that one is a frame late
+  // and the breakdown would belong to another frame than the long one
+  const tick = () => {
+    requestAnimationFrame(tick);
+    pulse();
+    const n = nowState(),
       pl = W + '×' + Hh,
-      nacteno = gl.roury ? gl.roury.nacteno : SNIM > 0,
-      js = Object.values(cas).reduce((a, b) => a + b, 0),
+      loaded = gl.pipelines ? gl.pipelines.loaded : FRAME_NO > 0,
+      js = Object.values(time).reduce((a, b) => a + b, 0),
       ms = n - minT;
-    CASTI.snimek = null;
-    if (nacteno && minT && stav) {
-      if (!skryto) {
-        prum.n++;
-        prum.js += js;
+    PARTS.renderFrame = null;
+    if (loaded && minT && state) {
+      if (!hiddenBy) {
+        averageOf.n++;
+        averageOf.js += js;
       }
-      if (MERIT != minMer) pocet.kvalita++;
-      CASTI.snimek = { ms, skryto };
-      if (ms > DLOUHY)
-        Object.assign(CASTI.snimek, {
+      if (RES_SCALE != minScale) count.qualityName++;
+      PARTS.renderFrame = { ms, hiddenBy };
+      if (ms > LONG_MS)
+        Object.assign(PARTS.renderFrame, {
           js,
-          casti: Object.entries(cas)
+          parts: Object.entries(time)
             .filter(([, v]) => v >= 1)
             .sort((a, b) => b[1] - a[1]),
-          stalo: tepMax,
-          gpu: gl.dokresleno ? Math.max(gpuMax, cekaGpu.length ? n - cekaGpu[0].t : 0) : null,
-          svetlo: pred(log.svetlo),
-          pocasi: pred(log.pocasi),
-          stav,
-          dilu,
-          kvalita: MERIT == minMer ? MERIT : minMer + '→' + MERIT,
-          platno: pl == minPl ? pl : minPl + '→' + pl,
+          itStood: heatMax,
+          gpu: gl.drawnDone ? Math.max(gpuMax, waitsGpu.length ? n - waitsGpu[0].t : 0) : null,
+          light: front(log.light),
+          weather: front(log.weather),
+          state,
+          tileCount,
+          qualityName: RES_SCALE == minScale ? RES_SCALE : minScale + '→' + RES_SCALE,
+          canvas: pl == minCanvas ? pl : minCanvas + '→' + pl,
         });
     }
-    for (const k in cas) delete cas[k];
-    gpuMax = tepMax = dilu = 0;
-    skryto = document.hidden;
+    for (const k in time) delete time[k];
+    gpuMax = heatMax = tileCount = 0;
+    hiddenBy = document.hidden;
     minT = n;
-    minMer = MERIT;
-    minPl = pl;
+    minScale = RES_SCALE;
+    minCanvas = pl;
   };
-  requestAnimationFrame(tik);
+  requestAnimationFrame(tick);
 }

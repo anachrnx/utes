@@ -1,6 +1,6 @@
-// ---------- živý plankton: obláčky korýšů, které cukají, a noční světélkování
-const tmaVody = () => ss(0.55, 1, L.noc || 0) * (1 - 0.55 * SVIT);
-const ROJE = [
+// ---------- live plankton: clouds of copepods that twitch, and night bioluminescence
+const waterDark = () => ss(0.55, 1, L.night || 0) * (1 - 0.55 * GLOW);
+const SWARMS = [
   [-30, 8],
   [-14, 20],
   [-36, -14],
@@ -15,7 +15,7 @@ const ROJE = [
   [6, -104],
   [-18, -114],
 ].map(([x, y], i) => {
-  const c = volno([x, y, 6], 9);
+  const c = freeSpace([x, y, 6], 9);
   return {
     x: c[0],
     y0: c[1],
@@ -31,17 +31,17 @@ const ROJE = [
     })),
   };
 });
-// přes den se drží v hloubce, v noci stoupá k hladině
-const rojVys = (r) => {
-  const n = ss(0.3, 0.9, L.noc || 0);
-  return r.y0 + n * mez(0, 34, -r.y0 * 0.42);
+// by day it stays in the deep, at night it rises to the surface
+const swarmHeight = (r) => {
+  const n = ss(0.3, 0.9, L.night || 0);
+  return r.y0 + n * clampTo(0, 34, -r.y0 * 0.42);
 };
-for (const r of ROJE) r.y = rojVys(r);
-const rojJe = (r, i) => i % ROJE.length < Math.round(ROJE.length * mez(0.45, 1, 0.35 + EKO.p));
-const JISK = [];
-const jiskra = (p, k = 1, r = 0.1) => {
-  if (JISK.length > 900) JISK.splice(0, 60);
-  JISK.push({
+for (const r of SWARMS) r.y = swarmHeight(r);
+const swarmVisible = (r, i) => i % SWARMS.length < Math.round(SWARMS.length * clampTo(0.45, 1, 0.35 + ECO.p));
+const SPARKS = [];
+const spark = (p, k = 1, r = 0.1) => {
+  if (SPARKS.length > 900) SPARKS.splice(0, 60);
+  SPARKS.push({
     p,
     t: 0,
     d: 0.9 + rn() * 1.5,
@@ -50,15 +50,15 @@ const jiskra = (p, k = 1, r = 0.1) => {
     v: [(rn() - 0.5) * 0.9, (rn() - 0.5) * 0.9, (rn() - 0.5) * 0.5],
   });
 };
-function planktonKrok(dt) {
-  const no = tmaVody(),
-    ryb = [...RYBY.filter((F) => !F.mimo), ...(HOST && HOST.kdo == 'zelva' ? [HOST] : [])];
-  ROJE.forEach((r, i) => {
-    r.y += mez(-1.2 * dt, 1.2 * dt, rojVys(r) - r.y);
+function planktonStep(dt) {
+  const no = waterDark(),
+    fishRow = [...FISH.filter((F) => !F.outside), ...(HOST && HOST.who == 'turtle' ? [HOST] : [])];
+  SWARMS.forEach((r, i) => {
+    r.y += clampTo(-1.2 * dt, 1.2 * dt, swarmHeight(r) - r.y);
     r.c = [r.x + Math.sin(T * 0.07 + i) * 4, r.y + Math.sin(T * 0.11 + i * 2) * 2, r.z + Math.cos(T * 0.06 + i) * 2];
-    if (Math.abs(r.y - OKO[1]) > pasVidet(32) || !rojJe(r, i)) return;
-    const pr = proud(r.c, T),
-      pb = proud(r.c, T - dt);
+    if (Math.abs(r.y - EYE[1]) > stripVisible(32) || !swarmVisible(r, i)) return;
+    const pr = currentAt(r.c, T),
+      pb = currentAt(r.c, T - dt);
     for (const k of r.K) {
       k.c -= dt;
       k.s -= dt;
@@ -74,7 +74,7 @@ function planktonKrok(dt) {
           b * m * 0.8 + 2.5 - k.o[1] * 5,
           Math.sin(a) * q * m * 0.6 - k.o[2] * 5,
         ];
-        if (no > 0.2 && rn() < 0.1) jiskra(rojP(r, k), 0.55 * no, 0.07);
+        if (no > 0.2 && rn() < 0.1) spark(swarmPoint(r, k), 0.55 * no, 0.07);
       }
       const u = Math.exp(-dt * 7.5);
       for (let j = 0; j < 3; j++) {
@@ -85,81 +85,81 @@ function planktonKrok(dt) {
       const l = Math.hypot(...k.o);
       if (l > 1.5) for (let j = 0; j < 3; j++) k.o[j] -= k.o[j] * dt * 0.6;
     }
-    // ryba, která propluje rojem, ho rozežene
-    for (const F of ryb) {
-      if (daleko(r.c, F.p, r.R + 8)) continue;
-      const d = vzdal(r.c, F.p);
+    // a fish that swims through the swarm scatters it
+    for (const F of fishRow) {
+      if (farAway(r.c, F.p, r.R + 8)) continue;
+      const d = dist(r.c, F.p);
       if (d < r.R + 8)
         for (const k of r.K) {
-          const q = rojP(r, k).map((v, j) => v - F.p[j]),
+          const q = swarmPoint(r, k).map((v, j) => v - F.p[j]),
             e = Math.hypot(...q) || 1;
-          if (e < (F.dl || 16) * 0.7 && k.c > 0.15) {
+          if (e < (F.len || 16) * 0.7 && k.c > 0.15) {
             k.c = rn() * 0.12;
             for (let j = 0; j < 3; j++) k.v[j] += (q[j] / e) * 9;
           }
         }
     }
   });
-  // v noci se voda za každým pohybem rozsvítí
+  // at night the water lights up behind every movement
   if (no > 0.05) {
-    for (const F of ryb) {
+    for (const F of fishRow) {
       const v = F.v || 4,
-        m = v * (F.dl || 22) * 0.055 * no * dt * 7;
-      if (F.usnul || Math.abs(F.p[1] - OKO[1]) > pasVidet(26)) continue;
+        m = v * (F.len || 22) * 0.055 * no * dt * 7;
+      if (F.fellAsleep || Math.abs(F.p[1] - EYE[1]) > stripVisible(26)) continue;
       for (let n = m + rn(); n >= 1; n--) {
-        const u = (rn() * 1.5 - 1.0) * (F.dl || 22) * 0.9,
-          h = (rn() - 0.5) * (F.dl || 14) * 0.7;
-        jiskra(
+        const u = (rn() * 1.5 - 1.0) * (F.len || 22) * 0.9,
+          h = (rn() - 0.5) * (F.len || 14) * 0.7;
+        spark(
           [F.p[0] + F.f[0] * u + (rn() - 0.5), F.p[1] + F.f[1] * u + h, F.p[2] + F.f[2] * u + (rn() - 0.5) * 1.5],
           (0.45 + 0.4 * Math.min(1, v / 7)) * no,
         );
       }
     }
-    for (const h of HEJNA)
-      if (Math.abs(h.c[1] - OKO[1]) < pasVidet(34))
+    for (const h of SCHOOLS)
+      if (Math.abs(h.c[1] - EYE[1]) < stripVisible(34))
         for (const F of h.F)
-          if (!F.mimo && !F.spi && (F.v || 0) > 2 && rn() < dt * 1.6 * no)
-            jiskra([F.p[0] - F.f[0] * F.dl * 0.8, F.p[1], F.p[2] - F.f[2] * F.dl * 0.8], 0.5 * no);
+          if (!F.outside && !F.sleeps && (F.v || 0) > 2 && rn() < dt * 1.6 * no)
+            spark([F.p[0] - F.f[0] * F.len * 0.8, F.p[1], F.p[2] - F.f[2] * F.len * 0.8], 0.5 * no);
     if (rn() < dt * 3 * no) {
-      const p = [OKO[0] - 34 + rn() * 50, OKO[1] - 16 + rn() * 30, -6 + rn() * 30];
-      if (odstup(...p) > 1) jiskra(p, 0.35 * no, 0.06);
+      const p = [EYE[0] - 34 + rn() * 50, EYE[1] - 16 + rn() * 30, -6 + rn() * 30];
+      if (clearance(...p) > 1) spark(p, 0.35 * no, 0.06);
     }
   }
-  for (let i = JISK.length - 1; i >= 0; i--) {
-    const j = JISK[i];
+  for (let i = SPARKS.length - 1; i >= 0; i--) {
+    const j = SPARKS[i];
     j.t += dt;
     if (j.t > j.d) {
-      JISK.splice(i, 1);
+      SPARKS.splice(i, 1);
       continue;
     }
     for (let k = 0; k < 3; k++) j.p[k] += j.v[k] * dt;
   }
 }
-const rojP = (r, k) => [r.c[0] + k.o[0] * r.R, r.c[1] + k.o[1] * r.R * 0.75, r.c[2] + k.o[2] * r.R];
-// klepnutí ve tmě probudí pár světélek; za myší ani prstem se voda nerozsvěcuje
+const swarmPoint = (r, k) => [r.c[0] + k.o[0] * r.R, r.c[1] + k.o[1] * r.R * 0.75, r.c[2] + k.o[2] * r.R];
+// a tap in the dark wakes a few lights; the water does not light up behind the mouse or a finger
 addEventListener('pointerdown', (e) => {
-  const n = tmaVody();
-  if (n > 0.05 && OKO && e.target === cv) {
-    const p = naPlose(e.clientX, e.clientY, 24);
+  const n = waterDark();
+  if (n > 0.05 && EYE && e.target === cv) {
+    const p = onSurface(e.clientX, e.clientY, 24);
     for (let i = 0; i < 5; i++)
-      jiskra(
+      spark(
         p.map((v) => v + (rn() - 0.5) * 2.6),
         0.55 * n,
         0.1,
       );
   }
 });
-// nejbližší korýš před rybou z hejna; ten je kořist
-function korist(F) {
+// the nearest copepod in front of a schooling fish; that one is the prey
+function prey(F) {
   let b = null,
     bd = 11;
-  ROJE.forEach((r, i) => {
-    if (!r.c || !rojJe(r, i) || vzdal(r.c, F.p) > r.R + 11) return;
+  SWARMS.forEach((r, i) => {
+    if (!r.c || !swarmVisible(r, i) || dist(r.c, F.p) > r.R + 11) return;
     for (let n = 0; n < 6; n++) {
       const k = r.K[(rn() * r.K.length) | 0];
       if (k.s > 0) continue;
-      const p = rojP(r, k),
-        d = vzdal(p, F.p),
+      const p = swarmPoint(r, k),
+        d = dist(p, F.p),
         c = dot(norm(p.map((v, j) => v - F.p[j])), F.f);
       if (c > 0.2 && d < bd) {
         bd = d;
@@ -167,7 +167,7 @@ function korist(F) {
           r,
           k,
           get p() {
-            return rojP(r, k);
+            return swarmPoint(r, k);
           },
           z: 0,
         };
@@ -176,25 +176,25 @@ function korist(F) {
   });
   return b;
 }
-const rojU = (p) => {
+const swarmUpdate = (p) => {
   let b = 0;
-  ROJE.forEach((r, i) => {
-    if (r.c && rojJe(r, i)) b = Math.max(b, 1 - vzdal(r.c, p) / 18);
+  SWARMS.forEach((r, i) => {
+    if (r.c && swarmVisible(r, i)) b = Math.max(b, 1 - dist(r.c, p) / 18);
   });
   return b;
 };
 function planktonBody() {
-  const no = tmaVody(),
-    hu = mez(0.35, 1.25, 0.35 + EKO.p * 1.2) * Math.min(1, NAS.castice);
-  ROJE.forEach((r, i) => {
-    if (!r.c || Math.abs(r.y - OKO[1]) > pasVidet(30) || !rojJe(r, i)) return;
+  const no = waterDark(),
+    hu = clampTo(0.35, 1.25, 0.35 + ECO.p * 1.2) * Math.min(1, SETTINGS.particles);
+  SWARMS.forEach((r, i) => {
+    if (!r.c || Math.abs(r.y - EYE[1]) > stripVisible(30) || !swarmVisible(r, i)) return;
     for (const k of r.K) {
       if (k.s > 0 || k.f > hu) continue;
       const v = Math.hypot(...k.v),
-        p = rojP(r, k);
-      bodPridej(p, 0.06 + 0.045 * k.f, [0.95, 0.78, 0.58], 0.42 + 0.45 * Math.min(1, v / 8));
+        p = swarmPoint(r, k);
+      addPoint(p, 0.06 + 0.045 * k.f, [0.95, 0.78, 0.58], 0.42 + 0.45 * Math.min(1, v / 8));
       if (v > 2.5)
-        bodPridej(
+        addPoint(
           p.map((x, j) => x - k.v[j] * 0.012),
           0.045,
           [0.95, 0.8, 0.6],
@@ -202,9 +202,9 @@ function planktonBody() {
         );
     }
   });
-  for (const j of JISK) {
+  for (const j of SPARKS) {
     const u = j.t / j.d,
       a = j.k * Math.min(1, j.t * 14) * (1 - u) * (1 - u);
-    bodPridej(j.p, -j.r * 5.2, [0.1, 0.55, 1], a * 0.95);
+    addPoint(j.p, -j.r * 5.2, [0.1, 0.55, 1], a * 0.95);
   }
 }

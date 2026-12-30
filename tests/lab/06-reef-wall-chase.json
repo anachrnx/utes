@@ -1,10 +1,10 @@
 {
-  "nazev": "Kanic loví podél skutečné skály",
-  "adresa": "lab=ryba:kanic+ryba:klipka&skala=1&stav=lov&start=-4,-3,2&cil=1.5,-4.5,2&semeno=1",
-  "sekund": 15,
-  "meze": {
-    "zasek": 2,
-    "hloubka": 2.5,
-    "lovil": true
+  "title": "The grouper hunts along the real rock",
+  "address": "lab=fish:grouper+fish:butterflyfish&rock=1&state=hunt&start=-4,-3,2&target=1.5,-4.5,2&seed=1",
+  "seconds": 15,
+  "bounds": {
+    "stuck": 2,
+    "depth": 2.5,
+    "hunted": true
   }
 }

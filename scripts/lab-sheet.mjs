@@ -1,67 +1,67 @@
-// Přehledový list jednoho druhu, 4×3 políčka: úhly, pohyb a noc. npm run lab:sheet -- kanic [--out=soubor.png]
-// Nepotřebuje sestavení, bere rovnou src/. Druhy: všechny ryby z útesu, zelva, manta a murena.
+// Overview sheet of one species, 4×3 cells: angles, movement and night. npm run lab:sheet -- grouper [--out=file.png]
+// Needs no build, takes src/ directly. Species: all fish of the reef, turtle, manta and moray.
 import { chromium, PREP } from '../tests/browser-pool.mjs';
-import { spustDev } from './dev.mjs';
-import { arch, vykresli } from './sheet.mjs';
+import { launchDev } from './dev.mjs';
+import { sheet, drawAll } from './sheet.mjs';
 const A = process.argv.slice(2),
-  druh = A.find((a) => !a.startsWith('--')),
-  soubor = (A.find((a) => a.startsWith('--out=')) || '').slice(6) || `tests/output/lab-${druh}.png`,
-  SIRKA = 440,
-  VYSKA = 320;
-if (!druh) {
-  console.error('npm run lab:sheet -- <druh>, třeba kanic, perutyn, zelva');
+  species = A.find((a) => !a.startsWith('--')),
+  file = (A.find((a) => a.startsWith('--out=')) || '').slice(6) || `tests/output/lab-${species}.png`,
+  WIDTH = 440,
+  HEIGHT = 320;
+if (!species) {
+  console.error('npm run lab:sheet -- <species>, e.g. grouper, lionfish, turtle');
   process.exit(1);
 }
-const VELKE = { zelva: 1, manta: 1, murena: 1 }[druh],
-  P = (yaw) => ({ popis: { 0: 'bok', 45: 'šikmo k nám', 90: 'zepředu', 180: 'druhý bok', '-90': 'zezadu', '-45': 'šikmo od nás' }[yaw], q: `&chovani=postoj&yaw=${yaw}&start=0,0,0`, s: 1 }),
-  // rychlejší pohyb: ryba proplouvá středem, snímek se bere ve chvíli, kdy je uprostřed
-  cesta = (popis, q, s) => ({ popis, q, s }),
-  DEN = VELKE
-    ? [0.3, 0.38, 0.46, 0.54, 0.62, 0.7, 0.78, 0.86].map((k) => ({ popis: `po ${(k * 20).toFixed(0)} s`, q: '&start=-8,0,0&cil=8,0,0', s: k * 20 }))
-    : [P(0), P(45), P(90), P(180), cesta('plave', '&chovani=plave&start=-1.5,0,0&cil=4,0,0', 2), cesta('plave, o půl záběru dál', '&chovani=plave&start=-1.5,0,0&cil=4,0,0', 2.3), cesta('otáčí se', '&chovani=plave&start=0,0,0&yaw=180&cil=4,0,0', 0.8), cesta('útěk', '&chovani=utek&start=-1,0,0&cil=4,0,0', 0.4)],
-  NOC = VELKE ? [0.38, 0.5, 0.62, 0.74].map((k) => ({ popis: `noc, po ${(k * 20).toFixed(0)} s`, q: '&start=-8,0,0&cil=8,0,0', s: k * 20 })) : [P(0), P(45), P(-90), cesta('plave', '&chovani=plave&start=-1.5,0,0&cil=4,0,0', 2)].map((c) => ({ ...c, popis: 'noc, ' + c.popis }));
-const zac = Date.now(),
-  dev = await spustDev(0),
+const LARGE = { turtle: 1, manta: 1, moray: 1 }[species],
+  P = (yaw) => ({ description: { 0: 'side', 45: 'diagonally towards us', 90: 'from the front', 180: 'the other side', '-90': 'from behind', '-45': 'diagonally away from us' }[yaw], q: `&behavior=stand&yaw=${yaw}&start=0,0,0`, s: 1 }),
+  // faster movement: the fish swims through the middle, the picture is taken when it is in the centre
+  filePath = (description, q, s) => ({ description, q, s }),
+  DAY = LARGE
+    ? [0.3, 0.38, 0.46, 0.54, 0.62, 0.7, 0.78, 0.86].map((k) => ({ description: `after ${(k * 20).toFixed(0)} s`, q: '&start=-8,0,0&target=8,0,0', s: k * 20 }))
+    : [P(0), P(45), P(90), P(180), filePath('swim', '&behavior=swim&start=-1.5,0,0&target=4,0,0', 2), filePath('swims, half a stroke later', '&behavior=swim&start=-1.5,0,0&target=4,0,0', 2.3), filePath('turns', '&behavior=swim&start=0,0,0&yaw=180&target=4,0,0', 0.8), filePath('escape', '&behavior=flee&start=-1,0,0&target=4,0,0', 0.4)],
+  NIGHT = LARGE ? [0.38, 0.5, 0.62, 0.74].map((k) => ({ description: `night, after ${(k * 20).toFixed(0)} s`, q: '&start=-8,0,0&target=8,0,0', s: k * 20 })) : [P(0), P(45), P(-90), filePath('swim', '&behavior=swim&start=-1.5,0,0&target=4,0,0', 2)].map((c) => ({ ...c, description: 'night, ' + c.description }));
+const startedAt = Date.now(),
+  dev = await launchDev(0),
   b = await chromium.launch({ args: PREP });
-let kod = 0;
+let code = 0;
 try {
-  // den a noc jsou dvě stránky vedle sebe, každá projde svá políčka po řadě
-  const radek = async (bunky, stav) => {
-    const p = await b.newPage({ viewport: { width: SIRKA, height: VYSKA }, deviceScaleFactor: 2 });
+  // day and night are two pages side by side, each goes through its cells in order
+  const row = async (cells, state) => {
+    const p = await b.newPage({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 2 });
     p.setDefaultTimeout(30000);
-    p.on('pageerror', (e) => console.error('CHYBA stránky: ' + e.message));
-    const vychozi = druh == 'murena' ? '&skala=1' : '';
-    await p.goto(`${dev.url}/#lab=${VELKE ? druh : 'ryba:' + druh}${vychozi}&stav=${stav}&semeno=1&pauza=1`);
-    await p.waitForFunction(() => window.UTES_LAB);
+    p.on('pageerror', (e) => console.error('Page ERROR: ' + e.message));
+    const initial = species == 'moray' ? '&rock=1' : '';
+    await p.goto(`${dev.url}/#lab=${LARGE ? species : 'fish:' + species}${initial}&state=${state}&seed=1&pause=1`);
+    await p.waitForFunction(() => window.REEF_LAB);
     await p.addStyleTag({ content: 'body>:not(#c){display:none!important}' });
-    const ven = [];
-    for (const c of bunky) {
-      const nic = await p.evaluate(
-        ([adresa, s, druh]) => {
-          const S = UTES_LAB.postav(adresa);
-          if (S.neznam.length) return S.neznam.join(' ');
-          UTES_LAB.skoc(s);
-          const F = UTES_LAB.najdi(druh);
-          UTES_LAB.lupa(druh, F && F.dl ? F.dl * 2 : druh == 'manta' ? 130 : 60, 0.8);
+    const out = [];
+    for (const c of cells) {
+      const nothing = await p.evaluate(
+        ([address, s, species]) => {
+          const S = REEF_LAB.build(address);
+          if (S.unknown.length) return S.unknown.join(' ');
+          REEF_LAB.jumpTo(s);
+          const F = REEF_LAB.findBy(species);
+          REEF_LAB.magnifier(species, F && F.len ? F.len * 2 : species == 'manta' ? 130 : 60, 0.8);
         },
-        [`lab=${VELKE ? druh : 'ryba:' + druh}${vychozi}${c.q}&semeno=1`, c.s, druh],
+        [`lab=${LARGE ? species : 'fish:' + species}${initial}${c.q}&seed=1`, c.s, species],
       );
-      if (nic) throw Error('laboratoř nezná: ' + nic);
-      await vykresli(p);
-      ven.push({ popis: c.popis, jpg: await p.screenshot({ type: 'jpeg', quality: 92 }) });
+      if (nothing) throw Error('the lab does not know: ' + nothing);
+      await drawAll(p);
+      out.push({ description: c.description, jpg: await p.screenshot({ type: 'jpeg', quality: 92 }) });
     }
     await p.close();
-    return ven;
+    return out;
   };
-  const pul = [DEN.slice(0, 4), DEN.slice(4)],
-    radky = await Promise.all([radek(pul[0], 0), radek(pul[1], 0), radek(NOC, 4)]);
-  const f = await arch(b, radky.flat(), { sloupcu: 4, sirka: SIRKA, vyska: VYSKA, nadpis: `${druh}: úhly, pohyb, noc`, soubor });
-  console.log(`${f} (${((Date.now() - zac) / 1000).toFixed(1)} s)`);
+  const halfTime = [DAY.slice(0, 4), DAY.slice(4)],
+    rows = await Promise.all([row(halfTime[0], 0), row(halfTime[1], 0), row(NIGHT, 4)]);
+  const f = await sheet(b, rows.flat(), { columnCount: 4, width: WIDTH, height: HEIGHT, heading: `${species}: angles, movement, night`, file });
+  console.log(`${f} (${((Date.now() - startedAt) / 1000).toFixed(1)} s)`);
 } catch (e) {
   console.error(e.message);
-  kod = 1;
+  code = 1;
 } finally {
   await b.close();
-  dev.zavri();
+  dev.close();
 }
-process.exit(kod);
+process.exit(code);

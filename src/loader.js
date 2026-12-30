@@ -1,30 +1,30 @@
-// Stahování dat a obrázků. Běží před kódem útesu, takže se začne stahovat dřív, než dorazí zbytek stránky.
-// Některé hostingy (třeba GitHub Pages) dají každému souboru po každém nasazení nový ETag, i když se nezměnil, a běžná cache prohlížeče ho pak stáhne celý znovu.
-// Proto má stránka vlastní: soubor má v názvu otisk obsahu, takže co je jednou uložené, platí navždy.
-// SOUBORY vkládá sestavení: jméno → [adresa, velikost], v jednom souboru (utes-web.html) rovnou data v base64.
+// Downloading data and images. It runs before the code of the reef, so the download starts before the rest of the page arrives.
+// Some hostings (such as GitHub Pages) give every file a new ETag after every deploy even if it has not changed, and the ordinary browser cache then downloads it all again.
+// That is why the page has its own: a file has a content hash in its name, so what is stored once is valid forever.
+// FILES is inserted by the build: name → [address, size], in the single file (utes-web.html) directly the data in base64.
 
-// Pro načítací obrazovku dává na <html> proměnnou --nacteno (0 až 1 podle stažených bajtů) a třídu nestazeno, když se stahovat nedaří.
-// načítací obrazovku sestavení napsalo česky
+// For the loading screen it sets the variable --loaded (0 to 1 by downloaded bytes) on <html> and the class not-downloaded when the download fails.
+// the build wrote the loading screen in Czech
 {
-  const e = document.getElementById('nacitani');
+  const e = document.getElementById('loading');
   e.setAttribute('aria-label', tx('loading.label'));
   e.querySelector('p').innerHTML = `${tx('loading.failed')}<br>${tx('loading.retry')}`;
 }
 
-const STAZENO = (() => {
-  const SKLAD = 'utes-data',
-    webove = Object.values(SOUBORY).filter(Array.isArray),
-    celkem = webove.reduce((s, [, b]) => s + b, 0);
+const DOWNLOADED = (() => {
+  const STORE = 'utes-data',
+    webTests = Object.values(FILES).filter(Array.isArray),
+    total = webTests.reduce((s, [, b]) => s + b, 0);
   const html = document.documentElement;
-  let mame = 0,
-    podil = 0;
-  const pribylo = (b) => {
-    mame += b;
-    podil = Math.max(podil, Math.min(1, mame / celkem)); // při opakování se nevrací
-    html.style.setProperty('--nacteno', podil);
+  let haveBytes = 0,
+    ratio = 0;
+  const added = (b) => {
+    haveBytes += b;
+    ratio = Math.max(ratio, Math.min(1, haveBytes / total)); // does not go back on a retry
+    html.style.setProperty('--loaded', ratio);
   };
-  // bez https nebo v některých anonymních oknech sklad není, pak zbývá běžná cache
-  const sklad = celkem ? (async () => caches.open(SKLAD))().catch(() => null) : null;
+  // without https or in some private windows there is no storage, the ordinary cache is what is left
+  const store = total ? (async () => caches.open(STORE))().catch(() => null) : null;
 
   const zBase64 = async (t) => {
     const s = atob(t),
@@ -33,11 +33,11 @@ const STAZENO = (() => {
     return u;
   };
 
-  // Stará stránka z cache a na webu už nová data pod jinými názvy: pomůže jen nová stránka. Zkusí se to jednou, ať se netočí dokola.
-  const novaStranka = (adresa) => {
+  // An old page from the cache while the web already has new data under other names: only a new page helps. It is tried once so that it does not loop.
+  const newPage = (address) => {
     try {
-      if (sessionStorage.getItem('utes-obnova') == adresa) return false;
-      sessionStorage.setItem('utes-obnova', adresa);
+      if (sessionStorage.getItem('utes-recover') == address) return false;
+      sessionStorage.setItem('utes-recover', address);
     } catch (e) {
       return false;
     }
@@ -45,59 +45,59 @@ const STAZENO = (() => {
     return true;
   };
 
-  const zeSite = async (adresa, bajtu, c) => {
-    for (let pokus = 0; ; pokus++) {
-      let ted = 0;
+  const fromNetwork = async (address, byteCount, c) => {
+    for (let attempt = 0; ; attempt++) {
+      let nowState = 0;
       try {
-        const o = await fetch(adresa, c ? { cache: 'no-store' } : {});
-        if (o.status == 404 && novaStranka(adresa)) return new Promise(() => {});
-        if (!o.ok) throw Error(adresa + ': ' + o.status);
-        const u = new Uint8Array(bajtu);
+        const o = await fetch(address, c ? { cache: 'no-store' } : {});
+        if (o.status == 404 && newPage(address)) return new Promise(() => {});
+        if (!o.ok) throw Error(address + ': ' + o.status);
+        const u = new Uint8Array(byteCount);
         for (const r = o.body.getReader(); ;) {
           const { done, value } = await r.read();
           if (done) break;
-          u.set(value, ted);
-          ted += value.length;
-          pribylo(value.length);
+          u.set(value, nowState);
+          nowState += value.length;
+          added(value.length);
         }
-        if (ted != bajtu) throw Error(adresa + ': přišlo jen ' + ted + ' bajtů');
+        if (nowState != byteCount) throw Error(address + ': only ' + nowState + ' bytes arrived');
         return u;
       } catch (e) {
-        pribylo(-ted);
-        if (pokus == 3) {
-          html.classList.add('nestazeno');
+        added(-nowState);
+        if (attempt == 3) {
+          html.classList.add('not-loaded');
           throw e;
         }
-        await new Promise((r) => setTimeout(r, 500 * 3 ** pokus));
+        await new Promise((r) => setTimeout(r, 500 * 3 ** attempt));
       }
     }
   };
 
-  const zWebu = async ([adresa, bajtu]) => {
-    const c = await sklad,
-      m = c && (await c.match(adresa).catch(() => null));
+  const fromWeb = async ([address, byteCount]) => {
+    const c = await store,
+      m = c && (await c.match(address).catch(() => null));
     if (m) {
       const u = new Uint8Array(await m.arrayBuffer());
-      if (u.length == bajtu) {
-        pribylo(bajtu);
+      if (u.length == byteCount) {
+        added(byteCount);
         return u;
       }
     }
-    const u = await zeSite(adresa, bajtu, c);
-    if (c) c.put(adresa, new Response(u)).catch(() => {}); // plný disk nevadí, příště se stáhne znovu
+    const u = await fromNetwork(address, byteCount, c);
+    if (c) c.put(address, new Response(u)).catch(() => {}); // a full disk does not matter, it downloads again next time
     return u;
   };
 
-  const vse = Object.fromEntries(
-    Object.entries(SOUBORY).map(([jm, s]) => [jm, Array.isArray(s) ? zWebu(s) : zBase64(s)]),
+  const all = Object.fromEntries(
+    Object.entries(FILES).map(([kind, s]) => [kind, Array.isArray(s) ? fromWeb(s) : zBase64(s)]),
   );
-  // až je všechno doma, vyhodí se soubory starších verzí
-  if (sklad)
-    Promise.all([sklad, ...Object.values(vse)])
+  // once everything is home, files of older versions are thrown away
+  if (store)
+    Promise.all([store, ...Object.values(all)])
       .then(async ([c]) => {
-        const platne = new Set(webove.map(([a]) => new URL(a, document.baseURI).href));
-        for (const k of (await c?.keys()) || []) if (!platne.has(k.url)) await c.delete(k);
+        const valid = new Set(webTests.map(([a]) => new URL(a, document.baseURI).href));
+        for (const k of (await c?.keys()) || []) if (!valid.has(k.url)) await c.delete(k);
       })
       .catch(() => {});
-  return vse;
+  return all;
 })();

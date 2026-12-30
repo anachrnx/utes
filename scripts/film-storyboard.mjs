@@ -1,71 +1,71 @@
-// Obrázkový scénář filmu: začátek, prostředek a konec každého záběru v jednom PNG. npm run film:storyboard
-// Volby: --zabery=1-8,24  --film=jeden-den  --jazyk=en  --out=soubor.png. Nepotřebuje sestavení. Kontroluje se před kódováním celého videa.
-// Seznam záběrů je docs/film/shots.json, obraz dává skutečný režisér přes #lab=reziser; co scénář nemá, zůstane prázdné.
+// Film storyboard: the start, middle and end of every shot in one PNG. npm run film:storyboard
+// Options: --shots=1-8,24  --film=one-day  --language=en  --out=file.png. Needs no build. Look at it before encoding the whole video.
+// The list of shots is docs/film/shots.json, the picture comes from the real director through #lab=director; what the script lacks stays empty.
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { chromium, PREP } from '../tests/browser-pool.mjs';
-import { spustDev } from './dev.mjs';
-import { arch, vykresli } from './sheet.mjs';
+import { launchDev } from './dev.mjs';
+import { sheet, drawAll } from './sheet.mjs';
 process.chdir(path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
 const o = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=')[1] || d,
-  soubor = o('out', 'tests/output/storyboard.png'),
-  jen = o('zabery') && new Set(o('zabery').split(',').flatMap((x) => { const [a, b = a] = x.split('-').map(Number); return Array.from({ length: b - a + 1 }, (_, i) => a + i); })),
-  SHOTS = JSON.parse(fs.readFileSync('docs/film/shots.json', 'utf8')).zabery.filter((z) => !jen || jen.has(z.cislo)),
-  SIRKA = 320,
-  VYSKA = 180,
-  STRANEK = 3;
-const zac = Date.now(),
-  dev = await spustDev(0),
+  file = o('out', 'tests/output/storyboard.png'),
+  only = o('shots') && new Set(o('shots').split(',').flatMap((x) => { const [a, b = a] = x.split('-').map(Number); return Array.from({ length: b - a + 1 }, (_, i) => a + i); })),
+  SHOTS = JSON.parse(fs.readFileSync('docs/film/shots.json', 'utf8')).shots.filter((z) => !only || only.has(z.number)),
+  WIDTH = 320,
+  HEIGHT = 180,
+  PAGES_COUNT = 3;
+const startedAt = Date.now(),
+  dev = await launchDev(0),
   b = await chromium.launch({ args: PREP }),
-  hotove = new Map();
-let kod = 0;
-const cas = (s) => s.toFixed(1) + ' s';
-async function stranka(kolikata) {
-  const p = await b.newPage({ viewport: { width: 960, height: 540 }, locale: o('jazyk', 'cs') == 'en' ? 'en-US' : 'cs-CZ' });
+  finished = new Map();
+let code = 0;
+const time = (s) => s.toFixed(1) + ' s';
+async function page(ordinal) {
+  const p = await b.newPage({ viewport: { width: 960, height: 540 }, locale: o('language', 'cs') == 'en' ? 'en-US' : 'cs-CZ' });
   p.setDefaultTimeout(30000);
-  p.on('pageerror', (e) => console.error('CHYBA stránky: ' + e.message));
-  await p.goto(`${dev.url}/#lab=reziser&semeno=1${o('film') ? '&film=' + o('film') : ''}`);
-  await p.waitForFunction(() => window.UTES_LAB && REZISER.stav().zaberId);
+  p.on('pageerror', (e) => console.error('Page ERROR: ' + e.message));
+  await p.goto(`${dev.url}/#lab=director&seed=1${o('film') ? '&film=' + o('film') : ''}`);
+  await p.waitForFunction(() => window.REEF_LAB && DIRECTOR.state().shotId);
   await p.addStyleTag({ content: '#lab-m,#lab-c,#film-ovl{display:none!important}' });
-  const maji = await p.evaluate(() => UTES_LAB.zabery);
+  const available = await p.evaluate(() => REEF_LAB.shots);
   for (const [i, z] of SHOTS.entries()) {
-    if (i % STRANEK != kolikata) continue;
-    const m = maji.find((x) => x.cislo == z.cislo);
+    if (i % PAGES_COUNT != ordinal) continue;
+    const m = available.find((x) => x.number == z.number);
     if (!m) {
-      hotove.set(z.cislo, ['začátek', 'prostředek', 'konec'].map(() => ({ popis: `${z.cislo} není ve scénáři: ${z.scena}` })));
+      finished.set(z.number, ['start', 'middle', 'end'].map(() => ({ description: `${z.number} not in the script: ${z.scene}` })));
       continue;
     }
     const V = [];
-    await p.evaluate((n) => UTES_LAB.zaber(n), z.cislo);
-    let ted = 0;
-    for (const [jm, s] of [['začátek', 0.4], ['prostředek', m.sekund / 2], ['konec', m.sekund - 0.4]]) {
+    await p.evaluate((n) => REEF_LAB.shot(n), z.number);
+    let nowState = 0;
+    for (const [kind, s] of [['start', 0.4], ['middle', m.seconds / 2], ['end', m.seconds - 0.4]]) {
       const id = await p.evaluate(
         (d) => {
-          REZISER.pokracuj();
-          UTES_LAB.film(d);
-          REZISER.pozastav();
-          return REZISER.stav().zaberId;
+          DIRECTOR.resume();
+          REEF_LAB.film(d);
+          DIRECTOR.pauseIt();
+          return DIRECTOR.state().shotId;
         },
-        Math.max(0, s - ted),
+        Math.max(0, s - nowState),
       );
-      ted = s;
-      await vykresli(p);
-      V.push({ popis: `${z.cislo} ${jm} ${cas(s)}${id == m.id ? '' : ' → ' + id}`, jpg: await p.screenshot({ type: 'jpeg', quality: 85 }) });
+      nowState = s;
+      await drawAll(p);
+      V.push({ description: `${z.number} ${kind} ${time(s)}${id == m.id ? '' : ' → ' + id}`, jpg: await p.screenshot({ type: 'jpeg', quality: 85 }) });
     }
-    hotove.set(z.cislo, V);
+    finished.set(z.number, V);
   }
   await p.close();
 }
 try {
-  await Promise.all(Array.from({ length: Math.min(STRANEK, SHOTS.length) }, (_, i) => stranka(i)));
-  const f = await arch(b, SHOTS.flatMap((z) => hotove.get(z.cislo)), { sloupcu: SHOTS.length > 3 ? 6 : 3, sirka: SIRKA, vyska: VYSKA, nadpis: `Film, ${SHOTS.length} záběrů: začátek, prostředek, konec`, soubor });
-  console.log(`${f} (${((Date.now() - zac) / 1000).toFixed(1)} s)`);
+  await Promise.all(Array.from({ length: Math.min(PAGES_COUNT, SHOTS.length) }, (_, i) => page(i)));
+  const f = await sheet(b, SHOTS.flatMap((z) => finished.get(z.number)), { columnCount: SHOTS.length > 3 ? 6 : 3, width: WIDTH, height: HEIGHT, heading: `Film, ${SHOTS.length} shots: start, middle, end`, file });
+  console.log(`${f} (${((Date.now() - startedAt) / 1000).toFixed(1)} s)`);
 } catch (e) {
   console.error(e.message);
-  kod = 1;
+  code = 1;
 } finally {
   await b.close();
-  dev.zavri();
+  dev.close();
 }
-process.exit(kod);
+process.exit(code);

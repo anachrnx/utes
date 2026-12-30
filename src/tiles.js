@@ -1,55 +1,55 @@
-const BEZ = (H.get('bez') || '').split(','),
-  X = (k) => BEZ.includes(k);
-let T = cis('t', 0),
+const WITHOUT = (H.get('without') || '').split(','),
+  X = (k) => WITHOUT.includes(k);
+let T = numParam('t', 0),
   TK = T,
-  posl = 0,
-  DUR = 3.2;
-const PEV = H.has('t');
-const hlo = () => Math.max(0, Math.min(1, -OKO[1] / 112)),
-  svet = (l) => ({
-    uRs: EKV.r,
-    uPas: EKV.sp,
-    uVek: vekSkaly(),
-    uOko: OKO,
+  latest = 0,
+  DURATION = 3.2;
+const FIXED_TIME = H.has('t');
+const depthRatio = () => Math.max(0, Math.min(1, -EYE[1] / 112)),
+  world = (l) => ({
+    uRs: ECO_VIEW.r,
+    uPatches: ECO_VIEW.sp,
+    uAge: rockAge(),
+    uEye: EYE,
     uS: l.S,
     uSl: l.uSl,
-    uNah: l.uNah,
-    uHor: l.uHor,
-    uDol: l.uDol,
-    uSig: mlhaCely(l.uSig),
-    uZar: l.uZar,
-    uOdr: [
-      l.uSl[0] * 0.04 * l.S[1] + l.uNah[0] * 0.12,
-      l.uSl[1] * 0.03 * l.S[1] + l.uNah[1] * 0.1,
-      l.uSl[2] * 0.024 * l.S[1] + l.uNah[2] * 0.08,
+    uUpColor: l.uUpColor,
+    uHorizon: l.uHorizon,
+    uDown: l.uDown,
+    uSig: fogWhole(l.uSig),
+    uGlow: l.uGlow,
+    uReflect: [
+      l.uSl[0] * 0.04 * l.S[1] + l.uUpColor[0] * 0.12,
+      l.uSl[1] * 0.03 * l.S[1] + l.uUpColor[1] * 0.1,
+      l.uSl[2] * 0.024 * l.S[1] + l.uUpColor[2] * 0.08,
     ],
-    uKau: l.uKau * NAS.odlesky,
-    uZK: l.uZK * NAS.paprsky,
+    uCaustics: l.uCaustics * SETTINGS.glints,
+    uZK: l.uZK * SETTINGS.sunRays,
     uVP: VP,
     uIVP: IVP,
     uSB: SM.t,
-    uSR: T_SR,
+    uSR: T_SHADOW_FISH,
     uSD: SV.t,
     uMB: MB,
     uMR: MR,
     uMD: MD,
-    uHli: EKV.hl,
-    uSvi: (l.noc || 0) * 0.62,
-    uKT: T_KAU,
+    uHli: ECO_VIEW.hl,
+    uShine: (l.night || 0) * 0.62,
+    uKT: T_CAUSTICS,
     uT: T,
-    uExp: l.uExp * (1 + 0.95 * hlo()),
-    uSat: l.uSat,
+    uExp: l.uExp * (1 + 0.95 * depthRatio()),
+    uSaturation: l.uSaturation,
     uWB: l.uWB,
-    uVin: 0.55,
-    uOddal: typeof oddalFaktor == 'function' ? oddalFaktor() : 0,
+    uVignette: 0.55,
+    uZoomOut: typeof zoomOutFactor == 'function' ? zoomOutFactor() : 0,
   });
-// mraky: na chvíli ztlumí slunce, čím víc je zataženo, tím častěji. V úplném zataženu ani v noci nejsou vidět
-let MRAK = 1,
-  mrakOd = -99;
-const mrak = (t) => {
-  const u = t - mrakOd;
-  if (u < 14 && !(L.noc > 0.5)) return 1 - 0.62 * Math.min(1, u / 3, (14 - u) / 4);
-  const c = POC.mraky || 0,
+// clouds: they dim the sun for a while, the more overcast the more often. They cannot be seen in full overcast or at night
+let CLOUD = 1,
+  cloudFrom = -99;
+const cloud = (t) => {
+  const u = t - cloudFrom;
+  if (u < 14 && !(L.night > 0.5)) return 1 - 0.62 * Math.min(1, u / 3, (14 - u) / 4);
+  const c = WEATHER.clouds || 0,
     x = Math.sin(t * 0.021 + 1) + Math.sin(t * 0.0137 + 4) * 0.8 + Math.sin(t * 0.047) * 0.35,
     h = 1.35 - 1.25 * Math.min(1, c),
     k = Math.max(0, Math.min(1, (x - h) / 0.45));
@@ -59,27 +59,27 @@ const mrak = (t) => {
       k *
       k *
       (3 - 2 * k) *
-      (1 - (L.noc || 0)) *
+      (1 - (L.night || 0)) *
       (1 - Math.max(0, Math.min(1, (c - 0.7) / 0.3))) *
-      (H.has('stav') ? 0 : 1)
+      (H.has('state') ? 0 : 1)
   );
 };
 let post = (f, w, h, p, u) => {
   gl.bindFramebuffer(gl.FRAMEBUFFER, f);
   gl.viewport(0, 0, w, h);
-  jed(p);
+  identityOf(p);
   un(u);
-  plocha();
+  patchArea();
 };
-// nakreslí výřez útesu (dx,dy) do pracovního plátna a uloží ho na místo v paměti m
-let RPUL = -1; // která polovina řas se kreslí, -1 = všechny
-function dilek(m, dx, dy, l, podil, tl, fa = 0, jz = JIZVY) {
-  const s = svet(l);
-  s.noc = l.noc;
+// draws a tile of the reef (dx,dy) into the working canvas and stores it to place m in memory
+let ALGAE_HALF = -1; // which half of the algae is drawn, -1 = all
+function segmentPart(m, dx, dy, l, ratio, tl, fa = 0, scar = SCARS) {
+  const s = world(l);
+  s.night = l.night;
   s.uDt = 1;
   s.uHr = 0;
   s.uSh = 0;
-  VYR = [-1 + (2 * dx) / m.w, -1 + (2 * (dx + R.tw)) / m.w, -1 + (2 * dy) / m.h, -1 + (2 * (dy + R.th)) / m.h];
+  VIEW_RECT = [-1 + (2 * dx) / m.w, -1 + (2 * (dx + R.tw)) / m.w, -1 + (2 * dy) / m.h, -1 + (2 * (dy + R.th)) / m.h];
   gl.bindFramebuffer(gl.FRAMEBUFFER, R.ms.f);
   gl.viewport(-dx, -dy, m.w, m.h);
   gl.enable(gl.DEPTH_TEST);
@@ -89,48 +89,48 @@ function dilek(m, dx, dy, l, podil, tl, fa = 0, jz = JIZVY) {
   if (fa < 2 || fa == 4) {
     if (!CAST.nc) gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.CULL_FACE);
-    if (!X('koral')) koraly(s, jz);
+    if (!X('coral')) corals(s, scar);
   }
   gl.enable(gl.CULL_FACE);
   gl.cullFace(gl.BACK);
   if (fa != 4 && fa != 5 && fa != 7) {
-    jed(pSkala);
-    un({ ...s, uDet: T_DET, uBar: T_BAR, uM: JED, uKde: 0 });
-    if (fa != 2 && !X('utes'))
-      for (const u of UTES)
-        if (videt(u.y0, u.y1, -15, 45)) {
-          un({ uMer: u.mer });
-          kresli(u, OKO[2] > 85 ? 0 : u.vid);
+    identityOf(pRock);
+    un({ ...s, uDet: T_DET, uTint: T_BAR, uM: IDENTITY, uWhere: 0 });
+    if (fa != 2 && !X('reef'))
+      for (const u of REEF_PARTS_MESH)
+        if (seesAt(u.y0, u.y1, -15, 45)) {
+          un({ uScale: u.scale });
+          draw(u, EYE[2] > 85 ? 0 : u.visibleNow);
         }
     if (fa != 1) {
-      un({ uKde: 1, uMer: STENA.mer });
-      if (!X('stena')) kresli(STENA, OKO[2] > 85 ? 0 : STENA.vid);
-      un({ uMer: DALKA.mer });
-      if (!X('stena')) kresli(DALKA);
+      un({ uWhere: 1, uScale: WALL.scale });
+      if (!X('wall')) draw(WALL, EYE[2] > 85 ? 0 : WALL.visibleNow);
+      un({ uScale: FAR_WALL.scale });
+      if (!X('wall')) draw(FAR_WALL);
     }
   }
   gl.disable(gl.CULL_FACE);
   if (fa == 1 || fa == 2 || fa == 4 || fa == 6) return;
-  jed(pRasy);
+  identityOf(pAlgae);
   un({ ...s, uTl: tl });
-  if (!X('rasy'))
-    for (const r of RASY)
-      if (r.n && videt(r.y0, r.y1, -5, 35)) {
+  if (!X('algae'))
+    for (const r of ALGAE_PATCHES)
+      if (r.n && seesAt(r.y0, r.y1, -5, 35)) {
         gl.bindVertexArray(r.va);
-        if (RPUL < 0 || RASY.indexOf(r) % 2 == RPUL)
+        if (ALGAE_HALF < 0 || ALGAE_PATCHES.indexOf(r) % 2 == ALGAE_HALF)
           gl.drawElementsInstanced(
             gl.TRIANGLES,
             r.m,
             gl.UNSIGNED_SHORT,
             0,
-            Math.round(r.n * podil * Math.min(1, 0.55 + 1.4 * EKV.r[RASY.indexOf(r)])),
+            Math.round(r.n * ratio * Math.min(1, 0.55 + 1.4 * ECO_VIEW.r[ALGAE_PATCHES.indexOf(r)])),
           );
       }
   if (fa == 5) return;
   gl.depthMask(false);
-  jed(pPoz);
+  identityOf(pPositions);
   un(s);
-  plocha();
+  patchArea();
   gl.depthMask(true);
   gl.disable(gl.DEPTH_TEST);
   const w = Math.min(R.tw, m.w - dx),
@@ -160,35 +160,39 @@ function dilek(m, dx, dy, l, podil, tl, fa = 0, jz = JIZVY) {
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
   }
 }
-let OSTRE = 77;
-function dokonci(m, l, cast = 0) {
-  // volná kamera ostří podle vzdálenosti cíle, při velkém oddálení je ostrý celý útes
-  const os = { uHl: m.d, uNF: [NEAR, FAR], ...(OSTRE && OSTRE != 77 && OKO[2] <= 85 ? { uOs: OSTRE, uBl: 1 } : ostrostCely()) };
-  if (cast < 2) post(m.fh1, m.a, m.b, pMen, { uX: m.s0, uY: m.s1, ...os });
+let SHARP_RANGE = 77;
+function finish(m, l, cast = 0) {
+  // the free camera focuses by the distance of the target, when zoomed far out the whole reef is sharp
+  const os = {
+    uDepth: m.d,
+    uNF: [NEAR, FAR],
+    ...(SHARP_RANGE && SHARP_RANGE != 77 && EYE[2] <= 85 ? { uOs: SHARP_RANGE, uBlink: 1 } : sharpnessWhole()),
+  };
+  if (cast < 2) post(m.fh1, m.a, m.b, pShrink, { uX: m.s0, uY: m.s1, ...os });
   if (!cast || cast == 2)
-    post(m.fh2, m.a, m.b, pBok, {
+    post(m.fh2, m.a, m.b, pBlur, {
       uX: m.h1a,
       uY: m.h1b,
       uPx: [1 / m.a, 1 / m.b],
-      uRad: m.b * PRESAH[1] * 0.017 * NAS.ostrost,
+      uRow: m.b * OVERLAP[1] * 0.017 * SETTINGS.sharpness,
     });
   if (cast == 1 || cast == 2) return;
-  post(m.fg1, m.c, m.e, pMen2, { uX: m.h1a, uY: m.h1b });
+  post(m.fg1, m.c, m.e, pShrink2, { uX: m.h1a, uY: m.h1b });
   for (const k of [1.6, 4]) {
-    post(m.fg2, m.c, m.e, pRoz, { uX: m.g1, uD: [k / m.c, 0] });
-    post(m.fg1, m.c, m.e, pRoz, { uX: m.g2, uD: [0, k / m.e] });
+    post(m.fg2, m.c, m.e, pSmear, { uX: m.g1, uD: [k / m.c, 0] });
+    post(m.fg1, m.c, m.e, pSmear, { uX: m.g2, uD: [0, k / m.e] });
   }
-  post(m.fz, m.w, m.h, pSla, { uX: m.s0, uY: m.s1, uBa: m.h2a, uBb: m.h2b, uZa: m.g1, ...os });
-  post(m.fm, m.w >> 2, m.h >> 2, pMas, { uY: m.h1b, uD: [3.2 / m.w, 3.2 / m.h] });
+  post(m.fz, m.w, m.h, pMerge, { uX: m.s0, uY: m.s1, uBa: m.h2a, uBb: m.h2b, uZa: m.g1, ...os });
+  post(m.fm, m.w >> 2, m.h >> 2, pMask, { uY: m.h1b, uD: [3.2 / m.w, 3.2 / m.h] });
   m.S = [...l.S];
-  m.kau = l.uKau;
+  m.caustics = l.uCaustics;
   m.VP = VP;
   m.IVP = IVP;
-  m.OKO = OKO;
-  m.pres = PRES;
+  m.EYE = EYE;
+  m.through = OVERSCAN;
   m.hot = true;
 }
-const pMen2 = prog(
+const pShrink2 = prog(
   VQ,
   `#version 300 es
 precision highp float;
@@ -204,5 +208,5 @@ void main(){
   }
   o=vec4(a*.25,1.);
 }`,
-  'záře',
+  'glow',
 );

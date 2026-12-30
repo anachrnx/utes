@@ -1,27 +1,27 @@
-// Měří přechody a pohyb kamery v pilotním filmu bez kreslení: node tests/film-transitions.mjs
-// Vzorkuje pilot 60 kroků za vteřinu a měří rychlost, zrychlení a trhnutí kamery kolem střihů,
-// skoky ostření a světla, skoky zvířat v záběru, plynulost titulků a hudby.
-// Ověří také 20/20 doběhů pilotu s úderem murény v záběru a že film nesahá do uloženého postupu.
-import { spustUtes, spustVedle } from './live-reef.mjs';
+// Measures transitions and camera movement in the pilot film without drawing: node tests/film-transitions.mjs
+// It samples the pilot at 60 steps a second and measures speed, acceleration and jerk of the camera around cuts,
+// jumps of focus and light, jumps of animals in the shot, smoothness of subtitles and music.
+// It also checks 20/20 finished pilot runs with the strike of the moray in the shot and that the film does not touch the saved progress.
+import { launchReef, launchBeside } from './live-reef.mjs';
 
-const SPOLECNE = `
+const SHARED = `
   const dt = 1 / 60;
   const sim = (s, fn) => {
     const n = Math.round(s * 60);
     for (let i = 0; i < n; i++) {
-      const m = FILM_BEZI ? filmKrok(dt) : 1;
+      const m = FILM_RUNNING ? filmStep(dt) : 1;
       if (m > 0) {
-        const sdt = dt * m;
-        T += sdt;
-        TK += sdt;
-        Lt = Math.min(1, Lt + sdt / DUR);
+        const scaledDt = dt * m;
+        T += scaledDt;
+        TK += scaledDt;
+        Lt = Math.min(1, Lt + scaledDt / DURATION);
         if (Lt < 1) {
           const k = Lt * Lt * (3 - 2 * Lt);
-          for (const q in Ld) if (q != 'jm') L[q] = lerp(Lz[q], Ld[q], k);
+          for (const q in Ld) if (q != 'kind') L[q] = lerp(Lz[q], Ld[q], k);
           L.S = norm(L.S);
         }
-        kamera();
-        krokZivota(sdt);
+        camera();
+        lifeStep(scaledDt);
       }
       if (fn && fn(i) === false) return i / 60;
     }
@@ -29,10 +29,10 @@ const SPOLECNE = `
   };
 `;
 
-// Jeden detailní průchod pilotem: zachytí skutečnou kameru, ostření, světlo, titulky, hudbu a zvířata.
-const detailKod = `
+// One detailed pass through the pilot: records the real camera, focus, light, subtitles, music and animals.
+const detailCode = `
   const dt = 1 / 60;
-  // Odposlech titulků v atrapě DOM: režisér vytváří vlastní #film-tit a řídí jeho opacity.
+  // Listening to subtitles in a mock DOM: the director creates its own #film-tit and controls its opacity.
   const titEl = { textContent: '', style: {}, dataset: {}, classList: { toggle() {} }, setAttribute() {}, addEventListener() {} };
   const qmap = new Map();
   const origCreate = document.createElement;
@@ -40,24 +40,24 @@ const detailKod = `
     const el = origCreate(tag);
     if (tag === 'div') {
       el.querySelector = (sel) => {
-        if (sel === '#film-tit') return titEl;
+        if (sel === '#film-title') return titEl;
         if (!qmap.has(sel)) qmap.set(sel, { style: {}, dataset: {}, textContent: '', innerHTML: '', setAttribute() {}, addEventListener() {} });
         return qmap.get(sel);
       };
     }
     return el;
   };
-  let zapisy = 0;
+  let writes = 0;
   const origSet = localStorage.setItem;
-  localStorage.setItem = function (...a) { zapisy++; return origSet.apply(this, a); };
+  localStorage.setItem = function (...a) { writes++; return origSet.apply(this, a); };
   const origRem = localStorage.removeItem;
-  localStorage.removeItem = function (...a) { zapisy++; return origRem.apply(this, a); };
+  localStorage.removeItem = function (...a) { writes++; return origRem.apply(this, a); };
 
-  let lastOst = null;
-  const origVyh = REZISER.kameraAdapter.vyhodnot;
-  REZISER.kameraAdapter.vyhodnot = function (zaber, u, kontext) {
-    const r = origVyh.call(this, zaber, u, kontext);
-    if (r) lastOst = r.ostrost;
+  let lastSharp = null;
+  const origEval = DIRECTOR.cameraAdapter.evaluate;
+  DIRECTOR.cameraAdapter.evaluate = function (stroke, u, context) {
+    const r = origEval.call(this, stroke, u, context);
+    if (r) lastSharp = r.sharpness;
     return r;
   };
 
@@ -67,126 +67,126 @@ const detailKod = `
     if (!ids.has(F)) ids.set(F, nextId++);
     return ids.get(F);
   };
-  const oknoF = (F) => {
+  const windowF = (F) => {
     if (!F) return false;
-    if (F.had) return vObraze(F.hl, 0.95);
-    return !F.mimo && vidiSe(F);
+    if (F.eel) return inImage(F.hl, 0.95);
+    return !F.outside && seeEachOther(F);
   };
-  const pozF = (F) => (F.had ? F.hl : F.p);
+  const pozF = (F) => (F.eel ? F.hl : F.p);
 
-  REZISER.spust('pilot');
+  DIRECTOR.launch('pilot');
   const frames = [];
-  const uchop = [];
-  const clonaTed = () => Number((qmap.get('#film-clona') || { style: {} }).style.opacity || 0);
-  let clonaPred = 1;
-  const zvirata = [];
+  const grab = [];
+  const fadeNow = () => Number((qmap.get('#film-curtain') || { style: {} }).style.opacity || 0);
+  let fadeBefore = 1;
+  const animals = [];
   let prevZv = new Map();
   let prevShot = null;
-  for (let i = 0; i < 70 * 60 && FILM_BEZI; i++) {
-    const m = filmKrok(dt);
+  for (let i = 0; i < 70 * 60 && FILM_RUNNING; i++) {
+    const m = filmStep(dt);
     if (m > 0) {
-      const sdt = dt * m;
-      T += sdt;
-      TK += sdt;
-      Lt = Math.min(1, Lt + sdt / DUR);
+      const scaledDt = dt * m;
+      T += scaledDt;
+      TK += scaledDt;
+      Lt = Math.min(1, Lt + scaledDt / DURATION);
       if (Lt < 1) {
         const k = Lt * Lt * (3 - 2 * Lt);
-        for (const q in Ld) if (q != 'jm') L[q] = lerp(Lz[q], Ld[q], k);
+        for (const q in Ld) if (q != 'kind') L[q] = lerp(Lz[q], Ld[q], k);
         L.S = norm(L.S);
       }
-      kamera();
-      krokZivota(sdt);
+      camera();
+      lifeStep(scaledDt);
     }
-    if (!FILM_BEZI) break;
-    const st = REZISER.stav();
-    const p = st.poza;
-    const oko = [
-      p.cil[0] + p.vzdalenost * Math.sin(p.azimut) * Math.cos(p.vyska),
-      p.cil[1] + p.vzdalenost * Math.sin(p.vyska),
-      p.cil[2] + p.vzdalenost * Math.cos(p.azimut) * Math.cos(p.vyska),
+    if (!FILM_RUNNING) break;
+    const st = DIRECTOR.state();
+    const p = st.pose;
+    const eye = [
+      p.target[0] + p.distance * Math.sin(p.azimuth) * Math.cos(p.height),
+      p.target[1] + p.distance * Math.sin(p.height),
+      p.target[2] + p.distance * Math.cos(p.azimuth) * Math.cos(p.height),
     ];
     const opStr = titEl.style.opacity;
-    const titOp = opStr !== undefined && opStr !== '' ? Number(opStr) : titEl.textContent ? 1 : 0;
-    const focus = st.ostreni !== undefined ? st.ostreni : lastOst;
-    // kořist v čelistech: poloha středu ryby v soustavě hlavy murény (s = za čenichem, x = do strany, y proti ose rozevření)
-    if (LOV && LOV.D === MUR && LOV.K.chycen && !LOV.K.snedena && LOV.K.drz.t > 0.15 && !LOV.K.drz.douska) {
-      const h = murHlava(MUR),
-        u = [...MUR.N.slice(0, 3)],
-        r = LOV.K.p.map((v, i) => v - h.p[i]),
+    const titleOpacity = opStr !== undefined && opStr !== '' ? Number(opStr) : titEl.textContent ? 1 : 0;
+    const focus = st.focusing !== undefined ? st.focusing : lastSharp;
+    // prey in the jaws: position of the centre of the fish in the frame of the moray's head (s = behind the snout, x = to the side, y against the axis of opening)
+    if (HUNT && HUNT.D === MORAY && HUNT.K.caught && !HUNT.K.eaten && HUNT.K.grip.t > 0.15 && !HUNT.K.grip.gulp) {
+      const h = morayHead(MORAY),
+        u = [...MORAY.N.slice(0, 3)],
+        r = HUNT.K.p.map((v, i) => v - h.p[i]),
         s = -dot(r, h.f),
-        dr = MUK[0] - s;
-      uchop.push({
+        dr = MORAY_JAW[0] - s;
+      grab.push({
         s,
         x: Math.abs(dot(r, cross(h.f, u))),
         y: dot(r, u),
-        nad: MUK[1] + dr * Math.tan(0.28 * MUR.mu),
-        pod: MUK[1] - dr * Math.tan(MUR.mu),
-        smer: -dot(LOV.K.f, h.f),
+        above: MORAY_JAW[1] + dr * Math.tan(0.28 * MORAY.mu),
+        under: MORAY_JAW[1] - dr * Math.tan(MORAY.mu),
+        direction: -dot(HUNT.K.f, h.f),
       });
     }
-    const clona = clonaTed(),
-      tma = clona > 0.98 && clonaPred > 0.98;
-    clonaPred = clona;
+    const curtain = fadeNow(),
+      dark = curtain > 0.98 && fadeBefore > 0.98;
+    fadeBefore = curtain;
     frames.push({
-      tma,
-      pozadi: vrstvy().length > 0,
-      t: st.celkemT,
-      sc: st.scenaId,
-      zb: st.zaberId,
-      zt: st.zaberT,
-      oko,
-      cil: [...p.cil],
-      d: p.vzdalenost,
+      dark,
+      backdrop: layers().length > 0,
+      t: st.totalT,
+      sc: st.sceneId,
+      zb: st.shotId,
+      zt: st.shotT,
+      eye,
+      target: [...p.target],
+      d: p.distance,
       focus,
-      ost: typeof OSTRE == 'number' ? OSTRE : null,
+      sharpHighlight: typeof SHARP_RANGE == 'number' ? SHARP_RANGE : null,
       Lexp: L.uExp,
       Lsl: [...L.uSl],
-      Lhor: [...L.uHor],
+      Lhor: [...L.uHorizon],
       Lsig: [...L.uSig],
-      tit: titEl.textContent,
-      titOp,
-      hudba: FILM_HUDBA && typeof FILM_HUDBA == 'object' ? FILM_HUDBA.sila : null,
-      obraz: st.obrazPripraven,
+      title: titEl.textContent,
+      titleOpacity,
+      music: FILM_MUSIC && typeof FILM_MUSIC == 'object' ? FILM_MUSIC.power : null,
+      picture: st.imageReady,
     });
-    // Všechna viditelná zvířata: role, muréna, host a hejna.
-    const ted = new Map();
+    // All visible animals: roles, moray, guest and schools.
+    const nowState = new Map();
     const add = (F) => {
       if (!F) return;
       const id = idOf(F);
-      ted.set(id, { id, p: [...pozF(F)], vis: oknoF(F), prey: !!(LOV && LOV.K === F && (LOV.faze == 'stisk' || LOV.faze == 'polyka')) });
+      nowState.set(id, { id, p: [...pozF(F)], insideness: windowF(F), prey: !!(HUNT && HUNT.K === F && (HUNT.phase == 'press' || HUNT.phase == 'swallows')) });
     };
-    if (MUR) add(MUR);
+    if (MORAY) add(MORAY);
     if (HOST) add(HOST);
-    for (const F of RYBY) add(F);
-    for (const h of HEJNA) for (const F of h.F) add(F);
+    for (const F of FISH) add(F);
+    for (const h of SCHOOLS) for (const F of h.F) add(F);
     if (prevZv.size) {
-      for (const [id, b] of ted) {
+      for (const [id, b] of nowState) {
         const a = prevZv.get(id);
         if (!a) continue;
         const d = Math.hypot(b.p[0] - a.p[0], b.p[1] - a.p[1], b.p[2] - a.p[2]);
-        if (b.vis && !b.prey && !tma) {
-          zvirata.push({
-            t: st.celkemT,
-            zb: st.zaberId,
-            cut: st.zaberId !== prevShot,
-            same: st.zaberId === prevShot,
+        if (b.insideness && !b.prey && !dark) {
+          animals.push({
+            t: st.totalT,
+            zb: st.shotId,
+            cut: st.shotId !== prevShot,
+            same: st.shotId === prevShot,
             d,
-            visPrev: a.vis,
-            vis: b.vis,
-            zt: st.zaberT,
+            visPrev: a.insideness,
+            insideness: b.insideness,
+            zt: st.shotT,
           });
         }
       }
     }
-    prevZv = ted;
-    prevShot = st.zaberId;
+    prevZv = nowState;
+    prevShot = st.shotId;
   }
-  window.VEN = { frames, zvirata, uchop, zapisy, dokonceno: REZISER.stav().dokonceno };
+  window.OUT_DIR = { frames, animals, grab, writes, completed: DIRECTOR.state().completed };
 `;
 
-const detail = await spustUtes('stav=0&dni=60', `{${detailKod}}`, { semeno: 1 });
+const detail = await launchReef('state=0&days=60', `{${detailCode}}`, { seed: 1 });
 
-// ---------- výpočet metrik ze vzorků 60 Hz
+// ---------- computing the metrics from 60 Hz samples
 const F = detail.frames;
 const cutIdx = [];
 for (let i = 1; i < F.length; i++) if (F[i].zb !== F[i - 1].zb) cutIdx.push(i);
@@ -213,11 +213,11 @@ let maxSpeed = 0,
   maxLexpJumpCut = 0,
   maxTitOpStep = 0,
   hardTitCuts = 0,
-  maxHudbaStep = 0,
-  hardHudbaCuts = 0,
+  maxMusicStep = 0,
+  hardMusicCuts = 0,
   maxCutDistance = 0;
 
-// hranice záběrů a příznak blízkosti střihu (první/poslední 0,6 s záběru)
+// limits of shots and a flag for being near a cut (first/last 0.6 s of a shot)
 const shotBounds = [];
 let shotStartT = F[0].t;
 for (let i = 1; i < F.length; i++) {
@@ -252,14 +252,14 @@ for (let i = 1; i < F.length; i++) {
     b = F[i],
     h = Math.max(1e-6, b.t - a.t);
   const cut = isCut.has(i);
-  const dOko = dist3(a.oko, b.oko);
-  if (cut) maxCutDistance = Math.max(maxCutDistance, dOko);
-  // světlo a titulky a hudba: měří se přes hranu střihu
-  // (za úplně zavřenou clonou se světlo smí přepnout naráz, není to vidět)
-  const dLexp = b.tma ? 0 : Math.abs(b.Lexp - a.Lexp);
-  const dLsl = b.tma ? 0 : dist3(a.Lsl, b.Lsl);
-  const dLhor = b.tma ? 0 : dist3(a.Lhor, b.Lhor);
-  const dLsig = b.tma ? 0 : dist3(a.Lsig, b.Lsig);
+  const distEye = dist3(a.eye, b.eye);
+  if (cut) maxCutDistance = Math.max(maxCutDistance, distEye);
+  // light, subtitles and music: measured across the edge of a cut
+  // (behind a fully closed fade the light may switch at once, it cannot be seen)
+  const dLexp = b.dark ? 0 : Math.abs(b.Lexp - a.Lexp);
+  const dLsl = b.dark ? 0 : dist3(a.Lsl, b.Lsl);
+  const dLhor = b.dark ? 0 : dist3(a.Lhor, b.Lhor);
+  const dLsig = b.dark ? 0 : dist3(a.Lsig, b.Lsig);
   maxLexpJump = Math.max(maxLexpJump, dLexp);
   maxLslJump = Math.max(maxLslJump, dLsl);
   maxLhorJump = Math.max(maxLhorJump, dLhor);
@@ -268,12 +268,12 @@ for (let i = 1; i < F.length; i++) {
     maxLexpJumpCut = Math.max(maxLexpJumpCut, dLexp);
     maxLightJumpCut = Math.max(maxLightJumpCut, dLsl);
   }
-  if (a.tit !== b.tit && a.titOp > 0.05) hardTitCuts++;
-  maxTitOpStep = Math.max(maxTitOpStep, Math.abs(b.titOp - a.titOp));
-  const ha = a.hudba === null ? 1 : a.hudba,
-    hb = b.hudba === null ? 1 : b.hudba;
-  if (Math.abs(hb - ha) > 0.08) hardHudbaCuts++;
-  maxHudbaStep = Math.max(maxHudbaStep, Math.abs(hb - ha));
+  if (a.title !== b.title && a.titleOpacity > 0.05) hardTitCuts++;
+  maxTitOpStep = Math.max(maxTitOpStep, Math.abs(b.titleOpacity - a.titleOpacity));
+  const ha = a.music === null ? 1 : a.music,
+    hb = b.music === null ? 1 : b.music;
+  if (Math.abs(hb - ha) > 0.08) hardMusicCuts++;
+  maxMusicStep = Math.max(maxMusicStep, Math.abs(hb - ha));
 
   const focusJump = b.focus != null && a.focus != null ? Math.abs(b.focus - a.focus) : 0;
   maxFocusJump = Math.max(maxFocusJump, focusJump);
@@ -281,26 +281,26 @@ for (let i = 1; i < F.length; i++) {
   if (cut) {
     prevSame = false;
     prevV = prevA = prevFocusV = null;
-    // rychlost těsně před střihem (poslední dva snímky předchozího záběru) vs hned po něm
+    // speed just before a cut (last two frames of the previous shot) against right after it
     const pa = F[i - 2],
       pb = F[i - 1];
     if (pa && pb && pa.zb === pb.zb) {
       const hp = Math.max(1e-6, pb.t - pa.t);
-      const vp = [(pb.oko[0] - pa.oko[0]) / hp, (pb.oko[1] - pa.oko[1]) / hp, (pb.oko[2] - pa.oko[2]) / hp];
+      const vp = [(pb.eye[0] - pa.eye[0]) / hp, (pb.eye[1] - pa.eye[1]) / hp, (pb.eye[2] - pa.eye[2]) / hp];
       lastShotSpeed = Math.hypot(...vp);
       lastShotZoomV = (pb.d - pa.d) / hp;
-      lastShotTargetV = Math.hypot((pb.cil[0] - pa.cil[0]) / hp, (pb.cil[1] - pa.cil[1]) / hp, (pb.cil[2] - pa.cil[2]) / hp);
+      lastShotTargetV = Math.hypot((pb.target[0] - pa.target[0]) / hp, (pb.target[1] - pa.target[1]) / hp, (pb.target[2] - pa.target[2]) / hp);
       lastShotFocusV = pb.focus != null && pa.focus != null ? (pb.focus - pa.focus) / hp : 0;
     }
-    // rychlost prvního snímku nového záběru (mezi i a i+1)
+    // speed of the first frame of the new shot (between i and i+1)
     if (i + 1 < F.length && F[i + 1].zb === b.zb) {
       const hq = Math.max(1e-6, F[i + 1].t - b.t);
-      const vn = [(F[i + 1].oko[0] - b.oko[0]) / hq, (F[i + 1].oko[1] - b.oko[1]) / hq, (F[i + 1].oko[2] - b.oko[2]) / hq];
+      const vn = [(F[i + 1].eye[0] - b.eye[0]) / hq, (F[i + 1].eye[1] - b.eye[1]) / hq, (F[i + 1].eye[2] - b.eye[2]) / hq];
       const sn = Math.hypot(...vn);
       maxSpeedJumpCut = Math.max(maxSpeedJumpCut, Math.abs(sn - lastShotSpeed));
       const zn = (F[i + 1].d - b.d) / hq;
       maxZoomJumpCut = Math.max(maxZoomJumpCut, Math.abs(zn - lastShotZoomV));
-      const tn = Math.hypot((F[i + 1].cil[0] - b.cil[0]) / hq, (F[i + 1].cil[1] - b.cil[1]) / hq, (F[i + 1].cil[2] - b.cil[2]) / hq);
+      const tn = Math.hypot((F[i + 1].target[0] - b.target[0]) / hq, (F[i + 1].target[1] - b.target[1]) / hq, (F[i + 1].target[2] - b.target[2]) / hq);
       maxTargetJumpCut = Math.max(maxTargetJumpCut, Math.abs(tn - lastShotTargetV));
       const fn = F[i + 1].focus != null && b.focus != null ? (F[i + 1].focus - b.focus) / hq : 0;
       maxFocusSpeedJumpCut = Math.max(maxFocusSpeedJumpCut, Math.abs(fn - lastShotFocusV));
@@ -308,7 +308,7 @@ for (let i = 1; i < F.length; i++) {
     continue;
   }
   if (a.zb !== b.zb) continue;
-  const v = [(b.oko[0] - a.oko[0]) / h, (b.oko[1] - a.oko[1]) / h, (b.oko[2] - a.oko[2]) / h];
+  const v = [(b.eye[0] - a.eye[0]) / h, (b.eye[1] - a.eye[1]) / h, (b.eye[2] - a.eye[2]) / h];
   const speed = Math.hypot(...v);
   maxSpeed = Math.max(maxSpeed, speed);
   const near = nearCut[i];
@@ -322,9 +322,9 @@ for (let i = 1; i < F.length; i++) {
     if (near) maxNearAccel = Math.max(maxNearAccel, am);
     if (prevA) {
       const jrk = [(acc[0] - prevA[0]) / h, (acc[1] - prevA[1]) / h, (acc[2] - prevA[2]) / h];
-      const jm = Math.hypot(...jrk);
-      maxJerk = Math.max(maxJerk, jm);
-      if (near) maxNearJerk = Math.max(maxNearJerk, jm);
+      const kind = Math.hypot(...jrk);
+      maxJerk = Math.max(maxJerk, kind);
+      if (near) maxNearJerk = Math.max(maxNearJerk, kind);
     }
     prevA = acc;
   } else prevA = null;
@@ -333,20 +333,20 @@ for (let i = 1; i < F.length; i++) {
   prevSame = true;
 }
 
-// zvířata: skoky viditelných zvířat
+// animals: jumps of visible animals
 let maxAnimalJump = 0,
   maxAnimalJumpWithin = 0,
   maxAnimalJumpCut = 0,
   animalTeleports = 0,
   animalPops = 0,
   animalTeleportsCut = 0;
-for (const z of detail.zvirata) {
+for (const z of detail.animals) {
   if (z.d > maxAnimalJump) maxAnimalJump = z.d;
   if (z.same) {
     if (z.d > maxAnimalJumpWithin) maxAnimalJumpWithin = z.d;
     if (z.d > 1.5) {
       animalTeleports++;
-      if (!z.visPrev && z.vis) animalPops++;
+      if (!z.visPrev && z.insideness) animalPops++;
     }
   } else if (z.cut) {
     if (z.d > maxAnimalJumpCut) maxAnimalJumpCut = z.d;
@@ -377,120 +377,120 @@ const metrics = {
   maxLightJumpCut,
   maxTitOpStep,
   hardTitCuts,
-  maxHudbaStep,
-  hardHudbaCuts,
+  maxMusicStep,
+  hardMusicCuts,
   maxAnimalJump,
   maxAnimalJumpWithin,
   maxAnimalJumpCut,
   animalTeleports,
   animalPops,
   animalTeleportsCut,
-  zapisy: detail.zapisy,
-  dokonceno: detail.dokonceno,
+  writes: detail.writes,
+  completed: detail.completed,
 };
 
-// ---------- 20 běhů pilotu s úderem v záběru (stejně jako tests/director.mjs)
-const pilotBehy = Promise.all(
+// ---------- 20 runs of the pilot with the strike in the shot (same as tests/director.mjs)
+const pilotRuns = Promise.all(
   Array.from({ length: 20 }, (_, i) =>
-    spustVedle(
-      'stav=0&dni=60',
-      `{${SPOLECNE}
-      REZISER.spust('pilot');
+    launchBeside(
+      'state=0&days=60',
+      `{${SHARED}
+      DIRECTOR.launch('pilot');
       sim(70, () => {
-        if (!FILM_BEZI) return false;
+        if (!FILM_RUNNING) return false;
       });
-      const st = REZISER.stav();
-      window.VEN = {
-        semeno: ${i + 1},
-        dokonceno: st.dokonceno && !st.bezi,
-        lovVypadVZaberu: st.lovVypadVZaberu,
+      const st = DIRECTOR.state();
+      window.OUT_DIR = {
+        seed: ${i + 1},
+        completed: st.completed && !st.running,
+        huntStrikeInShot: st.huntStrikeInShot,
       };
     }`,
-      { semeno: i + 1 },
+      { seed: i + 1 },
     ),
   ),
 );
-const piloti = await pilotBehy;
-const dok = piloti.filter((p) => p.dokonceno).length;
-const vypad = piloti.filter((p) => p.lovVypadVZaberu).length;
+const pilots = await pilotRuns;
+const doneCount = pilots.filter((p) => p.completed).length;
+const strike = pilots.filter((p) => p.huntStrikeInShot).length;
 
-let chyb = 0;
-const over = (jm, ok, co) => {
-  console.log(`${ok ? 'ok   ' : 'CHYBA'} ${jm}${co ? ': ' + co : ''}`);
-  if (!ok) chyb++;
+let errorCount = 0;
+const over = (kind, ok, what) => {
+  console.log(`${ok ? 'ok   ' : 'ERROR'} ${kind}${what ? ': ' + what : ''}`);
+  if (!ok) errorCount++;
 };
 const n = (v, d = 3) => (typeof v === 'number' ? v.toFixed(d) : String(v));
 
 console.log(
-  `METRIKY pilot 60 Hz (${metrics.frames} snímků, ${metrics.cuts} střihů):\n` +
-    `  kamera: max rychlost ${n(maxSpeed, 2)} u/s, zrychlení ${n(maxAccel, 2)} u/s², trhnutí ${n(maxJerk, 1)} u/s³\n` +
-    `          u střihů (±0,6 s): skok rychlosti ${n(maxSpeedJumpCut, 2)} u/s (zoom ${n(maxZoomJumpCut, 2)}, cíl ${n(maxTargetJumpCut, 2)}), max rychlost ${n(maxNearSpeed, 2)}, zrychlení ${n(maxNearAccel, 2)}, trhnutí ${n(maxNearJerk, 1)}\n` +
-    `          skok polohy na střihu ${n(maxCutDistance, 2)} u (střih mění pohled)\n` +
-    `  ostření: max skok ${n(maxFocusJump, 3)} u/snímek, max rychlost ${n(maxFocusSpeed, 2)} u/s, skok rychlosti na střihu ${n(maxFocusSpeedJumpCut, 2)} u/s\n` +
-    `  světlo: max skok expozice ${n(maxLexpJump, 4)}, světla ${n(maxLslJump, 3)}, horizontu ${n(maxLhorJump, 3)}, signálu ${n(maxLsigJump, 3)}; na střihu exp ${n(maxLexpJumpCut, 4)}, světlo ${n(maxLightJumpCut, 3)}\n` +
-    `  titulky: tvrdých střihů ${hardTitCuts}, max krok opacity ${n(maxTitOpStep, 3)}\n` +
-    `  hudba: tvrdých skoků ${hardHudbaCuts}, max krok hlasitosti ${n(maxHudbaStep, 3)}\n` +
-    `  zvířata v záběru: max skok ${n(maxAnimalJump, 2)} u (uvnitř záběru ${n(maxAnimalJumpWithin, 2)}, přes střih ${n(maxAnimalJumpCut, 2)}), teleportů uvnitř ${animalTeleports}, vyskoků ${animalPops}, přes střih ${animalTeleportsCut}\n` +
-    `  uložený postup: zápisů ${metrics.zapisy}, dokončeno ${metrics.dokonceno}`,
+  `METRICS pilot 60 Hz (${metrics.frames} frames, ${metrics.cuts} cuts):\n` +
+    `  camera: max speed ${n(maxSpeed, 2)} u/s, acceleration ${n(maxAccel, 2)} u/s², jerk ${n(maxJerk, 1)} u/s³\n` +
+    `          at cuts (±0.6 s): jump of speed ${n(maxSpeedJumpCut, 2)} u/s (zoom ${n(maxZoomJumpCut, 2)}, target ${n(maxTargetJumpCut, 2)}), max speed ${n(maxNearSpeed, 2)}, acceleration ${n(maxNearAccel, 2)}, jerk ${n(maxNearJerk, 1)}\n` +
+    `          jump of position at a cut ${n(maxCutDistance, 2)} u (a cut changes the view)\n` +
+    `  focus: max jump ${n(maxFocusJump, 3)} u/frame, max speed ${n(maxFocusSpeed, 2)} u/s, jump of speed at a cut ${n(maxFocusSpeedJumpCut, 2)} u/s\n` +
+    `  light: max jump of exposure ${n(maxLexpJump, 4)}, of light ${n(maxLslJump, 3)}, of the horizon ${n(maxLhorJump, 3)}, of signal ${n(maxLsigJump, 3)}; at a cut exp ${n(maxLexpJumpCut, 4)}, light ${n(maxLightJumpCut, 3)}\n` +
+    `  subtitles: hard cuts ${hardTitCuts}, max step of opacity ${n(maxTitOpStep, 3)}\n` +
+    `  music: hard jumps ${hardMusicCuts}, max step of volume ${n(maxMusicStep, 3)}\n` +
+    `  animals in the shot: max jump ${n(maxAnimalJump, 2)} u (inside a shot ${n(maxAnimalJumpWithin, 2)}, across a cut ${n(maxAnimalJumpCut, 2)}), teleports inside ${animalTeleports}, pop-ups ${animalPops}, across a cut ${animalTeleportsCut}\n` +
+    `  saved progress: writes ${metrics.writes}, finished ${metrics.completed}`,
 );
 
-over('pilot doběhne do konce', metrics.dokonceno === true);
-over('20 běhů pilotu doběhne do konce', dok === 20, `${dok}/20`);
-over('úder murény je v záběru 20 z 20', vypad === 20, `${vypad}/20`);
-over('film nesahá do uloženého postupu', metrics.zapisy === 0, `zápisů=${metrics.zapisy}`);
+over('the pilot finishes', metrics.completed === true);
+over('20 runs of the pilot finish', doneCount === 20, `${doneCount}/20`);
+over('the strike of the moray is in the shot 20 of 20', strike === 20, `${strike}/20`);
+over('the film does not touch the saved progress', metrics.writes === 0, `writes=${metrics.writes}`);
 over(
-  'kamera má měkký rozjezd a dojezd (žádný skok rychlosti na střihu)',
+  'the camera has a soft start and end (no jump of speed at a cut)',
   maxSpeedJumpCut < 0.5 && maxZoomJumpCut < 0.5 && maxTargetJumpCut < 0.5 && maxNearSpeed < 4 && maxNearAccel < 12 && maxNearJerk < 120,
-  `skok=${n(maxSpeedJumpCut, 2)}, zoom=${n(maxZoomJumpCut, 2)}, cíl=${n(maxTargetJumpCut, 2)}, u střihu=${n(maxNearSpeed, 2)}, zrychlení=${n(maxNearAccel, 2)}, jerk=${n(maxNearJerk, 1)}`,
+  `jump=${n(maxSpeedJumpCut, 2)}, zoom=${n(maxZoomJumpCut, 2)}, target=${n(maxTargetJumpCut, 2)}, at a cut=${n(maxNearSpeed, 2)}, acceleration=${n(maxNearAccel, 2)}, jerk=${n(maxNearJerk, 1)}`,
 );
 over(
-  'pohyb kamery nemá trhnutí (zrychlení a jerk v rozumných mezích)',
+  'the camera movement has no jerks (acceleration and jerk within reasonable limits)',
   maxAccel < 12 && maxJerk < 100,
-  `max zrychlení ${n(maxAccel, 2)}, max jerk ${n(maxJerk, 1)}`,
+  `max acceleration ${n(maxAccel, 2)}, max jerk ${n(maxJerk, 1)}`,
 );
 over(
-  'ostření je plynulé i přes střih',
+  'focus is smooth across a cut too',
   maxFocusJump < 1.0 && maxFocusSpeedJumpCut < 8,
-  `skok=${n(maxFocusJump, 3)}, skok rychlosti=${n(maxFocusSpeedJumpCut, 2)}`,
+  `jump=${n(maxFocusJump, 3)}, jump of speed=${n(maxFocusSpeedJumpCut, 2)}`,
 );
 over(
-  'světlo a expozice plynule pokračují přes střih',
+  'light and exposure go on smoothly across a cut',
   maxLexpJump < 0.03 && maxLslJump < 0.5 && maxLhorJump < 0.3 && maxLsigJump < 0.3,
-  `exp=${n(maxLexpJump, 4)}, světlo=${n(maxLslJump, 3)}, horizont=${n(maxLhorJump, 3)}, signál=${n(maxLsigJump, 3)}`,
+  `exp=${n(maxLexpJump, 4)}, light=${n(maxLslJump, 3)}, horizon=${n(maxLhorJump, 3)}, signal=${n(maxLsigJump, 3)}`,
 );
 over(
-  'titulky se prolínají, neřežou natvrdo',
+  'subtitles cross-fade, they do not cut hard',
   hardTitCuts === 0 && maxTitOpStep < 0.08,
-  `tvrdé=${hardTitCuts}, krok=${n(maxTitOpStep, 3)}`,
+  `hard=${hardTitCuts}, step=${n(maxTitOpStep, 3)}`,
 );
 over(
-  'hudba se prolíná, neřeže natvrdo',
-  hardHudbaCuts === 0 && maxHudbaStep < 0.08,
-  `tvrdé=${hardHudbaCuts}, krok=${n(maxHudbaStep, 3)}`,
+  'music cross-fades, it does not cut hard',
+  hardMusicCuts === 0 && maxMusicStep < 0.08,
+  `hard=${hardMusicCuts}, step=${n(maxMusicStep, 3)}`,
 );
 over(
-  'žádné teleportování ani vyskakování zvířat v záběru',
+  'no teleporting or popping up of animals in the shot',
   animalTeleports === 0 && animalPops === 0 && maxAnimalJumpWithin < 1.5 && maxAnimalJumpCut < 1.5,
-  `uvnitř=${animalTeleports}, vyskoků=${animalPops}, max uvnitř ${n(maxAnimalJumpWithin, 2)}, přes střih ${n(maxAnimalJumpCut, 2)}`,
+  `inside=${animalTeleports}, pop-ups=${animalPops}, max inside ${n(maxAnimalJumpWithin, 2)}, across a cut ${n(maxAnimalJumpCut, 2)}`,
 );
 const cutFrames = F.filter((f, i) => i === 0 || isCut.has(i));
 over(
-  'po střihu nezůstane nedokreslený obraz',
-  cutFrames.every((f) => f.obraz === true),
-  `na střihu připraveno ${cutFrames.filter((f) => f.obraz === true).length}/${cutFrames.length}`,
+  'no unfinished picture stays after a cut',
+  cutFrames.every((f) => f.picture === true),
+  `ready at a cut ${cutFrames.filter((f) => f.picture === true).length}/${cutFrames.length}`,
 );
-const bezPozadi = F.filter((f) => !f.pozadi);
+const withoutBackground = F.filter((f) => !f.backdrop);
 over(
-  'pozadí útesu je hotové v každém snímku, i když kamera jede',
-  bezPozadi.length === 0,
-  bezPozadi.length ? `${bezPozadi.length} snímků bez pozadí, první ${bezPozadi[0].zb}+${n(bezPozadi[0].zt, 2)}` : '',
+  'the background of the reef is finished in every frame even when the camera moves',
+  withoutBackground.length === 0,
+  withoutBackground.length ? `${withoutBackground.length} frames without a background, first ${withoutBackground[0].zb}+${n(withoutBackground[0].zt, 2)}` : '',
 );
-const U = detail.uchop,
-  mimoTlamu = U.filter((u) => u.s < 0.8 || u.s > 5 || u.x > 0.4 || u.y > u.nad || u.y < u.pod || u.smer < 0.6);
+const U = detail.grab,
+  awayFromMouth = U.filter((u) => u.s < 0.8 || u.s > 5 || u.x > 0.4 || u.y > u.above || u.y < u.under || u.direction < 0.6);
 over(
-  'muréna drží kořist mezi čelistmi, hlavou do hrdla',
-  U.length > 20 && mimoTlamu.length === 0,
-  `${U.length - mimoTlamu.length}/${U.length} snímků`,
+  'the moray holds the prey between its jaws, head into the throat',
+  U.length > 20 && awayFromMouth.length === 0,
+  `${U.length - awayFromMouth.length}/${U.length} frames`,
 );
 
-process.exit(chyb ? 1 : 0);
+process.exit(errorCount ? 1 : 0);

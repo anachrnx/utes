@@ -1,104 +1,115 @@
-// ---------- záložka Lab: nástroje pro vývoj přímo v menu. Je jen na vývojovém serveru, v náhledu PR a na stagingu, hráči ji nikdy neuvidí.
-// Sama nic nepočítá, jen skládá adresy pro src/lab.js, měření (?vykon, ?roury) a ukázky ze scripts/presets.mjs a otevře je.
-const PROSTREDI_Z = (host) =>
+// ---------- the Lab tab: development tools right in the menu. It is only on the development server, in a PR preview and on staging, players never see it.
+// It computes nothing itself, it only puts together addresses for src/lab.js, measuring (?perf, ?pipelines) and demos from scripts/presets.mjs and opens them.
+const ENVIRONMENT_OF = (host) =>
     /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host)
       ? 'dev'
       : host == 'utes-staging.mtesar.com' || /^staging\.[\w-]+\.pages\.dev$/.test(host)
         ? 'staging'
-        : /^pr-\d+\.[\w-]+\.pages\.dev$/.test(host) // samotné <projekt>.pages.dev je ostrý web
+        : /^pr-\d+\.[\w-]+\.pages\.dev$/.test(host) // <project>.pages.dev alone is the production web
           ? 'preview'
           : 'web',
-  PROSTREDI = PROSTREDI_Z(location.hostname),
-  DEV = PROSTREDI != 'web';
-// ukázky podle klíče ve scripts/presets.mjs. Druhá řada nemá v adrese panel, takže se otevře bez menu
-const DEV_MISTA = ['hra', 'vyzkum', 'noc', 'hloubka', 'hladina', 'zpustly', 'lov', 'cistic', 'vztahy', 'osa'],
-  DEV_MISTA_BEZ = ['prvni', 'cely', 'nad', 'nadboure', 'zapad', 'boure'],
-  DEV_CHOVANI = ['plave', 'lov', 'utek', 'postoj', 'volno'],
-  DEV_LADENI = ['sdf', 'vektory', 'stopa', 'hitbox'],
-  DEV_CHYBY = [];
+  ENVIRONMENT = ENVIRONMENT_OF(location.hostname),
+  DEV = ENVIRONMENT != 'web';
+// demos by the key in scripts/presets.mjs. The second row has no panel in the address, so it opens without the menu
+const DEV_PLACES = [
+    'game',
+    'research',
+    'night',
+    'depth',
+    'surface',
+    'neglected',
+    'hunt',
+    'cleaner',
+    'relations',
+    'timeline',
+  ],
+  DEV_PLACES_BARE = ['first', 'entire', 'above', 'aboveStorm', 'sunset', 'storm'],
+  DEV_BEHAVIOR = ['swim', 'hunt', 'flee', 'stand', 'free'],
+  DEV_DEBUG = ['sdf', 'vectors', 'trail', 'hitbox'],
+  DEV_ERRORS = [];
 if (DEV) {
-  addEventListener('popstate', () => location.reload()); // Zpět po devJdi mění jen adresu, stránku by nechalo být
-  const zapis = (t) => DEV_CHYBY.length < 12 && DEV_CHYBY.push(String(t).slice(0, 200));
-  addEventListener('error', (e) => zapis(`${e.message} :${e.lineno || 0}`));
-  addEventListener('unhandledrejection', (e) => zapis((e.reason && e.reason.message) || e.reason));
+  addEventListener('popstate', () => location.reload()); // Back after devGo only changes the address and would leave the page as it is
+  const write = (t) => DEV_ERRORS.length < 12 && DEV_ERRORS.push(String(t).slice(0, 200));
+  addEventListener('error', (e) => write(`${e.message} :${e.lineno || 0}`));
+  addEventListener('unhandledrejection', (e) => write((e.reason && e.reason.message) || e.reason));
 }
 const DEV_HTML = () => {
-  const zvirata = [...Object.keys(DR).filter((k) => TEXTY.cs['species.' + k]), 'zelva', 'manta', 'murena'],
-    volba = (id, n, m) =>
+  const animals = [...Object.keys(DR).filter((k) => TEXTS.cs['species.' + k]), 'turtle', 'manta', 'moray'],
+    choice = (id, n, m) =>
       `<label class="ra vb"><span>${n}</span><select id="${id}">${m.map(([h, t]) => `<option value="${h}">${t}</option>`).join('')}</select></label>`,
-    mista = (S) =>
-      `<div class="cipy">${S.map((k) => `<button type="button" class="cip" data-misto="${k}">${tx('dev.place.' + k)}</button>`).join('')}</div>`;
-  return `<div class="karta stroj"><dl id="d_stroj"></dl><button type="button" class="tl" id="d_kop">${tx('dev.copy')}</button></div>
-<h3>${tx('dev.places')}</h3>${mista(DEV_MISTA)}
-<h3>${tx('dev.placesBare')}</h3>${mista(DEV_MISTA_BEZ)}
-<h3>${tx('dev.scene')}</h3><div class="karta">${volba('d_kdo', tx('dev.who'), [['', tx('dev.wholeReef')], ...zvirata.map((k) => [k, tx('species.' + k)])])}${volba(
-    'd_co',
+    places = (S) =>
+      `<div class="chips">${S.map((k) => `<button type="button" class="chip" data-place="${k}">${tx('dev.place.' + k)}</button>`).join('')}</div>`;
+  return `<div class="card machine"><dl id="d_machine"></dl><button type="button" class="tl" id="d_copy">${tx('dev.copy')}</button></div>
+<h3>${tx('dev.places')}</h3>${places(DEV_PLACES)}
+<h3>${tx('dev.placesBare')}</h3>${places(DEV_PLACES_BARE)}
+<h3>${tx('dev.scene')}</h3><div class="card">${choice('d_who', tx('dev.who'), [['', tx('dev.wholeReef')], ...animals.map((k) => [k, tx('species.' + k)])])}${choice(
+    'd_action',
     tx('dev.does'),
-    DEV_CHOVANI.map((k) => [k, tx('dev.does.' + k)]),
-  )}${prepinac('d_kor', tx('dev.coral'), true)}<div class="ra sl"><span>${tx('dev.show')}</span><div class="cipy">${DEV_LADENI.map((k) => `<label class="cip"><input type="checkbox" name="d_lad" value="${k}"><span>${tx('dev.show.' + k)}</span></label>`).join('')}</div></div>
-<button type="button" class="tl hl" id="d_scena">${tx('dev.open')}</button></div>
-<h3>${tx('dev.film')}</h3><div class="karta">${volba(
-    'd_zab',
+    DEV_BEHAVIOR.map((k) => [k, tx('dev.does.' + k)]),
+  )}${switchRow('d_coral', tx('dev.coral'), true)}<div class="ra sl"><span>${tx('dev.show')}</span><div class="chips">${DEV_DEBUG.map((k) => `<label class="chip"><input type="checkbox" name="d_debug" value="${k}"><span>${tx('dev.show.' + k)}</span></label>`).join('')}</div></div>
+<button type="button" class="tl hl" id="d_scene">${tx('dev.open')}</button></div>
+<h3>${tx('dev.film')}</h3><div class="card">${choice(
+    'd_shot',
     tx('dev.shot'),
-    LAB_ZABERY.map((n) => [n, n]),
-  )}<div class="dv"><button type="button" class="tl" id="d_film">${tx('dev.shotOpen')}</button><button type="button" class="tl" id="d_zaz">${tx('dev.replay')}</button></div></div>
-<h3>${tx('dev.measure')}</h3><div class="karta">${prepinac('d_vyk', tx('dev.perf'))}${prepinac('d_rou', tx('dev.pipelines'))}${prepinac('d_gl', tx('dev.webgl'))}</div>
-<div class="patka"><button type="button" class="tl zle" id="d_smaz">${tx('dev.wipe')}</button></div>`;
+    LAB_SHOTS.map((n) => [n, n]),
+  )}<div class="dv"><button type="button" class="tl" id="d_film">${tx('dev.shotOpen')}</button><button type="button" class="tl" id="d_recording">${tx('dev.replay')}</button></div></div>
+<h3>${tx('dev.measure')}</h3><div class="card">${switchRow('d_perf', tx('dev.perf'))}${switchRow('d_pipelines', tx('dev.pipelines'))}${switchRow('d_gl', tx('dev.webgl'))}</div>
+<div class="foot"><button type="button" class="tl bad" id="d_wipe">${tx('dev.wipe')}</button></div>`;
 };
-// jdi: otevře adresu; stejná kotva by stránku sama neobnovila, proto vždy celé načtení
-const devJdi = (kotva_, dotaz = new URLSearchParams(location.search)) => {
-  const q = dotaz.toString().replace(/=(?=&|$)/g, '');
-  history.pushState(null, '', location.pathname + (q ? '?' + q : '') + '#' + kotva_);
+// go: opens the address; the same anchor would not reload the page by itself, so always a full load
+const devGo = (anchorText, query = new URLSearchParams(location.search)) => {
+  const q = query.toString().replace(/=(?=&|$)/g, '');
+  history.pushState(null, '', location.pathname + (q ? '?' + q : '') + '#' + anchorText);
   location.reload();
 };
-const devMisto = (k) => (WEB ? k : PRESETY[k]);
-// co které zvíře v laboratoři umí: loví jen dravci, želva a manta plavou vždycky stejně, muréna z díry jen loví
-const devUmi = (kdo) =>
-  !kdo || kdo == 'zelva' || kdo == 'manta'
+const devPlace = (k) => (WEB ? k : PRESETS[k]);
+// what each animal can do in the lab: only predators hunt, the turtle and the manta always swim the same way, the moray only hunts from its hole
+const devCan = (who) =>
+  !who || who == 'turtle' || who == 'manta'
     ? []
-    : kdo == 'murena'
-      ? ['volno', 'lov']
-      : DEV_CHOVANI.filter((k) => k != 'lov' || UTOK[kdo]);
-// prázdná voda s jedním zvířetem (na lov dostane kořist), nebo celý útes se stejným semenem a dnem jako teď
-const devScena = ({ kdo, co, koral, ladit, den, semeno }) => {
+    : who == 'moray'
+      ? ['free', 'hunt']
+      : DEV_BEHAVIOR.filter((k) => k != 'hunt' || ATTACK[who]);
+// empty water with one animal (it gets prey for a hunt), or the whole reef with the same seed and day as now
+const devScene = ({ who, what, coral, debug, day, seed }) => {
   const q = [];
-  if (!kdo) q.push(`semeno=${semeno}`, `dni=${den}`);
+  if (!who) q.push(`seed=${seed}`, `days=${day}`);
   else {
-    const umi = devUmi(kdo);
+    const supported = devCan(who);
     q.push(
-      `lab=${['zelva', 'manta', 'murena'].includes(kdo) ? '' : 'ryba:'}${kdo}${umi.includes(co) && co == 'lov' ? '+ryba:klipka' : ''}`,
+      `lab=${['turtle', 'manta', 'moray'].includes(who) ? '' : 'fish:'}${who}${supported.includes(what) && what == 'hunt' ? '+fish:butterflyfish' : ''}`,
     );
-    if (kdo == 'murena') q.push('skala=1', 'start=-1,-2,3');
+    if (who == 'moray') q.push('rock=1', 'start=-1,-2,3');
     else {
-      if (koral) q.push('koral=vetev@0,0,0+vetev@1.4,0,0');
-      q.push('start=-3,0,0', 'cil=3,0,0');
+      if (coral) q.push('coral=branch@0,0,0+branch@1.4,0,0');
+      q.push('start=-3,0,0', 'target=3,0,0');
     }
-    if (umi.includes(co)) q.push(`stav=${co}`);
-    q.push(`semeno=${semeno}`);
+    if (supported.includes(what)) q.push(`state=${what}`);
+    q.push(`seed=${seed}`);
   }
-  if (ladit.length) q.push('debug=' + ladit.join());
+  if (debug.length) q.push('debug=' + debug.join());
   return q.join('&') + '&panel=1';
 };
-function devZapoj($, stroj) {
+function devConnect($, machine) {
   const Q = new URLSearchParams(location.search),
-    radky = () => {
-      const s = stroj();
+    rows = () => {
+      const s = machine();
       return [
         [tx('dev.fps'), s.fps ? `${Math.round(s.fps)} · ${s.ms.toFixed(0)} ms` : '…'],
-        [tx('dev.renderer'), gl.jadro || 'WebGL2'],
+        [tx('dev.renderer'), gl.engine || 'WebGL2'],
         [tx('dev.canvas'), `${cv.width}×${cv.height}`],
         [tx('dev.window'), `${PL.vw}×${PL.vh} @${+devicePixelRatio.toFixed(2)}`],
-        [tx('dev.layout'), `${PL.zar}, ${PL.roz}`],
-        [tx('dev.day'), String(DNU)],
+        [tx('dev.layout'), `${PL.device}, ${PL.layout}`],
+        [tx('dev.day'), String(DAYS)],
       ];
     };
-  $('d_kop').onclick = async () => {
+  $('d_copy').onclick = async () => {
     const text = [
-      `Útes ${O_APLIKACI.verze}${O_APLIKACI.commit ? ` (${O_APLIKACI.commit})` : ''}, ${PROSTREDI}`,
+      `Útes ${ABOUT_APP.version}${ABOUT_APP.commit ? ` (${ABOUT_APP.commit})` : ''}, ${ENVIRONMENT}`,
       location.href,
-      ...radky().map(([a, b]) => `${a}: ${b}`),
+      ...rows().map(([a, b]) => `${a}: ${b}`),
       navigator.userAgent,
-      `${tx('dev.errors')}: ${DEV_CHYBY.length ? '\n  ' + DEV_CHYBY.join('\n  ') : '0'}`,
+      `${tx('dev.errors')}: ${DEV_ERRORS.length ? '\n  ' + DEV_ERRORS.join('\n  ') : '0'}`,
     ].join('\n');
     let ok = true;
     try {
@@ -112,64 +123,64 @@ function devZapoj($, stroj) {
       ok = document.execCommand('copy');
       t.remove();
     }
-    $('d_kop').textContent = tx(ok ? 'dev.copied' : 'dev.copyFailed');
-    setTimeout(() => ($('d_kop').textContent = tx('dev.copy')), 2000);
+    $('d_copy').textContent = tx(ok ? 'dev.copied' : 'dev.copyFailed');
+    setTimeout(() => ($('d_copy').textContent = tx('dev.copy')), 2000);
   };
-  for (const b of $('s_lab').querySelectorAll('[data-misto]')) b.onclick = () => devJdi(devMisto(b.dataset.misto));
-  const cely = () => {
-    const kdo = $('d_kdo').value,
-      umi = devUmi(kdo);
-    for (const o of $('d_co').options) o.hidden = o.disabled = umi.length > 0 && !umi.includes(o.value);
-    if (umi.length && !umi.includes($('d_co').value)) $('d_co').value = umi[0];
-    $('d_co').disabled = !umi.length;
-    $('d_kor').disabled = !kdo || kdo == 'murena';
+  for (const b of $('s_lab').querySelectorAll('[data-place]')) b.onclick = () => devGo(devPlace(b.dataset.place));
+  const entire = () => {
+    const who = $('d_who').value,
+      supported = devCan(who);
+    for (const o of $('d_action').options) o.hidden = o.disabled = supported.length > 0 && !supported.includes(o.value);
+    if (supported.length && !supported.includes($('d_action').value)) $('d_action').value = supported[0];
+    $('d_action').disabled = !supported.length;
+    $('d_coral').disabled = !who || who == 'moray';
   };
-  $('d_kdo').onchange = cely;
-  cely();
-  $('d_scena').onclick = () =>
-    devJdi(
-      devScena({
-        kdo: $('d_kdo').value,
-        co: $('d_co').value,
-        koral: $('d_kor').checked,
-        ladit: [...$('s_lab').querySelectorAll('[name=d_lad]:checked')].map((x) => x.value),
-        den: DNU,
-        semeno: SEMENO ?? 42,
+  $('d_who').onchange = entire;
+  entire();
+  $('d_scene').onclick = () =>
+    devGo(
+      devScene({
+        who: $('d_who').value,
+        what: $('d_action').value,
+        coral: $('d_coral').checked,
+        debug: [...$('s_lab').querySelectorAll('[name=d_debug]:checked')].map((x) => x.value),
+        day: DAYS,
+        seed: SEED ?? 42,
       }),
     );
-  $('d_film').onclick = () => devJdi(`lab=reziser&zaber=${$('d_zab').value}&panel=1`);
-  $('d_zaz').onclick = () => devJdi('lab=zaznam&panel=1');
+  $('d_film').onclick = () => devGo(`lab=director&shot=${$('d_shot').value}&panel=1`);
+  $('d_recording').onclick = () => devGo('lab=recording&panel=1');
   for (const [i, k] of [
-    ['d_vyk', 'vykon'],
-    ['d_rou', 'roury'],
+    ['d_perf', 'perf'],
+    ['d_pipelines', 'pipelines'],
     ['d_gl', 'webgl'],
   ]) {
     $(i).checked = Q.has(k);
     $(i).onchange = () => {
       $(i).checked ? Q.set(k, '') : Q.delete(k);
-      if (k == 'webgl') sessionStorage.removeItem('utes-webgl'); // po pádu WebGPU by si stránka WebGL2 nechala
-      devJdi(location.hash.slice(1), Q);
+      if (k == 'webgl') sessionStorage.removeItem('utes-webgl'); // after a crash of WebGPU the page would keep WebGL2
+      devGo(location.hash.slice(1), Q);
     };
   }
-  // smazání má pojistku: první klepnutí se zeptá, druhé smaže
-  let jiste = 0;
-  $('d_smaz').onclick = () => {
-    if (!jiste) {
-      $('d_smaz').textContent = tx('dev.wipeSure');
-      jiste = setTimeout(() => {
-        jiste = 0;
-        $('d_smaz').textContent = tx('dev.wipe');
+  // deleting has a safety catch: the first tap asks, the second deletes
+  let confirmTimer = 0;
+  $('d_wipe').onclick = () => {
+    if (!confirmTimer) {
+      $('d_wipe').textContent = tx('dev.wipeSure');
+      confirmTimer = setTimeout(() => {
+        confirmTimer = 0;
+        $('d_wipe').textContent = tx('dev.wipe');
       }, 4000);
       return;
     }
     for (const k of Object.keys(localStorage)) if (k.startsWith('utes')) localStorage.removeItem(k);
-    Storage.prototype.setItem = () => {}; // odcházející stránka by jinak útes ještě jednou uložila
-    devJdi(devMisto('hra'));
+    Storage.prototype.setItem = () => {}; // the leaving page would otherwise save the reef once more
+    devGo(devPlace('game'));
   };
   return () => {
-    const h = radky()
+    const h = rows()
       .map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`)
       .join('');
-    if ($('d_stroj').innerHTML != h) $('d_stroj').innerHTML = h;
+    if ($('d_machine').innerHTML != h) $('d_machine').innerHTML = h;
   };
 }

@@ -1,15 +1,15 @@
-// Hlídá, že náhrada WebGL nad WebGPU (src/webgpu.js) umí každou funkci gl.*, kterou hra volá.
-// Chybějící funkce se jinak projeví až ve chvíli, kdy na ni přijde řada, a pak přeruší každý snímek. node tests/webgpu-methods.mjs
+// Watches that the WebGL replacement over WebGPU (src/webgpu.js) knows every gl.* function the game calls.
+// A missing function otherwise shows only when its turn comes, and then it breaks every frame. node tests/webgpu-methods.mjs
 import fs from 'fs';
-// volají se jen ve větvi pro WebGL2 (podmínka na gl.jadro), v glsl-to-wgsl.js je gl jen místní Map
-const JEN_WEBGL2 = ['getBufferSubData', 'readPixels', 'fenceSync', 'flush', 'clientWaitSync', 'deleteSync', 'getParameter'];
-const zdroj = fs.readFileSync('src/webgpu.js', 'utf8'),
-  chybi = [];
+// called only in the branch for WebGL2 (a condition on gl.engine), in glsl-to-wgsl.js gl is only a local Map
+const WEBGL2_ONLY = ['getBufferSubData', 'readPixels', 'fenceSync', 'flush', 'clientWaitSync', 'deleteSync', 'getParameter'];
+const source = fs.readFileSync('src/webgpu.js', 'utf8'),
+  missing = [];
 for (const f of fs.readdirSync('src').filter((f) => f.endsWith('.js') && f != 'webgpu.js' && f != 'gl.js' && f != 'glsl-to-wgsl.js')) {
   const s = fs.readFileSync('src/' + f, 'utf8');
   for (const [, m] of s.matchAll(/\bgl\.([a-z]\w*)\(/g))
-    if (!JEN_WEBGL2.includes(m) && !new RegExp(`^\\s*${m}\\s*(:|\\(|,)`, 'm').test(zdroj) && !new RegExp(`\\.${m}\\s*=|[{,]\\s*${m}\\s*[:(,]`).test(zdroj)) chybi.push(`${f}: gl.${m}`);
+    if (!WEBGL2_ONLY.includes(m) && !new RegExp(`^\\s*${m}\\s*(:|\\(|,)`, 'm').test(source) && !new RegExp(`\\.${m}\\s*=|[{,]\\s*${m}\\s*[:(,]`).test(source)) missing.push(`${f}: gl.${m}`);
 }
-const j = [...new Set(chybi)];
-console.log(j.length ? 'CHYBA WebGPU neumí ' + j.join(', ') : 'ok    WebGPU umí všechny funkce gl, které hra volá');
+const j = [...new Set(missing)];
+console.log(j.length ? 'ERROR WebGPU does not know ' + j.join(', ') : 'ok    WebGPU knows all gl functions the game calls');
 process.exit(j.length ? 1 : 0);

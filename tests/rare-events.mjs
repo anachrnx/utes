@@ -1,22 +1,22 @@
-// Ověří četnost a spouštění vzácných událostí přes 365 simulovaných dní bez kreslení: node tests/rare-events.mjs
-// První část spouští skutečný src/sky.js, src/ecosystem.js a src/rare-events.js přímo v Node (5 let × 365 dní).
-// Druhá část spustí sestavený utes-web.html v Node bez prohlížeče (tests/live-reef.mjs): ukázkový návštěvník (10 min),
-// přímé adresy, zákaz během úvodu, zápis do deníku i Atlasu a překlad shaderu velryby do WGSL pro WebGPU.
+// Checks the frequency and starting of rare events over 365 simulated days without drawing: node tests/rare-events.mjs
+// The first part runs the real src/sky.js, src/ecosystem.js and src/rare-events.js right in Node (5 years × 365 days).
+// The second part runs the built utes-web.html in Node without a browser (tests/live-reef.mjs): a demo visitor (10 min),
+// direct addresses, the ban during the intro, writing to the diary and the Atlas and the translation of the whale shader to WGSL for WebGPU.
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { spustUtes, spustVedle } from './live-reef.mjs';
+import { launchReef, launchBeside } from './live-reef.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
-let chyb = 0;
-const over = (jm, ok, co) => {
-  console.log(`${ok ? 'ok   ' : 'CHYBA'} ${jm}${co ? ': ' + co : ''}`);
-  if (!ok) chyb++;
+let errorCount = 0;
+const over = (kind, ok, what) => {
+  console.log(`${ok ? 'ok   ' : 'ERROR'} ${kind}${what ? ': ' + what : ''}`);
+  if (!ok) errorCount++;
 };
 
-// ---- 1. Přímý běh plánovače v Node bez kreslení
+// ---- 1. A direct run of the planner in Node without drawing
 const skySrc = read('src/sky.js');
 const ecoSrc = read('src/ecosystem.js');
 const glslCommonSrc = read('src/glsl-common.js');
@@ -27,24 +27,99 @@ const randomSrc = read('src/random.js');
 
 const FILM_SRC = postSrc.match(/const FILM = `[\s\S]*?`;/)[0];
 
-const otevriPlanovac = () => {
-  const ST = { dny: 60 };
+const openPlanner = () => {
+  const ST = { days: 60 };
   const lerp = (a, b, t) => (Array.isArray(a) ? a.map((x, i) => lerp(x, b[i], t)) : a + (b - a) * t);
   const norm = (v) => {
     const l = Math.hypot(...v) || 1;
     return v.map((x) => x / l);
   };
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const mez = (a, b, x) => Math.max(a, Math.min(b, x));
+  const limit = (a, b, x) => Math.max(a, Math.min(b, x));
   const H = new Map();
-  const STAVY = [
-    { jm: 'poledne', noc: 0, S: [0, 1, 0], uSl: [1, 1, 1], uNah: [1, 1, 1], uHor: [1, 1, 1], uDol: [1, 1, 1], uZar: [1, 1, 1], uSig: [1, 1, 1], uKau: 1, uZK: 1, uExp: 1, uSat: 1, uWB: [1, 1, 1] },
-    { jm: 'zatazeno', noc: 0, S: [0, 1, 0], uSl: [1, 1, 1], uNah: [1, 1, 1], uHor: [1, 1, 1], uDol: [1, 1, 1], uZar: [1, 1, 1], uSig: [1, 1, 1], uKau: 1, uZK: 1, uExp: 1, uSat: 1, uWB: [1, 1, 1] },
-    { jm: 'zapad', noc: 0, S: [0, 1, 0], uSl: [1, 1, 1], uNah: [1, 1, 1], uHor: [1, 1, 1], uDol: [1, 1, 1], uZar: [1, 1, 1], uSig: [1, 1, 1], uKau: 1, uZK: 1, uExp: 1, uSat: 1, uWB: [1, 1, 1] },
-    { jm: 'mesic', noc: 1, S: [0, 1, 0], uSl: [1, 1, 1], uNah: [1, 1, 1], uHor: [1, 1, 1], uDol: [1, 1, 1], uZar: [1, 1, 1], uSig: [1, 1, 1], uKau: 1, uZK: 1, uExp: 1, uSat: 1, uWB: [1, 1, 1] },
-    { jm: 'nov', noc: 1, S: [0, 1, 0], uSl: [1, 1, 1], uNah: [1, 1, 1], uHor: [1, 1, 1], uDol: [1, 1, 1], uZar: [1, 1, 1], uSig: [1, 1, 1], uKau: 1, uZK: 1, uExp: 1, uSat: 1, uWB: [1, 1, 1] },
+  const LIGHT_STATES = [
+    {
+      kind: 'noon',
+      night: 0,
+      S: [0, 1, 0],
+      uSl: [1, 1, 1],
+      uUpColor: [1, 1, 1],
+      uHorizon: [1, 1, 1],
+      uDown: [1, 1, 1],
+      uGlow: [1, 1, 1],
+      uSig: [1, 1, 1],
+      uCaustics: 1,
+      uZK: 1,
+      uExp: 1,
+      uSaturation: 1,
+      uWB: [1, 1, 1],
+    },
+    {
+      kind: 'overcast',
+      night: 0,
+      S: [0, 1, 0],
+      uSl: [1, 1, 1],
+      uUpColor: [1, 1, 1],
+      uHorizon: [1, 1, 1],
+      uDown: [1, 1, 1],
+      uGlow: [1, 1, 1],
+      uSig: [1, 1, 1],
+      uCaustics: 1,
+      uZK: 1,
+      uExp: 1,
+      uSaturation: 1,
+      uWB: [1, 1, 1],
+    },
+    {
+      kind: 'sunset',
+      night: 0,
+      S: [0, 1, 0],
+      uSl: [1, 1, 1],
+      uUpColor: [1, 1, 1],
+      uHorizon: [1, 1, 1],
+      uDown: [1, 1, 1],
+      uGlow: [1, 1, 1],
+      uSig: [1, 1, 1],
+      uCaustics: 1,
+      uZK: 1,
+      uExp: 1,
+      uSaturation: 1,
+      uWB: [1, 1, 1],
+    },
+    {
+      kind: 'moon',
+      night: 1,
+      S: [0, 1, 0],
+      uSl: [1, 1, 1],
+      uUpColor: [1, 1, 1],
+      uHorizon: [1, 1, 1],
+      uDown: [1, 1, 1],
+      uGlow: [1, 1, 1],
+      uSig: [1, 1, 1],
+      uCaustics: 1,
+      uZK: 1,
+      uExp: 1,
+      uSaturation: 1,
+      uWB: [1, 1, 1],
+    },
+    {
+      kind: 'new',
+      night: 1,
+      S: [0, 1, 0],
+      uSl: [1, 1, 1],
+      uUpColor: [1, 1, 1],
+      uHorizon: [1, 1, 1],
+      uDown: [1, 1, 1],
+      uGlow: [1, 1, 1],
+      uSig: [1, 1, 1],
+      uCaustics: 1,
+      uZK: 1,
+      uExp: 1,
+      uSaturation: 1,
+      uWB: [1, 1, 1],
+    },
   ];
-  // Vytáhneme jen definici FILM a HL pro případné ověření shaderu velryby
+  // Take only the definition of FILM and HL for a possible check of the whale shader
   const filmMatch = postSrc.match(/const FILM = `[\s\S]*?`;/);
   const FILM = filmMatch ? new Function(`${filmMatch[0]}; return FILM;`)() : '';
   const fn = new Function(
@@ -52,258 +127,276 @@ const otevriPlanovac = () => {
     'lerp',
     'norm',
     'cross',
-    'mez',
+    'limit',
     'H',
-    'STAVY',
+    'LIGHT_STATES',
     'FILM',
     'window',
-    `let DNU=60,BOUR=0,NEPO=null,HOST=null,UVOD=false,UKAZ=null,TRENI=0,T=0,OKO=[0,0,79],L={noc:0},Lz=L,Ld=L,Lt=1,DUR=1,pohyb=false,KORUB=0,rustDen=-1,KUL=[];const KORUB_MAX=40,rust=()=>{},KOUL=()=>[];
-    const LAB_ADRESA=false,NAHLED=false,KOR=[],RYBY=[],HEJNA=[],ROJE=[],UTES_NAST={},ulozST=()=>{},zadej=()=>{},denUtesu=()=>DNU,
-      cis=()=>0,rn=()=>0.5,denTed=()=>'2026-6-1',denCislo=()=>20600,addEventListener=()=>{},
+    `let DAYS=60,STORM=0,TROUBLE=null,HOST=null,INTRO=false,SHOWCASE=null,SPAWNING=0,T=0,EYE=[0,0,79],L={night:0},Lz=L,Ld=L,Lt=1,DURATION=1,motionActive=false,CORAL_LOSS=0,growthDay=-1,COLLISION_FIELD=[];const CORAL_LOSS_MAX=40,growth=()=>{},GET_COLLISION_FIELD=()=>[];
+    const LAB_ADDRESS=false,PREVIEW=false,CORALS=[],FISH=[],SCHOOLS=[],SWARMS=[],REEF_SETTINGS={},saveState=()=>{},submitDraw=()=>{},reefDay=()=>DAYS,
+      numParam=()=>0,rn=()=>0.5,today=()=>'2026-6-1',dayNumber=()=>20600,addEventListener=()=>{},
       document={addEventListener(){},getElementById(){return null}},cv={width:960,height:600},gl=null;
     ${glslCommonSrc.replace(/const VS =[\s\S]*/, '')}
     ${randomSrc}
     ${skySrc}
     ${ecoSrc}
     ${rareSrc}
-    return { EKO0, ekoKrok, mesic, slunce, ss, dnyPoUplnku, vzacRok, vzacKandidati, vzacVyber, vzacProDemo,
-      VZAC_KLICE, VZAC_ODSTUP, VZAC_PAUZA, VZAC_TEXTY  };`,
+    return { ECO0, ecoStep, moon, sun, ss, daysAfterFullMoon, rareYear, rareCandidates, rarePick, rareForDemo,
+      RARE_KEYS, RARE_SPACING, RARE_PAUSE, RARE_TEXTS  };`,
   );
-  return fn(ST, lerp, norm, cross, mez, H, STAVY, FILM, globalThis);
+  return fn(ST, lerp, norm, cross, limit, H, LIGHT_STATES, FILM, globalThis);
 };
 
-const M = otevriPlanovac();
+const M = openPlanner();
 
-// Pomocný deterministický generátor pro simulaci roku
-const lcg = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
+// A helper deterministic generator for simulating a year
+const lcg = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
-function simulujRok(semeno, { stavEko = null, bourkaP = 0.12, kalPevny = null, uvod = false, hostDny = new Set() } = {}) {
-  const rnd = lcg(semeno * 9973 + 17),
-    e = stavEko ? stavEko() : M.EKO0(),
-    pamet = { posl: {}, poslVse: -1e9 },
-    pocty = { treni: 0, svit: 0, velryba: 0 },
-    zaznamy = [];
-  let soubeh = 0,
-    spatnePodminky = 0,
-    pauzaPorusena = 0,
-    poslDen = -1e9;
-  const rok0 = new Date(Date.UTC(2026, 0, 1, 12, 0, 0));
+function simulateYear(
+  seed,
+  { ecoState = null, stormWeight = 0.12, turbidityFixed = null, intro = false, hostDays = new Set() } = {},
+) {
+  const rnd = lcg(seed * 9973 + 17),
+    e = ecoState ? ecoState() : M.ECO0(),
+    storedMemory = { last: {}, lastAny: -1e9 },
+    counts = { spawning: 0, glow: 0, whale: 0 },
+    recordings = [];
+  let concurrency = 0,
+    badConditions = 0,
+    pauseBroken = 0,
+    lastDay = -1e9;
+  const year0 = new Date(Date.UTC(2026, 0, 1, 12, 0, 0));
 
   for (let d = 0; d < 365; d++) {
-    const tDen = new Date(+rok0 + d * 864e5),
-      tNoc = new Date(Date.UTC(tDen.getUTCFullYear(), tDen.getUTCMonth(), tDen.getUTCDate(), 23, 30, 0));
-    const bour = rnd() < bourkaP ? 0.55 + rnd() * 0.4 : rnd() * 0.18;
-    const mraky = bour > 0.4 ? 0.85 : rnd() * 0.45;
-    if (!stavEko) {
-      e.pe = 1;
+    const dayDate = new Date(+year0 + d * 864e5),
+      nightDate = new Date(Date.UTC(dayDate.getUTCFullYear(), dayDate.getUTCMonth(), dayDate.getUTCDate(), 23, 30, 0));
+    const storminess = rnd() < stormWeight ? 0.55 + rnd() * 0.4 : rnd() * 0.18;
+    const clouds = storminess > 0.4 ? 0.85 : rnd() * 0.45;
+    if (!ecoState) {
+      e.care = 1;
       e.s = Math.max(e.s, 0.7);
-      M.ekoKrok(e, { sv: 0.9 - 0.5 * mraky, bour, klaun: true, rok: M.vzacRok(tDen), den: 60 + d }, 1);
+      M.ecoStep(e, { sv: 0.9 - 0.5 * clouds, storminess, clownfish: true, year: M.rareYear(dayDate), day: 60 + d }, 1);
     }
-    const kal = kalPevny ?? e.kal;
-    const jeHost = hostDny.has(d);
-    let zaDen = 0;
+    const turbidity = turbidityFixed ?? e.turbidity;
+    const isGuest = hostDays.has(d);
+    let perDay = 0;
 
-    // Vyhodnotíme jak denní, tak noční návštěvu v daném dni (jako hráč, který se podívá během dne i večer)
-    for (const [cas, jeNoc] of [
-      [tDen, false],
-      [tNoc, true],
+    // Evaluate both a day and a night visit on the given day (like a player who looks in by day and in the evening)
+    for (const [time, isNight] of [
+      [dayDate, false],
+      [nightDate, true],
     ]) {
-      const denC = Math.round(Date.UTC(cas.getUTCFullYear(), cas.getUTCMonth(), cas.getUTCDate()) / 864e5);
-      const mes = M.mesic(cas);
-      const stav = {
-        t: cas,
-        denCislo: denC,
-        dnu: 60 + d,
-        noc: jeNoc ? 1 : 0,
-        mraky,
-        bour,
+      const dayNo = Math.round(Date.UTC(time.getUTCFullYear(), time.getUTCMonth(), time.getUTCDate()) / 864e5);
+      const moonOf = M.moon(time);
+      const state = {
+        t: time,
+        dayNumber: dayNo,
+        daysOf: 60 + d,
+        night: isNight ? 1 : 0,
+        clouds,
+        storminess,
         k: e.k,
         p: e.p,
-        kal,
+        turbidity,
         kh: e.kh,
-        zp: e.zp,
-        rok: M.vzacRok(cas),
-        mesic: mes,
-        uvod,
-        host: jeHost,
-        nepo: false,
-        aktivni: zaDen > 0,
+        neglect: e.neglect,
+        year: M.rareYear(time),
+        moon: moonOf,
+        intro,
+        host: isGuest,
+        trouble: false,
+        active: perDay > 0,
       };
-      const k = M.vzacVyber(stav, pamet, rnd);
+      const k = M.rarePick(state, storedMemory, rnd);
       if (k) {
-        if (zaDen > 0 || jeHost || uvod) soubeh++;
-        if (denC - poslDen < M.VZAC_PAUZA) pauzaPorusena++;
-        // Ověříme ekologickou platnost každého zásahu
-        if (k == 'treni') {
-          const poU = M.dnyPoUplnku(cas);
-          if (!jeNoc || poU < 1 || poU > 4 || stav.k < 0.55 || bour >= 0.38 || cas.getMonth() < 4 || cas.getMonth() > 6)
-            spatnePodminky++;
-        } else if (k == 'svit') {
-          if (!jeNoc || mes.faze >= 0.36 || stav.p < 0.35 || bour >= 0.42) spatnePodminky++;
-        } else if (k == 'velryba') {
-          if (stav.rok >= 0.38 || kal >= 0.42 || bour >= 0.48) spatnePodminky++;
+        if (perDay > 0 || isGuest || intro) concurrency++;
+        if (dayNo - lastDay < M.RARE_PAUSE) pauseBroken++;
+        // Check that every event is ecologically valid
+        if (k == 'spawning') {
+          const afterFull = M.daysAfterFullMoon(time);
+          if (
+            !isNight ||
+            afterFull < 1 ||
+            afterFull > 4 ||
+            state.k < 0.55 ||
+            storminess >= 0.38 ||
+            time.getMonth() < 4 ||
+            time.getMonth() > 6
+          )
+            badConditions++;
+        } else if (k == 'glow') {
+          if (!isNight || moonOf.phase >= 0.36 || state.p < 0.35 || storminess >= 0.42) badConditions++;
+        } else if (k == 'whale') {
+          if (state.year >= 0.38 || turbidity >= 0.42 || storminess >= 0.48) badConditions++;
         }
-        zaDen++;
-        pocty[k]++;
-        pamet.posl[k] = denC;
-        pamet.poslVse = denC;
-        poslDen = denC;
-        zaznamy.push({ den: d, k, datum: cas.toISOString().slice(0, 10), faze: +mes.faze.toFixed(2) });
+        perDay++;
+        counts[k]++;
+        storedMemory.last[k] = dayNo;
+        storedMemory.lastAny = dayNo;
+        lastDay = dayNo;
+        recordings.push({ day: d, k, date: time.toISOString().slice(0, 10), phase: +moonOf.phase.toFixed(2) });
       }
     }
   }
-  return { pocty, zaznamy, soubeh, spatnePodminky, pauzaPorusena };
+  return { counts, recordings, concurrency, badConditions, pauseBroken };
 }
 
-// 5 simulovaných let (1825 dní) na zdravém útesu
-const roky = [1, 2, 3, 4, 5].map((s) => simulujRok(s));
-const prum = (k) => roky.reduce((a, r) => a + r.pocty[k], 0) / roky.length;
-const rozp = (k) => `${Math.min(...roky.map((r) => r.pocty[k]))}–${Math.max(...roky.map((r) => r.pocty[k]))}`;
+// 5 simulated years (1825 days) on a healthy reef
+const years = [1, 2, 3, 4, 5].map((s) => simulateYear(s));
+const averageOf = (k) => years.reduce((a, r) => a + r.counts[k], 0) / years.length;
+const rangeText = (k) => `${Math.min(...years.map((r) => r.counts[k]))}–${Math.max(...years.map((r) => r.counts[k]))}`;
 
 over(
-  'tření korálů jednou ročně po úplňku (365 dní × 5)',
-  roky.every((r) => r.pocty.treni === 1),
-  `ročně ${rozp('treni')} (${roky[0].zaznamy.filter((z) => z.k == 'treni').map((z) => z.datum).join(', ')})`,
+  'coral spawning once a year after the full moon (365 days × 5)',
+  years.every((r) => r.counts.spawning === 1),
+  `a year ${rangeText('spawning')} (${years[0].recordings
+    .filter((z) => z.k == 'spawning')
+    .map((z) => z.date)
+    .join(', ')})`,
 );
 over(
-  'svítící noc vzácně přes rok (365 dní × 5)',
-  prum('svit') >= 2 && prum('svit') <= 10 && roky.every((r) => r.pocty.svit >= 1 && r.pocty.svit <= 12),
-  `průměr ${prum('svit').toFixed(1)}/rok (rozsah ${rozp('svit')})`,
+  'the glowing night rarely over the year (365 days × 5)',
+  averageOf('glow') >= 2 && averageOf('glow') <= 10 && years.every((r) => r.counts.glow >= 1 && r.counts.glow <= 12),
+  `average ${averageOf('glow').toFixed(1)}/year (range ${rangeText('glow')})`,
 );
 over(
-  'zpěv velryby vzácně v období tahu (365 dní × 5)',
-  prum('velryba') >= 2 && prum('velryba') <= 10 && roky.every((r) => r.pocty.velryba >= 1 && r.pocty.velryba <= 12),
-  `průměr ${prum('velryba').toFixed(1)}/rok (rozsah ${rozp('velryba')})`,
+  'the whale song rarely in the migration season (365 days × 5)',
+  averageOf('whale') >= 2 &&
+    averageOf('whale') <= 10 &&
+    years.every((r) => r.counts.whale >= 1 && r.counts.whale <= 12),
+  `average ${averageOf('whale').toFixed(1)}/year (range ${rangeText('whale')})`,
 );
 over(
-  'nikdy dvě velké události najednou a dodržený odstup',
-  roky.every((r) => r.soubeh === 0 && r.pauzaPorusena === 0),
-  `souběhy ${roky.reduce((a, r) => a + r.soubeh, 0)}, pauza ${roky.reduce((a, r) => a + r.pauzaPorusena, 0)}`,
+  'never two large events at once and the gap is kept',
+  years.every((r) => r.concurrency === 0 && r.pauseBroken === 0),
+  `overlaps ${years.reduce((a, r) => a + r.concurrency, 0)}, pause ${years.reduce((a, r) => a + r.pauseBroken, 0)}`,
 );
 over(
-  'každé spuštění odpovídá stavu útesu, měsíci, sezóně a počasí',
-  roky.every((r) => r.spatnePodminky === 0),
-  `porušení ${roky.reduce((a, r) => a + r.spatnePodminky, 0)}`,
+  'every start matches the state of the reef, the moon, the season and the weather',
+  years.every((r) => r.badConditions === 0),
+  `violations ${years.reduce((a, r) => a + r.badConditions, 0)}`,
 );
 
-// Příčinné zkoušky: nemocné korály, chudý plankton, kalná bouřlivá voda, úvod a host
-const nemocny = simulujRok(1, { stavEko: () => ({ ...M.EKO0(), k: 0.25, p: 0.15, kal: 0.1, kh: 0, zp: 0.6 }) });
+// Tests of causes: sick corals, poor plankton, murky stormy water, the intro and a guest
+const sick = simulateYear(1, {
+  ecoState: () => ({ ...M.ECO0(), k: 0.25, p: 0.15, turbidity: 0.1, kh: 0, neglect: 0.6 }),
+});
 over(
-  'oslabené korály se netřou a chudá voda nesvítí',
-  nemocny.pocty.treni === 0 && nemocny.pocty.svit === 0,
-  JSON.stringify(nemocny.pocty),
+  'weakened corals do not spawn and poor water does not glow',
+  sick.counts.spawning === 0 && sick.counts.glow === 0,
+  JSON.stringify(sick.counts),
 );
-const kalny = simulujRok(1, { bourkaP: 0.95, kalPevny: 0.85 });
+const turbid = simulateYear(1, { stormWeight: 0.95, turbidityFixed: 0.85 });
 over(
-  'v kalné bouřlivé vodě vzácné události nenastávají',
-  kalny.pocty.treni === 0 && kalny.pocty.svit === 0 && kalny.pocty.velryba === 0,
-  JSON.stringify(kalny.pocty),
+  'rare events do not happen in murky stormy water',
+  turbid.counts.spawning === 0 && turbid.counts.glow === 0 && turbid.counts.whale === 0,
+  JSON.stringify(turbid.counts),
 );
-const vUvodu = simulujRok(1, { uvod: true });
+const inIntro = simulateYear(1, { intro: true });
 over(
-  'během úvodu se nespustí žádná vzácná událost',
-  vUvodu.pocty.treni === 0 && vUvodu.pocty.svit === 0 && vUvodu.pocty.velryba === 0,
-  JSON.stringify(vUvodu.pocty),
+  'no rare event starts during the intro',
+  inIntro.counts.spawning === 0 && inIntro.counts.glow === 0 && inIntro.counts.whale === 0,
+  JSON.stringify(inIntro.counts),
 );
-const sHosty = simulujRok(1, { hostDny: new Set(Array.from({ length: 365 }, (_, i) => i)) });
+const withGuests = simulateYear(1, { hostDays: new Set(Array.from({ length: 365 }, (_, i) => i)) });
 over(
-  'když je na útesu manta nebo kareta, druhá velká událost nenastane',
-  sHosty.pocty.treni === 0 && sHosty.pocty.svit === 0 && sHosty.pocty.velryba === 0,
-  JSON.stringify(sHosty.pocty),
+  'when a manta or a turtle is on the reef, a second large event does not happen',
+  withGuests.counts.spawning === 0 && withGuests.counts.glow === 0 && withGuests.counts.whale === 0,
+  JSON.stringify(withGuests.counts),
 );
 
-// Překlad shaderu tření korálů do WGSL (WebGPU) bez prohlížeče
+// Translation of the coral spawning shader to WGSL (WebGPU) without a browser
 {
-  const glslNaWgsl = new Function(`${wgslSrc}; return glslNaWgsl;`)();
-  // shadery vytáhneme ze zdroje: jen volání prog(...) s pravými společnými kusy
-  const shaderTreni = () => {
+  const glslToWgsl = new Function(`${wgslSrc}; return glslToWgsl;`)();
+  // take the shaders from the source: only prog(...) calls with the real shared pieces
+  const shaderSpawning = () => {
     const src = read('src/coral-spawning.js'),
-      volani = src.slice(src.indexOf('const pTreni = prog('), src.indexOf("let treniMa"));
-    return new Function(`${glslCommonSrc};${FILM_SRC};let v;const prog=(a,b)=>(v=[a,b]);${volani};return v;`)();
+      calling = src.slice(src.indexOf('const pSpawning = prog('), src.indexOf('let spawningReady'));
+    return new Function(`${glslCommonSrc};${FILM_SRC};let v;const prog=(a,b)=>(v=[a,b]);${calling};return v;`)();
   };
   let okWgsl = true,
     err = '';
   try {
-    const r = glslNaWgsl(...shaderTreni());
-    if (!r.vs || !r.fs) throw Error('prázdný WGSL');
+    const r = glslToWgsl(...shaderSpawning());
+    if (!r.vs || !r.fs) throw Error('empty WGSL');
   } catch (e) {
     okWgsl = false;
     err = e.message;
   }
-  over('shader tření korálů se čistě přeloží do WGSL pro WebGPU', okWgsl, err);
+  over('the coral spawning shader translates cleanly to WGSL for WebGPU', okWgsl, err);
 }
 
-// Texty cs/en pohromadě
+// Texts cs/en together
 over(
-  'viditelné texty mají cs i en pro všechny 3 události',
-  ['cs', 'en'].every((j) => M.VZAC_TEXTY[j] && M.VZAC_KLICE.every((k) => M.VZAC_TEXTY[j].udalosti[k]?.nazev)),
-  Object.keys(M.VZAC_TEXTY).join(', '),
+  'visible texts have cs and en for all 3 events',
+  ['cs', 'en'].every((j) => M.RARE_TEXTS[j] && M.RARE_KEYS.every((k) => M.RARE_TEXTS[j].events[k]?.title)),
+  Object.keys(M.RARE_TEXTS).join(', '),
 );
 
-// ---- 2. Celý sestavený útes bez kreslení (tests/live-reef.mjs)
-const krok10 = `const dt=1/60,krok=(s)=>{for(let i=0;i<s*60;i++){T+=dt;TK+=dt;krokZivota(dt);if(i%1200===0)vzacNaplanuj()}};`;
+// ---- 2. The whole built reef without drawing (tests/live-reef.mjs)
+const step10 = `const dt=1/60,step=(s)=>{for(let i=0;i<s*60;i++){T+=dt;TK+=dt;lifeStep(dt);if(i%1200===0)rareSchedule()}};`;
 
-const [demoDen, demoNoc, demoUvod, urlTreni, urlSvit, urlVelryba] = await Promise.all([
-  // Ukázkový návštěvník ve dne po dobu 10 minut (600 s)
-  spustVedle(
-    'cas=2026-12-26T11:30:00&mraky=0&dni=60&panel=1',
-    `{UVOD=false;let videl=[];vzacNaplanuj();${krok10}
-     for(let m=0;m<10;m++){krok(60);if(VZAC&&!videl.includes(VZAC.k))videl.push(VZAC.k)}
-     window.VEN={videl,denik:VZAC_DENIK.map(z=>z.k)}}`,
-    { semeno: 1 },
+const [demoDay, demoNight, demoIntro, urlSpawning, urlGlow, urlWhale] = await Promise.all([
+  // A demo visitor by day for 10 minutes (600 s)
+  launchBeside(
+    'time=2026-12-26T11:30:00&clouds=0&days=60&panel=1',
+    `{INTRO=false;let saw=[];rareSchedule();${step10}
+     for(let m=0;m<10;m++){step(60);if(RARE&&!saw.includes(RARE.k))saw.push(RARE.k)}
+     window.OUT_DIR={saw,diary:RARE_DIARY.map(z=>z.k)}}`,
+    { seed: 1 },
   ),
-  // Ukázkový návštěvník v noci po dobu 10 minut (600 s)
-  spustVedle(
-    'cas=2027-01-07T23:30:00&mraky=0&dni=60&panel=1',
-    `{UVOD=false;let videl=[];vzacNaplanuj();${krok10}
-     for(let m=0;m<10;m++){krok(60);if(VZAC&&!videl.includes(VZAC.k))videl.push(VZAC.k)}
-     window.VEN={videl,denik:VZAC_DENIK.map(z=>z.k)}}`,
-    { semeno: 2 },
+  // A demo visitor at night for 10 minutes (600 s)
+  launchBeside(
+    'time=2027-01-07T23:30:00&clouds=0&days=60&panel=1',
+    `{INTRO=false;let saw=[];rareSchedule();${step10}
+     for(let m=0;m<10;m++){step(60);if(RARE&&!saw.includes(RARE.k))saw.push(RARE.k)}
+     window.OUT_DIR={saw,diary:RARE_DIARY.map(z=>z.k)}}`,
+    { seed: 2 },
   ),
-  // Během úvodu se nic nespustí ani za 10 minut
-  spustVedle(
-    'cas=2026-12-26T11:30:00&mraky=0&dni=60&uvod=1',
-    `{vzacNaplanuj();${krok10}
-     let byla=false;for(let m=0;m<10;m++){krok(60);if(VZAC)byla=true}
-     window.VEN={byla,denik:VZAC_DENIK.length}}`,
-    { semeno: 3 },
+  // During the intro nothing starts even in 10 minutes
+  launchBeside(
+    'time=2026-12-26T11:30:00&clouds=0&days=60&intro=1',
+    `{rareSchedule();${step10}
+     let seen=false;for(let m=0;m<10;m++){step(60);if(RARE)seen=true}
+     window.OUT_DIR={seen,diary:RARE_DIARY.length}}`,
+    { seed: 3 },
   ),
-  // Přímá adresa #treni
-  spustVedle(
-    'cas=2026-06-01T23:30:00&mraky=0&dni=60&panel=1&vzac=treni',
-    `{vzacNaplanuj();for(let i=0;i<180;i++){T+=1/60;krokZivota(1/60)}
-     nb=0;vzacBody();
-     window.VEN={k:VZAC&&VZAC.k,treni:TRENI,bodu:(treniZaloz(),treniMa),log:VZAC_DENIK.length,videno:!!VZAC_VIDENO.treni,
-       atlas:ATLAS_VSE.some(a=>a.k=='v_treni')}}`,
-    { semeno: 4 },
+  // Direct address #spawning
+  launchBeside(
+    'time=2026-06-01T23:30:00&clouds=0&days=60&panel=1&rare=spawning',
+    `{rareSchedule();for(let i=0;i<180;i++){T+=1/60;lifeStep(1/60)}
+     nb=0;rarePoints();
+     window.OUT_DIR={k:RARE&&RARE.k,spawning:SPAWNING,points:(spawningCreate(),spawningReady),log:RARE_DIARY.length,seen:!!RARE_SEEN.spawning,
+       atlas:ATLAS_ALL.some(a=>a.k=='v_spawning')}}`,
+    { seed: 4 },
   ),
-  // Přímá adresa #svit
-  spustVedle(
-    'cas=2027-01-07T23:30:00&mraky=0&dni=60&panel=1&vzac=svit',
-    `{vzacNaplanuj();for(let i=0;i<300;i++){T+=1/60;krokZivota(1/60)}
-     nb=0;vzacBody();
-     window.VEN={k:VZAC&&VZAC.k,sila:vzacSila('svit'),bodu:nb,log:VZAC_DENIK.length,videno:!!VZAC_VIDENO.svit,
-       atlas:ATLAS_VSE.some(a=>a.k=='v_svit')}}`,
-    { semeno: 5 },
+  // Direct address #glow
+  launchBeside(
+    'time=2027-01-07T23:30:00&clouds=0&days=60&panel=1&rare=glow',
+    `{rareSchedule();for(let i=0;i<300;i++){T+=1/60;lifeStep(1/60)}
+     nb=0;rarePoints();
+     window.OUT_DIR={k:RARE&&RARE.k,power:rarePower('glow'),points:nb,log:RARE_DIARY.length,seen:!!RARE_SEEN.glow,
+       atlas:ATLAS_ALL.some(a=>a.k=='v_glow')}}`,
+    { seed: 5 },
   ),
-  // Přímá adresa #velryba
-  spustVedle(
-    'cas=2026-12-26T11:30:00&mraky=0&dni=60&panel=1&vzac=velryba',
-    `{vzacNaplanuj();for(let i=0;i<180;i++){T+=1/60;krokZivota(1/60)}
-     window.VEN={k:VZAC&&VZAC.k,sila:vzacSila('velryba'),log:VZAC_DENIK.length,videno:!!VZAC_VIDENO.velryba,
-       atlas:ATLAS_VSE.some(a=>a.k=='v_velryba')}}`,
-    { semeno: 6 },
+  // Direct address #whale
+  launchBeside(
+    'time=2026-12-26T11:30:00&clouds=0&days=60&panel=1&rare=whale',
+    `{rareSchedule();for(let i=0;i<180;i++){T+=1/60;lifeStep(1/60)}
+     window.OUT_DIR={k:RARE&&RARE.k,power:rarePower('whale'),log:RARE_DIARY.length,seen:!!RARE_SEEN.whale,
+       atlas:ATLAS_ALL.some(a=>a.k=='v_whale')}}`,
+    { seed: 6 },
   ),
 ]);
-// Starý uložený stav bez ST.vzac se bezpečně načte (na hlavním vlákně kvůli funkci v localStorage)
-const starySave = await spustUtes(
+// An old saved state without ST.rare loads safely (on the main thread because of a function in localStorage)
+const oldSave = await launchReef(
   'panel=1',
-  `{window.VEN={dny:ST.dny,k:EKO.k,ok:typeof vzacNaplanuj=='function'}}`,
+  `{window.OUT_DIR={days:ST.days,k:ECO.k,ok:typeof rareSchedule=='function'}}`,
   {
-    semeno: 7,
-    okno: {
+    seed: 7,
+    window: {
       localStorage: {
-        getItem: (k) => (k == 'utes' ? JSON.stringify({ dny: 42, den: '2026-12-20', prvni: false }) : null),
+        getItem: (k) => (k == 'utes' ? JSON.stringify({ days: 42, day: '2026-12-20', first: false }) : null),
         setItem() {},
         removeItem() {},
       },
@@ -312,35 +405,45 @@ const starySave = await spustUtes(
 );
 
 over(
-  'ukázkový návštěvník (den, 10 min) uvidí aspoň jednu vzácnou událost',
-  demoDen.denik.length >= 1,
-  demoDen.denik.join(', ') || 'žádná',
+  'a demo visitor (day, 10 min) sees at least one rare event',
+  demoDay.diary.length >= 1,
+  demoDay.diary.join(', ') || 'none',
 );
 over(
-  'ukázkový návštěvník (noc, 10 min) uvidí aspoň jednu vzácnou událost',
-  demoNoc.denik.length >= 1,
-  demoNoc.denik.join(', ') || 'žádná',
+  'a demo visitor (night, 10 min) sees at least one rare event',
+  demoNight.diary.length >= 1,
+  demoNight.diary.join(', ') || 'none',
 );
-over('v živém útesu se při úvodu nic nespustí', !demoUvod.byla && demoUvod.denik === 0);
+over('nothing starts on a live reef during the intro', !demoIntro.seen && demoIntro.diary === 0);
 over(
-  'adresa #treni spustí tření, vykreslí vajíčka, zapíše do logu i Atlasu',
-  urlTreni.k == 'treni' && urlTreni.treni > 0.5 && urlTreni.bodu > 50 && urlTreni.log >= 1 && urlTreni.videno && urlTreni.atlas,
-  `TRENI=${urlTreni.treni.toFixed(2)}, bodů=${urlTreni.bodu}`,
-);
-over(
-  'adresa #svit spustí svítící noc, rozsvítí plankton, zapíše do logu i Atlasu',
-  urlSvit.k == 'svit' && urlSvit.sila > 0.5 && urlSvit.bodu > 10 && urlSvit.log >= 1 && urlSvit.videno && urlSvit.atlas,
-  `síla=${urlSvit.sila.toFixed(2)}, bodů=${urlSvit.bodu}`,
-);
-over(
-  'adresa #velryba spustí zpěv velryby, zapíše do logu i Atlasu',
-  urlVelryba.k == 'velryba' && urlVelryba.sila > 0.5 && urlVelryba.log >= 1 && urlVelryba.videno && urlVelryba.atlas,
-  `síla=${urlVelryba.sila.toFixed(2)}`,
+  'the address #spawning starts spawning, draws the eggs, writes to the log and the Atlas',
+  urlSpawning.k == 'spawning' &&
+    urlSpawning.spawning > 0.5 &&
+    urlSpawning.points > 50 &&
+    urlSpawning.log >= 1 &&
+    urlSpawning.seen &&
+    urlSpawning.atlas,
+  `SPAWNING=${urlSpawning.spawning.toFixed(2)}, points=${urlSpawning.points}`,
 );
 over(
-  'starý uložený postup bez ST.vzac se načte beze ztráty',
-  starySave.dny === 42 && starySave.ok,
-  `dny=${starySave.dny}`,
+  'the address #glow starts the glowing night, lights the plankton, writes to the log and the Atlas',
+  urlGlow.k == 'glow' &&
+    urlGlow.power > 0.5 &&
+    urlGlow.points > 10 &&
+    urlGlow.log >= 1 &&
+    urlGlow.seen &&
+    urlGlow.atlas,
+  `power=${urlGlow.power.toFixed(2)}, points=${urlGlow.points}`,
+);
+over(
+  'the address #whale starts the whale song, writes to the log and the Atlas',
+  urlWhale.k == 'whale' && urlWhale.power > 0.5 && urlWhale.log >= 1 && urlWhale.seen && urlWhale.atlas,
+  `power=${urlWhale.power.toFixed(2)}`,
+);
+over(
+  'old saved progress without ST.rare loads without a loss',
+  oldSave.days === 42 && oldSave.ok,
+  `days=${oldSave.days}`,
 );
 
-process.exit(chyb ? 1 : 0);
+process.exit(errorCount ? 1 : 0);

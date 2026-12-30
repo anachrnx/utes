@@ -1,52 +1,52 @@
-// Malé zkoušky pohybu ryb v laboratoři (src/lab.js): node tests/lab.mjs [část názvu]
-// Každý soubor tests/lab/*.json je jedna scéna: adresa (za #), kolik vteřin běží a meze, které nesmí překročit:
-//   zasek     nejdéle vteřin bez pohybu, když má ryba plavat
-//   hloubka   nejhlubší průnik těla do korálu nebo skály v cm
-//   klid      nejvyšší rychlost na konci v cm/s (jestli ryba po úniku zpomalí)
-//   yMax      nejvyšší poloha, hladina je kolem 74
-//   dal       nejvyšší vzdálenost od středu scény v cm
-//   dosla     kolikrát aspoň doplave k cíli
-//   ulovena   true/false, jak dopadne lov
-//   lovil     true: lov opravdu začal; dohrano true: a do konce scény skončil
-// znamaChyba: číslo issue. Zkouška pak má selhat; až začne procházet, test to ohlásí a značka se smaže.
-// Všechny scény běží v jednom útesu za sebou a celé se odehrají pod vteřinu. Každou jde otevřít v prohlížeči: npm run dev a adresa.
+// Small tests of fish movement in the lab (src/lab.js): node tests/lab.mjs [part of the name]
+// Every file tests/lab/*.json is one scene: an address (after #), how many seconds it runs and the limits it must not exceed:
+//   stuck     longest time in seconds without movement when a fish should swim
+//   depth     deepest push of the body into a coral or rock in cm
+//   calm      highest speed at the end in cm/s (whether a fish slows down after an escape)
+//   yMax      highest position, the surface is around 74
+//   farther   largest distance from the centre of the scene in cm
+//   arrived   at least how many times it swims to the target
+//   captured  true/false, how the hunt ends
+//   hunted    true: the hunt really started; playedOut true: and ended before the end of the scene
+// knownBug: the number of an issue. The test should then fail; once it starts to pass, the test says so and the mark is deleted.
+// All scenes run in one reef one after another and play out in under a second. Each can be opened in the browser: npm run dev and the address.
 import fs from 'fs';
-import { spustUtes } from './live-reef.mjs';
+import { launchReef } from './live-reef.mjs';
 import { DEV } from './repro.mjs';
-const SCENY = fs
+const SCENES = fs
   .readdirSync('tests/lab')
   .filter((f) => f.endsWith('.json') && f.includes(process.argv[2] || ''))
   .map((f) => ({ f, ...JSON.parse(fs.readFileSync('tests/lab/' + f, 'utf8')) }));
-const V = await spustUtes(
-  'lab=prazdno&semeno=1',
-  `window.VEN=${JSON.stringify(SCENY)}.map((s)=>{
-    const beh=()=>{
-      const S=LAB.postav(s.adresa),F=LAB.vsechny(),n=Math.round(s.sekund*60),o=S.skala?[0,0,0]:[-5.5,-2.5,0];
-      let dal=0,ulovena=false,lovil=!!LOV;
-      for(let i=0;i<n;i++){LAB.krok(false);for(const f of F)dal=Math.max(dal,vzdal(f.p,o));lovil=lovil||!!LOV;if(F.some((f)=>f.chycen||f.pryc))ulovena=true}
-      const M=F.map(LAB.mereni),x=(k)=>+Math.max(0,...M.map((m)=>m[k])).toFixed(2);
-      return {neznam:S.neznam,ryb:F.length,zasek:x('nejZasek'),hloubka:x('hloubka'),yMax:+Math.max(...M.map((m)=>m.yMax)).toFixed(1),
-        klid:+Math.max(...F.map((f)=>f.v)).toFixed(1),dal:+dal.toFixed(1),dosla:Math.min(...F.map((f)=>f.labDosla||0)),ulovena,lovil,dohrano:lovil&&!LOV,otisk:JSON.stringify([F.map((f)=>f.p),sR])};
+const V = await launchReef(
+  'lab=empty&seed=1',
+  `window.OUT_DIR=${JSON.stringify(SCENES)}.map((s)=>{
+    const run=()=>{
+      const S=LAB.build(s.address),F=LAB.all(),n=Math.round(s.seconds*60),o=S.rock?[0,0,0]:[-5.5,-2.5,0];
+      let farther=0,captured=false,hunted=!!HUNT;
+      for(let i=0;i<n;i++){LAB.step(false);for(const f of F)farther=Math.max(farther,dist(f.p,o));hunted=hunted||!!HUNT;if(F.some((f)=>f.caught||f.gone))captured=true}
+      const M=F.map(LAB.measurement),x=(k)=>+Math.max(0,...M.map((m)=>m[k])).toFixed(2);
+      return {unknown:S.unknown,fishRow:F.length,stuck:x('worstStuck'),depth:x('depth'),yMax:+Math.max(...M.map((m)=>m.yMax)).toFixed(1),
+        calm:+Math.max(...F.map((f)=>f.v)).toFixed(1),farther:+farther.toFixed(1),arrived:Math.min(...F.map((f)=>f.labArrived||0)),captured,hunted,playedOut:hunted&&!HUNT,fingerprint:JSON.stringify([F.map((f)=>f.p),sR])};
     };
-    const a=beh(),b=beh();
-    return {...a,stejne:a.otisk==b.otisk,otisk:''};
+    const a=run(),b=run();
+    return {...a,equally:a.fingerprint==b.fingerprint,fingerprint:''};
   })`,
 );
-let chyb = 0;
-SCENY.forEach((s, i) => {
+let errorCount = 0;
+SCENES.forEach((s, i) => {
   const v = V[i],
-    zle = Object.entries(s.meze)
-      .filter(([k, m]) => (typeof m == 'boolean' ? v[k] !== m : k == 'dosla' ? v[k] < m : !(v[k] <= m)))
-      .map(([k, m]) => `${k} ${v[k]} (mez ${m})`);
-  const ceka = s.znamaChyba && zle.length; // omlouvá jen překročené meze, ne to, co následuje
-  if (s.znamaChyba && !zle.length) zle.push(`známá chyba #${s.znamaChyba} se už neprojevuje, smaž znamaChyba`);
-  const mezi = zle.length;
-  if (!v.stejne) zle.push('podruhé to dopadlo jinak');
-  if (v.neznam.length) zle.push('laboratoř nezná ' + v.neznam);
-  if (!v.ryb) zle.push('ve scéně nic neplave');
-  const ok = !zle.length || (ceka && zle.length == mezi);
-  if (!ok) chyb++;
-  console.log(`${ok ? 'ok   ' : 'CHYBA'} ${s.nazev}${ok && ceka ? ` (známá chyba #${s.znamaChyba}: ${zle.join(', ')})` : zle.length ? ': ' + zle.join(', ') : ''}`);
-  if (!ok) console.log(`  Repro: ${DEV}/#${s.adresa}&debug=vektory,stopa,hitbox`);
+    bad = Object.entries(s.bounds)
+      .filter(([k, m]) => (typeof m == 'boolean' ? v[k] !== m : k == 'arrived' ? v[k] < m : !(v[k] <= m)))
+      .map(([k, m]) => `${k} ${v[k]} (limit ${m})`);
+  const waits = s.knownBug && bad.length; // it excuses only exceeded limits, not what follows
+  if (s.knownBug && !bad.length) bad.push(`known bug #${s.knownBug} no longer shows, delete knownBug`);
+  const between = bad.length;
+  if (!v.equally) bad.push('the second run ended differently');
+  if (v.unknown.length) bad.push('the lab does not know ' + v.unknown);
+  if (!v.fishRow) bad.push('nothing swims in the scene');
+  const ok = !bad.length || (waits && bad.length == between);
+  if (!ok) errorCount++;
+  console.log(`${ok ? 'ok   ' : 'ERROR'} ${s.title}${ok && waits ? ` (known bug #${s.knownBug}: ${bad.join(', ')})` : bad.length ? ': ' + bad.join(', ') : ''}`);
+  if (!ok) console.log(`  Repro: ${DEV}/#${s.address}&debug=vectors,trail,hitbox`);
 });
-process.exit(chyb || !SCENY.length ? 1 : 0);
+process.exit(errorCount || !SCENES.length ? 1 : 0);

@@ -1,5 +1,5 @@
-// ---------- povrchy skály: opakovatelná textura spočítaná při startu
-const SUMG = `
+// ---------- rock surfaces: a repeatable texture computed at start
+const NOISE_GLSL = `
 uvec3 hh(uvec3 v){
   v=v*1664525u+1013904223u;
   v.x+=v.y*v.z;
@@ -57,11 +57,11 @@ float fb(vec2 u,int p,int s,int n){
 const pDet = prog(
   VQ,
   HL +
-    SUMG +
+    NOISE_GLSL +
     `in vec2 q;
 layout(location=0)out vec4 o;
 uniform int uCo;
-float vys(vec2 u){
+float explanation(vec2 u){
   vec2 w=u+vec2(gn(u,6,1),gn(u,6,2))*.03;
   vec3 a=wo(w,14,3),b=wo(w,41,4),c=wo(w,97,5);
   float h=(1.-a.x)*.5*smoothstep(.0,.25,a.y-a.x);
@@ -74,7 +74,7 @@ float vys(vec2 u){
 void main(){
   if(uCo==0){
     float e=1./1024.;
-    float h=vys(q),x=vys(q+vec2(e,0)),y=vys(q+vec2(0,e));
+    float h=explanation(q),x=explanation(q+vec2(e,0)),y=explanation(q+vec2(0,e));
     vec2 n=vec2(h-x,h-y)*6.;
     o=vec4(n*.5+.5,clamp(h*.6+.2,0.,1.),1.);
   } else{
@@ -90,23 +90,23 @@ void main(){
 }`,
   'detail',
 );
-const detail = async (co) => {
-  const x = tex(1024, 1024, gl.RGBA8, 0, 0, { mip: 1, opak: 1, an: 4 }),
+const detail = async (what) => {
+  const x = tex(1024, 1024, gl.RGBA8, 0, 0, { mip: 1, repeatTex: 1, an: 4 }),
     f = fbo(x);
   gl.viewport(0, 0, 1024, 1024);
-  jed(pDet);
-  un({ uCo: co });
-  if (gl.zaznamRour && !gl.roury.stare && !pDet.p.cache.size) {
-    gl.zaznamRour(true);
-    plocha();
-    gl.zaznamRour(false);
-    await gl.pripravRoury();
+  identityOf(pDet);
+  un({ uCo: what });
+  if (gl.pipelineRecord && !gl.pipelines.old && !pDet.p.cache.size) {
+    gl.pipelineRecord(true);
+    patchArea();
+    gl.pipelineRecord(false);
+    await gl.preparePipelines();
     gl.bindFramebuffer(gl.FRAMEBUFFER, f);
     gl.viewport(0, 0, 1024, 1024);
-    jed(pDet);
-    un({ uCo: co });
+    identityOf(pDet);
+    un({ uCo: what });
   }
-  plocha();
+  patchArea();
   gl.bindTexture(gl.TEXTURE_2D, x);
   gl.generateMipmap(gl.TEXTURE_2D);
   return x;
@@ -114,12 +114,12 @@ const detail = async (co) => {
 gl.disable(gl.DEPTH_TEST);
 const T_DET = await detail(0),
   T_BAR = await detail(1);
-// ---------- lom světla na hladině: síť paprsků dopadlých na dno
+// ---------- refraction of light on the surface: a grid of rays that fell to the bottom
 const KN = 512,
-  T_KAU = tex(KN, KN, gl.R16F, 0, 0, { mip: 1, opak: 1 }),
-  F_KAU = fbo(T_KAU);
+  T_CAUSTICS = tex(KN, KN, gl.R16F, 0, 0, { mip: 1, repeatTex: 1 }),
+  F_CAUSTICS = fbo(T_CAUSTICS);
 const KS = 220,
-  kau = (() => {
+  causticsPass = (() => {
     const va = gl.createVertexArray(),
       e = gl.createBuffer(),
       I = new Uint32Array(KS * KS * 6);
@@ -139,7 +139,7 @@ const KS = 220,
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW);
     return { va, m: k, t: gl.UNSIGNED_INT };
   })();
-const VLNY = [];
+const WAVES = [];
 {
   let s = 5;
   const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -149,10 +149,10 @@ const VLNY = [];
     const x = Math.round(Math.cos(a) * k),
       y = Math.round(Math.sin(a) * k),
       l = Math.hypot(x, y) || 1;
-    VLNY.push(x || 1, y, 0.021 / Math.pow(l, 1.32), r() * 6.283);
+    WAVES.push(x || 1, y, 0.021 / Math.pow(l, 1.32), r() * 6.283);
   }
 }
-const pKau = prog(
+const pCaustics = prog(
   `#version 300 es
 precision highp float;
 uniform float uT;
@@ -177,5 +177,5 @@ void main(){
   vec2 a=dFdx(o),b=dFdy(o);
   c=vec4(min(abs(a.x*b.y-a.y*b.x)*${KN * KN}.,14.));
 }`,
-  'kaustika',
+  'caustics',
 );

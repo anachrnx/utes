@@ -1,5 +1,5 @@
-// Testy pro pohled nad hladinu v Node (bez prohlížeče): překlad GLSL -> WGSL, logika oblohy, přechodu a zvuku.
-// Spuštění: node tests/above-water.mjs
+// Tests of the view above the surface in Node (without a browser): GLSL -> WGSL translation, logic of the sky, crossing and sound.
+// Run: node tests/above-water.mjs
 import fs from 'fs';
 import vm from 'vm';
 import assert from 'assert';
@@ -7,16 +7,16 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const cti = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const readSaved = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
-// 1. Překlad shaderů pFin i pNad přes skutečný src/glsl-to-wgsl.js
+// 1. Translation of the shaders pFinal and pAbove through the real src/glsl-to-wgsl.js
 const ctxWgsl = {};
 vm.runInNewContext(
-  cti('src/glsl-to-wgsl.js') + '\nthis.glslNaWgsl = glslNaWgsl;',
+  readSaved('src/glsl-to-wgsl.js') + '\nthis.glslToWgsl = glslToWgsl;',
   ctxWgsl,
   { filename: 'glsl-to-wgsl.js' },
 );
-const { glslNaWgsl } = ctxWgsl;
+const { glslToWgsl } = ctxWgsl;
 
 const VQ = `#version 300 es
 out vec2 q;
@@ -25,66 +25,66 @@ void main(){
   gl_Position=vec4(q*2.-1.,1.,1.);
 }`;
 
-// Získáme GLSL konstanty ze zdrojových souborů (HL, VODA, STIN, HLADINA, FILM, FIN_T, NAD_GLSL)
+// Get the GLSL constants from the source files (HL, WATER, SHADOW, SURFACE, FILM, FIN_T, ABOVE_GLSL)
 const ctxGlsl = {
-  prog: (v, f, jm) => ({ v, f, jm }),
+  prog: (v, f, kind) => ({ v, f, kind }),
   VQ,
-  PREDEM: [],
-  KUZE_POZDEJI: [],
+  AHEAD: [],
+  SKINS_LATER: [],
   H: new URLSearchParams(''),
-  kam: { x: 0, y: 0, cx: 0, cy: 0 },
-  NAHORE: 36,
-  kamera: () => {},
+  whereTo: { x: 0, y: 0, cx: 0, cy: 0 },
+  TOP: 36,
+  camera: () => {},
   window: {},
 };
-// Vytáhneme jen šablony shaderů z glsl-common, postprocess a above-water
-const glslCommon = cti('src/glsl-common.js');
-const postSrc = cti('src/postprocess.js');
-const aboveSrc = cti('src/above-water.js');
+// Take only the shader templates from glsl-common, postprocess and above-water
+const glslCommon = readSaved('src/glsl-common.js');
+const postSrc = readSaved('src/postprocess.js');
+const aboveSrc = readSaved('src/above-water.js');
 vm.runInNewContext(
   glslCommon +
     '\n' +
     postSrc +
     '\n' +
     aboveSrc +
-    '\nthis.SH = { pFin, pNad, NAD_HY, NAD_TEXTY, nadUniformy, nadKrok, nadSkryjZivot };',
+    '\nthis.SH = { pFinal, pAbove, ABOVE_SURFACE_Y, ABOVE_TEXTS, aboveUniforms, aboveStep, aboveHideLife };',
   ctxGlsl,
   { filename: 'shaders-bundle.js' },
 );
 
-const { pFin, pNad, NAD_HY, NAD_TEXTY } = ctxGlsl.SH;
-assert.strictEqual(NAD_HY, 74, 'NAD_HY musí být 74');
-assert.ok(NAD_TEXTY.cs && NAD_TEXTY.en, 'Texty musí mít cs i en');
+const { pFinal, pAbove, ABOVE_SURFACE_Y, ABOVE_TEXTS } = ctxGlsl.SH;
+assert.strictEqual(ABOVE_SURFACE_Y, 74, 'ABOVE_SURFACE_Y must be 74');
+assert.ok(ABOVE_TEXTS.cs && ABOVE_TEXTS.en, 'Texts must have cs and en');
 
-// Ověříme překlad obou programů do WGSL
-const wFin = glslNaWgsl(pFin.v, pFin.f);
-assert.ok(wFin.vs.includes('@vertex') && wFin.fs.includes('@fragment'), 'pFin se nepřeložil do WGSL');
+// Check the translation of both programs to WGSL
+const wFin = glslToWgsl(pFinal.v, pFinal.f);
+assert.ok(wFin.vs.includes('@vertex') && wFin.fs.includes('@fragment'), 'pFin did not translate to WGSL');
 
-const wNad = glslNaWgsl(pNad.v, pNad.f);
-assert.ok(wNad.vs.includes('@vertex') && wNad.fs.includes('@fragment'), 'pNad se nepřeložil do WGSL');
-for (const u of ['uSlSm', 'uMeSm', 'uNeb', 'uBou', 'uFilm', 'uZivot', 'uPt', 'uRy', 'uSp', 'uKr']) {
+const wAbove = glslToWgsl(pAbove.v, pAbove.f);
+assert.ok(wAbove.vs.includes('@vertex') && wAbove.fs.includes('@fragment'), 'pAbove did not translate to WGSL');
+for (const u of ['uSunDir', 'uMoonDir', 'uSky', 'uStormy', 'uFilm', 'uLife', 'uBirds', 'uJumpFish', 'uSplash', 'uRings']) {
   assert.ok(
-    wNad.uni.some((x) => x.n === u),
-    'v WGSL uniformech pNad chybí ' + u,
+    wAbove.uni.some((x) => x.n === u),
+    'missing in the WGSL uniforms of pAbove: ' + u,
   );
   assert.ok(
     !wFin.uni.some((x) => x.n === u),
-    'pFin pod vodou nesmí obsahovat nový uniform ' + u,
+    'pFinal under water must not contain a new uniform ' + u,
   );
 }
 console.log(
-  `OK    překlad GLSL -> WGSL: pFin (${wFin.uni.length} uniformů, ${wFin.tex.length} textur), pNad (${wNad.uni.length} uniformů, ${wNad.tex.length} textur)`,
+  `OK    GLSL -> WGSL translation: pFin (${wFin.uni.length} uniforms, ${wFin.tex.length} textures), pAbove (${wAbove.uni.length} uniforms, ${wAbove.tex.length} textures)`,
 );
 
-// 2. Test logiky oblohy (východ, poledne, západ, úplněk, nov, bouřka ve dne i v noci) a přechodu přes hladinu
-function vytvorSvet(hashStr) {
+// 2. Test of the sky logic (sunrise, noon, sunset, full moon, new moon, storm by day and night) and of crossing the surface
+function createWorld(hashStr) {
   const ctx = {
     window: { matchMedia: () => ({ matches: false }) },
     matchMedia: () => ({ matches: false }),
     location: { hash: '#' + hashStr, search: '', protocol: 'file:' },
     WEB: null,
     H: new URLSearchParams(hashStr),
-    cis: (k, d) => {
+    numParam: (k, d) => {
       const p = new URLSearchParams(hashStr);
       return p.has(k) ? +p.get(k) : d;
     },
@@ -93,44 +93,44 @@ function vytvorSvet(hashStr) {
       return v.map((x) => x / l);
     },
     lerp: (a, b, t) => (Array.isArray(a) ? a.map((x, i) => x + (b[i] - x) * t) : a + (b - a) * t),
-    prog: (v, f, jm) => ({ v, f, jm }),
+    prog: (v, f, kind) => ({ v, f, kind }),
     VQ,
-    PREDEM: [],
-    KUZE_POZDEJI: [],
-    kam: { x: 0, y: 0, cx: 0, cy: 0 },
-    NAHORE: 36,
+    AHEAD: [],
+    SKINS_LATER: [],
+    whereTo: { x: 0, y: 0, cx: 0, cy: 0 },
+    TOP: 36,
     NEAR: 8,
     FAR: 2200,
-    PRES: [1, 1],
+    OVERSCAN: [1, 1],
     TGY: 0.255,
     TGX: 0.38,
-    OKO: [-4, 41.5, 79],
+    EYE: [-4, 41.5, 79],
     VP: new Float32Array(16),
     IVP: new Float32Array(16),
     cv: { width: 960, height: 600 },
-    pohled: () => new Float32Array(16),
+    viewDir: () => new Float32Array(16),
     persp: () => new Float32Array(16),
     mul: () => new Float32Array(16),
     inv: () => new Float32Array(16),
-    kamera: () => {},
-    EKO: { kal: 0, zp: 0, p: 0.2, kh: 0 },
-    rocni: () => 0,
-    UTES_NAST: {},
-    LAB_ADRESA: false,
+    camera: () => {},
+    ECO: { turbidity: 0, neglect: 0, p: 0.2, kh: 0 },
+    seasonal: () => 0,
+    REEF_SETTINGS: {},
+    LAB_ADDRESS: false,
     window: { Date },
-    zadej: () => {},
-    NAS: { scena: '' },
+    submitDraw: () => {},
+    SETTINGS: { scene: '' },
     T: 20,
-    PEV: false,
+    FIXED_TIME: false,
     AU: null,
     HU: null,
-    hlasC: 0,
-    filmZvuk: null,
-    zvukBezi: () => false,
+    voiceTarget: 0,
+    filmSound: null,
+    soundRunning: () => false,
     document: { hidden: false },
-    svet: () => ({}),
-    SVL: { S: [0, 1, 0], uKau: 0.8 },
-    OBRAZY: [{}],
+    world: () => ({}),
+    NOW_LIGHT: { S: [0, 1, 0], uCaustics: 0.8 },
+    PICTURES: [{}],
     R: {},
     T_DET: null,
     W: 960,
@@ -138,151 +138,151 @@ function vytvorSvet(hashStr) {
     gl: {},
     post: () => {},
   };
-  const kod =
-    cti('src/glsl-common.js') +
+  const code =
+    readSaved('src/glsl-common.js') +
     '\n' +
-    cti('src/postprocess.js') +
+    readSaved('src/postprocess.js') +
     '\n' +
-    cti('src/light.js') +
+    readSaved('src/light.js') +
     '\n' +
-    cti('src/random.js') +
+    readSaved('src/random.js') +
     '\n' +
-    cti('src/sky.js') +
+    readSaved('src/sky.js') +
     '\n' +
-    cti('src/above-water.js') +
-    '\nthis.API = { nadUniformy, nadKrok, nadSkryjZivot, nadZvukKrok, nadSkok, NAD_TEST, NAD_HY, setOko: (y) => { OKO[1] = y; }, setT: (t) => { T = t; }, getOko: () => OKO, kamera: () => kamera(), setAudio: (au, hu, hl) => { AU = au; HU = hu; hlasC = hl; } };';
-  vm.runInNewContext(kod, ctx, { filename: 'sim-' + hashStr });
+    readSaved('src/above-water.js') +
+    '\nthis.API = { aboveUniforms, aboveStep, aboveHideLife, aboveSoundStep, aboveJump, ABOVE_TEST, ABOVE_SURFACE_Y, setEye: (y) => { EYE[1] = y; }, setT: (t) => { T = t; }, getEye: () => EYE, camera: () => camera(), setAudio: (au, hu, hl) => { AU = au; HU = hu; voiceTarget = hl; } };';
+  vm.runInNewContext(code, ctx, { filename: 'sim-' + hashStr });
   return ctx.API;
 }
 
-// Bez parametru #nad a pod vodou: nadKrok vrací null (nulový zásah pod vodou)
+// Without the parameter #above and under water: aboveStep returns null (no effect under water)
 {
-  const a = vytvorSvet('t=20&stav=0&dni=60');
-  assert.strictEqual(a.NAD_TEST, null, 'bez #nad musí být NAD_TEST null');
-  assert.strictEqual(a.nadKrok(0.016), null, 'pod vodou (y=41.5) musí nadKrok vrátit null');
-  assert.strictEqual(a.nadSkryjZivot(), false, 'pod vodou se život nesmí skrývat');
+  const a = createWorld('t=20&state=0&days=60');
+  assert.strictEqual(a.ABOVE_TEST, null, 'without #above ABOVE_TEST must be null');
+  assert.strictEqual(a.aboveStep(0.016), null, 'under water (y=41.5) aboveStep must return null');
+  assert.strictEqual(a.aboveHideLife(), false, 'life must not be hidden under water');
 }
 
-// Parametr #nad: nad hladinou, přesně na hladině, těsně pod hladinou
+// Parameter #above: above the surface, exactly on it, just below it
 {
-  const nad = vytvorSvet('t=20&stav=0&dni=60&nad=6');
-  assert.deepStrictEqual({ ...nad.NAD_TEST }, { y: 6, sk: -4, film: 0 });
-  nad.kamera();
-  assert.strictEqual(nad.getOko()[1], 80);
-  assert.strictEqual(nad.nadSkryjZivot(), true);
+  const above = createWorld('t=20&state=0&days=60&above=6');
+  assert.deepStrictEqual({ ...above.ABOVE_TEST }, { y: 6, sk: -4, film: 0 });
+  above.camera();
+  assert.strictEqual(above.getEye()[1], 80);
+  assert.strictEqual(above.aboveHideLife(), true);
 
-  const rez = vytvorSvet('t=20&stav=0&dni=60&nad=0');
-  assert.deepStrictEqual({ ...rez.NAD_TEST }, { y: 0, sk: 0, film: 0 });
-  rez.kamera();
-  assert.strictEqual(rez.getOko()[1], 74);
-  assert.strictEqual(rez.nadSkryjZivot(), false);
+  const cutView = createWorld('t=20&state=0&days=60&above=0');
+  assert.deepStrictEqual({ ...cutView.ABOVE_TEST }, { y: 0, sk: 0, film: 0 });
+  cutView.camera();
+  assert.strictEqual(cutView.getEye()[1], 74);
+  assert.strictEqual(cutView.aboveHideLife(), false);
 
-  const pod = vytvorSvet('t=20&stav=0&dni=60&nad=-1.8');
-  assert.deepStrictEqual({ ...pod.NAD_TEST }, { y: -1.8, sk: 4, film: 0 });
-  pod.kamera();
-  assert.ok(Math.abs(pod.getOko()[1] - 72.2) < 1e-6);
-  assert.strictEqual(pod.nadSkryjZivot(), false);
+  const under = createWorld('t=20&state=0&days=60&above=-1.8');
+  assert.deepStrictEqual({ ...under.ABOVE_TEST }, { y: -1.8, sk: 4, film: 0 });
+  under.camera();
+  assert.ok(Math.abs(under.getEye()[1] - 72.2) < 1e-6);
+  assert.strictEqual(under.aboveHideLife(), false);
 }
 
-// Všech 6 světelných stavů z kritérií přijetí
-const pripady = [
-  ['východ', 'cas=2026-06-20T03:15:00Z&mraky=.2&vitr=8&nad=6', (u) => u.uNeb[1] > 0.7 && u.uNeb[2] === 1 && u.uSlSm[1] > 0],
-  ['poledne', 'cas=2026-06-20T10:30:00Z&mraky=.15&vitr=8&nad=6', (u) => u.uNeb[0] > 0.9 && u.uSlSm[1] > 0.7],
-  ['západ', 'stav=2&dni=60&nad=6', (u) => u.uNeb[0] === 0 && u.uNeb[1] > 0.8 && u.uSlSm[1] > 0.05 && u.uSlSm[1] < 0.2],
-  ['úplněk', 'stav=3&dni=60&nad=6', (u) => u.uBou[0] > 0.9 && u.uBou[1] === 1 && u.uMeSm[1] > 0.05],
-  ['nov', 'stav=4&dni=60&nad=6', (u) => u.uBou[0] === 0 && u.uBou[1] === 1],
+// All 6 light states from the acceptance criteria
+const testCases = [
+  ['sunrise', 'time=2026-06-20T03:15:00Z&clouds=.2&wind=8&above=6', (u) => u.uSky[1] > 0.7 && u.uSky[2] === 1 && u.uSunDir[1] > 0],
+  ['noon', 'time=2026-06-20T10:30:00Z&clouds=.15&wind=8&above=6', (u) => u.uSky[0] > 0.9 && u.uSunDir[1] > 0.7],
+  ['sunset', 'state=2&days=60&above=6', (u) => u.uSky[0] === 0 && u.uSky[1] > 0.8 && u.uSunDir[1] > 0.05 && u.uSunDir[1] < 0.2],
+  ['full moon', 'state=3&days=60&above=6', (u) => u.uStormy[0] > 0.9 && u.uStormy[1] === 1 && u.uMoonDir[1] > 0.05],
+  ['new', 'state=4&days=60&above=6', (u) => u.uStormy[0] === 0 && u.uStormy[1] === 1],
   [
-    'bouřka v noci',
-    'cas=2027-01-07T23:30:00&mraky=1&dest=5&vitr=55&nad=6',
-    (u) => u.uNeb[3] === 1 && u.uBou[1] === 1 && u.uBou[2] > 0.1,
+    'storm at night',
+    'time=2027-01-07T23:30:00&clouds=1&rain=5&wind=55&above=6',
+    (u) => u.uSky[3] === 1 && u.uStormy[1] === 1 && u.uStormy[2] > 0.1,
   ],
 ];
-for (const [jm, h, ok] of pripady) {
-  const a = vytvorSvet(h);
-  a.kamera();
-  const u = a.nadKrok(0.016);
-  assert.ok(u, jm + ': nadKrok musí vrátit uniformy');
-  assert.ok(ok(u), `${jm}: neočekávaný stav ${JSON.stringify(u)}`);
-  // ověříme jednotkovou délku směrů a konečné hodnoty
-  assert.ok(Math.abs(Math.hypot(...u.uSlSm) - 1) < 1e-5, jm + ': uSlSm není jednotkový');
-  assert.ok(Math.abs(Math.hypot(...u.uMeSm) - 1) < 1e-5, jm + ': uMeSm není jednotkový');
-  for (const k of ['uSlSm', 'uMeSm', 'uNeb', 'uBou', 'uFilm'])
-    assert.ok(u[k].every(Number.isFinite), jm + ': NaN v ' + k);
+for (const [kind, h, ok] of testCases) {
+  const a = createWorld(h);
+  a.camera();
+  const u = a.aboveStep(0.016);
+  assert.ok(u, kind + ': aboveStep must return uniforms');
+  assert.ok(ok(u), `${kind}: unexpected state ${JSON.stringify(u)}`);
+  // check the unit length of directions and finite values
+  assert.ok(Math.abs(Math.hypot(...u.uSunDir) - 1) < 1e-5, kind + ': uSlSm is not a unit vector');
+  assert.ok(Math.abs(Math.hypot(...u.uMoonDir) - 1) < 1e-5, kind + ': uMeSm is not a unit vector');
+  for (const k of ['uSunDir', 'uMoonDir', 'uSky', 'uStormy', 'uFilm'])
+    assert.ok(u[k].every(Number.isFinite), kind + ': NaN v ' + k);
 }
-console.log('OK    všechny světelné stavy: východ, poledne, západ, úplněk, nov, bouřka v noci');
+console.log('OK    all light states: sunrise, noon, sunset, full moon, new moon, storm at night');
 
-// Život nad hladinou: ptáci jen za světla a v klidu, ryba skočí v každém úseku jednou a vrátí se do vody
+// Life above the surface: birds only in light and calm weather, a fish jumps once in every segment and returns to the water
 {
-  const ptaku = (h) => {
-    const a = vytvorSvet(h + '&nad=6');
-    a.kamera();
-    const u = a.nadKrok(0.016);
-    for (const k of ['uZivot', 'uPt', 'uRy', 'uSp', 'uKr'])
+  const birdCount = (h) => {
+    const a = createWorld(h + '&above=6');
+    a.camera();
+    const u = a.aboveStep(0.016);
+    for (const k of ['uLife', 'uBirds', 'uJumpFish', 'uSplash', 'uRings'])
       assert.ok([...u[k]].every(Number.isFinite), h + ': NaN v ' + k);
-    return [0, 1, 2, 3].filter((i) => u.uPt[i * 16 + 3] > 0.5).length;
+    return [0, 1, 2, 3].filter((i) => u.uBirds[i * 16 + 3] > 0.5).length;
   };
-  assert.strictEqual(ptaku('stav=0&dni=60'), 4, 've dne mají létat čtyři ptáci');
-  assert.strictEqual(ptaku('stav=2&dni=60'), 2, 'při západu mají létat dva ptáci');
-  assert.strictEqual(ptaku('stav=3&dni=60'), 0, 'v noci ptáci nelétají');
-  assert.strictEqual(ptaku('cas=2026-06-20T14:00:00&mraky=1&dest=5&vitr=55'), 0, 'v bouřce ptáci nelétají');
-  const a = vytvorSvet('stav=0&dni=60&nad=6');
-  a.kamera();
-  let skoku = 0,
-    minule = 0;
+  assert.strictEqual(birdCount('state=0&days=60'), 4, 'four birds should fly by day');
+  assert.strictEqual(birdCount('state=2&days=60'), 2, 'two birds should fly at sunset');
+  assert.strictEqual(birdCount('state=3&days=60'), 0, 'birds do not fly at night');
+  assert.strictEqual(birdCount('time=2026-06-20T14:00:00&clouds=1&rain=5&wind=55'), 0, 'birds do not fly in a storm');
+  const a = createWorld('state=0&days=60&above=6');
+  a.camera();
+  let jumpCount = 0,
+    lastTime = 0;
   for (let t = 0; t < 320; t += 1 / 30) {
     a.setT(t);
-    const u = a.nadKrok(1 / 30),
-      ted = u.uRy[3];
-    if (ted && !minule) skoku++;
-    minule = ted;
+    const u = a.aboveStep(1 / 30),
+      nowState = u.uJumpFish[3];
+    if (nowState && !lastTime) jumpCount++;
+    lastTime = nowState;
   }
-  assert.strictEqual(skoku, 10, 'za 320 s má ryba skočit desetkrát');
-  // stejný čas a místo dají stejný obraz, ať se k nim došlo jakkoli
-  const s = a.nadSkok(40);
+  assert.strictEqual(jumpCount, 10, 'a fish should jump ten times in 320 s');
+  // the same time and place give the same picture however they were reached
+  const s = a.aboveJump(40);
   a.setT(s.t0 + 0.2);
-  const x = JSON.stringify(a.nadKrok(0.016));
+  const x = JSON.stringify(a.aboveStep(0.016));
   a.setT(300);
-  a.nadKrok(0.016);
+  a.aboveStep(0.016);
   a.setT(s.t0 + 0.2);
-  assert.strictEqual(JSON.stringify(a.nadKrok(0.016)), x, 'život smí záviset jen na čase');
+  assert.strictEqual(JSON.stringify(a.aboveStep(0.016)), x, 'life may depend only on time');
 }
-console.log('OK    život nad hladinou: ptáci podle světla a počasí, skok ryby');
+console.log('OK    life above the surface: birds by light and weather, the fish jump');
 
-// Přechod přes hladinu spustí stékající film vody a ten postupně odezní
+// Crossing the surface starts a film of water running down, which gradually fades
 {
-  const a = vytvorSvet('stav=0&dni=60');
-  a.setOko(70);
-  assert.ok(a.nadKrok(0.016), 'těsně pod hladinou je shader připraven');
-  a.setOko(76);
-  const u0 = a.nadKrok(0.016);
-  assert.strictEqual(u0.uFilm[0], 1, 'po vynoření musí film začít na 1');
-  const u1 = a.nadKrok(3);
-  assert.ok(u1.uFilm[0] > 0.4 && u1.uFilm[0] < 0.6, 'v půlce má film stékat');
-  const u2 = a.nadKrok(3.2);
-  assert.strictEqual(u2.uFilm[0], 0, 'po ~6 s film úplně oschne');
-  // návrat pod vodu vrátí nadKrok zpět na null
-  a.setOko(41.5);
-  assert.strictEqual(a.nadKrok(0.016), null, 'návrat do hloubky vrátí pFin');
+  const a = createWorld('state=0&days=60');
+  a.setEye(70);
+  assert.ok(a.aboveStep(0.016), 'just below the surface the shader is ready');
+  a.setEye(76);
+  const u0 = a.aboveStep(0.016);
+  assert.strictEqual(u0.uFilm[0], 1, 'after surfacing the film must start at 1');
+  const u1 = a.aboveStep(3);
+  assert.ok(u1.uFilm[0] > 0.4 && u1.uFilm[0] < 0.6, 'halfway the film should be running down');
+  const u2 = a.aboveStep(3.2);
+  assert.strictEqual(u2.uFilm[0], 0, 'after ~6 s the film dries completely');
+  // going back under water returns aboveStep to null
+  a.setEye(41.5);
+  assert.strictEqual(a.aboveStep(0.016), null, 'going back to the deep returns pFin');
 }
-console.log('OK    přechod přes hladinu, film vody a návrat pod vodu');
+console.log('OK    crossing the surface, the water film and going back under water');
 
-// Zvuk na vzduchu: pod vodou nic nemění, nad hladinou tlumí podvodní šum a otevírá filtr hudby
+// Sound in the air: under water it changes nothing, above the surface it mutes the underwater noise and opens the music filter
 {
-  const a = vytvorSvet('stav=0&vitr=30&dest=2&dni=60');
+  const a = createWorld('state=0&wind=30&rain=2&days=60');
   const param = (v = 0) => ({
     value: v,
-    cil: v,
+    target: v,
     setTargetAtTime(x) {
-      this.cil = x;
+      this.target = x;
     },
     setValueAtTime(x) {
-      this.cil = x;
+      this.target = x;
     },
     exponentialRampToValueAtTime(x) {
-      this.cil = x;
+      this.target = x;
     },
   });
-  const uzel = () => ({
+  const audioNode = () => ({
     gain: param(0),
     frequency: param(500),
     Q: param(0.7),
@@ -296,31 +296,31 @@ console.log('OK    přechod přes hladinu, film vody a návrat pod vodu');
       sampleRate: 44100,
       currentTime: 1,
       createBuffer: (ch, len) => ({ getChannelData: () => new Float32Array(len) }),
-      createBufferSource: uzel,
-      createBiquadFilter: uzel,
-      createGain: uzel,
+      createBufferSource: audioNode,
+      createBiquadFilter: audioNode,
+      createGain: audioNode,
     },
-    g: uzel(),
-    hlg: { gain: param(0.5) },
-    vlg: { gain: param(0.2) },
+    g: audioNode(),
+    rumbleG: { gain: param(0.5) },
+    waveGain: { gain: param(0.2) },
     deg: { gain: param(0.1) },
   };
   const hu = { hf: { frequency: param(2600) } };
   a.setAudio(au, hu, 0.5);
-  // pod vodou: nic se nesmí změnit
-  a.setOko(41.5);
-  a.nadZvukKrok(0.016);
-  assert.strictEqual(au.hlg.gain.cil, 0.5, 'pod vodou se hlg nesmí měnit');
-  assert.strictEqual(hu.hf.frequency.cil, 2600, 'pod vodou se filtr hudby nesmí měnit');
-  // nad hladinou: tlumení hlubiny a otevření vzduchu + hudby
-  a.setOko(80);
-  a.nadZvukKrok(0.016);
-  assert.ok(au.hlg.gain.cil < 0.05, 'nad hladinou musí být hlubina ztlumená');
-  assert.ok(hu.hf.frequency.cil > 8000, 'nad hladinou se musí otevřít filtr hudby');
-  // návrat pod vodu vrátí filtr hudby zpět
-  a.setOko(41.5);
-  a.nadZvukKrok(0.016);
-  assert.strictEqual(hu.hf.frequency.cil, 2600, 'návrat pod vodu musí vrátit filtr hudby na 2600 Hz');
+  // under water: nothing may change
+  a.setEye(41.5);
+  a.aboveSoundStep(0.016);
+  assert.strictEqual(au.rumbleG.gain.target, 0.5, 'under water hlg must not change');
+  assert.strictEqual(hu.hf.frequency.target, 2600, 'under water the music filter must not change');
+  // above the surface: muting the deep and opening the air + music
+  a.setEye(80);
+  a.aboveSoundStep(0.016);
+  assert.ok(au.rumbleG.gain.target < 0.05, 'above the surface the deep must be muted');
+  assert.ok(hu.hf.frequency.target > 8000, 'above the surface the music filter must open');
+  // going back under water returns the music filter
+  a.setEye(41.5);
+  a.aboveSoundStep(0.016);
+  assert.strictEqual(hu.hf.frequency.target, 2600, 'going back under water must return the music filter to 2600 Hz');
 }
-console.log('OK    zvuk nad hladinou i návrat pod vodu');
+console.log('OK    sound above the surface and going back under water');
 

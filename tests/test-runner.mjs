@@ -1,250 +1,407 @@
-// Hlídá samotný runner testů (scripts/test.mjs) a jeho paměť výsledků (scripts/test-cache.mjs): node tests/test-runner.mjs
-// Kdyby paměť přehlédla některý vstup, rozbitá změna by vypadala jako otestovaná. Proto se tu postaví malý repozitář s vlastními testy,
-// runner je v něm opravdu spustí, a pak se mění jeden druh vstupu po druhém a kontroluje se, že právě dotčené testy musí běžet znovu.
+// Checks the test runner itself (scripts/test.mjs) and its cache of results (scripts/test-cache.mjs): node tests/test-runner.mjs
+// If the cache missed some input, a broken change would look tested. That is why a small repository with its own tests is built here,
+// the runner really runs them in it, and then one kind of input after another changes and it checks that exactly the affected tests have to run again.
 import { execFileSync, spawnSync } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { pamet, vstupyZeStopy } from '../scripts/test-cache.mjs';
-import { CASTI, castiSouboru, jmena, odhad, POMOCNE, poSestaveni, TESTY, ukoly, vterin, zavisle } from '../scripts/test.mjs';
-import { rozdel, vyberPripady } from './pripady.mjs';
+import { openCache, inputsFromTrace } from '../scripts/test-cache.mjs';
+import {
+  PARTS,
+  fileParts,
+  names,
+  estimate,
+  HELPERS,
+  afterBuild,
+  TESTS,
+  tasks,
+  secondsText,
+  dependent,
+} from '../scripts/test.mjs';
+import { divide, chooseCases } from './cases.mjs';
 
-const KORE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-let chyb = 0;
-const over = (jm, ok, co = '') => {
-  console.log(`${ok ? 'ok   ' : 'CHYBA'} ${jm}${co === '' ? '' : ': ' + (typeof co == 'string' ? co : JSON.stringify(co))}`);
-  if (!ok) chyb++;
+const REPO_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+let errorCount = 0;
+const over = (kind, ok, what = '') => {
+  console.log(
+    `${ok ? 'ok   ' : 'ERROR'} ${kind}${what === '' ? '' : ': ' + (typeof what == 'string' ? what : JSON.stringify(what))}`,
+  );
+  if (!ok) errorCount++;
 };
 
-// ---------- tabulka testů
+// ---------- table of tests
 {
-  const soubory = fs.readdirSync(path.join(KORE, 'tests')).filter((f) => f.endsWith('.mjs') && !f.startsWith('_')).map((f) => f.slice(0, -4)),
-    nezapsane = Object.keys(TESTY).filter((j) => TESTY[j].nezapsany);
-  over('každý test je zapsaný v TESTY (scripts/test.mjs), jinak by ho npm test nikdy nevybral', !nezapsane.length, nezapsane.join(', '));
-  over('každý zapsaný test existuje', Object.keys(TESTY).every((j) => soubory.includes(j)), Object.keys(TESTY).filter((j) => !soubory.includes(j)).join(', '));
-  over('pomocné soubory existují', [...POMOCNE].every((j) => soubory.includes(j)));
-  over('testy mají jen známé části', Object.values(TESTY).every((t) => t.casti.every((c) => CASTI.includes(c))));
-  const bez = Object.keys(TESTY).filter((j) => TESTY[j].druh != 'unit' && !TESTY[j].casti.length);
-  over('každý test nad stupněm 0 patří do některé části', !bez.length, bez.join(', '));
-  const nikam = fs.readdirSync(path.join(KORE, 'src')).filter((f) => !castiSouboru('src/' + f).length);
-  over('každý soubor v src/ patří do některé části', !nikam.length, nikam.join(', '));
-  const z = zavisle(['tests/browser-pool.mjs']);
-  over('změna společného souboru vybere i testy, které ho mají přes jiný', z.has('sound') && z.has('zoom-in') && !z.has('layout'), [...z].length);
-  over('změna skriptu vybere testy, které ho načítají', zavisle(['scripts/dev.mjs']).has('lab-browser') && !zavisle(['scripts/dev.mjs']).has('picking'));
+  const fileList = fs
+      .readdirSync(path.join(REPO_ROOT, 'tests'))
+      .filter((f) => f.endsWith('.mjs') && !f.startsWith('_'))
+      .map((f) => f.slice(0, -4)),
+    unlistedOnes = Object.keys(TESTS).filter((j) => TESTS[j].unlisted);
+  over(
+    'every test is listed in TESTS (scripts/test.mjs), otherwise npm test would never choose it',
+    !unlistedOnes.length,
+    unlistedOnes.join(', '),
+  );
+  over(
+    'every listed test exists',
+    Object.keys(TESTS).every((j) => fileList.includes(j)),
+    Object.keys(TESTS)
+      .filter((j) => !fileList.includes(j))
+      .join(', '),
+  );
+  over(
+    'the helper files exist',
+    [...HELPERS].every((j) => fileList.includes(j)),
+  );
+  over(
+    'tests have only known sections',
+    Object.values(TESTS).every((t) => t.parts.every((c) => PARTS.includes(c))),
+  );
+  const without = Object.keys(TESTS).filter((j) => TESTS[j].species != 'unit' && !TESTS[j].parts.length);
+  over('every test above tier 0 belongs to some section', !without.length, without.join(', '));
+  const nowhere = fs.readdirSync(path.join(REPO_ROOT, 'src')).filter((f) => !fileParts('src/' + f).length);
+  over('every file in src/ belongs to some section', !nowhere.length, nowhere.join(', '));
+  const z = dependent(['tests/browser-pool.mjs']);
+  over(
+    'a change of a shared file also chooses the tests that have it through another one',
+    z.has('sound') && z.has('zoom-in') && !z.has('layout'),
+    [...z].length,
+  );
+  over(
+    'a change of a script chooses the tests that load it',
+    dependent(['scripts/dev.mjs']).has('lab-browser') && !dependent(['scripts/dev.mjs']).has('picking'),
+  );
 }
 
-// ---------- díly: dohromady vždycky všechno, nic dvakrát
+// ---------- parts: together always everything, nothing twice
 {
-  const P = Array.from({ length: 23 }, (_, i) => ({ jm: 'p' + i, s: 1 + ((i * 7) % 11) }));
+  const P = Array.from({ length: 23 }, (_, i) => ({ kind: 'p' + i, s: 1 + ((i * 7) % 11) }));
   let ok = true;
   for (let n = 1; n <= 23; n++) {
-    const d = Array.from({ length: n }, (_, k) => vyberPripady(P, ['node', 't', `--dil=${k + 1}/${n}`]));
+    const d = Array.from({ length: n }, (_, k) => chooseCases(P, ['node', 't', `--part=${k + 1}/${n}`]));
     ok &&= d.flat().length == 23 && new Set(d.flat()).size == 23;
   }
-  over('díly pokryjí každý případ právě jednou', ok);
-  const s = rozdel(P, 4).map((d) => d.reduce((a, p) => a + p.s, 0));
-  over('díly jsou podobně dlouhé', Math.max(...s) - Math.min(...s) <= 11, s.join(' '));
-  const spadne = (a) => {
+  over('the parts cover every case exactly once', ok);
+  const s = divide(P, 4).map((d) => d.reduce((a, p) => a + p.s, 0));
+  over('the parts are of similar length', Math.max(...s) - Math.min(...s) <= 11, s.join(' '));
+  const throws = (a) => {
     try {
-      vyberPripady(P, ['node', 't', a]);
+      chooseCases(P, ['node', 't', a]);
       return false;
     } catch (e) {
       return true;
     }
   };
-  over('překlep v --jen, prázdný a nesmyslný díl jsou chyba', ['--jen=nic', '--dil=24/24', '--dil=0/3', '--dil=4/3', '--dil=a/b'].every(spadne));
-  const u = ukoly('film-full', true);
-  over('runner pustí všechny díly', u.length == TESTY['film-full'].dilu && u.every((x, i) => x.args.at(-1) == `--dil=${i + 1}/${u.length}`), u.length);
+  over(
+    'a typo in --case, an empty part and a senseless part are errors',
+    ['--case=nothing', '--part=24/24', '--part=0/3', '--part=4/3', '--part=a/b'].every(throws),
+  );
+  const u = tasks('film-full', true);
+  over(
+    'the runner runs all parts',
+    u.length == TESTS['film-full'].pieces && u.every((x, i) => x.args.at(-1) == `--part=${i + 1}/${u.length}`),
+    u.length,
+  );
 }
 
-// ---------- odhad počítá stejně jako rozvrh
+// ---------- the estimate counts the same way as the schedule
 {
-  const P = { rozpocet: 4, web: 1, utes: 2 },
-    N = (ceka) => ({ druh: 'node', ceka }),
-    W = (ceka) => ({ druh: 'web', ceka });
-  over('časy se zaokrouhlují do minut správně', [9.94, 89.4, 89.6, 179.7].map(vterin).join() == '9.9 s,89 s,1 min 30 s,3 min 00 s', [9.94, 89.4, 89.6, 179.7].map(vterin));
-  const D = ukoly('film-full', true);
-  over('výpis testů pozná celý test od dílů', jmena(D) == 'film-full' && jmena([D[2], D[0]]) == 'film-full 1/5 3/5', jmena([D[2], D[0]]));
-  over('odhad: čtyři najednou', odhad([], [N(3), N(3), N(3), N(3)], P) == 3);
-  over('odhad: prohlížeče po jednom', odhad([], [W(5), W(5)], P) == 10);
-  over('odhad: test, který běží déle než měl, neslibuje konec za chvilku', odhad([{ ...W(5), uz: 400 }], [], P) == 100);
-  over('odhad: běžící test se počítá zbytkem', odhad([{ ...W(5), uz: 3 }], [W(5)], P) == 7);
+  const P = { budget: 4, web: 1, reef: 2 },
+    N = (waits) => ({ species: 'node', waits }),
+    W = (waits) => ({ species: 'web', waits });
+  over(
+    'times are rounded to minutes correctly',
+    [9.94, 89.4, 89.6, 179.7].map(secondsText).join() == '9.9 s,89 s,1 min 30 s,3 min 00 s',
+    [9.94, 89.4, 89.6, 179.7].map(secondsText),
+  );
+  const D = tasks('film-full', true);
+  over(
+    'the list of tests tells a whole test from parts',
+    names(D) == 'film-full' && names([D[2], D[0]]) == 'film-full 1/5 3/5',
+    names([D[2], D[0]]),
+  );
+  over('estimate: four at once', estimate([], [N(3), N(3), N(3), N(3)], P) == 3);
+  over('estimate: browsers one by one', estimate([], [W(5), W(5)], P) == 10);
+  over(
+    'estimate: a test that runs longer than it should does not promise an end in a moment',
+    estimate([{ ...W(5), uz: 400 }], [], P) == 100,
+  );
+  over('estimate: a running test counts by its remainder', estimate([{ ...W(5), uz: 3 }], [W(5)], P) == 7);
 }
 
-// ---------- malý repozitář
+// ---------- small repository
 const R = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'utes-runner-'))),
-  pis = (f, t) => (fs.mkdirSync(path.dirname(path.join(R, f)), { recursive: true }), fs.writeFileSync(path.join(R, f), t)),
-  cti = (f) => fs.readFileSync(path.join(R, f));
+  write = (f, t) => (
+    fs.mkdirSync(path.dirname(path.join(R, f)), { recursive: true }),
+    fs.writeFileSync(path.join(R, f), t)
+  ),
+  read = (f) => fs.readFileSync(path.join(R, f));
 process.on('exit', () => fs.rmSync(R, { recursive: true, force: true }));
-for (const f of ['test.mjs', 'test-cache.mjs', 'test-trace.mjs']) pis('scripts/' + f, fs.readFileSync(path.join(KORE, 'scripts', f)));
-pis('package.json', '{"scripts":{"build":"node scripts/build.mjs"}}');
-pis('src/hra.js', 'hra');
-pis('src/jina.js', 'jina');
-pis('src/vlakno.js', 'vlakno');
-pis('src/proud.js', 'proud');
-pis('src/slib.js', 'slib');
-pis('src/otevreny.js', 'otevreny');
-pis('data/sit.bin', Buffer.from([1, 2, 3]));
-pis('data/scena.json', '{"a":1}');
-pis('utes-web.html', 'stránka {"commit":"abc1234"}');
-pis('tests/hloubeji.mjs', 'export const x = 1;');
-pis('tests/pomocny.mjs', "export { x } from './hloubeji.mjs';");
-pis('tests/vlakno.mjs', "import { parentPort } from 'worker_threads';import fs from 'fs';fs.readFileSync('src/vlakno.js');parentPort.postMessage(1);");
-// čte každým způsobem, jaký se v testech vyskytuje
-pis(
-  'tests/ctenar.mjs',
+for (const f of ['test.mjs', 'test-cache.mjs', 'test-trace.mjs'])
+  write('scripts/' + f, fs.readFileSync(path.join(REPO_ROOT, 'scripts', f)));
+write('package.json', '{"scripts":{"build":"node scripts/build.mjs"}}');
+write('src/game.js', 'game');
+write('src/other.js', 'other');
+write('src/thread.js', 'thread');
+write('src/stream.js', 'stream');
+write('src/promise.js', 'promise');
+write('src/opened.js', 'opened');
+write('data/mesh.bin', Buffer.from([1, 2, 3]));
+write('data/scene.json', '{"a":1}');
+write('utes-web.html', 'page {"commit":"abc1234"}');
+write('tests/deeper.mjs', 'export const x = 1;');
+write('tests/helper.mjs', "export { x } from './deeper.mjs';");
+write(
+  'tests/thread.mjs',
+  "import { parentPort } from 'worker_threads';import fs from 'fs';fs.readFileSync('src/thread.js');parentPort.postMessage(1);",
+);
+// reads in every way that occurs in the tests
+write(
+  'tests/reader.mjs',
   `import fs, { readFileSync } from 'fs';
 import { readFile } from 'fs/promises';
 import { Worker } from 'worker_threads';
-import { x } from './pomocny.mjs';
+import { x } from './helper.mjs';
 if (x != 1) throw Error('x');
-fs.readFileSync(new URL('../src/hra.js', import.meta.url));
-readFileSync('data/sit.bin');
-fs.closeSync(fs.openSync('src/otevreny.js'));
-await readFile('src/slib.js');
-await new Promise((r) => fs.createReadStream('src/proud.js').on('end', r).resume());
+fs.readFileSync(new URL('../src/game.js', import.meta.url));
+readFileSync('data/mesh.bin');
+fs.closeSync(fs.openSync('src/opened.js'));
+await readFile('src/promise.js');
+await new Promise((r) => fs.createReadStream('src/stream.js').on('end', r).resume());
 fs.readdirSync('data');
-fs.existsSync('src/neni.js');
+fs.existsSync('src/missing.js');
 fs.readFileSync('utes-web.html');
-await import('../data/scena.json', { with: { type: 'json' } });
+await import('../data/scene.json', { with: { type: 'json' } });
 await new Promise((r) => {
-  const w = new Worker(new URL('./vlakno.mjs', import.meta.url));
-  w.on('message', () => w.terminate().then(r)); // jako tests/live-reef.mjs
+  const w = new Worker(new URL('./thread.mjs', import.meta.url));
+  w.on('message', () => w.terminate().then(r)); // like tests/live-reef.mjs
 });
 fs.mkdirSync('tests/output', { recursive: true });
-fs.writeFileSync('tests/output/obrazek.png', process.env.BARVA || 'x');
-fs.readFileSync('tests/output/obrazek.png');`,
+fs.writeFileSync('tests/output/picture.png', process.env.SHADE || 'x');
+fs.readFileSync('tests/output/picture.png');`,
 );
-pis('tests/maly.mjs', "import fs from 'fs';if(fs.readFileSync('src/jina.js','utf8')=='zle'){console.log('CHYBA jina je zle');process.exit(1)}");
-pis('tests/program.mjs', "import { execSync } from 'child_process';execSync('ls')");
-pis('tests/pisar.mjs', "import fs from 'fs';fs.writeFileSync('src/novy.js','1');fs.rmSync('src/novy.js')");
-pis('tests/slepy.mjs', "import { Worker } from 'worker_threads';await new Promise((r)=>new Worker('1',{eval:true,execArgv:[],env:{}}).on('exit',r))");
-pis('tests/zretezce.mjs', "import { Worker } from 'worker_threads';await new Promise((r)=>new Worker('1',{eval:true}).on('exit',r))");
-// git rev-parse smí spustit každý: volá ho scripts/about.mjs kvůli commitu v menu
-pis('tests/commit.mjs', "import fs from 'fs';fs.readFileSync('src/hra.js');(await import('node:child_process')).execSync('git rev-parse --short HEAD',{stdio:'ignore'})");
-const git = (...a) => execFileSync('git', a, { cwd: R, stdio: 'ignore', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } });
+write(
+  'tests/small.mjs',
+  "import fs from 'fs';if(fs.readFileSync('src/other.js','utf8')=='bad'){console.log('ERROR other is bad');process.exit(1)}",
+);
+write('tests/program.mjs', "import { execSync } from 'child_process';execSync('ls')");
+write('tests/writer.mjs', "import fs from 'fs';fs.writeFileSync('src/added.js','1');fs.rmSync('src/added.js')");
+write(
+  'tests/blind.mjs',
+  "import { Worker } from 'worker_threads';await new Promise((r)=>new Worker('1',{eval:true,execArgv:[],env:{}}).on('exit',r))",
+);
+write(
+  'tests/fromString.mjs',
+  "import { Worker } from 'worker_threads';await new Promise((r)=>new Worker('1',{eval:true}).on('exit',r))",
+);
+// anybody may start git rev-parse: scripts/about.mjs calls it for the commit in the menu
+write(
+  'tests/commit.mjs',
+  "import fs from 'fs';fs.readFileSync('src/game.js');(await import('node:child_process')).execSync('git rev-parse --short HEAD',{stdio:'ignore'})",
+);
+const git = (...a) =>
+  execFileSync('git', a, {
+    cwd: R,
+    stdio: 'ignore',
+    env: {
+      ...process.env,
+      GIT_AUTHOR_NAME: 't',
+      GIT_AUTHOR_EMAIL: 't@t',
+      GIT_COMMITTER_NAME: 't',
+      GIT_COMMITTER_EMAIL: 't@t',
+    },
+  });
 git('init', '-q');
 git('add', '-A');
 git('commit', '-qm', 'x', '--no-gpg-sign');
 
-const cisteProstredi = { ...process.env };
-for (const p of ['UTES_STOPA', 'UTES_TESTY', 'BARVA', 'NODE_OPTIONS']) delete cisteProstredi[p];
+const cleanEnvironment = { ...process.env };
+for (const p of ['UTES_TRACE', 'UTES_TESTS', 'SHADE', 'NODE_OPTIONS']) delete cleanEnvironment[p];
 const runner = (...a) => {
-  const v = spawnSync(process.execPath, ['scripts/test.mjs', ...a], { cwd: R, encoding: 'utf8', env: cisteProstredi });
-  return { kod: v.status, ven: v.stdout + v.stderr, json: fs.existsSync(path.join(R, 'tests/output/vysledek.json')) ? JSON.parse(cti('tests/output/vysledek.json')) : null };
-};
-const VSE = 'ctenar,maly,program,pisar,slepy,zretezce,commit',
-  prvni = runner('--only=' + VSE);
-over('první běh všechno spustí a projde', prvni.kod === 0 && prvni.json.bezelo.length == 7 && !prvni.json.prevzato.length, prvni.kod ? prvni.ven : '');
-
-// paměť z tohohle procesu: vlastní stopa a prostředí se do ní nesmí plést
-for (const p of ['UTES_TESTY', 'NODE_OPTIONS']) delete process.env[p];
-let prohlizec = 'A';
-const u = (jm, args = []) => ({ jm, soubor: `tests/${jm}.mjs`, args }),
-  novaPamet = () => pamet({ kore: R, slozka: path.join(R, '.git/utes-testy'), prohlizec: () => prohlizec }),
-  plati = (jm, args) => !!novaPamet().najdi(u(jm, args)).plati;
-over('co čte jen soubory, to se zapamatuje', plati('ctenar') && plati('maly') && plati('commit'), [novaPamet().najdi(u('ctenar')).proc, novaPamet().najdi(u('commit')).proc].join());
-for (const [jm, proc] of [['program', /spouští ls/], ['pisar', /zapisuje do src/], ['slepy', /vlákno/], ['zretezce', /vlákno/]])
-  over(`na čem si nejsme jistí, to se nezapamatuje (${jm})`, !plati(jm) && proc.test(novaPamet().najdi(u(jm)).proc), novaPamet().najdi(u(jm)).proc);
-
-// každý druh vstupu: změna → musí znovu, návrat → zase platí
-const zmen = (co, f, novy, ceka = true) => {
-  const byl = fs.existsSync(path.join(R, f)) ? cti(f) : null;
-  if (novy === null) fs.rmSync(path.join(R, f));
-  else pis(f, novy);
-  const po = plati('ctenar'),
-    proc = novaPamet().najdi(u('ctenar')).proc || '';
-  if (byl === null) fs.rmSync(path.join(R, f));
-  else pis(f, byl);
-  over(ceka ? `${co} → test běží znovu, po vrácení ne` : `${co} → výsledek platí dál`, po == !ceka && plati('ctenar'), proc);
-};
-zmen('změna testu', 'tests/ctenar.mjs', cti('tests/ctenar.mjs') + '\n');
-zmen('změna pomocného souboru', 'tests/pomocny.mjs', "export const x = 1;");
-zmen('změna souboru, který načítá až pomocný', 'tests/hloubeji.mjs', 'export const x = 1; ');
-zmen('změna src/ čteného přes URL', 'src/hra.js', 'jinak');
-zmen('smazaný soubor', 'src/hra.js', null);
-zmen('změna binárních dat', 'data/sit.bin', Buffer.from([1, 2, 4]));
-zmen('změna importovaného JSON', 'data/scena.json', '{"a":2}');
-zmen('změna souboru čteného proudem', 'src/proud.js', 'x');
-zmen('změna souboru čteného slibem', 'src/slib.js', 'x');
-zmen('změna souboru otevřeného přes openSync', 'src/otevreny.js', 'x');
-zmen('změna souboru čteného ve vlákně', 'src/vlakno.js', 'x');
-zmen('nový soubor ve vypsané složce', 'data/novy.bin', 'x');
-zmen('vznik souboru, který test hledal a nenašel', 'src/neni.js', 'x');
-zmen('jiný obsah sestavené stránky', 'utes-web.html', 'stránka 2 {"commit":"abc1234"}');
-zmen('jiný commit v sestavené stránce', 'utes-web.html', 'stránka {"commit":"def5678"}', false);
-zmen('změna souboru, který test nečte', 'src/jina.js', 'x', false);
-zmen('vlastní výstup testu', 'tests/output/obrazek.png', 'y', false);
-for (const f of ['test.mjs', 'test-cache.mjs', 'test-trace.mjs']) zmen(`změna runneru (${f})`, 'scripts/' + f, cti('scripts/' + f) + '\n');
-over('jiné volby testu → běží znovu', !plati('ctenar', ['--full']));
-process.env.BARVA = 'modrá';
-over('nastavená proměnná, kterou test čte → běží znovu', !plati('ctenar') && plati('maly'), novaPamet().najdi(u('ctenar')).proc);
-delete process.env.BARVA;
-
-// prostředí: v záznamu se přepíše, jako by vznikl jinde
-const slozka = path.join(R, '.git/utes-testy/vysledky/ctenar'),
-  zaznam = path.join(slozka, fs.readdirSync(slozka).find((f) => f.endsWith('.json'))),
-  puvodni = fs.readFileSync(zaznam, 'utf8'),
-  prepis = (co, f) => {
-    const z = JSON.parse(puvodni);
-    f(z);
-    fs.writeFileSync(zaznam, JSON.stringify(z));
-    const p = novaPamet().najdi(u('ctenar'));
-    over(`${co} → běží znovu`, !p.plati, p.proc);
-    fs.writeFileSync(zaznam, puvodni);
+  const v = spawnSync(process.execPath, ['scripts/test.mjs', ...a], {
+    cwd: R,
+    encoding: 'utf8',
+    env: cleanEnvironment,
+  });
+  return {
+    code: v.status,
+    out: v.stdout + v.stderr,
+    json: fs.existsSync(path.join(R, 'tests/output/result.json')) ? JSON.parse(read('tests/output/result.json')) : null,
   };
-prepis('jiná verze Node', (z) => (z.prostredi.node = 'v1.0.0'));
-prepis('jiný systém', (z) => (z.prostredi.stroj = 'jiny'));
-prepis('jiné časové pásmo', (z) => (z.prostredi.jazyk = 'jiny'));
-prepis('jiný prohlížeč', (z) => Object.assign(z, { playwright: true, prohlizec: 'B' }));
-prepis('výsledek starší než dva týdny', (z) => (z.kdy -= 15 * 864e5));
-prepis('poškozený záznam', (z) => delete z.vstupy);
-
-// vstup se změní, zatímco test běží: nevíme, co viděl
-{
-  const stopa = '["start",0]\n["f","tests/maly.mjs"]\n["f","src/jina.js"]\n',
-    P = novaPamet();
-  const uk = { jm: 'behem', soubor: 'tests/maly.mjs', args: [] };
-  over('vstup změněný za běhu se neuloží', /zatímco/.test(P.uloz(uk, stopa, { od: Date.now() - 1e6, s: 1 }) || '') && !novaPamet().najdi(uk).plati);
-  over('vstup, který za běhu zmizel, se neuloží', /zatímco/.test(P.uloz(uk, stopa + '["f","src/zmizel.js"]\n', { od: fs.statSync(path.join(R, 'src')).ctimeMs - 1, s: 1 }) || ''));
-  over('bez stopy se neuloží', !!vstupyZeStopy('', 'tests/maly.mjs').nejiste && !!vstupyZeStopy('["start",0]\n', 'tests/maly.mjs').nejiste);
-}
-
-// ---------- celý runner podruhé: převezme, řekne co, a selhání nikdy nepřevezme
-const druhy = runner('--only=' + VSE);
-over('druhý běh převezme, co se nezměnilo, a řekne to', druhy.kod === 0 && druhy.json.prevzato.join() == 'ctenar,maly,commit' && /převzato \(3\).*ctenar/.test(druhy.ven), druhy.json.prevzato.join());
-over('--fresh spustí všechno', runner('--only=ctenar,maly', '--fresh').json.bezelo.length == 2);
-pis('src/jina.js', 'zle');
-const zly = runner('--only=ctenar,maly');
+};
+const ALL = 'reader,small,program,writer,blind,fromString,commit',
+  first = runner('--only=' + ALL);
 over(
-  'chyba: kód 1, řádek s chybou, příkaz ke spuštění a celý výstup v souboru',
-  zly.kod === 1 && /CHYBA jina je zle/.test(zly.ven) && /znovu: node tests\/maly\.mjs/.test(zly.ven) && /NEPROŠLO: maly/.test(zly.ven) && /jina je zle/.test(cti('tests/output/logy/maly.txt')),
-  zly.kod === 1 ? '' : zly.ven,
+  'the first run runs everything and passes',
+  first.code === 0 && first.json.ran.length == 7 && !first.json.reusedCount.length,
+  first.code ? first.out : '',
 );
-over('selhání se nepamatuje', runner('--only=maly').kod === 1);
-// tentýž obsah jednou prošel a teď selhal: dřívější úspěch musí zmizet
-{
-  const P = novaPamet(),
-    uk = { jm: 'nahodny', soubor: 'tests/maly.mjs', args: [] };
-  P.uloz(uk, '["start",0]\n["f","tests/maly.mjs"]\n', { od: Date.now() + 1e4, s: 1 });
-  const byl = !!novaPamet().najdi(uk).plati;
-  novaPamet().zapomen(uk);
-  over('když totéž později selže, dřívější úspěch zmizí', byl && !novaPamet().najdi(uk).plati);
-}
-over('neznámá volba je chyba, ne tiché nic', runner('--sekce=life').kod === 1);
-// test bez případů by volbu přešel, nebo by podle ní nevybral nic a prošel naprázdno
-{
-  const v = runner('--only=ctenar', '--jen=hudba');
-  over('--jen u testu bez případů je chyba, ne úspěch naprázdno', v.kod === 1 && /není rozdělený na případy/.test(v.ven), v.ven.trim().slice(0, 80));
-}
-{
-  const P = () => ({ prevzate: [{ jm: 'stranka', vstupy: { 'f|utes-web.html': 'x' } }, { jm: 'zdroje', vstupy: { 'f|src/hra.js': 'x' } }], bezi: [] }),
-    stare = poSestaveni(P(), 'změna v src/fish.js'),
-    cerstve = poSestaveni(P(), null);
+
+// the cache from this process: its own trace and environment must not get mixed into it
+for (const p of ['UTES_TESTS', 'NODE_OPTIONS']) delete process.env[p];
+let browser = 'A';
+const u = (kind, args = []) => ({ kind, file: `tests/${kind}.mjs`, args }),
+  newCache = () => openCache({ root: R, folder: path.join(R, '.git/utes-tests'), browser: () => browser }),
+  valid = (kind, args) => !!newCache().findBy(u(kind, args)).valid;
+over(
+  'what reads only files is remembered',
+  valid('reader') && valid('small') && valid('commit'),
+  [newCache().findBy(u('reader')).reason, newCache().findBy(u('commit')).reason].join(),
+);
+for (const [kind, reason] of [
+  ['program', /starts ls/],
+  ['writer', /writes to src/],
+  ['blind', /thread/],
+  ['fromString', /thread/],
+])
   over(
-    '--list po změně zdrojů neslíbí převzetí testu, který čte sestavenou stránku',
-    stare.bezi.map((u) => u.jm).join() == 'stranka' && /src\/fish/.test(stare.bezi[0].proc) && stare.prevzate.length == 1 && cerstve.prevzate.length == 2,
+    `what we are not sure about is not remembered (${kind})`,
+    !valid(kind) && reason.test(newCache().findBy(u(kind)).reason),
+    newCache().findBy(u(kind)).reason,
+  );
+
+// every kind of input: a change → has to run again, a return → valid again
+const alter = (what, f, content, waits = true) => {
+  const before = fs.existsSync(path.join(R, f)) ? read(f) : null;
+  if (content === null) fs.rmSync(path.join(R, f));
+  else write(f, content);
+  const after = valid('reader'),
+    reason = newCache().findBy(u('reader')).reason || '';
+  if (before === null) fs.rmSync(path.join(R, f));
+  else write(f, before);
+  over(
+    waits ? `${what} → the test runs again, after putting it back it does not` : `${what} → the result is still valid`,
+    after == !waits && valid('reader'),
+    reason,
+  );
+};
+alter('change of a test', 'tests/reader.mjs', read('tests/reader.mjs') + '\n');
+alter('change of a helper file', 'tests/helper.mjs', 'export const x = 1;');
+alter('change of a file that only the helper loads', 'tests/deeper.mjs', 'export const x = 1; ');
+alter('change of src/ read through a URL', 'src/game.js', 'differently');
+alter('deleted file', 'src/game.js', null);
+alter('change of binary data', 'data/mesh.bin', Buffer.from([1, 2, 4]));
+alter('change of imported JSON', 'data/scene.json', '{"a":2}');
+alter('change of a file read by a stream', 'src/stream.js', 'x');
+alter('change of a file read by a promise', 'src/promise.js', 'x');
+alter('change of a file opened through openSync', 'src/opened.js', 'x');
+alter('change of a file read in a thread', 'src/thread.js', 'x');
+alter('a new file in a listed folder', 'data/added.bin', 'x');
+alter('a file appears that the test looked for and did not find', 'src/missing.js', 'x');
+alter('different content of the built page', 'utes-web.html', 'page 2 {"commit":"abc1234"}');
+alter('another commit in the built page', 'utes-web.html', 'page {"commit":"def5678"}', false);
+alter('change of a file that the test does not read', 'src/other.js', 'x', false);
+alter("the test's own output", 'tests/output/picture.png', 'y', false);
+for (const f of ['test.mjs', 'test-cache.mjs', 'test-trace.mjs'])
+  alter(`change of the runner (${f})`, 'scripts/' + f, read('scripts/' + f) + '\n');
+over('other options of the test → runs again', !valid('reader', ['--full']));
+process.env.SHADE = 'blue';
+over(
+  'a variable is set that the test reads → runs again',
+  !valid('reader') && valid('small'),
+  newCache().findBy(u('reader')).reason,
+);
+delete process.env.SHADE;
+
+// environment: it is rewritten in the entry as if it had been made elsewhere
+const folder = path.join(R, '.git/utes-tests/results/reader'),
+  entry = path.join(
+    folder,
+    fs.readdirSync(folder).find((f) => f.endsWith('.json')),
+  ),
+  original = fs.readFileSync(entry, 'utf8'),
+  rewrite = (what, f) => {
+    const z = JSON.parse(original);
+    f(z);
+    fs.writeFileSync(entry, JSON.stringify(z));
+    const p = newCache().findBy(u('reader'));
+    over(`${what} → runs again`, !p.valid, p.reason);
+    fs.writeFileSync(entry, original);
+  };
+rewrite('another version of Node', (z) => (z.environment.node = 'v1.0.0'));
+rewrite('another system', (z) => (z.environment.machine = 'other'));
+rewrite('another time zone', (z) => (z.environment.language = 'other'));
+rewrite('different browser', (z) => Object.assign(z, { playwright: true, browser: 'B' }));
+rewrite('a result older than two weeks', (z) => (z.when -= 15 * 864e5));
+rewrite('a damaged entry', (z) => delete z.inputs);
+
+// an input changes while the test is running: we do not know what it saw
+{
+  const trace = '["start",0]\n["f","tests/small.mjs"]\n["f","src/other.js"]\n',
+    P = newCache();
+  const uk = { kind: 'during', file: 'tests/small.mjs', args: [] };
+  over(
+    'an input changed during the run is not saved',
+    /while/.test(P.save(uk, trace, { from: Date.now() - 1e6, s: 1 }) || '') && !newCache().findBy(uk).valid,
+  );
+  over(
+    'an input that disappeared during the run is not saved',
+    /while/.test(
+      P.save(uk, trace + '["f","src/gone.js"]\n', { from: fs.statSync(path.join(R, 'src')).ctimeMs - 1, s: 1 }) || '',
+    ),
+  );
+  over(
+    'without a trace it is not saved',
+    !!inputsFromTrace('', 'tests/small.mjs').uncertain &&
+      !!inputsFromTrace('["start",0]\n', 'tests/small.mjs').uncertain,
   );
 }
-process.exit(chyb ? 1 : 0);
+
+// ---------- the whole runner a second time: it reuses, says what, and never reuses a failure
+const kinds = runner('--only=' + ALL);
+over(
+  'the second run reuses what has not changed and says so',
+  kinds.code === 0 && kinds.json.reusedCount.join() == 'reader,small,commit' && /reused \(3\).*reader/.test(kinds.out),
+  kinds.json.reusedCount.join(),
+);
+over('--fresh runs everything', runner('--only=reader,small', '--fresh').json.ran.length == 2);
+write('src/other.js', 'bad');
+const bad = runner('--only=reader,small');
+over(
+  'a failure: code 1, the line with the error, the command to run and the whole output in a file',
+  bad.code === 1 &&
+    /ERROR other is bad/.test(bad.out) &&
+    /again: node tests\/small\.mjs/.test(bad.out) &&
+    /FAILED: small/.test(bad.out) &&
+    /other is bad/.test(read('tests/output/logs/small.txt')),
+  bad.code === 1 ? '' : bad.out,
+);
+over('a failure is not remembered', runner('--only=small').code === 1);
+// the same content passed once and has failed now: the earlier success has to disappear
+{
+  const P = newCache(),
+    uk = { kind: 'random', file: 'tests/small.mjs', args: [] };
+  P.save(uk, '["start",0]\n["f","tests/small.mjs"]\n', { from: Date.now() + 1e4, s: 1 });
+  const before = !!newCache().findBy(uk).valid;
+  newCache().forget(uk);
+  over('when the same thing fails later, the earlier success disappears', before && !newCache().findBy(uk).valid);
+}
+over('an unknown option is an error, not a silent nothing', runner('--section=life').code === 1);
+// a test without cases would ignore the option, or would choose nothing by it and pass without checking anything
+{
+  const v = runner('--only=reader', '--case=music');
+  over(
+    '--case for a test without cases is an error, not an empty success',
+    v.code === 1 && /is not split into cases/.test(v.out),
+    v.out.trim().slice(0, 80),
+  );
+}
+{
+  const P = () => ({
+      reused: [
+        { kind: 'page', inputs: { 'f|utes-web.html': 'x' } },
+        { kind: 'sources', inputs: { 'f|src/game.js': 'x' } },
+      ],
+      running: [],
+    }),
+    old = afterBuild(P(), 'a change in src/fish.js'),
+    fresh = afterBuild(P(), null);
+  over(
+    'after a change of the sources --list does not promise to reuse a test that reads the built page',
+    old.running.map((u) => u.kind).join() == 'page' &&
+      /src\/fish/.test(old.running[0].reason) &&
+      old.reused.length == 1 &&
+      fresh.reused.length == 2,
+  );
+}
+process.exit(errorCount ? 1 : 0);

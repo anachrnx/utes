@@ -1,7 +1,7 @@
-// ---------- manta útesová: jedno tělo s klenutým hřbetem, bílým břichem, ústy, žaberními štěrbinami, hlavovými ploutvemi a ocasem.
-// Tvar i míry podle Mobula alfredi (rozpětí asi 2,2násobek délky těla), křídla se vlní od ramen ke špičkám
-// obrys křídla od středu (0) ke špičce (1): přední a zadní okraj a polovina tloušťky. Podle něj se kreslí i uhýbají ryby
-const MANTA_PR = [
+// ---------- reef manta: one body with an arched back, white belly, mouth, gill slits, head fins and a tail.
+// Shape and proportions follow Mobula alfredi (wingspan about 2.2 times the length of the body), the wings wave from the shoulders to the tips
+// outline of the wing from the middle (0) to the tip (1): front and back edge and half of the thickness. Both the drawing and the dodging of fish use it
+const MANTA_PROFILE = [
   [0, 0.335],
   [0.08, 0.345],
   [0.135, 0.335],
@@ -13,7 +13,7 @@ const MANTA_PR = [
   [0.9, -0.205],
   [1, -0.3],
 ];
-const MANTA_ZA = [
+const MANTA_BACK = [
   [0, -0.47],
   [0.05, -0.455],
   [0.1, -0.395],
@@ -26,14 +26,14 @@ const MANTA_ZA = [
   [1, -0.312],
 ];
 const MANTA_K = 52,
-  mantaTl = (a) => 0.004 + 0.086 * Math.exp(-Math.pow(a / 0.185, 2)) + 0.034 * Math.pow(1 - a, 1.7);
+  mantaBulge = (a) => 0.004 + 0.086 * Math.exp(-Math.pow(a / 0.185, 2)) + 0.034 * Math.pow(1 - a, 1.7);
 const MANTA = (() => {
   const V = [],
     I = [],
-    krv = (P, x) => {
+    curveAt = (P, x) => {
       let i = 0;
       while (i < P.length - 2 && P[i + 1][0] < x) i++;
-      const g = (k) => P[mez(0, P.length - 1, k)],
+      const g = (k) => P[clampTo(0, P.length - 1, k)],
         a = g(i - 1),
         b = g(i),
         c = g(i + 1),
@@ -55,9 +55,9 @@ const MANTA = (() => {
         s = o <= 0.5 ? 1 : -1,
         w = o <= 0.5 ? 1 - o * 2 : o * 2 - 1,
         v = (1 - Math.cos(w * Math.PI)) / 2,
-        xf = krv(MANTA_PR, a),
-        xz = krv(MANTA_ZA, a),
-        t = mantaTl(a); // obvod: od ocasu po hřbetě k ústům a po břiše zpátky
+        xf = curveAt(MANTA_PROFILE, a),
+        xz = curveAt(MANTA_BACK, a),
+        t = mantaBulge(a); // circumference: from the tail over the back to the mouth and back along the belly
       let y = s * t * na(v) * (s > 0 ? 1.0 : 0.66);
       if (s > 0) y += 0.022 * Math.exp(-Math.pow((a - 0.0) / 0.1, 2)) * Math.exp(-Math.pow((v - 0.3) / 0.24, 2));
       else y += 0.03 * Math.exp(-Math.pow(a / 0.12, 2)) * Math.exp(-Math.pow((v - 0.015) / 0.05, 2));
@@ -82,8 +82,8 @@ const MANTA = (() => {
         b = a + 2 * m + 1;
       I.push(a, b, a + 1, a + 1, b, b + 1);
     }
-  // trubice podél dráhy: [bod], poloměry a zploštění
-  const tr = (C, ra, typ, k = 10) => {
+  // tubes along a path: [point], radii and flattening
+  const tr = (C, ra, type, k = 10) => {
     const b = V.length / 10;
     C.forEach((c, i) => {
       const t = norm(C[Math.min(C.length - 1, i + 1)].map((v, q) => v - C[Math.max(0, i - 1)][q])),
@@ -100,7 +100,7 @@ const MANTA = (() => {
           i / (C.length - 1),
           y,
           a,
-          typ,
+          type,
         );
       }
     });
@@ -151,7 +151,7 @@ const MANTA = (() => {
     ])
       for (const s of [0, 1]) I.push(b + a * 2 + s, b + c * 2 + s, b + e * 2 + s);
   }
-  return sitD(V, I);
+  return buildMesh(V, I);
 })();
 const pMa2 = prog(
   HL +
@@ -189,14 +189,14 @@ void main(){
   gl_Position=uVP*w;
 }`,
   HL +
-    VODA +
-    STIN +
+    WATER +
+    SHADOW +
     FILM +
     `in vec3 P,N,Q;
 in vec4 E;
 out vec4 o;
-uniform vec2 uPosun,uRoz;
-uniform sampler2D uHl,uPa;
+uniform vec2 uShift,uRes;
+uniform sampler2D uDepth,uPa;
 uniform mat4 uVPc;
 float hs(vec2 p){
   vec2 i=floor(p),f=p-i;
@@ -210,27 +210,27 @@ float fb(vec2 p){
 void main(){
   vec4 c4=uVPc*vec4(P,1.);
   c4.xyz=c4.xyz/c4.w*.5+.5;
-  if(c4.z>textureLod(uHl,c4.xy,0.).r+3e-6)discard;
-  if(celyMaska(P)>.15)discard;
-  vec3 n=normalize(N),v=normalize(uOko-P);
+  if(c4.z>textureLod(uDepth,c4.xy,0.).r+3e-6)discard;
+  if(wholeMask(P)>.15)discard;
+  vec3 n=normalize(N),v=normalize(uEye-P);
   if(dot(n,v)<0.)n=normalize(n-v*dot(n,v)*1.02);
   float a=abs(Q.z),br=smoothstep(.35,-.35,E.y),zr=fb(Q.xz*26.),w1=fb(Q.xz*7.+3.);
   vec3 tm=mix(vec3(.008,.010,.015),vec3(.022,.025,.032),zr),bi=mix(vec3(.60,.62,.62),vec3(.78,.79,.77),zr),al;
   float le=.06,ao=1.;
   if(E.w<.5){
-    float pr=.335-.60*pow(max(a-.13,0.)/.87,.92); // jak daleko za náběžnou hranou bod leží
+    float pr=.335-.60*pow(max(a-.13,0.)/.87,.92); // how far behind the leading edge the point lies
     float d=pr-Q.x+(w1-.5)*.05;
     float ra=smoothstep(.030,.075,d)*smoothstep(.215-a*.10,.120-a*.06,d)*smoothstep(.055,.115,a)*
       smoothstep(.52,.30,a+w1*.08);
     vec3 hr=mix(tm,vec3(.40,.43,.45),ra*.80);
     float ok=smoothstep(.62,.88,a+(w1-.5)*.16),za=smoothstep(.66,.94,E.x+(w1-.5)*.10)*smoothstep(.12,.30,a);
     vec3 bv=mix(bi,vec3(.085,.09,.10),max(ok*.9,za*.8));
-    // skvrny na břiše: podle nich se manty poznají
+    // spots on the belly: mantas are recognised by them
     vec2 g=Q.xz*vec2(24.,20.);
     vec2 i=floor(g),f=fract(g)-.5;
     float r=fract(sin(dot(i,vec2(91.7,37.3)))*43758.5);
     bv=mix(bv,vec3(.05,.052,.06),smoothstep(.10+.24*r,.04+.18*r,length(f+(r-.5)*.3))*step(.60,r)*smoothstep(.10,.02,abs(Q.x+.08)-.07)*smoothstep(.24,.12,a));
-    // pět párů žaberních štěrbin
+    // five pairs of gill slits
     float z=0.;
     for(int k=0;k<5;k++){
       float kf=float(k),xx=.150-kf*.045,c=xx-(a-.075)*(a-.075)*7.-.012*kf*a;
@@ -250,30 +250,30 @@ void main(){
     le=.7;
   } else al=tm;
   float nl=dot(n,uS);
-  vec3 sl=uSl*mix(kaust(P,1.7),vec3(1.),.25);
-  vec3 c=al*(sl*max((nl+.18)/1.39,0.)+okoli(n)*(1.+.45*br))*ao;
+  vec3 sl=uSl*mix(causticAmount(P,1.7),vec3(1.),.25);
+  vec3 c=al*(sl*max((nl+.18)/1.39,0.)+surroundings(n)*(1.+.45*br))*ao;
   vec3 h=normalize(v+uS);
   c+=sl*(pow(max(dot(n,h),0.),18.)*le+pow(max(dot(n,h),0.),110.)*le*1.5)*max(nl+.1,0.);
-  c+=okoli(reflect(-v,n))*(.012+.13*pow(1.-max(dot(n,v),0.),4.));
+  c+=surroundings(reflect(-v,n))*(.012+.13*pow(1.-max(dot(n,v),0.),4.));
   {
-    vec3 blz=uOko+(P-uOko)*.72;
-    c=mlha(c*ut(P.y),blz);
+    vec3 nearPoint=uEye+(P-uEye)*.72;
+    c=fog(c*ut(P.y),nearPoint);
   }
-  vec2 q=(gl_FragCoord.xy+uPosun)/uRoz;
+  vec2 q=(gl_FragCoord.xy+uShift)/uRes;
   o=vec4(film(c+texture(uPa,q).rgb*.3,q),1.);
 }`,
   'manta',
 );
-PREDEM.push(pMa2, pZel);
-function mantaKresli(s, F) {
-  jed(pMa2);
-  // na dráze z filmu pluje i daleko od útesu, kde maska oddáleného pohledu jinak zvířata schovává
-  un({ ...s, uMF: F.MF, uF: F.fl, uZb: F.zb === undefined ? 1 : F.zb, ...(F.draha && { uOddal: 0 }) });
+AHEAD.push(pMa2, pTurtle);
+function mantaDraw(s, F) {
+  identityOf(pMa2);
+  // on a path from the film it swims far from the reef too, where the mask of the zoomed-out view otherwise hides animals
+  un({ ...s, uMF: F.MF, uF: F.fl, uZb: F.zb === undefined ? 1 : F.zb, ...(F.track && { uZoomOut: 0 }) });
   gl.disable(gl.BLEND);
-  kresli(MANTA);
+  draw(MANTA);
 }
-// proluje kolem útesu obloukem; střídá několik záběrů s dlouhým klouzáním a ukáže hřbet i břicho
-const ZDRM = [
+// it swims around the reef in an arc; alternates a few strokes with a long glide and shows both back and belly
+const MANTA_PASSES = [
   [-196, 2, -170],
   [-142, 0, -146],
   [-96, 0, -116],
@@ -283,14 +283,14 @@ const ZDRM = [
   [-92, 19, -124],
   [-186, 24, -176],
 ];
-function mantaPlave(m, dt) {
-  const dr = m.draha || ZDRM,
+function mantaSwim(m, dt) {
+  const dr = m.track || MANTA_PASSES,
     n = dr.length - 1,
-    bod = (t) => {
-      const x = mez(0, 0.9999, t) * n,
+    point = (t) => {
+      const x = clampTo(0, 0.9999, t) * n,
         i = x | 0,
         f = x - i,
-        g = (k) => dr[mez(0, n, k)];
+        g = (k) => dr[clampTo(0, n, k)];
       const p = [0, 1, 2].map((k) => {
         const a = g(i - 1)[k],
           b = g(i)[k],
@@ -298,37 +298,37 @@ function mantaPlave(m, dt) {
           d = g(i + 2)[k];
         return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
       });
-      if (!m.draha) {
-        p[1] += mez(-96, 18, m.y - 13);
-        p[0] += 20 * (1 - mez(0, 1, (cv.width / cv.height - 0.45) / 0.9));
+      if (!m.track) {
+        p[1] += clampTo(-96, 18, m.y - 13);
+        p[0] += 20 * (1 - clampTo(0, 1, (cv.width / cv.height - 0.45) / 0.9));
       }
       return p;
     };
   m.zt = (m.zt === undefined ? 6 : m.zt) - dt;
   if (m.zt < 0) {
-    m.jde = !(m.jde ?? true);
-    m.zt = m.jde ? 6 + rn() * 4 : 3 + rn() * 2.5;
+    m.going = !(m.going ?? true);
+    m.zt = m.going ? 6 + rn() * 4 : 3 + rn() * 2.5;
   }
-  const c = (m.jde ?? true) ? 1 : 0.12;
+  const c = (m.going ?? true) ? 1 : 0.12;
   m.zb = (m.zb ?? 1) + (c - (m.zb ?? 1)) * (1 - Math.exp(-dt * 1.1));
   m.fl += dt * (0.75 + 0.95 * m.zb);
-  // po dráze z filmu pluje rovnoměrně, aby v záběru vždycky vyšla stejně
-  m.u = (m.u || 0) + (dt / (m.doba || 34)) * (m.draha ? 1 : 0.86 + 0.22 * m.zb);
+  // along a path from the film it swims evenly, so that it always comes out the same in the shot
+  m.u = (m.u || 0) + (dt / (m.period || 34)) * (m.track ? 1 : 0.86 + 0.22 * m.zb);
   if (m.u >= 1) return true;
-  const p = bod(m.u),
-    a = bod(m.u + 0.02),
-    b = bod(Math.max(0, m.u - 0.02)),
+  const p = point(m.u),
+    a = point(m.u + 0.02),
+    b = point(Math.max(0, m.u - 0.02)),
     f = norm(a.map((v, i) => v - b[i])),
-    e = norm(bod(Math.min(1, m.u + 0.09)).map((v, i) => v - p[i])),
-    zat = mez(-0.62, 0.62, (f[2] * e[0] - f[0] * e[2]) * 2.1);
-  m.r = (m.r || 0) + (zat - (m.r || 0)) * (1 - Math.exp(-dt * 1.1));
+    e = norm(point(Math.min(1, m.u + 0.09)).map((v, i) => v - p[i])),
+    banking = clampTo(-0.62, 0.62, (f[2] * e[0] - f[0] * e[2]) * 2.1);
+  m.r = (m.r || 0) + (banking - (m.r || 0)) * (1 - Math.exp(-dt * 1.1));
   m.f = m.f ? norm(m.f.map((v, i) => v + (f[i] - v) * (1 - Math.exp(-dt * 1.6)))) : f;
   m.p = p;
-  m.ry = (vzdal(a, b) / 0.04) * (m.draha ? 1 / (m.doba || 34) : 0.03); // jak rychle pluje
-  mantaMatice(m);
+  m.ry = (dist(a, b) / 0.04) * (m.track ? 1 / (m.period || 34) : 0.03); // how fast it swims
+  mantaMatrix(m);
   return false;
 }
-function mantaMatice(m) {
+function mantaMatrix(m) {
   const F_ = m.f,
     sd = norm(cross(F_, [0, 1, 0])),
     r = m.r + 0.1,
@@ -338,32 +338,32 @@ function mantaMatice(m) {
     K = MANTA_K;
   m.MF.set([...F_.map((v) => v * K), 0, ...u.map((v) => v * K), 0, ...q.map((v) => v * K), 0, ...m.p, 1]);
 }
-// Kam má ryba mantě uhnout: nad ni, nebo pod ni. mek je, kolik jí k tomu chybí s předstihem a s celým rozmachem křídel,
-// tvr kolik chybí, aby se křídla právě teď nedotkla. null = manta je jinde.
+// Where a fish should dodge the manta: above it or below it. The soft value is how much it lacks for that with a lead and with the full stroke of the wings,
+// the hard one how much it lacks for the wings not to touch it right now. null = the manta is elsewhere.
 const mantaLin = (P, x) => {
   let i = 0;
   while (i < P.length - 2 && P[i + 1][0] < x) i++;
   return P[i][1] + ((P[i + 1][1] - P[i][1]) * (x - P[i][0])) / (P[i + 1][0] - P[i][0]);
 };
-function mantaUhni(m, F) {
+function mantaDodge(m, F) {
   const M = m.MF,
     K = MANTA_K,
     dx = F.p[0] - M[12],
     dy = F.p[1] - M[13],
     dz = F.p[2] - M[14],
-    r = (F.dl * 0.5 + 1) / K,
-    pre = ((m.ry || 0) * 1.6) / K; // o kolik připluje za 1,6 s
-  if (Math.hypot(dx, dy, dz) > (1.3 + r + pre) * K) return null;
+    r = (F.len * 0.5 + 1) / K,
+    preEl = ((m.ry || 0) * 1.6) / K; // how far it swims in 1.6 s
+  if (Math.hypot(dx, dy, dz) > (1.3 + r + preEl) * K) return null;
   const x = (dx * M[0] + dy * M[1] + dz * M[2]) / K / K,
     y = (dx * M[4] + dy * M[5] + dz * M[6]) / K / K,
     z = (dx * M[8] + dy * M[9] + dz * M[10]) / K / K,
     a = Math.min(1, Math.abs(z)),
-    pred = x - mantaLin(MANTA_PR, a),
-    zad = mantaLin(MANTA_ZA, a) - x;
-  const bok = Math.abs(z) - 1,
-    vedle = Math.max(zad, bok) - r; // vedle špiček a za mantou se uhýbá o něco dřív, než je ryba pod křídlem
-  if (vedle > 0.16 || pred > r + pre + 0.1) return null;
-  // stejné mávání jako ve vertexovém shaderu
+    front = x - mantaLin(MANTA_PROFILE, a),
+    rear = mantaLin(MANTA_BACK, a) - x;
+  const side = Math.abs(z) - 1,
+    beside = Math.max(rear, side) - r; // beside the tips and behind the manta dodging starts a little before the fish is under the wing
+  if (beside > 0.16 || front > r + preEl + 0.1) return null;
+  // the same flapping as in the vertex shader
   const b = ss(0.06, 1, a),
     q = b ** 1.35,
     zb = m.zb ?? 1,
@@ -373,22 +373,22 @@ function mantaUhni(m, F) {
       (Math.sin(m.fl - b * 1.55 + x * 0.9) * 0.36 + 0.05) * q * zb +
       0.045 * b * (1 - zb) -
       Math.sin(m.fl) * 0.02 * zb * (1 - b),
-    t = mantaTl(a),
-    pod = pred < r && vedle < 0; // je nad křídlem nebo pod ním, ne až před mantou
-  // jednou zvolené straně se drží, i když křídlo mávne kolem ní
-  if (F.maT === undefined || T - F.maT > 0.5) F.maS = y >= (pod ? h : st) ? 1 : -1;
-  F.maT = T;
-  const s = F.maS,
-    sam = !!F.filmCil, // rybu vedenou scénářem odsune jen skutečný dotyk
-    kraj = s > 0 ? st + 0.41 * q + t : st - 0.31 * q - t,
-    mek = sam ? 0 : ((kraj - y) * s + r) * K + 2,
-    tvr = pod ? ((h - y) * s + t + r * (F.maly ? 0.6 : 0.9)) * K : 0;
-  if (mek <= 0 && tvr <= 0) return null;
-  const k = Math.max(0, mek) * (1 - Math.max(0, pred - r) / (pre + 0.1)) * (1 - Math.max(0, vedle) / 0.16);
+    t = mantaBulge(a),
+    under = front < r && beside < 0; // it is above or below the wing, not only in front of the manta
+  // it keeps to the side once chosen even when the wing flaps past it
+  if (F.mantaT === undefined || T - F.mantaT > 0.5) F.mantaSide = y >= (under ? h : st) ? 1 : -1;
+  F.mantaT = T;
+  const s = F.mantaSide,
+    alone = !!F.filmTarget, // a fish led by the script is pushed away only by a real contact
+    border = s > 0 ? st + 0.41 * q + t : st - 0.31 * q - t,
+    wingGap = alone ? 0 : ((border - y) * s + r) * K + 2,
+    shapeY = under ? ((h - y) * s + t + r * (F.small ? 0.6 : 0.9)) * K : 0;
+  if (wingGap <= 0 && shapeY <= 0) return null;
+  const k = Math.max(0, wingGap) * (1 - Math.max(0, front - r) / (preEl + 0.1)) * (1 - Math.max(0, beside) / 0.16);
   return {
     u: [M[4] / K, M[5] / K, M[6] / K].map((v) => v * s),
-    mek: k,
-    cele: Math.max(mek, tvr),
-    tvr: Math.max(0, tvr),
+    wingGap: k,
+    whole: Math.max(wingGap, shapeY),
+    shapeY: Math.max(0, shapeY),
   };
 }

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="cs">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Namluvení vypravěče — Útes</title>
+<title>Narrator recording: Útes</title>
 <style>
   :root {
     --bg: #07131d;
@@ -283,10 +283,10 @@
     font-weight: 600;
     white-space: nowrap;
   }
-  .badge-autor { background: var(--ok-bg); color: var(--ok); }
-  .badge-synteticky { background: var(--synth-bg); color: #a5b4fc; }
-  .badge-zmeneno { background: var(--warn-bg); color: var(--warn); }
-  .badge-chybi { background: rgba(142, 169, 188, 0.14); color: var(--muted); }
+  .badge-author { background: var(--ok-bg); color: var(--ok); }
+  .badge-synthetic { background: var(--synth-bg); color: #a5b4fc; }
+  .badge-changed { background: var(--warn-bg); color: var(--warn); }
+  .badge-missing { background: rgba(142, 169, 188, 0.14); color: var(--muted); }
 
   .orphans {
     margin-top: 14px;
@@ -466,12 +466,12 @@
     font-size: 13px;
     line-height: 1.4;
   }
-  .warn-varovani {
+  .warn-warning {
     background: var(--warn-bg);
     border: 1px solid rgba(251, 191, 36, 0.35);
     color: #fde68a;
   }
-  .warn-chyba {
+  .warn-error {
     background: var(--err-bg);
     border: 1px solid rgba(248, 113, 113, 0.45);
     color: #fecaca;
@@ -553,18 +553,18 @@
 <body>
 <header>
   <div class="brand">
-    <h1>Namluvení vypravěče — Útes</h1>
-    <span class="sub">Klikni na repliku, namluv, poslechni a ulož</span>
+    <h1>Narrator recording: Útes</h1>
+    <span class="sub">Click a line, record it, listen and save</span>
   </div>
-  <div class="lang-switch" role="tablist" aria-label="Jazyk nahrávání">
+  <div class="lang-switch" role="tablist" aria-label="Recording language">
     <button id="lang-cs" type="button" class="active" data-lang="cs">Čeština <span class="lang-count" id="count-cs"></span></button>
     <button id="lang-en" type="button" data-lang="en">English <span class="lang-count" id="count-en"></span></button>
   </div>
   <div class="mic-bar">
-    <select id="mic-select" aria-label="Mikrofon">
-      <option value="">Výchozí mikrofon</option>
+    <select id="mic-select" aria-label="Microphone">
+      <option value="">Default microphone</option>
     </select>
-    <button id="btn-mic" type="button" class="btn btn-small">Povolit mikrofon</button>
+    <button id="btn-mic" type="button" class="btn btn-small">Allow the microphone</button>
   </div>
 </header>
 
@@ -574,19 +574,19 @@
     <div id="bar-changed" class="progress-changed"></div>
     <div id="bar-synth" class="progress-synth"></div>
   </div>
-  <span id="summary-text">Načítám repliky…</span>
+  <span id="summary-text">Loading lines…</span>
   <span id="size-text" class="progress-size"></span>
 </div>
 
 <main>
   <aside class="sidebar">
     <div class="filters" id="filters">
-      <button type="button" class="filter-pill active" data-filter="vse">Vše</button>
-      <button type="button" class="filter-pill" data-filter="nenamluvene">K namluvení</button>
-      <button type="button" class="filter-pill" data-filter="chybi">Chybí</button>
-      <button type="button" class="filter-pill" data-filter="synteticky">Syntetické</button>
-      <button type="button" class="filter-pill" data-filter="autor">Vlastní</button>
-      <button type="button" class="filter-pill" data-filter="zmeneno">Změněné</button>
+      <button type="button" class="filter-pill active" data-filter="all">All</button>
+      <button type="button" class="filter-pill" data-filter="todo">To record</button>
+      <button type="button" class="filter-pill" data-filter="missing">Missing</button>
+      <button type="button" class="filter-pill" data-filter="synthetic">Synthetic</button>
+      <button type="button" class="filter-pill" data-filter="author">Own</button>
+      <button type="button" class="filter-pill" data-filter="changed">Changed</button>
     </div>
     <div class="line-list" id="line-list"></div>
   </aside>
@@ -596,9 +596,9 @@
       <span id="stage-context"></span>
       <span id="stage-badge" class="badge"></span>
       <div class="stage-nav">
-        <button id="btn-prev" type="button" class="btn btn-small" title="Předchozí replika (↑)">↑ Předchozí</button>
-        <button id="btn-next" type="button" class="btn btn-small" title="Další replika (↓)">↓ Další</button>
-        <button id="btn-next-todo" type="button" class="btn btn-small" title="Další k namluvení (N)">Další k namluvení <span class="kbd">N</span></button>
+        <button id="btn-prev" type="button" class="btn btn-small" title="Previous line (↑)">↑ Previous</button>
+        <button id="btn-next" type="button" class="btn btn-small" title="Next line (↓)">↓ Next</button>
+        <button id="btn-next-todo" type="button" class="btn btn-small" title="Next to record (N)">Next to record <span class="kbd">N</span></button>
       </div>
     </div>
 
@@ -615,12 +615,12 @@
 
     <div class="recorder-card">
       <div class="recorder-row">
-        <button id="btn-rec" type="button" class="btn btn-rec">● Nahrát <span class="kbd">Mezerník</span></button>
-        <div id="timer" class="timer">0,0 s</div>
+        <button id="btn-rec" type="button" class="btn btn-rec">● Record <span class="kbd">Space</span></button>
+        <div id="timer" class="timer">0.0 s</div>
         <div class="meter-wrap">
           <div class="meter-label">
-            <span id="mic-status">Mikrofon připraven k povolení (bez automatického šumu/zesílení)</span>
-            <span id="clip-pill" class="clip-pill">PŘEPÁLENO</span>
+            <span id="mic-status">The microphone is ready to be allowed (no automatic noise reduction or gain)</span>
+            <span id="clip-pill" class="clip-pill">CLIPPED</span>
           </div>
           <div class="meter-bar"><div id="meter-fill" class="meter-fill"></div></div>
         </div>
@@ -630,82 +630,82 @@
 
     <div id="preview-card" class="preview-card hidden">
       <div class="preview-head">
-        <h2>Hotový výsledek (oříznuto, vyčištěno, −19 LUFS)</h2>
+        <h2>Finished result (trimmed, cleaned, −19 LUFS)</h2>
         <label class="autoplay-label">
-          <input id="autoplay" type="checkbox" checked> Přehrát hned po zastavení
+          <input id="autoplay" type="checkbox" checked> Play right after stopping
         </label>
       </div>
       <div id="preview-warnings" class="warnings hidden"></div>
       <div id="preview-stats" class="stats"></div>
       <div id="preview-audio-row" class="preview-audio">
         <audio id="preview-audio" controls preload="auto"></audio>
-        <button id="btn-play-preview" type="button" class="btn btn-small">▶ Přehrát <span class="kbd">P</span></button>
-        <button id="btn-toggle-raw" type="button" class="btn btn-small">Porovnat se surovou</button>
+        <button id="btn-play-preview" type="button" class="btn btn-small">▶ Play <span class="kbd">P</span></button>
+        <button id="btn-toggle-raw" type="button" class="btn btn-small">Compare with the raw one</button>
       </div>
       <div class="preview-actions">
-        <button id="btn-save-next" type="button" class="btn btn-save">✓ Uložit a další <span class="kbd">Enter</span></button>
-        <button id="btn-save-stay" type="button" class="btn">Uložit a zůstat <span class="kbd">S</span></button>
-        <button id="btn-retry" type="button" class="btn">↺ Zopakovat <span class="kbd">R</span></button>
-        <button id="btn-discard" type="button" class="btn">Zahodit <span class="kbd">Esc</span></button>
+        <button id="btn-save-next" type="button" class="btn btn-save">✓ Save and next <span class="kbd">Enter</span></button>
+        <button id="btn-save-stay" type="button" class="btn">Save and stay <span class="kbd">S</span></button>
+        <button id="btn-retry" type="button" class="btn">↺ Repeat <span class="kbd">R</span></button>
+        <button id="btn-discard" type="button" class="btn">Discard <span class="kbd">Esc</span></button>
       </div>
     </div>
   </section>
 </main>
 
 <footer>
-  <span><strong>Klávesy:</strong> <span class="kbd">Mezerník</span> nahrát / zastavit · <span class="kbd">P</span> přehrát výsledek · <span class="kbd">Enter</span> uložit a další · <span class="kbd">↑</span>/<span class="kbd">↓</span> přepnout repliku · <span class="kbd">N</span> další k namluvení · <span class="kbd">Esc</span> zahodit</span>
+  <span><strong>Keys:</strong> <span class="kbd">Space</span> record / stop · <span class="kbd">P</span> play the result · <span class="kbd">Enter</span> save and next · <span class="kbd">↑</span>/<span class="kbd">↓</span> switch the line · <span class="kbd">N</span> next to record · <span class="kbd">Esc</span> discard</span>
   <span class="raw-path">
-    <span>Surové WAV:</span>
+    <span>Raw WAV:</span>
     <code id="raw-path">…</code>
-    <button id="btn-copy-raw" type="button" class="btn btn-small">Kopírovat</button>
+    <button id="btn-copy-raw" type="button" class="btn btn-small">Copy</button>
   </span>
 </footer>
 
 <script>
-const TOKEN = '__NAMLU_TOKEN__';
-const STAV_NAZEV = {
-  autor: 'Vlastní',
-  synteticky: 'Syntetická',
-  zmeneno: 'Změněný text',
-  chybi: 'Chybí',
+const TOKEN = '__RECORDER_TOKEN__';
+const STATE_NAMES = {
+  author: 'Own',
+  synthetic: 'Synthetic',
+  changed: 'Text changed',
+  missing: 'Missing',
 };
 
-let stav = null;
-let jazyk = 'cs';
-let filtr = 'vse';
-let vybrano = 0;
-let nahled = null;
-let poslouchaSurovou = false;
+let state = null;
+let language = 'cs';
+let filter = 'all';
+let selected = 0;
+let preview = null;
+let playingRaw = false;
 
-// Zvukové nahrávání přes Web Audio (bezztrátový 24-bit PCM WAV, funguje v Safari i Chromu)
-let proud = null;
+// Recording through Web Audio (lossless 24-bit PCM WAV, works in Safari and Chrome)
+let stream = null;
 let audioCtx = null;
-let zdrojUz = null;
-let analyzator = null;
-let zachytUz = null;
-let tichyVystup = null;
-let nahrava = false;
-let zpracovava = false;
-let kusy = [];
-let celkemVzorku = 0;
-let startNahravani = 0;
+let sourceNode = null;
+let analyser = null;
+let captureNode = null;
+let silentOutput = null;
+let recording = false;
+let processing = false;
+let chunks = [];
+let totalSamples = 0;
+let recordingStart = 0;
 let rafId = 0;
-let prepalenoZive = false;
-let aktivniZarizeni = '';
-let workletNahran = false;
+let clippedLive = false;
+let activeDevice = '';
+let workletLoaded = false;
 
 const $ = (id) => document.getElementById(id);
-const fmtSek = (s) => (Number.isFinite(s) ? `${s.toFixed(1).replace('.', ',')} s` : '—');
-const fmtMb = (b) => `${(b / 1e6).toFixed(2).replace('.', ',')} MB`;
+const fmtSec = (s) => (Number.isFinite(s) ? `${s.toFixed(1)} s` : '—');
+const fmtMb = (b) => `${(b / 1e6).toFixed(2)} MB`;
 
-function zobrazZpravu(text, chyba = false) {
+function showMessage(text, error = false) {
   const el = $('status-msg');
   if (!text) {
     el.classList.add('hidden');
     return;
   }
   el.textContent = text;
-  el.classList.toggle('err', chyba);
+  el.classList.toggle('err', error);
   el.classList.remove('hidden');
 }
 
@@ -713,39 +713,39 @@ async function apiJson(url, opts = {}) {
   const res = await fetch(url, {
     ...opts,
     headers: {
-      'X-Namluvit-Token': TOKEN,
+      'X-Recorder-Token': TOKEN,
       ...(opts.headers || {}),
     },
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw Error(data.chyba || `Chyba ${res.status}`);
+  if (!res.ok) throw Error(data.error || `Error ${res.status}`);
   return data;
 }
 
-// Zakóduje Float32Array mono vzorky do bezztrátového 24-bit PCM WAV (WAVE_FORMAT_PCM)
-function zakodujWav24(bloky, delkaVzorku, vzorkovani) {
-  const bajtuNaVzorek = 3;
-  const datBajtu = delkaVzorku * bajtuNaVzorek;
-  const buf = new ArrayBuffer(44 + datBajtu);
+// Encodes Float32Array mono samples to a lossless 24-bit PCM WAV (WAVE_FORMAT_PCM)
+function encodeWav24(blocks, sampleCount, sampleRate) {
+  const bytesPerSample = 3;
+  const dataBytes = sampleCount * bytesPerSample;
+  const buf = new ArrayBuffer(44 + dataBytes);
   const v = new DataView(buf);
-  const pis = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
-  pis(0, 'RIFF');
-  v.setUint32(4, 36 + datBajtu, true);
-  pis(8, 'WAVEfmt ');
+  const write = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+  write(0, 'RIFF');
+  v.setUint32(4, 36 + dataBytes, true);
+  write(8, 'WAVEfmt ');
   v.setUint32(16, 16, true);
   v.setUint16(20, 1, true); // PCM
   v.setUint16(22, 1, true); // mono
-  v.setUint32(24, vzorkovani, true);
-  v.setUint32(28, vzorkovani * bajtuNaVzorek, true);
-  v.setUint16(32, bajtuNaVzorek, true);
+  v.setUint32(24, sampleRate, true);
+  v.setUint32(28, sampleRate * bytesPerSample, true);
+  v.setUint16(32, bytesPerSample, true);
   v.setUint16(34, 24, true); // 24-bit
-  pis(36, 'data');
-  v.setUint32(40, datBajtu, true);
+  write(36, 'data');
+  v.setUint32(40, dataBytes, true);
 
   let off = 44;
-  for (const blok of bloky) {
-    for (let i = 0; i < blok.length; i++) {
-      const s = Math.max(-1, Math.min(1, blok[i]));
+  for (const block of blocks) {
+    for (let i = 0; i < block.length; i++) {
+      const s = Math.max(-1, Math.min(1, block[i]));
       const x = Math.round(s * 0x7fffff);
       v.setUint8(off++, x & 0xff);
       v.setUint8(off++, (x >> 8) & 0xff);
@@ -755,276 +755,274 @@ function zakodujWav24(bloky, delkaVzorku, vzorkovani) {
   return new Blob([buf], { type: 'audio/wav' });
 }
 
-async function obnovSeznamMikrofonu() {
+async function refreshMicrophones() {
   if (!navigator.mediaDevices?.enumerateDevices) return;
-  const zarizeni = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind == 'audioinput');
+  const devices = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind == 'audioinput');
   const sel = $('mic-select');
-  const puvodni = aktivniZarizeni || sel.value;
-  sel.innerHTML = '<option value="">Výchozí mikrofon</option>';
-  zarizeni.forEach((d, idx) => {
+  const previous = activeDevice || sel.value;
+  sel.innerHTML = '<option value="">Default microphone</option>';
+  devices.forEach((d, idx) => {
     const opt = document.createElement('option');
     opt.value = d.deviceId;
-    opt.textContent = d.label || `Mikrofon ${idx + 1}`;
+    opt.textContent = d.label || `Microphone ${idx + 1}`;
     sel.appendChild(opt);
   });
-  if (puvodni && zarizeni.some((d) => d.deviceId == puvodni)) sel.value = puvodni;
+  if (previous && devices.some((d) => d.deviceId == previous)) sel.value = previous;
 }
 
-function odpojMikrofon() {
+function disconnectMicrophone() {
   if (rafId) cancelAnimationFrame(rafId);
   rafId = 0;
-  try { zachytUz?.disconnect(); } catch {}
-  try { analyzator?.disconnect(); } catch {}
-  try { zdrojUz?.disconnect(); } catch {}
-  try { tichyVystup?.disconnect(); } catch {}
-  if (proud) proud.getTracks().forEach((t) => t.stop());
-  proud = zdrojUz = analyzator = zachytUz = tichyVystup = null;
+  try { captureNode?.disconnect(); } catch {}
+  try { analyser?.disconnect(); } catch {}
+  try { sourceNode?.disconnect(); } catch {}
+  try { silentOutput?.disconnect(); } catch {}
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  stream = sourceNode = analyser = captureNode = silentOutput = null;
 }
 
-async function zajistiMikrofon() {
-  const zvolene = $('mic-select').value;
-  if (proud && aktivniZarizeni == zvolene) {
+async function ensureMicrophone() {
+  const chosen = $('mic-select').value;
+  if (stream && activeDevice == chosen) {
     if (audioCtx && audioCtx.state == 'suspended') await audioCtx.resume();
     return;
   }
-  odpojMikrofon();
+  disconnectMicrophone();
   if (!navigator.mediaDevices?.getUserMedia) {
-    throw Error('Prohlížeč nepodporuje nahrávání z mikrofonu (getUserMedia).');
+    throw Error('The browser does not support recording from a microphone (getUserMedia).');
   }
-  // Vypneme automatické úpravy v prohlížeči, abychom dostali čistý signál pro naše zpracování
-  const omezeni = {
+  // Automatic adjustments of the browser are off, so that our processing gets a clean signal
+  const constraints = {
     channelCount: { ideal: 1 },
     echoCancellation: false,
     noiseSuppression: false,
     autoGainControl: false,
   };
-  if (zvolene) omezeni.deviceId = { exact: zvolene };
-  proud = await navigator.mediaDevices.getUserMedia({ audio: omezeni });
-  aktivniZarizeni = zvolene;
-  await obnovSeznamMikrofonu();
+  if (chosen) constraints.deviceId = { exact: chosen };
+  stream = await navigator.mediaDevices.getUserMedia({ audio: constraints });
+  activeDevice = chosen;
+  await refreshMicrophones();
 
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!audioCtx || audioCtx.state == 'closed') {
     audioCtx = new AudioCtx();
-    workletNahran = false;
+    workletLoaded = false;
   }
   if (audioCtx.state == 'suspended') await audioCtx.resume();
 
-  zdrojUz = audioCtx.createMediaStreamSource(proud);
-  analyzator = audioCtx.createAnalyser();
-  analyzator.fftSize = 2048;
-  tichyVystup = audioCtx.createGain();
-  tichyVystup.gain.value = 0;
+  sourceNode = audioCtx.createMediaStreamSource(stream);
+  analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 2048;
+  silentOutput = audioCtx.createGain();
+  silentOutput.gain.value = 0;
 
-  // AudioWorklet má přednost (Safari i Chrome), ScriptProcessor je záložní varianta
-  let maWorklet = false;
+  // AudioWorklet goes first (Safari and Chrome), ScriptProcessor is the fallback
+  let hasWorklet = false;
   if (audioCtx.audioWorklet) {
     try {
-      if (!workletNahran) {
+      if (!workletLoaded) {
         await audioCtx.audioWorklet.addModule('/worklet.js');
-        workletNahran = true;
+        workletLoaded = true;
       }
-      const node = new AudioWorkletNode(audioCtx, 'zachytavac-zvuku', { numberOfInputs: 1, numberOfOutputs: 1 });
+      const node = new AudioWorkletNode(audioCtx, 'audio-capture', { numberOfInputs: 1, numberOfOutputs: 1 });
       node.port.onmessage = (ev) => {
-        if (!nahrava) return;
+        if (!recording) return;
         const arr = new Float32Array(ev.data);
-        kusy.push(arr);
-        celkemVzorku += arr.length;
+        chunks.push(arr);
+        totalSamples += arr.length;
       };
-      zachytUz = node;
-      maWorklet = true;
+      captureNode = node;
+      hasWorklet = true;
     } catch {}
   }
-  if (!maWorklet) {
+  if (!hasWorklet) {
     const proc = audioCtx.createScriptProcessor(4096, 1, 1);
     proc.onaudioprocess = (ev) => {
-      if (!nahrava) return;
-      const vstup = ev.inputBuffer.getChannelData(0);
-      const kopie = new Float32Array(vstup.length);
-      kopie.set(vstup);
-      kusy.push(kopie);
-      celkemVzorku += kopie.length;
+      if (!recording) return;
+      const input = ev.inputBuffer.getChannelData(0);
+      const copy = new Float32Array(input.length);
+      copy.set(input);
+      chunks.push(copy);
+      totalSamples += copy.length;
     };
-    zachytUz = proc;
+    captureNode = proc;
   }
 
-  zdrojUz.connect(analyzator);
-  analyzator.connect(zachytUz);
-  zachytUz.connect(tichyVystup);
-  tichyVystup.connect(audioCtx.destination);
+  sourceNode.connect(analyser);
+  analyser.connect(captureNode);
+  captureNode.connect(silentOutput);
+  silentOutput.connect(audioCtx.destination);
 
-  const track = proud.getAudioTracks()[0];
-  const nast = track?.getSettings?.() || {};
-  $('mic-status').textContent = `Mikrofon aktivní (${Math.round((audioCtx.sampleRate || 48000) / 1000)} kHz PCM, úpravy vypnuty)`;
-  $('btn-mic').textContent = 'Mikrofon aktivní';
-  spustMereniUrovne();
+  $('mic-status').textContent = `Microphone active (${Math.round((audioCtx.sampleRate || 48000) / 1000)} kHz PCM, adjustments off)`;
+  $('btn-mic').textContent = 'Microphone active';
+  startMeter();
 }
 
-function spustMereniUrovne() {
+function startMeter() {
   if (rafId) cancelAnimationFrame(rafId);
-  const casovyBuf = new Float32Array(analyzator.fftSize);
-  const krok = () => {
-    if (!analyzator) return;
-    analyzator.getFloatTimeDomainData(casovyBuf);
-    let spicka = 0, sq = 0;
-    for (let i = 0; i < casovyBuf.length; i++) {
-      const a = Math.abs(casovyBuf[i]);
-      if (a > spicka) spicka = a;
+  const timeBuf = new Float32Array(analyser.fftSize);
+  const step = () => {
+    if (!analyser) return;
+    analyser.getFloatTimeDomainData(timeBuf);
+    let peak = 0, sq = 0;
+    for (let i = 0; i < timeBuf.length; i++) {
+      const a = Math.abs(timeBuf[i]);
+      if (a > peak) peak = a;
       sq += a * a;
     }
-    const rms = Math.sqrt(sq / casovyBuf.length);
+    const rms = Math.sqrt(sq / timeBuf.length);
     const db = rms > 1e-6 ? 20 * Math.log10(rms) : -60;
     const pct = Math.max(0, Math.min(100, ((db + 55) / 55) * 100));
     $('meter-fill').style.width = `${pct.toFixed(1)}%`;
-    if (spicka >= 0.99) {
-      if (nahrava) prepalenoZive = true;
+    if (peak >= 0.99) {
+      if (recording) clippedLive = true;
       $('clip-pill').classList.add('on');
-    } else if (!prepalenoZive) {
+    } else if (!clippedLive) {
       $('clip-pill').classList.remove('on');
     }
-    if (nahrava) {
-      const uplynulo = (performance.now() - startNahravani) / 1000;
-      const rep = stav?.repliky[vybrano];
-      $('timer').textContent = fmtSek(uplynulo);
-      $('timer').classList.toggle('over', !!(rep && rep.trvani && uplynulo > rep.trvani));
+    if (recording) {
+      const elapsed = (performance.now() - recordingStart) / 1000;
+      const rep = state?.replicas[selected];
+      $('timer').textContent = fmtSec(elapsed);
+      $('timer').classList.toggle('over', !!(rep && rep.lasting && elapsed > rep.lasting));
     }
-    rafId = requestAnimationFrame(krok);
+    rafId = requestAnimationFrame(step);
   };
-  rafId = requestAnimationFrame(krok);
+  rafId = requestAnimationFrame(step);
 }
 
-async function zacniNahravat() {
-  if (nahrava || zpracovava || !stav) return;
-  zobrazZpravu('');
-  // Zastav případné přehrávání, aby se neozvalo do mikrofonu
+async function startRecording() {
+  if (recording || processing || !state) return;
+  showMessage('');
+  // Stop any playback so that the microphone does not catch it
   $('existing-audio').pause();
   $('preview-audio').pause();
   try {
-    await zajistiMikrofon();
+    await ensureMicrophone();
   } catch (e) {
-    zobrazZpravu(`Mikrofon se nepodařilo otevřít: ${e.message}`, true);
+    showMessage(`The microphone could not be opened: ${e.message}`, true);
     return;
   }
-  if (nahled?.nahledId) {
-    apiJson('/api/zahodit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nahledId: nahled.nahledId }) }).catch(() => {});
+  if (preview?.previewId) {
+    apiJson('/api/discard', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ previewId: preview.previewId }) }).catch(() => {});
   }
-  nahled = null;
-  poslouchaSurovou = false;
+  preview = null;
+  playingRaw = false;
   $('preview-card').classList.add('hidden');
-  kusy = [];
-  celkemVzorku = 0;
-  prepalenoZive = false;
+  chunks = [];
+  totalSamples = 0;
+  clippedLive = false;
   $('clip-pill').classList.remove('on');
-  startNahravani = performance.now();
-  nahrava = true;
-  vykresliTlacitkoNahravani();
+  recordingStart = performance.now();
+  recording = true;
+  renderRecordButton();
 }
 
-async function zastavNahravani() {
-  if (!nahrava) return;
-  nahrava = false;
-  zpracovava = true;
-  vykresliTlacitkoNahravani();
+async function stopRecording() {
+  if (!recording) return;
+  recording = false;
+  processing = true;
+  renderRecordButton();
   try {
-    // Krátká pauza na doběh posledního bloku z AudioWorkletu
+    // A short pause for the last block from the AudioWorklet to arrive
     await new Promise((r) => setTimeout(r, 90));
-    const wav = zakodujWav24(kusy, celkemVzorku, audioCtx.sampleRate || 48000);
-    const vys = await apiJson(`/api/nahled?jazyk=${encodeURIComponent(jazyk)}&index=${vybrano}`, {
+    const wav = encodeWav24(chunks, totalSamples, audioCtx.sampleRate || 48000);
+    const result = await apiJson(`/api/preview?language=${encodeURIComponent(language)}&index=${selected}`, {
       method: 'POST',
       headers: { 'Content-Type': 'audio/wav' },
       body: wav,
     });
-    nahled = vys;
-    poslouchaSurovou = false;
-    vykresliNahled();
-    if (vys.ok && $('autoplay').checked) {
+    preview = result;
+    playingRaw = false;
+    renderPreview();
+    if (result.ok && $('autoplay').checked) {
       $('preview-audio').currentTime = 0;
       $('preview-audio').play().catch(() => {});
     }
   } catch (e) {
-    zobrazZpravu(`Zpracování selhalo: ${e.message}`, true);
+    showMessage(`Processing failed: ${e.message}`, true);
   } finally {
-    zpracovava = false;
-    vykresliTlacitkoNahravani();
+    processing = false;
+    renderRecordButton();
   }
 }
 
-async function ulozNahled(prejitDal) {
-  if (!nahled?.nahledId || !nahled.ok || zpracovava) return;
-  zpracovava = true;
-  vykresliTlacitkoNahravani();
+async function savePreview(goOn) {
+  if (!preview?.previewId || !preview.ok || processing) return;
+  processing = true;
+  renderRecordButton();
   try {
-    const vys = await apiJson('/api/ulozit', {
+    const result = await apiJson('/api/save', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nahledId: nahled.nahledId }),
+      body: JSON.stringify({ previewId: preview.previewId }),
     });
-    stav = vys.stav;
-    nahled = null;
+    state = result.state;
+    preview = null;
     $('preview-card').classList.add('hidden');
-    zobrazZpravu(`Uloženo (${jazyk}/${String(vys.id).padStart(2, '0')}.m4a). Surový záznam uchován mimo repozitář.`);
-    if (prejitDal) {
-      const dalsi = najdiDalsiKNamluveni(vybrano);
-      if (dalsi >= 0) vybrano = dalsi;
-      else if (vybrano + 1 < stav.repliky.length) vybrano++;
+    showMessage(`Saved (${language}/${String(result.id).padStart(2, '0')}.m4a). The raw recording is kept outside the repository.`);
+    if (goOn) {
+      const next = findNextToRecord(selected);
+      if (next >= 0) selected = next;
+      else if (selected + 1 < state.replicas.length) selected++;
     }
-    vykresliVse();
+    renderAll();
   } catch (e) {
-    zobrazZpravu(`Uložení selhalo: ${e.message}`, true);
+    showMessage(`Saving failed: ${e.message}`, true);
   } finally {
-    zpracovava = false;
-    vykresliTlacitkoNahravani();
+    processing = false;
+    renderRecordButton();
   }
 }
 
-async function zahodNahled() {
-  if (!nahled) return;
+async function discardPreview() {
+  if (!preview) return;
   $('preview-audio').pause();
-  if (nahled.nahledId) {
-    apiJson('/api/zahodit', {
+  if (preview.previewId) {
+    apiJson('/api/discard', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nahledId: nahled.nahledId }),
+      body: JSON.stringify({ previewId: preview.previewId }),
     }).catch(() => {});
   }
-  nahled = null;
+  preview = null;
   $('preview-card').classList.add('hidden');
 }
 
-function najdiDalsiKNamluveni(od = -1) {
-  if (!stav) return -1;
-  const n = stav.repliky.length;
+function findNextToRecord(from = -1) {
+  if (!state) return -1;
+  const n = state.replicas.length;
   for (let k = 1; k <= n; k++) {
-    const i = (od + k) % n;
-    if (stav.repliky[i].stavy[jazyk].stav != 'autor') return i;
+    const i = (from + k) % n;
+    if (state.replicas[i].states[language].state != 'author') return i;
   }
   return -1;
 }
 
-function vykresliTlacitkoNahravani() {
+function renderRecordButton() {
   const b = $('btn-rec');
-  b.disabled = zpracovava;
-  b.classList.toggle('recording', nahrava);
-  if (zpracovava) b.innerHTML = 'Zpracovávám…';
-  else if (nahrava) b.innerHTML = '■ Zastavit <span class="kbd">Mezerník</span>';
-  else b.innerHTML = '● Nahrát <span class="kbd">Mezerník</span>';
+  b.disabled = processing;
+  b.classList.toggle('recording', recording);
+  if (processing) b.innerHTML = 'Processing…';
+  else if (recording) b.innerHTML = '■ Stop <span class="kbd">Space</span>';
+  else b.innerHTML = '● Record <span class="kbd">Space</span>';
 }
 
-function vykresliNahled() {
+function renderPreview() {
   const card = $('preview-card');
-  if (!nahled) {
+  if (!preview) {
     card.classList.add('hidden');
     return;
   }
   card.classList.remove('hidden');
-  const rep = stav.repliky[vybrano];
+  const rep = state.replicas[selected];
   const wEl = $('preview-warnings');
   wEl.innerHTML = '';
-  if (nahled.varovani?.length) {
+  if (preview.warnings?.length) {
     wEl.classList.remove('hidden');
-    for (const w of nahled.varovani) {
+    for (const w of preview.warnings) {
       const div = document.createElement('div');
-      div.className = `warn-item warn-${w.zavaznost}`;
+      div.className = `warn-item warn-${w.severity}`;
       div.textContent = w.text;
       wEl.appendChild(div);
     }
@@ -1032,71 +1030,71 @@ function vykresliNahled() {
     wEl.classList.add('hidden');
   }
 
-  if (nahled.ok) {
+  if (preview.ok) {
     $('preview-stats').innerHTML =
-      `<span>Délka: <b>${fmtSek(nahled.delka)}</b> (titulek ${fmtSek(rep.trvani)})</span>` +
-      `<span>Hlasitost: <b>${nahled.lufs !== null ? `${nahled.lufs.toFixed(1).replace('.', ',')} LUFS` : '—'}</b></span>` +
-      `<span>Ořez ticha: <b>${fmtSek(nahled.orezOd)}</b> vpředu, <b>${fmtSek(nahled.orezDo)}</b> vzadu</span>` +
-      `<span>Soubor: <b>${Math.round(nahled.velikost / 1024)} KB</b></span>`;
+      `<span>Length: <b>${fmtSec(preview.duration)}</b> (subtitle ${fmtSec(rep.lasting)})</span>` +
+      `<span>Loudness: <b>${preview.lufs !== null ? `${preview.lufs.toFixed(1)} LUFS` : '—'}</b></span>` +
+      `<span>Trimmed silence: <b>${fmtSec(preview.trimFrom)}</b> at the start, <b>${fmtSec(preview.trimTo)}</b> at the end</span>` +
+      `<span>File: <b>${Math.round(preview.size / 1024)} KB</b></span>`;
     $('preview-audio-row').classList.remove('hidden');
-    $('preview-audio').src = poslouchaSurovou ? nahled.urlSurovy : nahled.urlHotovo;
-    $('btn-toggle-raw').textContent = poslouchaSurovou ? 'Přepnout na hotový výsledek' : 'Porovnat se surovou';
+    $('preview-audio').src = playingRaw ? preview.urlRaw : preview.urlReady;
+    $('btn-toggle-raw').textContent = playingRaw ? 'Switch to the finished result' : 'Compare with the raw one';
     $('btn-save-next').disabled = false;
     $('btn-save-stay').disabled = false;
   } else {
-    $('preview-stats').innerHTML = `<span>Nahráno: <b>${fmtSek(nahled.delkaSurova)}</b></span>`;
+    $('preview-stats').innerHTML = `<span>Recorded: <b>${fmtSec(preview.rawLength)}</b></span>`;
     $('preview-audio-row').classList.add('hidden');
     $('btn-save-next').disabled = true;
     $('btn-save-stay').disabled = true;
   }
 }
 
-function vyhovujeFiltru(rep) {
-  const s = rep.stavy[jazyk].stav;
-  if (filtr == 'vse') return true;
-  if (filtr == 'nenamluvene') return s != 'autor';
-  return s == filtr;
+function matchesFilter(rep) {
+  const s = rep.states[language].state;
+  if (filter == 'all') return true;
+  if (filter == 'todo') return s != 'author';
+  return s == filter;
 }
 
-function vykresliSeznam() {
+function renderList() {
   const el = $('line-list');
   el.innerHTML = '';
-  let posledniScena = '';
-  for (const rep of stav.repliky) {
-    if (!vyhovujeFiltru(rep)) continue;
-    const scena = rep.scena[jazyk] || rep.scena.cs;
-    if (scena && scena != posledniScena) {
-      posledniScena = scena;
+  let lastScene = '';
+  for (const rep of state.replicas) {
+    if (!matchesFilter(rep)) continue;
+    const scene = rep.scene[language] || rep.scene.cs;
+    if (scene && scene != lastScene) {
+      lastScene = scene;
       const h = document.createElement('div');
       h.className = 'scene-head';
-      h.textContent = scena;
+      h.textContent = scene;
       el.appendChild(h);
     }
-    const info = rep.stavy[jazyk];
+    const info = rep.states[language];
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'line-item' + (rep.index == vybrano ? ' selected' : '');
+    btn.className = 'line-item' + (rep.index == selected ? ' selected' : '');
     btn.dataset.index = String(rep.index);
     btn.innerHTML =
       `<span class="line-num">${rep.index + 1}</span>` +
       `<span><span class="line-text"></span><div class="line-meta"></div></span>` +
-      `<span class="badge badge-${info.stav}">${STAV_NAZEV[info.stav]}</span>`;
-    btn.querySelector('.line-text').textContent = rep[jazyk] || rep.cs;
+      `<span class="badge badge-${info.state}">${STATE_NAMES[info.state]}</span>`;
+    btn.querySelector('.line-text').textContent = rep[language] || rep.cs;
     btn.querySelector('.line-meta').textContent =
-      `${rep.zaber} · titulek ${fmtSek(rep.trvani)}` + (info.delka ? ` · hlas ${fmtSek(info.delka)}` : '');
-    btn.onclick = () => vyberRepliku(rep.index);
+      `${rep.shot} · subtitle ${fmtSec(rep.lasting)}` + (info.duration ? ` · voice ${fmtSec(info.duration)}` : '');
+    btn.onclick = () => selectLine(rep.index);
     el.appendChild(btn);
   }
 
-  const osi = stav.osirele[jazyk] || [];
-  if (osi.length) {
+  const orphans = state.orphaned[language] || [];
+  if (orphans.length) {
     const box = document.createElement('div');
     box.className = 'orphans';
     const h = document.createElement('div');
     h.className = 'scene-head';
-    h.textContent = `Osiřelé nahrávky bez titulku (${osi.length})`;
+    h.textContent = `Orphaned recordings without a subtitle (${orphans.length})`;
     box.appendChild(h);
-    for (const o of osi) {
+    for (const o of orphans) {
       const row = document.createElement('div');
       row.className = 'orphan-row';
       const txt = document.createElement('span');
@@ -1105,9 +1103,9 @@ function vykresliSeznam() {
       play.type = 'button';
       play.className = 'btn btn-small';
       play.textContent = '▶';
-      play.title = 'Přehrát osiřelou nahrávku';
+      play.title = 'Play the orphaned recording';
       play.onclick = () => {
-        const a = new Audio(`/api/audio/${jazyk}/${o.id}?t=${Date.now()}`);
+        const a = new Audio(`/api/audio/${language}/${o.id}?t=${Date.now()}`);
         a.play().catch(() => {});
       };
       row.append(txt, play);
@@ -1117,144 +1115,144 @@ function vykresliSeznam() {
   }
 }
 
-function vykresliScenu() {
-  const rep = stav.repliky[vybrano];
-  const info = rep.stavy[jazyk];
-  const druhy = jazyk == 'cs' ? 'en' : 'cs';
+function renderStage() {
+  const rep = state.replicas[selected];
+  const info = rep.states[language];
+  const other = language == 'cs' ? 'en' : 'cs';
   $('stage-context').textContent =
-    `Replika ${rep.index + 1} z ${stav.repliky.length} · ${rep.scena[jazyk] || rep.scena.cs} · ${rep.zaber} · titulek na obrazovce ${fmtSek(rep.trvani)}`;
+    `Line ${rep.index + 1} of ${state.replicas.length} · ${rep.scene[language] || rep.scene.cs} · ${rep.shot} · subtitle on the screen ${fmtSec(rep.lasting)}`;
   const badge = $('stage-badge');
-  badge.className = `badge badge-${info.stav}`;
-  badge.textContent = STAV_NAZEV[info.stav];
+  badge.className = `badge badge-${info.state}`;
+  badge.textContent = STATE_NAMES[info.state];
 
-  $('prompt-main').textContent = rep[jazyk + 'Text'] || rep[jazyk];
-  $('prompt-other').textContent = rep[druhy + 'Text'] || rep[druhy] || '';
+  $('prompt-main').textContent = rep[language + 'Text'] || rep[language];
+  $('prompt-other').textContent = rep[other + 'Text'] || rep[other] || '';
 
   const chBox = $('changed-box');
-  if (info.stav == 'zmeneno') {
-    chBox.textContent = `Původně namluveno pro starší text (${info.staryZdroj == 'autor' ? 'vlastní hlas' : 'syntetický hlas'}): „${info.staryText}“`;
+  if (info.state == 'changed') {
+    chBox.textContent = `Originally recorded for an older text (${info.oldSource == 'author' ? 'own voice' : 'synthetic voice'}): “${info.oldText}”`;
     chBox.classList.remove('hidden');
   } else {
     chBox.classList.add('hidden');
   }
 
   const exBox = $('existing-box');
-  if (info.stav != 'chybi' && info.id !== undefined) {
+  if (info.state != 'missing' && info.id !== undefined) {
     exBox.classList.remove('hidden');
-    const druh = info.stav == 'zmeneno' ? 'Starší nahrávka' : info.stav == 'autor' ? 'Současná vlastní nahrávka' : 'Současná syntetická nahrávka';
-    $('existing-label').textContent = `${druh} (${fmtSek(info.delka)}):`;
-    $('existing-audio').src = `/api/audio/${jazyk}/${info.id}?v=${info.velikost}_${Date.now()}`;
+    const label = info.state == 'changed' ? 'Older recording' : info.state == 'author' ? 'Current own recording' : 'Current synthetic recording';
+    $('existing-label').textContent = `${label} (${fmtSec(info.duration)}):`;
+    $('existing-audio').src = `/api/audio/${language}/${info.id}?v=${info.size}_${Date.now()}`;
   } else {
     exBox.classList.add('hidden');
     $('existing-audio').removeAttribute('src');
   }
 
-  $('timer').textContent = '0,0 s';
+  $('timer').textContent = '0.0 s';
   $('timer').classList.remove('over');
-  $('btn-prev').disabled = vybrano <= 0;
-  $('btn-next').disabled = vybrano >= stav.repliky.length - 1;
+  $('btn-prev').disabled = selected <= 0;
+  $('btn-next').disabled = selected >= state.replicas.length - 1;
 }
 
-function vykresliSouhrn() {
+function renderSummary() {
   for (const j of ['cs', 'en']) {
-    const s = stav.souhrn[j];
-    $(`count-${j}`).textContent = `${s.autor}/${s.celkem}`;
-    $(`lang-${j}`).classList.toggle('active', j == jazyk);
+    const s = state.summary[j];
+    $(`count-${j}`).textContent = `${s.author}/${s.total}`;
+    $(`lang-${j}`).classList.toggle('active', j == language);
   }
-  const s = stav.souhrn[jazyk];
-  const n = Math.max(1, s.celkem);
-  $('bar-own').style.width = `${(s.autor / n) * 100}%`;
-  $('bar-changed').style.width = `${(s.zmeneno / n) * 100}%`;
-  $('bar-synth').style.width = `${(s.synteticky / n) * 100}%`;
+  const s = state.summary[language];
+  const n = Math.max(1, s.total);
+  $('bar-own').style.width = `${(s.author / n) * 100}%`;
+  $('bar-changed').style.width = `${(s.changed / n) * 100}%`;
+  $('bar-synth').style.width = `${(s.synthetic / n) * 100}%`;
   $('summary-text').textContent =
-    `${s.autor} vlastních · ${s.synteticky} syntetických · ${s.chybi} chybí` +
-    (s.zmeneno ? ` · ${s.zmeneno} změněný text` : '');
-  $('size-text').textContent = `Velikost (${jazyk}): ${fmtMb(s.bajtu)} / ${fmtMb(s.limitBajtu)}`;
-  $('raw-path').textContent = stav.surovaSlozka;
-  $('raw-path').title = stav.surovaSlozka;
+    `${s.author} own · ${s.synthetic} synthetic · ${s.missing} missing` +
+    (s.changed ? ` · ${s.changed} with a changed text` : '');
+  $('size-text').textContent = `Size (${language}): ${fmtMb(s.byteCount)} / ${fmtMb(s.byteLimit)}`;
+  $('raw-path').textContent = state.rawFolder;
+  $('raw-path').title = state.rawFolder;
 }
 
-function vykresliVse() {
-  vykresliSouhrn();
-  vykresliSeznam();
-  vykresliScenu();
-  vykresliNahled();
-  const aktivniPolozka = $('line-list').querySelector('.line-item.selected');
-  if (aktivniPolozka) aktivniPolozka.scrollIntoView({ block: 'nearest' });
+function renderAll() {
+  renderSummary();
+  renderList();
+  renderStage();
+  renderPreview();
+  const activeItem = $('line-list').querySelector('.line-item.selected');
+  if (activeItem) activeItem.scrollIntoView({ block: 'nearest' });
 }
 
-function vyberRepliku(idx) {
-  if (nahrava || zpracovava || !stav) return;
-  const novy = Math.max(0, Math.min(stav.repliky.length - 1, idx));
-  if (novy == vybrano && !nahled) return;
-  zahodNahled();
-  vybrano = novy;
-  zobrazZpravu('');
-  vykresliVse();
+function selectLine(idx) {
+  if (recording || processing || !state) return;
+  const nextIndex = Math.max(0, Math.min(state.replicas.length - 1, idx));
+  if (nextIndex == selected && !preview) return;
+  discardPreview();
+  selected = nextIndex;
+  showMessage('');
+  renderAll();
 }
 
-// Události rozhraní
-$('lang-cs').onclick = () => { if (nahrava || zpracovava) return; zahodNahled(); jazyk = 'cs'; zobrazZpravu(''); vykresliVse(); };
-$('lang-en').onclick = () => { if (nahrava || zpracovava) return; zahodNahled(); jazyk = 'en'; zobrazZpravu(''); vykresliVse(); };
+// Events of the interface
+$('lang-cs').onclick = () => { if (recording || processing) return; discardPreview(); language = 'cs'; showMessage(''); renderAll(); };
+$('lang-en').onclick = () => { if (recording || processing) return; discardPreview(); language = 'en'; showMessage(''); renderAll(); };
 $('btn-mic').onclick = async () => {
-  try { await zajistiMikrofon(); zobrazZpravu(''); }
-  catch (e) { zobrazZpravu(`Mikrofon se nepodařilo otevřít: ${e.message}`, true); }
+  try { await ensureMicrophone(); showMessage(''); }
+  catch (e) { showMessage(`The microphone could not be opened: ${e.message}`, true); }
 };
 $('mic-select').onchange = async () => {
   $('mic-select').blur();
-  if (proud) {
-    try { await zajistiMikrofon(); }
-    catch (e) { zobrazZpravu(`Přepnutí mikrofonu selhalo: ${e.message}`, true); }
+  if (stream) {
+    try { await ensureMicrophone(); }
+    catch (e) { showMessage(`Switching the microphone failed: ${e.message}`, true); }
   }
 };
 $('filters').onclick = (ev) => {
   const b = ev.target.closest('[data-filter]');
   if (!b) return;
-  filtr = b.dataset.filter;
+  filter = b.dataset.filter;
   for (const x of $('filters').querySelectorAll('.filter-pill')) x.classList.toggle('active', x == b);
-  vykresliSeznam();
+  renderList();
 };
-$('btn-rec').onclick = () => { $('btn-rec').blur(); if (nahrava) zastavNahravani(); else zacniNahravat(); };
-$('btn-prev').onclick = () => vyberRepliku(vybrano - 1);
-$('btn-next').onclick = () => vyberRepliku(vybrano + 1);
+$('btn-rec').onclick = () => { $('btn-rec').blur(); if (recording) stopRecording(); else startRecording(); };
+$('btn-prev').onclick = () => selectLine(selected - 1);
+$('btn-next').onclick = () => selectLine(selected + 1);
 $('btn-next-todo').onclick = () => {
-  const i = najdiDalsiKNamluveni(vybrano);
-  if (i >= 0) vyberRepliku(i);
-  else zobrazZpravu('Všechny repliky v tomto jazyce už jsou namluvené vlastním hlasem.');
+  const i = findNextToRecord(selected);
+  if (i >= 0) selectLine(i);
+  else showMessage('All lines in this language are already recorded with your own voice.');
 };
-$('btn-save-next').onclick = () => ulozNahled(true);
-$('btn-save-stay').onclick = () => ulozNahled(false);
-$('btn-retry').onclick = () => zacniNahravat();
-$('btn-discard').onclick = () => zahodNahled();
+$('btn-save-next').onclick = () => savePreview(true);
+$('btn-save-stay').onclick = () => savePreview(false);
+$('btn-retry').onclick = () => startRecording();
+$('btn-discard').onclick = () => discardPreview();
 $('btn-play-preview').onclick = () => {
-  if (!nahled?.ok) return;
+  if (!preview?.ok) return;
   $('preview-audio').currentTime = 0;
   $('preview-audio').play().catch(() => {});
 };
 $('btn-toggle-raw').onclick = () => {
-  if (!nahled?.ok) return;
-  poslouchaSurovou = !poslouchaSurovou;
-  vykresliNahled();
+  if (!preview?.ok) return;
+  playingRaw = !playingRaw;
+  renderPreview();
   $('preview-audio').currentTime = 0;
   $('preview-audio').play().catch(() => {});
 };
 $('btn-copy-raw').onclick = async () => {
-  if (!stav) return;
+  if (!state) return;
   try {
-    await navigator.clipboard.writeText(stav.surovaSlozka);
-    zobrazZpravu('Cesta ke složce se surovými nahrávkami zkopírována.');
+    await navigator.clipboard.writeText(state.rawFolder);
+    showMessage('The path to the folder with raw recordings has been copied.');
   } catch {
     const t = document.createElement('textarea');
-    t.value = stav.surovaSlozka;
+    t.value = state.rawFolder;
     document.body.appendChild(t);
     t.select();
     const ok = document.execCommand('copy');
     t.remove();
-    zobrazZpravu(ok ? 'Cesta ke složce se surovými nahrávkami zkopírována.' : `Složka se surovými nahrávkami: ${stav.surovaSlozka}`);
+    showMessage(ok ? 'The path to the folder with raw recordings has been copied.' : `Folder with raw recordings: ${state.rawFolder}`);
   }
 };
 
-// Klávesové zkratky pro rychlý průchod všemi 29 replikami
+// Keyboard shortcuts for going quickly through all 29 lines
 window.addEventListener('keydown', (ev) => {
   const tag = ev.target?.tagName;
   if (tag == 'SELECT' || tag == 'INPUT' || tag == 'TEXTAREA') return;
@@ -1262,52 +1260,52 @@ window.addEventListener('keydown', (ev) => {
 
   if (ev.code == 'Space') {
     ev.preventDefault();
-    if (nahrava) zastavNahravani();
-    else zacniNahravat();
-  } else if (ev.key == 'Enter' && nahled?.ok && !nahrava && !zpracovava) {
+    if (recording) stopRecording();
+    else startRecording();
+  } else if (ev.key == 'Enter' && preview?.ok && !recording && !processing) {
     ev.preventDefault();
-    ulozNahled(true);
-  } else if ((ev.key == 's' || ev.key == 'S') && nahled?.ok && !nahrava && !zpracovava) {
+    savePreview(true);
+  } else if ((ev.key == 's' || ev.key == 'S') && preview?.ok && !recording && !processing) {
     ev.preventDefault();
-    ulozNahled(false);
-  } else if ((ev.key == 'p' || ev.key == 'P') && !nahrava) {
+    savePreview(false);
+  } else if ((ev.key == 'p' || ev.key == 'P') && !recording) {
     ev.preventDefault();
-    if (nahled?.ok) {
+    if (preview?.ok) {
       $('preview-audio').currentTime = 0;
       $('preview-audio').play().catch(() => {});
     } else if (!$('existing-box').classList.contains('hidden')) {
       $('existing-audio').currentTime = 0;
       $('existing-audio').play().catch(() => {});
     }
-  } else if ((ev.key == 'r' || ev.key == 'R') && !nahrava && !zpracovava) {
+  } else if ((ev.key == 'r' || ev.key == 'R') && !recording && !processing) {
     ev.preventDefault();
-    zacniNahravat();
-  } else if (ev.key == 'Escape' && nahled && !nahrava) {
+    startRecording();
+  } else if (ev.key == 'Escape' && preview && !recording) {
     ev.preventDefault();
-    zahodNahled();
-  } else if (ev.key == 'ArrowDown' && !nahrava) {
+    discardPreview();
+  } else if (ev.key == 'ArrowDown' && !recording) {
     ev.preventDefault();
-    vyberRepliku(vybrano + 1);
-  } else if (ev.key == 'ArrowUp' && !nahrava) {
+    selectLine(selected + 1);
+  } else if (ev.key == 'ArrowUp' && !recording) {
     ev.preventDefault();
-    vyberRepliku(vybrano - 1);
-  } else if ((ev.key == 'n' || ev.key == 'N') && !nahrava) {
+    selectLine(selected - 1);
+  } else if ((ev.key == 'n' || ev.key == 'N') && !recording) {
     ev.preventDefault();
-    const i = najdiDalsiKNamluveni(vybrano);
-    if (i >= 0) vyberRepliku(i);
+    const i = findNextToRecord(selected);
+    if (i >= 0) selectLine(i);
   }
 });
 
 // Start
 (async () => {
   try {
-    stav = await apiJson('/api/stav');
-    const prvni = najdiDalsiKNamluveni(-1);
-    vybrano = prvni >= 0 ? prvni : 0;
-    vykresliVse();
-    obnovSeznamMikrofonu().catch(() => {});
+    state = await apiJson('/api/state');
+    const first = findNextToRecord(-1);
+    selected = first >= 0 ? first : 0;
+    renderAll();
+    refreshMicrophones().catch(() => {});
   } catch (e) {
-    zobrazZpravu(`Nepodařilo se načíst repliky: ${e.message}`, true);
+    showMessage(`The lines could not be loaded: ${e.message}`, true);
   }
 })();
 </script>

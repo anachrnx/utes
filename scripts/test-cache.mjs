@@ -1,34 +1,38 @@
-// Paměť výsledků testů: co prošlo a od té doby se tomu nic nezměnilo, nemusí běžet znovu.
+// Cache of test results: what passed and has had no change since then does not have to run again.
 //
-// Co test čte, se nepíše ručně. Při běhu to zapíše scripts/test-trace.mjs a tady se z toho stane záznam: každý přečtený soubor,
-// každá vypsaná složka i každý soubor, který test hledal a nenašel, s otiskem obsahu. Výsledek platí, dokud všechny otisky sedí.
-// Zásady:
-//   - ukládá se jen to, co prošlo; když totéž později selže, záznam zmizí
-//   - na čem si nejsme jistí, to se neuloží a test běží pokaždé: spouští cizí program, píše do repozitáře, založil vlákno,
-//     které se nesledovalo, nebo se některý jeho vstup změnil, zatímco běžel
-//   - nastavená proměnná prostředí, kterou test čte (FOTKY, PEC, UTES_SOFTWARE…), paměť pro ten test vypne
-//   - verze Node, prohlížečů, systém, runner a argumenty testu jsou součást záznamu
-// Záznamy leží ve společné složce gitu (.git/utes-testy), takže je sdílejí všechny worktree. Porovnává se obsah, ne čas ani větev,
-// takže výsledek z jednoho worktree platí v druhém právě tehdy, když tam jsou stejné soubory.
+// What a test reads is not written by hand. scripts/test-trace.mjs records it during the run and here it becomes an entry: every file read,
+// every folder listed and every file the test looked for and did not find, with a fingerprint of the content. The result is valid as long as all fingerprints match.
+// Principles:
+//   - only what passed is saved; when the same thing fails later, the entry disappears
+//   - what we are not sure about is not saved and the test runs every time: it starts a foreign program, writes into the repository, created a thread
+//     that was not traced, or one of its inputs changed while it was running
+//   - an environment variable that is set and that the test reads (PHOTOS, BAKE, UTES_SOFTWARE…) turns the cache off for that test
+//   - the versions of Node and the browsers, the system, the runner and the arguments of the test are a part of the entry
+// The entries are in the shared folder of git (.git/utes-tests), so all worktrees share them. The content is compared, not the time or the branch,
+// so a result from one worktree is valid in another exactly when the same files are there.
 import { execFileSync } from 'child_process';
 import { createHash } from 'crypto';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
-const VERZE = 1, // zvyšuje se, když se změní, co záznam znamená
-  NECHAT = 30, // záznamů na test: pár větví a návratů k nim
-  PLATI = 14 * 864e5; // ms; kdyby něco záviselo na datu nebo na tom, co se nepozná, projeví se to nejpozději za dva týdny
-export const STOPA = 'scripts/test-trace.mjs';
-// Sestavení se kontroluje podle obsahu, ne podle zdrojů. Commit v menu je jediné, co se v něm mění i beze změny zdrojů, a žádný test na něm nezávisí.
-export const SESTAVENE = /^(utes-web\.html|web(\/.*)?)$/;
+const VERSION = 1, // goes up when the meaning of an entry changes
+  KEEP = 30, // entries per test: a few branches and returns to them
+  VALID_FOR = 14 * 864e5; // ms; if something depended on the date or on what cannot be recognised, it shows in two weeks at the latest
+export const TRACE = 'scripts/test-trace.mjs';
+// The build is checked by its content, not by the sources. The commit in the menu is the only thing that changes in it without a change of the sources, and no test depends on it.
+export const BUILT = /^(utes-web\.html|web(\/.*)?)$/;
 const COMMIT = /"commit":"[0-9a-f]*"/g;
-// vlastní výstupy testů
-const VYSTUP = /^tests\/output(\/|$)/;
-// Programy, které výsledek nezmění: commit do menu, hledání Playwrightu a prohlížeč, jehož verze je v otisku prostředí
-const PROGRAMY = [/^git rev-parse --short HEAD$/, /^npm root -g$/, /(chrom|headless_shell|webkit|pw_run|playwright)[^ ]*( |$)/i];
-// tyhle proměnné nastavuje runner sám
-const VNITRNI = new Set(['UTES_BROWSER_WS', 'LIVE_REEF_WORKERS', 'UTES_STOPA']);
+// the tests' own outputs
+const OUTPUT = /^tests\/output(\/|$)/;
+// Programs that do not change the result: the commit for the menu, the search for Playwright and the browser, whose version is in the fingerprint of the environment
+const PROGRAMS = [
+  /^git rev-parse --short HEAD$/,
+  /^npm root -g$/,
+  /(chrom|headless_shell|webkit|pw_run|playwright)[^ ]*( |$)/i,
+];
+// the runner itself sets these variables
+const INTERNAL = new Set(['UTES_BROWSER_WS', 'LIVE_REEF_WORKERS', 'UTES_TRACE']);
 
 const sha = (...x) => {
   const h = createHash('sha256');
@@ -36,83 +40,91 @@ const sha = (...x) => {
   return h.digest('hex').slice(0, 24);
 };
 
-// Otisky souborů v jednom okamžiku. Při každém ověření se dělá nový, aby se neporovnávalo se starým obsahem.
-export function otisky(kore = '.') {
-  const znam = new Map();
-  const spocti = (druh, f, rek) => {
-    const cely = path.join(kore, f);
+// Fingerprints of files at one moment. A new one is made at every check so that nothing is compared with old content.
+export function fingerprints(root = '.') {
+  const known = new Map();
+  const compute = (type, f, recursive) => {
+    const entire = path.join(root, f);
     let s;
     try {
-      s = fs.statSync(cely);
+      s = fs.statSync(entire);
     } catch (e) {
-      return 'není';
+      return 'missing';
     }
-    if (druh == 'd') {
-      if (!s.isDirectory()) return 'není složka';
-      // výstupy testů do výpisu nepatří, vznikají samy
+    if (type == 'd') {
+      if (!s.isDirectory()) return 'not a folder';
+      // outputs of tests do not belong in the listing, they appear by themselves
       const j = fs
-        .readdirSync(cely, { recursive: rek, withFileTypes: true })
-        .map((e) => path.relative(kore, path.join(e.parentPath ?? e.path, e.name)) + (e.isDirectory() ? '/' : ''))
-        .filter((e) => !VYSTUP.test(e))
+        .readdirSync(entire, { recursive: recursive, withFileTypes: true })
+        .map((e) => path.relative(root, path.join(e.parentPath ?? e.path, e.name)) + (e.isDirectory() ? '/' : ''))
+        .filter((e) => !OUTPUT.test(e))
         .sort();
       return sha(j.join('\n'));
     }
-    if (s.isDirectory()) return 'složka';
-    const obsah = fs.readFileSync(cely);
-    return SESTAVENE.test(f) && f.endsWith('.html') ? sha(obsah.toString('latin1').replace(COMMIT, '')) : sha(obsah);
+    if (s.isDirectory()) return 'folder';
+    const content = fs.readFileSync(entire);
+    return BUILT.test(f) && f.endsWith('.html') ? sha(content.toString('latin1').replace(COMMIT, '')) : sha(content);
   };
-  return (klic) => {
-    if (!znam.has(klic)) {
-      const [druh, f, rek] = klic.split('|');
-      znam.set(klic, spocti(druh, f, !!rek));
+  return (key) => {
+    if (!known.has(key)) {
+      const [type, f, recursive] = key.split('|');
+      known.set(key, compute(type, f, !!recursive));
     }
-    return znam.get(klic);
+    return known.get(key);
   };
 }
 
-// Z řádků stopy: { vstupy: [klíče], promenne: [jména], playwright } nebo { nejiste: 'důvod' }
-export function vstupyZeStopy(text, ukol, { smiPsat = null, kore = '.' } = {}) {
-  const r = text.split('\n').filter(Boolean).map((x) => JSON.parse(x)),
-    kolik = (d) => r.filter((x) => x[0] == d).length;
-  if (!kolik('start')) return { nejiste: 'čtení se nesledovalo' };
-  if (kolik('start') < kolik('vlakno') + 1) return { nejiste: 'některé vlákno se nesledovalo' };
-  const cizi = r.find((x) => x[0] == 'p' && !PROGRAMY.some((p) => p.test(x[1].split(' ')[0].includes('/') ? x[1].split(' ')[0] : x[1])));
-  if (cizi) return { nejiste: 'spouští ' + path.basename(cizi[1].split(' ')[0]) };
-  const psal = r.find((x) => x[0] == 'z' && !VYSTUP.test(x[1]) && !smiPsat?.test(x[1]));
-  if (psal) return { nejiste: 'zapisuje do ' + psal[1] };
-  const cetl = r.filter((x) => (x[0] == 'f' || x[0] == 'd') && !VYSTUP.test(x[1]) && !smiPsat?.test(x[1]));
-  if (!cetl.some((x) => x[1] == ukol)) return { nejiste: 'čtení se nesledovalo' };
-  const promenne = new Set();
-  for (const [, f] of cetl)
-    if (/\.m?js$/.test(f) && !SESTAVENE.test(f) && fs.existsSync(path.join(kore, f)))
-      for (const m of fs.readFileSync(path.join(kore, f), 'utf8').matchAll(/process\.env(?:\.(\w+)|\[['"](\w+)['"]\])/g)) promenne.add(m[1] || m[2]);
+// From the lines of the trace: { inputs: [keys], variables: [names], playwright } or { uncertain: 'reason' }
+export function inputsFromTrace(text, task, { mayWrite = null, root = '.' } = {}) {
+  const r = text
+      .split('\n')
+      .filter(Boolean)
+      .map((x) => JSON.parse(x)),
+    count = (d) => r.filter((x) => x[0] == d).length;
+  if (!count('start')) return { uncertain: 'reading was not traced' };
+  if (count('start') < count('thread') + 1) return { uncertain: 'some thread was not traced' };
+  const foreign = r.find(
+    (x) => x[0] == 'p' && !PROGRAMS.some((p) => p.test(x[1].split(' ')[0].includes('/') ? x[1].split(' ')[0] : x[1])),
+  );
+  if (foreign) return { uncertain: 'starts ' + path.basename(foreign[1].split(' ')[0]) };
+  const wrote = r.find((x) => x[0] == 'z' && !OUTPUT.test(x[1]) && !mayWrite?.test(x[1]));
+  if (wrote) return { uncertain: 'writes to ' + wrote[1] };
+  const readBy = r.filter((x) => (x[0] == 'f' || x[0] == 'd') && !OUTPUT.test(x[1]) && !mayWrite?.test(x[1]));
+  if (!readBy.some((x) => x[1] == task)) return { uncertain: 'reading was not traced' };
+  const variables = new Set();
+  for (const [, f] of readBy)
+    if (/\.m?js$/.test(f) && !BUILT.test(f) && fs.existsSync(path.join(root, f)))
+      for (const m of fs
+        .readFileSync(path.join(root, f), 'utf8')
+        .matchAll(/process\.env(?:\.(\w+)|\[['"](\w+)['"]\])/g))
+        variables.add(m[1] || m[2]);
   return {
-    vstupy: [...new Set(cetl.map(([d, f, rek]) => (rek ? `${d}|${f}|rek` : `${d}|${f}`)))].sort(),
-    promenne: [...promenne].filter((p) => !VNITRNI.has(p)).sort(),
-    playwright: kolik('w') > 0,
+    inputs: [...new Set(readBy.map(([d, f, recursive]) => (recursive ? `${d}|${f}|rec` : `${d}|${f}`)))].sort(),
+    variables: [...variables].filter((p) => !INTERNAL.has(p)).sort(),
+    playwright: count('w') > 0,
   };
 }
 
-// Změnil se některý vstup od okamžiku `od` (ms)? Pak nevíme, kterou podobu test viděl.
-// U souboru, který teď není, rozhoduje nejbližší složka nad ním: kdyby zmizel až za běhu, změnila by se.
-const zmenenoOd = (vstupy, od, kore) =>
-  vstupy.find((k) => {
-    for (let f = path.join(kore, k.split('|')[1]); ; f = path.dirname(f))
+// Has any input changed since the moment `from` (ms)? Then we do not know which version the test saw.
+// For a file that is not there now the nearest folder above it decides: if it had disappeared during the run, the folder would have changed.
+const changedSince = (inputs, from, root) =>
+  inputs.find((k) => {
+    for (let f = path.join(root, k.split('|')[1]); ; f = path.dirname(f))
       try {
-        return fs.statSync(f).ctimeMs >= od;
+        return fs.statSync(f).ctimeMs >= from;
       } catch (e) {
         if (path.dirname(f) == f) return true;
       }
   });
 
-const zapis = (f, data) => {
-  // přejmenování je naráz, takže jiný worktree nikdy nepřečte půlku souboru
+const writeEntry = (f, data) => {
+  // a rename happens at once, so another worktree never reads half of a file
   fs.mkdirSync(path.dirname(f), { recursive: true });
   const t = `${f}.${process.pid}`;
   fs.writeFileSync(t, JSON.stringify(data));
   fs.renameSync(t, f);
 };
-const cti = (f) => {
+const readEntry = (f) => {
   try {
     return JSON.parse(fs.readFileSync(f, 'utf8'));
   } catch (e) {
@@ -120,110 +132,124 @@ const cti = (f) => {
   }
 };
 
-export const slozkaPameti = (kore = '.') => {
-  if (process.env.UTES_TESTY) return path.resolve(process.env.UTES_TESTY);
+export const cacheFolder = (root = '.') => {
+  if (process.env.UTES_TESTS) return path.resolve(process.env.UTES_TESTS);
   try {
-    const g = execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: kore, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-    return path.resolve(kore, g, 'utes-testy');
+    const g = execFileSync('git', ['rev-parse', '--git-common-dir'], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    return path.resolve(root, g, 'utes-tests');
   } catch (e) {
-    return null; // bez gitu se nic nepamatuje
+    return null; // without git nothing is remembered
   }
 };
 
-// ukol: { jm: 'film-full 2/5', soubor: 'tests/film-full.mjs', args: ['--dil=2/5'] }
-// prohlizec(): otisk Playwrightu a prohlížečů, zjišťuje se jen u testů, které ho potřebují
-export function pamet({ kore = '.', slozka = slozkaPameti(kore), prohlizec = () => null, vykon = '' } = {}) {
-  const runner = ['scripts/test.mjs', 'scripts/test-cache.mjs', STOPA].map((f) => fs.readFileSync(path.join(kore, f))),
-    prostredi = {
-      verze: VERZE,
+// task: { kind: 'film-full 2/5', file: 'tests/film-full.mjs', args: ['--part=2/5'] }
+// browser(): fingerprint of Playwright and the browsers, found out only for tests that need it
+export function openCache({ root = '.', folder = cacheFolder(root), browser = () => null, power = '' } = {}) {
+  const runner = ['scripts/test.mjs', 'scripts/test-cache.mjs', TRACE].map((f) => fs.readFileSync(path.join(root, f))),
+    environment = {
+      version: VERSION,
       node: process.version,
-      stroj: [process.platform, process.arch, os.release()].join(' '),
-      jazyk: [Intl.DateTimeFormat().resolvedOptions().timeZone, process.env.LANG, process.env.LC_ALL, process.env.NODE_OPTIONS].join('|'),
+      machine: [process.platform, process.arch, os.release()].join(' '),
+      language: [
+        Intl.DateTimeFormat().resolvedOptions().timeZone,
+        process.env.LANG,
+        process.env.LC_ALL,
+        process.env.NODE_OPTIONS,
+      ].join('|'),
       runner: sha(...runner),
     };
-  let otiskProhlizece;
-  const prohl = () => (otiskProhlizece ??= prohlizec() || ''), // prázdný: nevíme, takže nic neplatí
-    misto = (u) => path.join(slozka, 'vysledky', u.jm.replace(/[^\w-]+/g, '_')),
-    zaznamy = (u) => {
+  let browserFingerprint;
+  const browserPrint = () => (browserFingerprint ??= browser() || ''), // empty: we do not know, so nothing is valid
+    folderOf = (u) => path.join(folder, 'results', u.kind.replace(/[^\w-]+/g, '_')),
+    entries = (u) => {
       try {
         return fs
-          .readdirSync(misto(u))
+          .readdirSync(folderOf(u))
           .filter((f) => f.endsWith('.json'))
-          .map((f) => ({ f: path.join(misto(u), f), ...cti(path.join(misto(u), f)) }))
-          .filter((z) => z.vstupy)
-          .sort((a, b) => b.kdy - a.kdy);
+          .map((f) => ({ f: path.join(folderOf(u), f), ...readEntry(path.join(folderOf(u), f)) }))
+          .filter((z) => z.inputs)
+          .sort((a, b) => b.when - a.when);
       } catch (e) {
         return [];
       }
     },
-    stejnyUkol = (z, u) => JSON.stringify([z.soubor, z.args]) == JSON.stringify([u.soubor, u.args || []]);
-  // proč záznam teď neplatí, nebo null
-  const proc = (z, ot) => {
-    for (const k of Object.keys(prostredi)) if (z.prostredi?.[k] !== prostredi[k]) return k == 'runner' ? 'změnil se runner testů' : `jiné prostředí (${k})`;
-    if (Date.now() - z.kdy > PLATI) return 'výsledek je starší než dva týdny';
-    const p = z.promenne.find((p) => process.env[p] !== undefined);
-    if (p) return `je nastavená proměnná ${p}`;
-    if (z.playwright && (!prohl() || z.prohlizec !== prohl())) return 'jiný prohlížeč';
-    const jine = Object.keys(z.vstupy).filter((k) => ot(k) !== z.vstupy[k]);
-    if (!jine.length) return null;
-    // nejdřív to, co člověk opravdu změnil, ne sestavení, které z toho vyšlo
-    const f = (jine.find((k) => !SESTAVENE.test(k.split('|')[1])) || jine[0]).split('|')[1];
-    return `změna v ${f}${jine.length > 1 ? ` a ${jine.length - 1} dalších` : ''}`;
+    sameTask = (z, u) => JSON.stringify([z.file, z.args]) == JSON.stringify([u.file, u.args || []]);
+  // why the entry is not valid now, or null
+  const reason = (z, ot) => {
+    for (const k of Object.keys(environment))
+      if (z.environment?.[k] !== environment[k])
+        return k == 'runner' ? 'the test runner has changed' : `different environment (${k})`;
+    if (Date.now() - z.when > VALID_FOR) return 'the result is older than two weeks';
+    const p = z.variables.find((p) => process.env[p] !== undefined);
+    if (p) return `a variable is set: ${p}`;
+    if (z.playwright && (!browserPrint() || z.browser !== browserPrint())) return 'different browser';
+    const changed = Object.keys(z.inputs).filter((k) => ot(k) !== z.inputs[k]);
+    if (!changed.length) return null;
+    // first what somebody really changed, not the build that came out of it
+    const f = (changed.find((k) => !BUILT.test(k.split('|')[1])) || changed[0]).split('|')[1];
+    return `change in ${f}${changed.length > 1 ? ` and ${changed.length - 1} more` : ''}`;
   };
   return {
-    slozka,
-    // { plati: záznam } nebo { proc: 'důvod, proč musí běžet' }
-    najdi(u, ot = otisky(kore)) {
-      if (!slozka) return { proc: 'bez gitu není kam výsledky ukládat' };
-      const Z = zaznamy(u).filter((z) => stejnyUkol(z, u));
-      if (!Z.length) return { proc: cti(path.join(misto(u), 'nejiste'))?.proc || 'ještě neprošel' };
-      const P = Z.map((z) => proc(z, ot)),
+    folder,
+    // { valid: entry } or { reason: 'why it has to run' }
+    findBy(u, ot = fingerprints(root)) {
+      if (!folder) return { reason: 'without git there is nowhere to save the results' };
+      const Z = entries(u).filter((z) => sameTask(z, u));
+      if (!Z.length) return { reason: readEntry(path.join(folderOf(u), 'uncertain'))?.reason || 'has not passed yet' };
+      const P = Z.map((z) => reason(z, ot)),
         i = P.indexOf(null);
-      return i >= 0 ? { plati: Z[i] } : { proc: P[0] };
+      return i >= 0 ? { valid: Z[i] } : { reason: P[0] };
     },
-    // uloží úspěšný běh; vrátí důvod, proč to nešlo, nebo null. od = kdy test začal (Date.now())
-    uloz(u, stopa, { od, s, navic = {}, smiPsat } = {}) {
-      if (!slozka) return 'bez gitu';
-      const v = vstupyZeStopy(stopa, u.soubor, { smiPsat, kore }),
-        nejiste =
-          v.nejiste ||
-          (v.playwright && !prohl() ? 'nezjistila se verze prohlížeče' : null) ||
-          v.promenne.filter((p) => process.env[p] !== undefined).map((p) => `je nastavená proměnná ${p}`)[0] ||
-          (zmenenoOd(v.vstupy, od, kore) ? `${zmenenoOd(v.vstupy, od, kore).split('|')[1]} se změnil, zatímco test běžel` : null);
-      if (nejiste) {
-        zapis(path.join(misto(u), 'nejiste'), { proc: nejiste });
-        return nejiste;
+    // saves a successful run; returns the reason why it was not possible, or null. from = when the test started (Date.now())
+    save(u, trace, { from, s, extra = {}, mayWrite } = {}) {
+      if (!folder) return 'without git';
+      const v = inputsFromTrace(trace, u.file, { mayWrite, root }),
+        uncertain =
+          v.uncertain ||
+          (v.playwright && !browserPrint() ? 'the browser version was not found out' : null) ||
+          v.variables.filter((p) => process.env[p] !== undefined).map((p) => `a variable is set: ${p}`)[0] ||
+          (changedSince(v.inputs, from, root)
+            ? `${changedSince(v.inputs, from, root).split('|')[1]} changed while the test was running`
+            : null);
+      if (uncertain) {
+        writeEntry(path.join(folderOf(u), 'uncertain'), { reason: uncertain });
+        return uncertain;
       }
-      const ot = otisky(kore),
+      const ot = fingerprints(root),
         z = {
-          soubor: u.soubor,
+          file: u.file,
           args: u.args || [],
-          prostredi,
-          prohlizec: v.playwright ? prohl() : null,
+          environment,
+          browser: v.playwright ? browserPrint() : null,
           playwright: v.playwright,
-          promenne: v.promenne,
-          vstupy: Object.fromEntries(v.vstupy.map((k) => [k, ot(k)])),
-          ...navic,
+          variables: v.variables,
+          inputs: Object.fromEntries(v.inputs.map((k) => [k, ot(k)])),
+          ...extra,
         },
         id = sha(JSON.stringify(z));
-      zapis(path.join(misto(u), id + '.json'), { kdy: Date.now(), s, ...z });
-      for (const stary of zaznamy(u).slice(NECHAT)) fs.rmSync(stary.f, { force: true });
+      writeEntry(path.join(folderOf(u), id + '.json'), { when: Date.now(), s, ...z });
+      for (const old of entries(u).slice(KEEP)) fs.rmSync(old.f, { force: true });
       return null;
     },
-    // totéž teď selhalo, dřívější úspěch neplatí
-    zapomen(u, ot = otisky(kore)) {
-      if (slozka) for (const z of zaznamy(u)) if (stejnyUkol(z, u) && proc(z, ot) === null) fs.rmSync(z.f, { force: true });
+    // the same thing has failed now, the earlier success is not valid
+    forget(u, ot = fingerprints(root)) {
+      if (folder)
+        for (const z of entries(u)) if (sameTask(z, u) && reason(z, ot) === null) fs.rmSync(z.f, { force: true });
     },
-    // obvyklá doba: medián posledních běhů na tomhle počítači ve stejném výkonu
-    doba(u) {
-      const d = (slozka && cti(path.join(slozka, 'doby', u.jm.replace(/[^\w-]+/g, '_') + '.json'))) || [],
-        moje = d.filter((x) => x.vykon == vykon).map((x) => x.s);
-      return moje.length ? { s: [...moje].sort((a, b) => a - b)[moje.length >> 1], n: moje.length } : null;
+    // usual duration: the median of the last runs on this computer at the same power
+    duration(u) {
+      const d = (folder && readEntry(path.join(folder, 'durations', u.kind.replace(/[^\w-]+/g, '_') + '.json'))) || [],
+        mine = d.filter((x) => x.power == power).map((x) => x.s);
+      return mine.length ? { s: [...mine].sort((a, b) => a - b)[mine.length >> 1], n: mine.length } : null;
     },
-    zapisDobu(u, s) {
-      if (!slozka) return;
-      const f = path.join(slozka, 'doby', u.jm.replace(/[^\w-]+/g, '_') + '.json');
-      zapis(f, [...(cti(f) || []), { s: +s.toFixed(1), vykon }].slice(-15));
+    recordDuration(u, s) {
+      if (!folder) return;
+      const f = path.join(folder, 'durations', u.kind.replace(/[^\w-]+/g, '_') + '.json');
+      writeEntry(f, [...(readEntry(f) || []), { s: +s.toFixed(1), power }].slice(-15));
     },
   };
 }

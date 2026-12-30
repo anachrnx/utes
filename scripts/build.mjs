@@ -1,6 +1,6 @@
-// Sestaví útes ve dvou podobách ze stejných zdrojů:
-//   node scripts/build.mjs --single utes-web.html   jeden soubor se vším všudy
-//   node scripts/build.mjs --web web                složka pro web: data a obrázky zvlášť
+// Builds the reef in two forms from the same sources:
+//   node scripts/build.mjs --single utes-web.html   one file with everything inside
+//   node scripts/build.mjs --web web                a folder for the web: data and images separate
 import fs from 'fs';
 import path from 'path';
 import { createHash } from 'crypto';
@@ -9,19 +9,20 @@ import { MESHES, IMAGES, SITES_FILE, meshPath } from './assets.mjs';
 import { PRESETS } from './presets.mjs';
 import { ABOUT } from './about.mjs';
 import { LOADING_HTML, LOADING_CSS } from './loading-screen.mjs';
-import { TEXTY, zvolJazyk, checkTexts, checkLocalTexts } from './texts.mjs';
-import { overScenare } from './validate-script.mjs';
-import { overNaraci, SLOZKA_NARACE, JAZYKY, ID_NA_SOUBOR } from './validate-narace.mjs';
+import { TEXTS, chooseLang, checkTexts, checkLocalTexts } from './texts.mjs';
+import { checkScripts } from './validate-script.mjs';
+import { checkNarration, NARRATION_DIR, LANGUAGES, ID_TO_FILE } from './validate-narration.mjs';
 
 const FILM_SCRIPTS_FILE = 'data/film-scripts.json';
 const FILM_SCRIPTS = JSON.parse(fs.readFileSync(FILM_SCRIPTS_FILE, 'utf8'));
-overScenare(FILM_SCRIPTS);
+checkScripts(FILM_SCRIPTS);
 
-// Namluvení filmu: chyba v souborech sestavení zastaví, titulek bez nahrávky jen upozorní (issue #110)
-const NARACE = JSON.parse(fs.readFileSync(path.join(SLOZKA_NARACE, 'narace.json'), 'utf8'));
-for (const v of overNaraci(NARACE, FILM_SCRIPTS)) if (import.meta.main) console.warn('upozornění, namluvení filmu: ' + v);
+// Film narration: an error in the files stops the build, a subtitle without a recording only warns (issue #110)
+const NARRATION = JSON.parse(fs.readFileSync(path.join(NARRATION_DIR, 'narration.json'), 'utf8'));
+for (const v of checkNarration(NARRATION, FILM_SCRIPTS))
+  if (import.meta.main) console.warn('warning, film narration: ' + v);
 
-// Soubory se lepí za sebe do jedné funkce a sdílejí jména, takže na pořadí záleží.
+// The files are joined into one function and share names, so the order matters.
 export const SOURCES = [
   'glsl-to-wgsl',
   'webgpu',
@@ -56,7 +57,7 @@ export const SOURCES = [
   'life',
   'needs',
   'fish-movement',
-  'collisions', // před zvířaty: ta si při osazování vybírají místo, kam se tělo vejde
+  'collisions', // before the animals: they pick a place where their body fits when they are put on the reef
   'anemone',
   'turtle',
   'visitors',
@@ -92,13 +93,13 @@ export const SOURCES = [
   'loading-screen',
 ];
 const REEF_PARTS = [0, 1, 2, 3, 4, 5];
-const CORAL_SHAPES = ['vetev', 'mozek', 'talir', 'houba', 'klobouk', 'vejir', 'sasanka'];
-const TOP_LEVEL = ['koral', 'mriz', 'stena', 'dalka', 'trsy', 'zelva'];
+const CORAL_SHAPES = ['branch', 'brain', 'plate', 'sponge', 'mushroom', 'fan', 'anemone'];
+const TOP_LEVEL = ['coral', 'grid', 'wall', 'farWall', 'tufts', 'turtle'];
 
 const SITE_URL = 'https://utes.mtesar.com/';
-const DESCRIPTION = TEXTY.cs['page.description']; // stránka je napsaná česky, anglicky ji přepíše src/texts.js
+const DESCRIPTION = TEXTS.cs['page.description']; // the page is written in Czech, src/texts.js rewrites it to English
 const THEME_COLOR = '#062131';
-// Hlavičky pro Cloudflare Pages. Ve vyhledávačích má být jen ostrý web, ne staging, náhledy a adresy pages.dev.
+// Headers for Cloudflare Pages. Only the production site belongs in search engines, not staging, previews and pages.dev addresses.
 const HEADERS = `/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
@@ -109,13 +110,13 @@ https://:project.pages.dev/*
 https://:version.:project.pages.dev/*
   X-Robots-Tag: noindex
 `;
-// Bez téhle stránky by Pages na chybějící soubor odpověděly hlavní stránkou a kódem 200. Načítání (src/loader.js) ale po nové verzi čeká 404.
-const EN_404 = { text: TEXTY.en['notFound.text'], back: TEXTY.en['notFound.back'] };
+// Without this page Pages would answer a missing file with the main page and code 200. Loading (src/loader.js) expects 404 after a new version.
+const EN_404 = { text: TEXTS.en['notFound.text'], back: TEXTS.en['notFound.back'] };
 const NOT_FOUND =
-  `<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1"><title>${TEXTY.cs['page.title']}</title>` +
+  `<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1"><title>${TEXTS.cs['page.title']}</title>` +
   '<style>body{margin:0;height:100vh;display:grid;place-content:center;background:#03121c;color:#cfe8ef;font:18px system-ui;text-align:center}a{color:inherit}</style>' +
-  `<p id="t">${TEXTY.cs['notFound.text']}<p><a id="z" href="/">${TEXTY.cs['notFound.back']}</a>` +
-  `<script>if((${zvolJazyk})()=='en'){const E=${JSON.stringify(EN_404)};document.documentElement.lang='en';t.textContent=E.text;z.textContent=E.back}</script></html>\n`;
+  `<p id="t">${TEXTS.cs['notFound.text']}<p><a id="z" href="/">${TEXTS.cs['notFound.back']}</a>` +
+  `<script>if((${chooseLang})()=='en'){const E=${JSON.stringify(EN_404)};document.documentElement.lang='en';t.textContent=E.text;z.textContent=E.back}</script></html>\n`;
 const WEB_ICONS = [
   'favicon.ico',
   'favicon.svg',
@@ -157,7 +158,7 @@ const WEB_HEAD =
   `<meta property="og:image" content="${SITE_URL}social.png">` +
   `<meta property="og:image:width" content="1280">` +
   `<meta property="og:image:height" content="640">` +
-  `<meta property="og:image:alt" content="${TEXTY.cs['page.imageAlt']}">` +
+  `<meta property="og:image:alt" content="${TEXTS.cs['page.imageAlt']}">` +
   `<meta name="twitter:card" content="summary_large_image">` +
   `<meta name="twitter:title" content="Útes">` +
   `<meta name="twitter:description" content="${DESCRIPTION}">` +
@@ -168,57 +169,66 @@ const STYLE =
   '.duo,.duo body{overflow:visible}.duo #c{width:var(--w);height:var(--h)}' +
   LOADING_CSS;
 
-// files: co má stránka načíst (src/loader.js), images: atributy pro <img>; na webu obrázek doplní až načítání
-// surova: data přijdou tak, jak leží v data/ (npm run dev a tests/live-reef.mjs), není co rozbalovat
-// narace: adresa seznamu nahrávek vypravěče (src/narrator.js), jeden soubor je nemá a mlčí
-export function page({ files, imageAttrs = () => '', web, narace = null, head = '', layouts, surova = false, scenare = FILM_SCRIPTS }) {
+// files: what the page should load (src/loader.js), images: attributes for <img>; on the web the image is filled in by the loader
+// raw: data arrive exactly as they lie in data/ (npm run dev and tests/live-reef.mjs), there is nothing to unpack
+// narration: address of the list of narrator recordings (src/narrator.js), the single file has none and stays silent
+export function page({
+  files,
+  imageAttrs = () => '',
+  web,
+  narration = null,
+  head = '',
+  layouts,
+  isRaw = false,
+  scripts = FILM_SCRIPTS,
+}) {
   const images = Object.keys(IMAGES)
     .map((id) => `<img id="${id}"${imageAttrs(id)}>`)
     .join('');
   const code = SOURCES.map((f) => fs.readFileSync(`src/${f}.js`, 'utf8')).join('\n');
   const viewport = ['texts', 'viewport'].map((f) => fs.readFileSync(`src/${f}.js`, 'utf8')).join('\n');
   const loader = fs.readFileSync('src/loader.js', 'utf8');
-  const zabery = JSON.parse(fs.readFileSync('docs/film/shots.json', 'utf8')).zabery.map((z) => z.cislo); // #lab=reziser
+  const shots = JSON.parse(fs.readFileSync('docs/film/shots.json', 'utf8')).shots.map((z) => z.number); // #lab=director
 
-  return `<!doctype html><html lang="cs"><!-- Útes ${ABOUT.verze} · Copyright (c) 2026 Michael Tesar · licence MIT · podrobnosti v Menu --><!-- Kareta: "Sea Turtle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, upraveno --><meta charset="utf-8"><meta name="version" content="${ABOUT.verze}"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1"><title>Útes</title>${head}<style>${STYLE}</style><script>${viewport}</script><canvas id="c"></canvas>${LOADING_HTML}${images}
-<script>const SOUBORY=${JSON.stringify(files)};
+  return `<!doctype html><html lang="cs"><!-- Útes ${ABOUT.version} · Copyright (c) 2026 Michael Tesar · MIT licence · details in the Menu --><!-- Turtle: "Sea Turtle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified --><meta charset="utf-8"><meta name="version" content="${ABOUT.version}"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1"><title>Útes</title>${head}<style>${STYLE}</style><script>${viewport}</script><canvas id="c"></canvas>${LOADING_HTML}${images}
+<script>const FILES=${JSON.stringify(files)};
 ${loader}</script>
 <script>const WEB=${JSON.stringify(web)};
-const O_APLIKACI=${JSON.stringify(ABOUT).replace(/</g, '\\x3c')};
-const NARACE_SEZNAM=${JSON.stringify(narace)};
-const FILM_SCENARE=${JSON.stringify(scenare).replace(/</g, '\\x3c')};
-const DATA={mista:${fs.readFileSync('data/' + SITES_FILE, 'utf8').trim()}};
-${surova ? 'const rozbal=async(u)=>u;' : UNPACK_SOURCE}
-const LAB_ZABERY=${JSON.stringify(zabery)};
-const PRESETY=${JSON.stringify(web ? null : PRESETS.adresy)}; // záložka Lab, na webu je má WEB
-const POPIS=${JSON.stringify(layouts)};
-const nactiSite=async()=>{
-  const sit=async k=>rozbal(await STAZENO[k],POPIS[k]),
-    site=async K=>Object.fromEntries(await Promise.all(K.map(async k=>[k,await sit(k)])));
-  const [vrch,tv,utes]=await Promise.all([
+const ABOUT_APP=${JSON.stringify(ABOUT).replace(/</g, '\\x3c')};
+const NARRATION_LIST=${JSON.stringify(narration)};
+const FILM_SCRIPTS=${JSON.stringify(scripts).replace(/</g, '\\x3c')};
+const DATA={places:${fs.readFileSync('data/' + SITES_FILE, 'utf8').trim()}};
+${isRaw ? 'const unpack=async(u)=>u;' : UNPACK_SOURCE}
+const LAB_SHOTS=${JSON.stringify(shots)};
+const PRESETS=${JSON.stringify(web ? null : PRESETS.addresses)}; // the Lab tab, on the web it is in WEB
+const LAYOUTS=${JSON.stringify(layouts)};
+const loadMeshes=async()=>{
+  const meshOf=async k=>unpack(await DOWNLOADED[k],LAYOUTS[k]),
+    site=async K=>Object.fromEntries(await Promise.all(K.map(async k=>[k,await meshOf(k)])));
+  const [top,tv,reef]=await Promise.all([
     site(${JSON.stringify(TOP_LEVEL)}),site(${JSON.stringify(CORAL_SHAPES)}),
-    Promise.all(${JSON.stringify(REEF_PARTS.map((i) => 'utes' + i))}.map(sit)),
+    Promise.all(${JSON.stringify(REEF_PARTS.map((i) => 'reef' + i))}.map(meshOf)),
   ]);
-  Object.assign(DATA,vrch,{tv,utes});
+  Object.assign(DATA,top,{tv,reef});
 };
-const nactiObrazek=async i=>{
+const loadImage=async i=>{
   if(i.src)return i.decode();
-  const u=URL.createObjectURL(new Blob([await STAZENO[i.id]],{type:'image/jpeg'}));
+  const u=URL.createObjectURL(new Blob([await DOWNLOADED[i.id]],{type:'image/jpeg'}));
   i.src=u;
   await i.decode();
   URL.revokeObjectURL(u);
 };
-Promise.all([nactiSite(),...[...document.images].map(nactiObrazek)]).then(async()=>{
-for(const o of [SOUBORY,STAZENO])for(const k in o)delete o[k]; // zabalená data už nejsou potřeba
-if(location.protocol=='http:')try{window.UTES_STAV=await(await fetch('/stav')).json()}catch(e){}
+Promise.all([loadMeshes(),...[...document.images].map(loadImage)]).then(async()=>{
+for(const o of [FILES,DOWNLOADED])for(const k in o)delete o[k]; // the packed data are not needed any more
+if(location.protocol=='http:')try{window.UTES_STATE=await(await fetch('/state')).json()}catch(e){}
 ${code}
-requestAnimationFrame(smycka)})</script></html>`;
+requestAnimationFrame(mainLoop)})</script></html>`;
 }
 
-// síť z data/ přesně taková, jaká vyjde ze zabalených dat na webu
-export const sit = (n) => {
+// the mesh from data/ exactly as it comes out of the packed data on the web
+export const meshOf = (n) => {
   const mesh = fs.readFileSync(meshPath(n));
-  return n == 'sasanka' ? mesh : round(mesh, n == 'koral'); // sasance tyhle hodnoty řídí pohyb chapadel, ne barvu
+  return n == 'anemone' ? mesh : round(mesh, n == 'coral'); // for the anemone these values drive the movement of the tentacles, not the colour
 };
 
 function buildSingle(out, packed, layouts) {
@@ -241,14 +251,14 @@ function buildSingle(out, packed, layouts) {
 
 const ASSETS = 'assets';
 const HASHED = /\.[0-9a-f]{10}\.(bin|jpg)$/;
-const NARACE_SLOZKA = 'narace'; // assets/narace/: nahrávky a jejich seznam, každé s otiskem obsahu v názvu
+const NARRATION_SUBDIR = 'narration'; // assets/narration/: recordings and their list, each with a content hash in its name
 
 function buildWeb(out, packed, layouts) {
   const dir = path.join(out, ASSETS);
   fs.mkdirSync(dir, { recursive: true });
-  for (const f of fs.readdirSync(dir)) if (HASHED.test(f)) fs.rmSync(path.join(dir, f)); // z minulého sestavení
+  for (const f of fs.readdirSync(dir)) if (HASHED.test(f)) fs.rmSync(path.join(dir, f)); // from a previous build
 
-  // Otisk obsahu v názvu: co se nezměnilo, má stejnou adresu i v dalším vydání a stránka to má uložené.
+  // A content hash in the name: what has not changed keeps the same address in the next release and the page has it cached.
   const save = (name, ext, content) => {
     const hash = createHash('sha256').update(content).digest('hex').slice(0, 10);
     const file = `${name}.${hash}.${ext}`;
@@ -260,32 +270,32 @@ function buildWeb(out, packed, layouts) {
   for (const [id, f] of Object.entries(IMAGES))
     files[id] = save(path.parse(f).name, 'jpg', fs.readFileSync('data/' + f));
 
-  // Nahrávky filmu: do webu, ne do jednoho souboru. Seznam odkazuje na hotové adresy a čte ho src/narrator.js.
-  const naraceDir = path.join(dir, NARACE_SLOZKA);
-  fs.rmSync(naraceDir, { recursive: true, force: true });
-  fs.mkdirSync(naraceDir, { recursive: true });
-  const naraceSeznam = {
-    radky: NARACE.radky.map((r) => {
-      const radek = { id: r.id, soubor: {} };
-      for (const j of JAZYKY) {
+  // Film recordings: for the web, not for the single file. The list links to final addresses and src/narrator.js reads it.
+  const narrationDir = path.join(dir, NARRATION_SUBDIR);
+  fs.rmSync(narrationDir, { recursive: true, force: true });
+  fs.mkdirSync(narrationDir, { recursive: true });
+  const narrationList = {
+    rows: NARRATION.rows.map((r) => {
+      const row = { id: r.id, file: {} };
+      for (const j of LANGUAGES) {
         if (!r[j]) continue;
-        const obsah = fs.readFileSync(path.join(SLOZKA_NARACE, ID_NA_SOUBOR(j, r.id)));
-        const hash = createHash('sha256').update(obsah).digest('hex').slice(0, 10);
-        const nazev = `${j}-${String(r.id).padStart(2, '0')}.${hash}.m4a`;
-        fs.writeFileSync(path.join(naraceDir, nazev), obsah);
-        radek[j] = r[j];
-        radek.soubor[j] = [`${ASSETS}/${NARACE_SLOZKA}/${nazev}`, obsah.length];
+        const content = fs.readFileSync(path.join(NARRATION_DIR, ID_TO_FILE(j, r.id)));
+        const hash = createHash('sha256').update(content).digest('hex').slice(0, 10);
+        const title = `${j}-${String(r.id).padStart(2, '0')}.${hash}.m4a`;
+        fs.writeFileSync(path.join(narrationDir, title), content);
+        row[j] = r[j];
+        row.file[j] = [`${ASSETS}/${NARRATION_SUBDIR}/${title}`, content.length];
       }
-      return radek;
+      return row;
     }),
   };
-  const naraceJson = JSON.stringify(naraceSeznam);
-  const naraceHash = createHash('sha256').update(naraceJson).digest('hex').slice(0, 10);
-  const naraceSoubor = `narace.${naraceHash}.json`;
-  fs.writeFileSync(path.join(naraceDir, naraceSoubor), naraceJson);
+  const narrationJson = JSON.stringify(narrationList);
+  const narrationHash = createHash('sha256').update(narrationJson).digest('hex').slice(0, 10);
+  const narrationFile = `narration.${narrationHash}.json`;
+  fs.writeFileSync(path.join(narrationDir, narrationFile), narrationJson);
 
   for (const f of WEB_ICONS) fs.copyFileSync(path.join('icons', f), path.join(out, f));
-  const english = { ...MANIFEST, description: TEXTY.en['page.description'], lang: 'en' };
+  const english = { ...MANIFEST, description: TEXTS.en['page.description'], lang: 'en' };
   for (const [f, m] of [
     ['manifest.webmanifest', MANIFEST],
     ['manifest.en.webmanifest', english],
@@ -297,7 +307,7 @@ function buildWeb(out, packed, layouts) {
   const html = page({
     files,
     web: PRESETS,
-    narace: `${ASSETS}/${NARACE_SLOZKA}/${naraceSoubor}`,
+    narration: `${ASSETS}/${NARRATION_SUBDIR}/${narrationFile}`,
     head: WEB_HEAD,
     layouts,
   });
@@ -309,7 +319,7 @@ const TARGETS = { '--single': buildSingle, '--web': buildWeb };
 if (import.meta.main) {
   const args = process.argv.slice(2);
   if (!args.length || args.length % 2 || args.some((a, i) => i % 2 == 0 && !TARGETS[a])) {
-    console.error('použití: node scripts/build.mjs [--single soubor.html] [--web složka]');
+    console.error('usage: node scripts/build.mjs [--single file.html] [--web folder]');
     process.exit(1);
   }
 
@@ -317,11 +327,11 @@ if (import.meta.main) {
   checkLocalTexts();
   const packed = {};
   for (const n of Object.keys(MESHES)) {
-    packed[n] = await pack(sit(n));
+    packed[n] = await pack(meshOf(n));
   }
   const layouts = Object.fromEntries(Object.entries(packed).map(([n, p]) => [n, p.D]));
   for (let i = 0; i < args.length; i += 2) {
     const size = TARGETS[args[i]](args[i + 1], packed, layouts);
-    console.log(`${args[i + 1]}: stránka ${(size / 1e6).toFixed(2)} MB`);
+    console.log(`${args[i + 1]}: page ${(size / 1e6).toFixed(2)} MB`);
   }
 }

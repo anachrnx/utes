@@ -1,52 +1,52 @@
-// Záznam historie (#55) jen zapisuje, nesmí změnit, co se na útesu stane: node tests/history-same.mjs [--jen=semeno-3] [--vypis]
-// Vlastní útes v 800. dni s plnou historií odehraje v Node tytéž tři minuty se záznamem a bez něj
-// a na konci musí být do poslední číslice stejný. Rozejde se třeba tehdy, když si záznam vezme číslo z řady náhody, kterou žijí ryby.
-// Kolik záznam stojí času, se měří ručně: node tests/history-cost.mjs
+// Recording the history (#55) only writes, it must not change what happens on the reef: node tests/history-same.mjs [--case=seed-3] [--names]
+// It plays the same three minutes of its own reef on day 800 with a full history in Node with and without recording
+// and at the end it has to be the same to the last digit. It diverges for example when recording takes a number from the random stream the fish live by.
+// How much time recording costs is measured by hand: node tests/history-cost.mjs
 import os from 'os';
 import { fileURLToPath } from 'url';
 import { Worker, isMainThread, parentPort, workerData } from 'worker_threads';
-import { spustUtes } from './live-reef.mjs';
-import { spustPripady } from './pripady.mjs';
-const SEMENA = [1, 2, 3, 4, 5],
-  MINUT = 3;
+import { launchReef } from './live-reef.mjs';
+import { runCases } from './cases.mjs';
+const SEEDS = [1, 2, 3, 4, 5],
+  MINUTES = 3;
 
-const KOD = (zaznam, semeno) => `
-  sR=${semeno}*7919;let m=${semeno}*48271;Math.random=()=>(m=m*16807%2147483647)/2147483647;
-  // sítě ryb se v Node nekreslí, zbytek kroku běží celý (kreslí se naprázdno)
-  delete window.rybaStin;delete window.rybaVrstva;
-  if(!${zaznam}){ekoHistorieVzorek=()=>{};ekoUdalost=()=>{}}
-  // osm set dní s péčí, čtyři vzorky denně a plný deník událostí
-  EKO=EKO0();EKO_HIST.t=0;EKO_HIST.v=[];EKO_HIST.u=[];
-  for(let i=0;i<3200;i++){EKO.pe=1;EKO.s=Math.max(EKO.s,.7);ekoKrok(EKO,{sv:.8,bour:0,klaun:true,den:i/4},.25);EKO_HIST.t+=.25;ekoHistorieVzorek()}
-  // běžné věci (pastva) deník slučuje na jednu za den a zvíře, zaplní ho jen ty zajímavé
-  for(let i=0;i<200;i++)ekoUdalost('uloveni',RYBY[i%RYBY.length],'',RYBY[i%RYBY.length].p,.9);
-  const plna={v:EKO_HIST.v.length,u:EKO_HIST.u.length},zac=JSON.stringify(RYBY.map(F=>F.p));
-  let udalosti=0,vzorku=0;
-  const ud=ekoUdalost,vz=ekoHistorieVzorek;
-  ekoUdalost=(...a)=>{udalosti++;ud(...a)};
-  ekoHistorieVzorek=(...a)=>{const t=EKO_HIST.v.at(-1);vz(...a);if(EKO_HIST.v.at(-1)!==t)vzorku++};
-  for(let i=0;i<${MINUT * 3600};i++){
-    T+=1/60;krok(1/60);
-    // sám od sebe útes za tři minuty zapíše jen pár událostí a žádný vzorek, tak se zapisuje i každých deset vteřin schválně
-    if(i%600==599){ekoHistorieVzorek(true);ekoUdalost('okusovani',RYBY[1],'',RYBY[1].p,.22)}
+const PROBE_CODE = (recording, seed) => `
+  sR=${seed}*7919;let m=${seed}*48271;Math.random=()=>(m=m*16807%2147483647)/2147483647;
+  // fish meshes are not drawn in Node, the rest of the step runs completely (it draws into nothing)
+  delete window.fishShadow;delete window.fishLayer;
+  if(!${recording}){ecoHistorySample=()=>{};ecoEvent=()=>{}}
+  // eight hundred days with care, four samples a day and a full diary of events
+  ECO=ECO0();ECO_HIST.t=0;ECO_HIST.v=[];ECO_HIST.u=[];
+  for(let i=0;i<3200;i++){ECO.care=1;ECO.s=Math.max(ECO.s,.7);ecoStep(ECO,{sv:.8,storminess:0,clownfish:true,day:i/4},.25);ECO_HIST.t+=.25;ecoHistorySample()}
+  // the diary merges common things (grazing) into one a day for each animal, only the notable ones fill it
+  for(let i=0;i<200;i++)ecoEvent('capture',FISH[i%FISH.length],'',FISH[i%FISH.length].p,.9);
+  const full={v:ECO_HIST.v.length,u:ECO_HIST.u.length},startedAt=JSON.stringify(FISH.map(F=>F.p));
+  let events=0,sampleCount=0;
+  const ud=ecoEvent,vz=ecoHistorySample;
+  ecoEvent=(...a)=>{events++;ud(...a)};
+  ecoHistorySample=(...a)=>{const t=ECO_HIST.v.at(-1);vz(...a);if(ECO_HIST.v.at(-1)!==t)sampleCount++};
+  for(let i=0;i<${MINUTES * 3600};i++){
+    T+=1/60;step(1/60);
+    // by itself the reef writes only a few events and no sample in three minutes, so something is written every ten seconds on purpose as well
+    if(i%600==599){ecoHistorySample(true);ecoEvent('nibbling',FISH[1],'',FISH[1].p,.22)}
   }
-  window.VEN={plna,udalosti,vzorku,vlastni:!NAHLED,ulozeni:window.ULOZENI.n,kB:window.ULOZENI.kB,hnulySe:zac!=JSON.stringify(RYBY.map(F=>F.p)),
-    stav:{ekosystem:JSON.stringify([EKO.r,EKO.n,EKO.sp]),ryby:JSON.stringify(RYBY.map(F=>F.p)),hejna:JSON.stringify(HEJNA.map(h=>h.F.map(F=>F.p))),nahoda:JSON.stringify([sR,m])}};
+  window.OUT_DIR={full,events,sampleCount,custom:!PREVIEW,saving:window.SAVES.n,kB:window.SAVES.kB,moved:startedAt!=JSON.stringify(FISH.map(F=>F.p)),
+    state:{ecosystem:JSON.stringify([ECO.r,ECO.n,ECO.sp]),fishes:JSON.stringify(FISH.map(F=>F.p)),schools:JSON.stringify(SCHOOLS.map(h=>h.F.map(F=>F.p))),randomNumber:JSON.stringify([sR,m])}};
 `;
 
 if (!isMainThread) {
-  // Vlastní útes, ne ukázka: jen ten se ukládá. Úložiště má funkce, takže se musí založit až ve vlákně, a proto tu není spustVedle.
-  const data = new Map([['utes', JSON.stringify({ dny: 800, den: '', prvni: false })]]),
-    ULOZENI = { n: 0, kB: 0 };
+  // The player's own reef, not a demo: only that one is saved. The storage has functions, so it has to be created in the thread, and that is why launchBeside is not used here.
+  const data = new Map([['utes', JSON.stringify({ days: 800, day: '', first: false })]]),
+    SAVES = { n: 0, kB: 0 };
   parentPort.postMessage(
-    await spustUtes('', workerData.kod, {
-      okno: {
-        ULOZENI,
+    await launchReef('', workerData.code, {
+      window: {
+        SAVES,
         localStorage: {
           getItem: (k) => data.get(k) ?? null,
           setItem: (k, v) => {
             data.set(k, String(v));
-            if (k == 'utes') Object.assign(ULOZENI, { n: ULOZENI.n + 1, kB: v.length / 1e3 });
+            if (k == 'utes') Object.assign(SAVES, { n: SAVES.n + 1, kB: v.length / 1e3 });
           },
           removeItem: (k) => data.delete(k),
         },
@@ -54,49 +54,63 @@ if (!isMainThread) {
     }),
   );
 } else {
-  process.chdir(fileURLToPath(new URL('..', import.meta.url))); // sestavení čte soubory podle složky a vlákno si ji změnit nesmí
-  const NARAZ = Math.max(1, +process.env.LIVE_REEF_WORKERS || Math.min(4, os.availableParallelism() - 1)),
-    cekaji = [];
-  let bezi = 0;
-  const beh = async (zaznam, semeno) => {
-    if (bezi >= NARAZ) await new Promise((r) => cekaji.push(r));
-    else bezi++;
+  process.chdir(fileURLToPath(new URL('..', import.meta.url))); // the build reads files relative to the folder and a thread must not change it
+  const AT_ONCE = Math.max(1, +process.env.LIVE_REEF_WORKERS || Math.min(4, os.availableParallelism() - 1)),
+    waiting = [];
+  let running = 0;
+  const run = async (recording, seed) => {
+    if (running >= AT_ONCE) await new Promise((r) => waiting.push(r));
+    else running++;
     try {
       return await new Promise((ok, ne) => {
-        const w = new Worker(fileURLToPath(import.meta.url), { workerData: { kod: KOD(zaznam, semeno) } });
-        w.once('message', ok).once('error', ne).once('exit', () => ne(Error('útes skončil bez výsledku')));
+        const w = new Worker(fileURLToPath(import.meta.url), { workerData: { code: PROBE_CODE(recording, seed) } });
+        w.once('message', ok)
+          .once('error', ne)
+          .once('exit', () => ne(Error('the reef ended without a result')));
       });
     } finally {
-      if (cekaji.length) cekaji.shift()();
-      else bezi--;
+      if (waiting.length) waiting.shift()();
+      else running--;
     }
   };
-  const stavy = new Map();
-  const chyb = await spustPripady(
-    SEMENA.map((s) => ({
-      jm: `semeno-${s}`,
-      beh: async (over) => {
-        const [se, bez] = await Promise.all([beh(true, s), beh(false, s)]),
-          jine = (a, b) => Object.keys(a.stav).filter((k) => a.stav[k] !== b.stav[k]).join(', '),
-          rozdil = jine(se, bez);
-        // když se rozejdou, druhý běh bez záznamu řekne, jestli za to může záznam, nebo útes ani sám se sebou nevyjde stejně
+  const states = new Map();
+  const errorCount = await runCases(
+    SEEDS.map((s) => ({
+      kind: `seed-${s}`,
+      run: async (over) => {
+        const [se, without] = await Promise.all([run(true, s), run(false, s)]),
+          differs = (a, b) =>
+            Object.keys(a.state)
+              .filter((k) => a.state[k] !== b.state[k])
+              .join(', '),
+          difference = differs(se, without);
+        // when they diverge, a second run without recording tells whether recording is to blame, or the reef does not come out the same even with itself
         over(
-          'útes se záznamem historie je stejný jako bez něj',
-          !rozdil,
-          rozdil && `liší se ${rozdil}; ${jine(bez, await beh(false, s)) ? 'dva běhy bez záznamu se ale liší taky, chyba je v opakovatelnosti útesu' : 'dva běhy bez záznamu jsou shodné, mění to záznam'}`,
+          'a reef with recorded history is the same as without it',
+          !difference,
+          difference &&
+            `different ${difference}; ${differs(without, await run(false, s)) ? 'but two runs without recording differ too, the error is in the repeatability of the reef' : 'two runs without recording are the same, recording changes it'}`,
         );
-        // bez tohohle by test prošel i na útesu, kde se nic neděje nebo nic nezapisuje
+        // without this the test would pass even on a reef where nothing happens or nothing is written
         over(
-          'historie byla plná, psalo se do ní a ukládala se',
-          se.plna.v >= 600 && se.plna.u == 160 && se.udalosti >= MINUT * 6 && se.vzorku >= MINUT * 6 && !bez.plna.v && se.vlastni && se.ulozeni >= MINUT - 1 && se.kB > bez.kB + 50 && se.hnulySe,
-          { ...se.plna, udalosti: se.udalosti, vzorku: se.vzorku, ulozeni: se.ulozeni, kB: [se.kB, bez.kB] },
+          'the history was full, it was written to and saved',
+          se.full.v >= 600 &&
+            se.full.u == 160 &&
+            se.events >= MINUTES * 6 &&
+            se.sampleCount >= MINUTES * 6 &&
+            !without.full.v &&
+            se.custom &&
+            se.saving >= MINUTES - 1 &&
+            se.kB > without.kB + 50 &&
+            se.moved,
+          { ...se.full, events: se.events, sampleCount: se.sampleCount, saving: se.saving, kB: [se.kB, without.kB] },
         );
-        const dvojce = [...stavy].find(([, v]) => v == se.stav.ryby);
-        stavy.set(s, se.stav.ryby);
-        over('jiné semeno dá jiný útes', !dvojce, dvojce && 'stejný jako semeno ' + dvojce[0]);
+        const pairs = [...states].find(([, v]) => v == se.state.fishes);
+        states.set(s, se.state.fishes);
+        over('another seed gives another reef', !pairs, pairs && 'the same as seed ' + pairs[0]);
       },
     })),
-    { naraz: NARAZ },
+    { atOnce: AT_ONCE },
   );
-  process.exit(chyb ? 1 : 0);
+  process.exit(errorCount ? 1 : 0);
 }

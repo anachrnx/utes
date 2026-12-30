@@ -1,30 +1,30 @@
-// Boky korálů a skály, které při otáčení teprve vyjedou do obrazu, nesmějí být zrnité ani ploché hnědé skvrny: node tests/turn-fill.mjs
-// Kamera skočí o 25° (zblízka u murény o 20°) dřív, než je hotový nový obraz, takže stránka musí místa bez obrazu dokreslit sama.
-// Za chvíli je obraz hotový a na stejných místech se porovná: jak zrní, jak se liší barva a jestli ze stínu nezbyla světlá skvrna.
-// Kde pod ostrým obrazem prosvítá záloha (celý útes z dálky), nesmí být skála modrá od vody, která je mezi ní a zálohou.
-// Čas stojí a ryby jsou vypnuté.
-// Potřebuje Playwright a npm run build. FOTKY=<složka> uloží snímky, STRANKA=<utes-web.html> zkusí jiné sestavení.
+// Sides of corals and rock that only come into view while turning must not be grainy or flat brown patches: node tests/turn-fill.mjs
+// The camera jumps by 25° (by 20° from close up at the moray) before the new picture is ready, so the page has to fill in the places without a picture by itself.
+// After a while the picture is ready and the same places are compared: how grainy they are, how the colour differs and whether a light patch is left of a shade.
+// Where the backup (the whole reef from far away) shows through under the sharp picture, the rock must not be blue from the water between it and the backup.
+// Time stands still and the fish are switched off.
+// Needs Playwright and npm run build. PHOTOS=<folder> saves the pictures, PAGE=<utes-web.html> tries another build.
 import fs from 'fs';
 import http from 'http';
 import { chromium } from './browser-pool.mjs';
-import { PREP, ZAC, stranka } from './compare-renderers.mjs';
-const FOTKY = process.env.FOTKY;
-let S = process.env.STRANKA
-  ? fs.readFileSync(process.env.STRANKA, 'utf8').replace('PEC = 4096', 'PEC = 2048')
-  : stranka();
-const vymen = (a, b) => {
-  if (!S.includes(a)) throw Error('sestavení se změnilo: ' + a);
+import { PREP, BEGIN, page } from './compare-renderers.mjs';
+const PHOTOS = process.env.PHOTOS;
+let S = process.env.PAGE
+  ? fs.readFileSync(process.env.PAGE, 'utf8').replace('BAKE = 4096', 'BAKE = 2048')
+  : page();
+const swap = (a, b) => {
+  if (!S.includes(a)) throw Error('the build has changed: ' + a);
   S = S.split(a).join(b);
 };
-// __m = 1 místo obrazu ukáže bíle místa, která žádný hotový obraz neviděl
-vymen('float st=1.,lo=max(1.1,', 'float bez=0.;float st=1.,lo=max(1.1,');
-vymen('rgb*wb,f);', 'rgb*wb,f);bez=1.-f;');
-vymen('o=vec4(c+n/255.,uAl);', 'o=uAl>1.5?vec4(vec3(step(.9,bez)),1.):vec4(c+n/255.,uAl);');
-vymen('uAl: al', 'uAl: window.__m ? 2 : al');
-vymen(
-  'requestAnimationFrame(smycka)})</script>',
-  `window.__stav=window.__stav||(()=>0);window.__otoc=(st,z)=>{const p=z||VOLNA_POZA()||volnaVychozi(kam.x,kam.y);p.a=st/57.29578;VOLNA_POZA(p)};` +
-    'requestAnimationFrame(smycka)})</script>',
+// __m = 1 shows in white, in place of the picture, the places that no finished picture has seen
+swap('float st=1.,lo=max(1.1,', 'float gap=0.;float st=1.,lo=max(1.1,');
+swap('rgb*wb,f);', 'rgb*wb,f);gap=1.-f;');
+swap('o=vec4(c+n/255.,uAl);', 'o=uAl>1.5?vec4(vec3(step(.9,gap)),1.):vec4(c+n/255.,uAl);');
+swap('uAl: al', 'uAl: window.__m ? 2 : al');
+swap(
+  'requestAnimationFrame(mainLoop)})</script>',
+  `window.__state=window.__state||(()=>0);window.__turn=(deg,z)=>{const p=z||FREE_POSE()||freeDefault(whereTo.x,whereTo.y);p.a=deg/57.29578;FREE_POSE(p)};` +
+    'requestAnimationFrame(mainLoop)})</script>',
 );
 const srv = http.createServer((q, r) => {
   r.statusCode = /^\/(\?|$)/.test(q.url) ? 200 : 404;
@@ -32,10 +32,10 @@ const srv = http.createServer((q, r) => {
   r.end(r.statusCode == 200 ? S : '');
 });
 await new Promise((r) => srv.listen(0, r));
-let chyb = 0;
-const over = (jm, ok, co) => {
-  if (!ok) chyb++;
-  console.log(`${ok ? 'ok   ' : 'CHYBA'} ${jm}: ${co}`);
+let errorCount = 0;
+const over = (kind, ok, what) => {
+  if (!ok) errorCount++;
+  console.log(`${ok ? 'ok   ' : 'ERROR'} ${kind}: ${what}`);
 };
 const b = await chromium.launch({ args: PREP });
 try {
@@ -43,40 +43,40 @@ try {
     ch = [];
   p.setDefaultTimeout(6e5);
   p.on('pageerror', (e) => ch.push(e.message));
-  await p.addInitScript(ZAC);
-  await p.goto(`http://localhost:${srv.address().port}/?webgl#t=20&stav=0&dni=60&mer=1&panel=1&bez=ryba0`);
-  await p.waitForFunction(() => window.__cekaj && __cekaj() && window.__otoc, null, { polling: 200 });
-  const krok = (n) =>
+  await p.addInitScript(BEGIN);
+  await p.goto(`http://localhost:${srv.address().port}/?webgl#t=20&state=0&days=60&scale=1&panel=1&without=fish0`);
+  await p.waitForFunction(() => window.__wait && __wait() && window.__turn, null, { polling: 200 });
+  const steps = (n) =>
       p.evaluate(async (n) => {
-        for (let i = 0; i < n; i++) await __krok();
+        for (let i = 0; i < n; i++) await __step();
       }, n),
-    foto = async (jm, m = 0) => {
+    photo = async (kind, m = 0) => {
       const o = await p.evaluate(async (m) => {
         window.__m = m;
-        const o = (await __krok(true))[0];
+        const o = (await __step(true))[0];
         window.__m = 0;
         return o;
       }, m);
-      if (FOTKY) fs.writeFileSync(`${FOTKY}/${jm}.png`, Buffer.from(o.split(',')[1], 'base64'));
+      if (PHOTOS) fs.writeFileSync(`${PHOTOS}/${kind}.png`, Buffer.from(o.split(',')[1], 'base64'));
       return o;
     };
-  await krok(3);
-  // Meze mají odstup na obě strany. Zrno: před opravou 6,0 až 9,7, po ní 2,2 až 3,2. Modrá plocha u murény: 4,3 % obrazu, po ní 0,3 %.
-  const MURENA = { c: [8.7, -7.7, 19.5], a: 0, e: 0.0316, d: 45 };
-  for (const [misto, st, z] of [
-    ['výchozí pohled', 25],
-    ['výchozí pohled', -25],
-    ['u murény', 20, MURENA],
-    ['u murény', -20, MURENA],
+  await steps(3);
+  // The limits keep a distance on both sides. Grain: 6.0 to 9.7 before the fix, 2.2 to 3.2 after it. Blue area at the moray: 4.3 % of the picture, 0.3 % after it.
+  const MORAY = { c: [8.7, -7.7, 19.5], a: 0, e: 0.0316, d: 45 };
+  for (const [place, deg, z] of [
+    ['initial view', 25],
+    ['initial view', -25],
+    ['at the moray', 20, MORAY],
+    ['at the moray', -20, MORAY],
   ]) {
-    const jm = `${misto}, otočení o ${st}°`;
-    await p.evaluate((z) => __otoc(0, z), z);
-    await krok(70);
-    await p.evaluate((a) => __otoc(a), st);
-    const stare = await foto(`${z ? 'murena' : 'vychozi'}${st}-v-pohybu`),
-      kde = await foto(`${z ? 'murena' : 'vychozi'}${st}-bez-obrazu`, 1);
-    await krok(70);
-    const hotove = await foto(`${z ? 'murena' : 'vychozi'}${st}-hotovy`),
+    const kind = `${place}, turned by ${deg}°`;
+    await p.evaluate((z) => __turn(0, z), z);
+    await steps(70);
+    await p.evaluate((a) => __turn(a), deg);
+    const before = await photo(`${z ? 'moray' : 'initial'}${deg}-moving`),
+      gaps = await photo(`${z ? 'moray' : 'initial'}${deg}-no-picture`, 1);
+    await steps(70);
+    const finished = await photo(`${z ? 'moray' : 'initial'}${deg}-finished`),
       r = await p.evaluate(
         async (U) => {
           const [A, M, B] = await Promise.all(
@@ -94,78 +94,78 @@ try {
             ),
             w = A.width,
             h = A.height,
-            mimo = (x, y) => M.data[(y * w + x) * 4] > 250,
-            jas = (o, x, y) => {
+            outside = (x, y) => M.data[(y * w + x) * 4] > 250,
+            brightness = (o, x, y) => {
               const i = (y * w + x) * 4;
               return (o.data[i] + o.data[i + 1] + o.data[i + 2]) / 3;
             };
-          // Zrno je bod, který vybočuje ze svých čtyř sousedů. Barva se porovnává po čtverečcích 12 × 12, aby nerozhodovala jemná kresba.
+          // Grain is a point that differs from its four neighbours. The colour is compared by squares of 12 × 12, so that fine drawing does not decide.
           let n = 0,
             zA = 0,
             zB = 0,
-            barva = 0,
-            svetlo = 0,
-            ctv = 0;
+            color = 0,
+            lighter = 0,
+            squares = 0;
           for (let y = 1; y < h - 1; y++)
             for (let x = 1; x < w - 1; x++) {
-              if (!mimo(x, y) || !mimo(x - 1, y) || !mimo(x + 1, y) || !mimo(x, y - 1) || !mimo(x, y + 1)) continue;
-              const zrno = (o) =>
+              if (!outside(x, y) || !outside(x - 1, y) || !outside(x + 1, y) || !outside(x, y - 1) || !outside(x, y + 1)) continue;
+              const grain = (o) =>
                 Math.abs(
-                  jas(o, x, y) - (jas(o, x - 1, y) + jas(o, x + 1, y) + jas(o, x, y - 1) + jas(o, x, y + 1)) / 4,
+                  brightness(o, x, y) - (brightness(o, x - 1, y) + brightness(o, x + 1, y) + brightness(o, x, y - 1) + brightness(o, x, y + 1)) / 4,
                 );
               n++;
-              zA += zrno(A);
-              zB += zrno(B);
+              zA += grain(A);
+              zB += grain(B);
             }
           for (let y = 0; y + 12 <= h; y += 12)
             for (let x = 0; x + 12 <= w; x += 12) {
               const s = [0, 0, 0, 0, 0, 0, 0];
               for (let j = y; j < y + 12; j++)
                 for (let i = x; i < x + 12; i++)
-                  if (mimo(i, j)) {
+                  if (outside(i, j)) {
                     const k = (j * w + i) * 4;
                     s[6]++;
                     for (let c = 0; c < 3; c++) ((s[c] += A.data[k + c]), (s[c + 3] += B.data[k + c]));
                   }
               if (s[6] < 100) continue;
-              ctv++;
-              barva += Math.hypot(s[0] - s[3], s[1] - s[4], s[2] - s[5]) / s[6];
-              svetlo += Math.max(0, s[0] + s[1] + s[2] - s[3] - s[4] - s[5]) / 3 / s[6];
+              squares++;
+              color += Math.hypot(s[0] - s[3], s[1] - s[4], s[2] - s[5]) / s[6];
+              lighter += Math.max(0, s[0] + s[1] + s[2] - s[3] - s[4] - s[5]) / 3 / s[6];
             }
-          // o kolik je bod modřejší než na hotovém obrazu; tady se počítá celý obraz, ne jen místa bez obrazu
-          let modra = 0;
+          // how much bluer a point is than in the finished picture; here the whole picture counts, not only the places without a picture
+          let blue = 0;
           for (let k = 0; k < w * h * 4; k += 4)
-            if (A.data[k + 2] - A.data[k + 1] - (B.data[k + 2] - B.data[k + 1]) > 40) modra++;
+            if (A.data[k + 2] - A.data[k + 1] - (B.data[k + 2] - B.data[k + 1]) > 40) blue++;
           return {
-            podil: (100 * n) / w / h,
-            modra: (100 * modra) / w / h,
-            zrneni: zA / n,
-            hotove: zB / n,
-            barva: barva / ctv,
-            svetlo: svetlo / ctv,
-            ctv,
+            share: (100 * n) / w / h,
+            blue: (100 * blue) / w / h,
+            grain: zA / n,
+            finished: zB / n,
+            color: color / squares,
+            lighter: lighter / squares,
+            squares,
           };
         },
-        [stare, kde, hotove],
+        [before, gaps, finished],
       );
     over(
-      `${jm}: jsou místa bez obrazu, zkouška má co měřit`,
-      r.podil > 1 && r.ctv >= 8,
-      `${r.podil.toFixed(1)} % obrazu`,
+      `${kind}: there are places without a picture, the test has something to measure`,
+      r.share > 1 && r.squares >= 8,
+      `${r.share.toFixed(1)} % of the picture`,
     );
     over(
-      `${jm}: dokreslená místa nezrní`,
-      r.zrneni < 4.5,
-      `${r.zrneni.toFixed(1)}, hotový obraz ${r.hotove.toFixed(1)}`,
+      `${kind}: filled-in places are not grainy`,
+      r.grain < 4.5,
+      `${r.grain.toFixed(1)}, finished picture ${r.finished.toFixed(1)}`,
     );
-    over(`${jm}: skála ze zálohy není modrá`, r.modra < 1.5, `modřejší je ${r.modra.toFixed(1)} % obrazu`);
-    // jen pojistky: světlá skvrna ve stínu a úplně jiná barva, třeba černá
-    if (z) over(`${jm}: místo stínu nejsou světlé skvrny`, r.svetlo < 12, `světlejší o ${r.svetlo.toFixed(1)} z 255`);
-    over(`${jm}: dokreslená barva není úplně jiná`, r.barva < 65, `rozdíl ${r.barva.toFixed(0)} z 255`);
+    over(`${kind}: rock from the backup is not blue`, r.blue < 1.5, `${r.blue.toFixed(1)} % of the picture is bluer`);
+    // only safeguards: a light patch in the shade and a completely different colour, black for example
+    if (z) over(`${kind}: no light patches in place of a shade`, r.lighter < 12, `lighter by ${r.lighter.toFixed(1)} of 255`);
+    over(`${kind}: the filled-in colour is not completely different`, r.color < 65, `difference ${r.color.toFixed(0)} of 255`);
   }
-  over('bez chyb na stránce', !ch.length, ch.slice(0, 2).join(' | ') || 'žádné');
+  over('no errors on the page', !ch.length, ch.slice(0, 2).join(' | ') || 'none');
 } finally {
   await b.close();
   srv.close();
 }
-process.exit(chyb ? 1 : 0);
+process.exit(errorCount ? 1 : 0);

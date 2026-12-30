@@ -1,47 +1,47 @@
-// Testy mezi volné kamery (#52) bez prohlížeče: node tests/camera-limits.mjs
-// Hlídá výchozí pózu shodnou s originální kamerou, oddálení na celý útes, návrat k zamířenému bodu
-// a klidný strop nad hladinou. Načítá skutečné src/whole-reef.js a src/camera-limits.js.
+// Tests of the free camera limits (#52) without a browser: node tests/camera-limits.mjs
+// It watches the default pose matching the original camera, zooming out to the whole reef, returning to the aimed point
+// and the calm ceiling above the surface. It loads the real src/whole-reef.js and src/camera-limits.js.
 import assert from 'assert';
 import fs from 'fs';
 import vm from 'vm';
 
-const cti = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+const readSaved = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const ctx = {
   H: new URLSearchParams(''),
-  OKO: [-4, 5.5, 79],
+  EYE: [-4, 5.5, 79],
   TGY: 0.2553,
   lerp: (a, b, t) => a + (b - a) * t,
   Math,
 };
 vm.createContext(ctx);
 vm.runInContext(
-  cti('src/whole-reef.js') +
+  readSaved('src/whole-reef.js') +
     '\n' +
-    cti('src/camera-limits.js') +
-    '\nthis.__api={volnaVychozi,volnaOko,volnaVzdalMax,volnaVzhled,volnaOmezVysku,volnaPriblizNa,ostrostCely,mlhaCely,pasVidet,celyVzdalenost,CELY_Y,VYCHOZI_Z};',
+    readSaved('src/camera-limits.js') +
+    '\nthis.__api={freeDefault,freeEye,freeDistMax,freeLook,freeClampHeight,freeZoomTo,sharpnessWhole,fogWhole,stripVisible,wholeDistance,WHOLE_Y,DEFAULT_Z};',
   ctx,
   { filename: 'whole-reef+camera-limits.js' },
 );
 const {
-  volnaVychozi,
-  volnaOko,
-  volnaVzdalMax,
-  volnaVzhled,
-  volnaOmezVysku,
-  volnaPriblizNa,
-  ostrostCely,
-  mlhaCely,
-  pasVidet,
-  celyVzdalenost,
-  CELY_Y,
-  VYCHOZI_Z,
+  freeDefault,
+  freeEye,
+  freeDistMax,
+  freeLook,
+  freeClampHeight,
+  freeZoomTo,
+  sharpnessWhole,
+  fogWhole,
+  stripVisible,
+  wholeDistance,
+  WHOLE_Y,
+  DEFAULT_Z,
 } = ctx.__api;
-const NAD_HY = 74;
+const ABOVE_SURFACE_Y = 74;
 
-const blizko = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
-const uhel = (a) => (a > 1.25 ? 0.5 : 2 * Math.atan((Math.tan(0.25) * 1.25) / a));
+const close = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
+const angle = (a) => (a > 1.25 ? 0.5 : 2 * Math.atan((Math.tan(0.25) * 1.25) / a));
 
-// 1. Výchozí póza přesně odpovídá původní kameře (oko i cíl) a výchozí ostření je 77
+// 1. The default pose matches the original camera exactly (eye and target) and the default focus is 77
 {
   for (const [kx, ky] of [
     [0, 0],
@@ -50,138 +50,138 @@ const uhel = (a) => (a > 1.25 ? 0.5 : 2 * Math.atan((Math.tan(0.25) * 1.25) / a)
     [0.5, -12],
     [-0.5, 12],
   ]) {
-    const p = volnaVychozi(kx, ky),
-      o = volnaOko(p),
-      staraOko = [-4 + kx * 17, 5.5 + ky, 79],
-      staryCil = [-5.5 + kx * 2.5, 3 + ky, 0];
+    const p = freeDefault(kx, ky),
+      o = freeEye(p),
+      oldEye = [-4 + kx * 17, 5.5 + ky, 79],
+      oldTarget = [-5.5 + kx * 2.5, 3 + ky, 0];
     for (let i = 0; i < 3; i++) {
-      assert(blizko(o[i], staraOko[i], 1e-6), `oko ${i} pro kx=${kx}, ky=${ky}: ${o[i]} != ${staraOko[i]}`);
-      assert(blizko(p.c[i], staryCil[i], 1e-6), `cíl ${i} pro kx=${kx}, ky=${ky}`);
+      assert(close(o[i], oldEye[i], 1e-6), `eye ${i} for kx=${kx}, ky=${ky}: ${o[i]} != ${oldEye[i]}`);
+      assert(close(p.c[i], oldTarget[i], 1e-6), `target ${i} for kx=${kx}, ky=${ky}`);
     }
-    // směr pohledu je přesně stejný jako u původní kamery
+    // the direction of view is exactly the same as with the original camera
     const dx = p.c[0] - o[0],
       dy = p.c[1] - o[1],
       dz = p.c[2] - o[2],
       l = Math.hypot(dx, dy, dz);
-    const sdx = staryCil[0] - staraOko[0],
-      sdy = staryCil[1] - staraOko[1],
-      sdz = staryCil[2] - staraOko[2],
+    const sdx = oldTarget[0] - oldEye[0],
+      sdy = oldTarget[1] - oldEye[1],
+      sdz = oldTarget[2] - oldEye[2],
       sl = Math.hypot(sdx, sdy, sdz);
-    assert(blizko(dx / l, sdx / sl, 1e-6) && blizko(dy / l, sdy / sl, 1e-6) && blizko(dz / l, sdz / sl, 1e-6));
+    assert(close(dx / l, sdx / sl, 1e-6) && close(dy / l, sdy / sl, 1e-6) && close(dz / l, sdz / sl, 1e-6));
   }
-  ctx.OKO = [-4, 5.5, 79];
-  vm.runInContext('VOLNA_VZ = 0', ctx);
-  const os = ostrostCely();
-  assert.strictEqual(os.uOs, 77, 'výchozí ostření musí být 77');
-  assert.strictEqual(os.uBl, 1, 'výchozí hloubka ostrosti musí být plná');
+  ctx.EYE = [-4, 5.5, 79];
+  vm.runInContext('FREE_DIST = 0', ctx);
+  const os = sharpnessWhole();
+  assert.strictEqual(os.uOs, 77, 'the default focus must be 77');
+  assert.strictEqual(os.uBlink, 1, 'the default depth of field must be full');
   const sig = [0.62, 0.17, 0.105];
-  assert.strictEqual(mlhaCely(sig), sig, 'výchozí mlha se nesmí změnit');
-  assert.strictEqual(pasVidet(24), 24, 'výchozí dosah živočichů zůstává 24');
-  assert.strictEqual(volnaVzhled(volnaVychozi(0, 0), volnaVychozi(0, 0).d).c[1], 3);
+  assert.strictEqual(fogWhole(sig), sig, 'the default haze must not change');
+  assert.strictEqual(stripVisible(24), 24, 'the default reach of creatures stays 24');
+  assert.strictEqual(freeLook(freeDefault(0, 0), freeDefault(0, 0).d).c[1], 3);
 }
 
-// 2. Oddálení pojme celou výšku útesu na vysokých i širokých displejích
+// 2. Zooming out fits the whole height of the reef on tall and wide displays
 {
-  const displeje = [
-    ['telefon 390x844', 390 / 844],
-    ['Duo vnější 430x620', 430 / 620],
-    ['Duo vnitřní 860x620', 860 / 620],
-    ['široký 960x600', 960 / 600],
-    ['velmi široký 1280x540', 1280 / 540],
+  const displays = [
+    ['phone 390x844', 390 / 844],
+    ['Duo outer 430x620', 430 / 620],
+    ['Duo inner 860x620', 860 / 620],
+    ['wide 960x600', 960 / 600],
+    ['very wide 1280x540', 1280 / 540],
   ];
-  for (const [jm, a] of displeje) {
-    const tgy = Math.tan(uhel(a) / 2),
-      d0 = volnaVychozi(0, 0).d,
-      maxD = volnaVzdalMax(tgy);
-    assert.strictEqual(maxD, celyVzdalenost(tgy), `${jm}: maximum musí být vzdálenost celého útesu`);
-    assert(maxD >= celyVzdalenost(tgy));
+  for (const [kind, a] of displays) {
+    const tgy = Math.tan(angle(a) / 2),
+      d0 = freeDefault(0, 0).d,
+      maxD = freeDistMax(tgy);
+    assert.strictEqual(maxD, wholeDistance(tgy), `${kind}: the maximum must be the distance of the whole reef`);
+    assert(maxD >= wholeDistance(tgy));
     const p = { c: [-5.5, 3, 0], a: Math.atan(1.5 / 79), e: Math.asin(2.5 / d0), d: maxD },
-      v = volnaVzhled(p, d0),
-      pol = tgy * maxD;
-    assert(v.c[1] - pol <= -160, `${jm}: spodek útesu se nevejde (${(v.c[1] - pol).toFixed(1)})`);
-    assert(v.c[1] + pol >= 66, `${jm}: vršek útesu se nevejde (${(v.c[1] + pol).toFixed(1)})`);
-    assert(blizko(v.c[1], CELY_Y - 2.5, 1e-6), `${jm}: střed záběru musí být uprostřed útesu`);
-    // ostrání, opar i dosah živočichů jdou přes funkce whole-reef.js
-    ctx.OKO = volnaOko(v);
+      v = freeLook(p, d0),
+      plan = tgy * maxD;
+    assert(v.c[1] - plan <= -160, `${kind}: the bottom of the reef does not fit (${(v.c[1] - plan).toFixed(1)})`);
+    assert(v.c[1] + plan >= 66, `${kind}: the top of the reef does not fit (${(v.c[1] + plan).toFixed(1)})`);
+    assert(close(v.c[1], WHOLE_Y - 2.5, 1e-6), `${kind}: the centre of the shot must be in the middle of the reef`);
+    // focus, haze and the reach of creatures go through the functions of whole-reef.js
+    ctx.EYE = freeEye(v);
     ctx.TGY = tgy;
-    vm.runInContext(`VOLNA_VZ = ${maxD}`, ctx);
-    const os = ostrostCely();
-    assert(blizko(os.uOs, maxD - 2) && os.uBl < 0.05, `${jm}: oddálený útes musí být ostrý (${os.uOs}, ${os.uBl})`);
+    vm.runInContext(`FREE_DIST = ${maxD}`, ctx);
+    const os = sharpnessWhole();
+    assert(close(os.uOs, maxD - 2) && os.uBlink < 0.05, `${kind}: a zoomed-out reef must be sharp (${os.uOs}, ${os.uBlink})`);
     const sig = [0.62, 0.17, 0.105],
-      ms = mlhaCely(sig);
-    assert(ms[0] < sig[0] && ms[0] > 0, `${jm}: opar se musí úměrně zeslabit`);
-    assert(pasVidet(24) >= tgy * maxD + 24 - 1e-6, `${jm}: dosah živočichů musí pokrýt celý záběr`);
+      ms = fogWhole(sig);
+    assert(ms[0] < sig[0] && ms[0] > 0, `${kind}: the haze must weaken proportionally`);
+    assert(stripVisible(24) >= tgy * maxD + 24 - 1e-6, `${kind}: the reach of creatures must cover the whole shot`);
   }
-  vm.runInContext('VOLNA_VZ = 0', ctx);
+  vm.runInContext('FREE_DIST = 0', ctx);
 }
 
-// 3. Návrat k bodu, kam hráč mířil: oddálení ho nezmění, přiblížení vrátí přesně
+// 3. Return to the point the player aimed at: zooming out does not change it, zooming in returns it exactly
 {
-  const d0 = volnaVychozi(0, 0).d,
-    tgy = Math.tan(uhel(960 / 600) / 2),
-    maxD = volnaVzdalMax(tgy),
-    puvodni = { c: [12.5, -24, 4], a: -0.3, e: 0.05, d: d0 },
-    ven = { ...puvodni, d: maxD, c: [...puvodni.c] },
-    vVen = volnaVzhled(ven, d0),
-    zpet = { ...puvodni, d: d0, c: [...puvodni.c] },
-    vZpet = volnaVzhled(zpet, d0);
-  assert(blizko(vVen.c[1], CELY_Y - 2.5, 1e-6), 'při plném oddálení je střed v prostředku útesu');
-  assert(blizko(vVen.c[0], -5.5, 1e-6) && blizko(vVen.c[2], puvodni.c[2]), 'i vodorovně je střed v prostředku útesu');
-  assert(blizko(vZpet.c[1], puvodni.c[1], 1e-9), 'po přiblížení se cíl vrátí na zamířené místo');
-  assert(blizko(vZpet.c[0], puvodni.c[0]) && blizko(vZpet.c[2], puvodni.c[2]));
-  assert(blizko(vZpet.d, d0));
-  // i mezikrok před plným oddálením se po návratu do d0 vrátí beze ztráty
-  const stred = volnaVzhled({ ...puvodni, d: d0 + 30 }, d0);
+  const d0 = freeDefault(0, 0).d,
+    tgy = Math.tan(angle(960 / 600) / 2),
+    maxD = freeDistMax(tgy),
+    original = { c: [12.5, -24, 4], a: -0.3, e: 0.05, d: d0 },
+    out = { ...original, d: maxD, c: [...original.c] },
+    viewOut = freeLook(out, d0),
+    back = { ...original, d: d0, c: [...original.c] },
+    viewBack = freeLook(back, d0);
+  assert(close(viewOut.c[1], WHOLE_Y - 2.5, 1e-6), 'when fully zoomed out the centre is in the middle of the reef');
+  assert(close(viewOut.c[0], -5.5, 1e-6) && close(viewOut.c[2], original.c[2]), 'horizontally too the centre is in the middle of the reef');
+  assert(close(viewBack.c[1], original.c[1], 1e-9), 'after zooming in the target returns to the aimed place');
+  assert(close(viewBack.c[0], original.c[0]) && close(viewBack.c[2], original.c[2]));
+  assert(close(viewBack.d, d0));
+  // even a step before the full zoom-out returns to d0 without a loss
+  const center = freeLook({ ...original, d: d0 + 30 }, d0);
   assert(
-    stred.c[1] < puvodni.c[1] && stred.c[1] > CELY_Y - 2.5 && blizko(stred.c[1], puvodni.c[1] + (CELY_Y - 2.5 - puvodni.c[1]) * 0.5),
-    'střed se posouvá plynule',
+    center.c[1] < original.c[1] && center.c[1] > WHOLE_Y - 2.5 && close(center.c[1], original.c[1] + (WHOLE_Y - 2.5 - original.c[1]) * 0.5),
+    'the centre moves smoothly',
   );
-  // přiblížení na místo u kraje: k prostředku obrazu se blíží celou cestu, u výchozí dálky v něm je
-  const rozsah = maxD - d0,
+  // zooming to a place near the edge: it gets closer to the middle of the picture the whole way and is there at the default distance
+  const range = maxD - d0,
     w = [35, 25, 4],
-    z = { d: maxD, c: [...puvodni.c], v: volnaVzhled(ven, d0, 84, rozsah).c, w };
-  let minule = Infinity;
+    z = { d: maxD, c: [...original.c], v: freeLook(out, d0, 84, range).c, w };
+  let lastTime = Infinity;
   for (let d = maxD; d >= d0; d -= 1) {
-    const v = volnaVzhled({ ...puvodni, d, c: volnaPriblizNa(z, d, d0, rozsah) }, d0, 84, rozsah),
-      od = Math.hypot(v.c[0] - w[0], v.c[1] - w[1]) / d;
-    assert(od <= minule + 1e-9, `místo pod prsty se při dálce ${d.toFixed(0)} vzdaluje od středu`);
-    minule = od;
+    const v = freeLook({ ...original, d, c: freeZoomTo(z, d, d0, range) }, d0, 84, range),
+      from = Math.hypot(v.c[0] - w[0], v.c[1] - w[1]) / d;
+    assert(from <= lastTime + 1e-9, `the place under the fingers at the distance ${d.toFixed(0)} moves away from the centre`);
+    lastTime = from;
   }
-  const u = volnaPriblizNa(z, d0, d0, rozsah);
-  assert(blizko(u[0], w[0], 1e-6) && blizko(u[1], w[1], 1e-6), 'u výchozí dálky je místo pod prsty uprostřed');
-  assert.deepStrictEqual([...volnaPriblizNa(z, maxD, d0, rozsah)], z.c, 'sevření tam a zpátky nic nezmění');
+  const u = freeZoomTo(z, d0, d0, range);
+  assert(close(u[0], w[0], 1e-6) && close(u[1], w[1], 1e-6), 'at the default distance the place under the fingers is in the middle');
+  assert.deepStrictEqual([...freeZoomTo(z, maxD, d0, range)], z.c, 'pinching there and back changes nothing');
 }
 
-// 4. Pohyb nahoru projde hladinou a zastaví se v klidném stropu NAD_HY + 10 bez skoku
+// 4. Moving up passes the surface and stops at the calm ceiling ABOVE_SURFACE_Y + 10 without a jump
 {
-  const d0 = volnaVychozi(0, 0).d,
-    strop = NAD_HY + 10,
+  const d0 = freeDefault(0, 0).d,
+    ceiling = ABOVE_SURFACE_Y + 10,
     p = { c: [-5.5, 3, 0], a: Math.atan(1.5 / 79), e: Math.asin(2.5 / d0), d: d0 };
   let minY = Infinity,
     maxY = -Infinity,
-    presla = false,
-    predchozi = null,
-    maxSkok = 0;
+    passed = false,
+    preceding = null,
+    maxJump = 0;
   for (let y = 3; y <= 120; y += 0.25) {
     p.c[1] = y;
-    const q = volnaOmezVysku(p),
-      ey = volnaOko(q)[1];
-    if (ey >= NAD_HY && predchozi !== null && predchozi < NAD_HY) presla = true;
-    assert(ey <= strop + 1e-9, `výška oka ${ey} překročila strop ${strop}`);
-    if (predchozi !== null) maxSkok = Math.max(maxSkok, Math.abs(ey - predchozi));
-    predchozi = ey;
+    const q = freeClampHeight(p),
+      ey = freeEye(q)[1];
+    if (ey >= ABOVE_SURFACE_Y && preceding !== null && preceding < ABOVE_SURFACE_Y) passed = true;
+    assert(ey <= ceiling + 1e-9, `the height of the eye ${ey} exceeded the ceiling ${ceiling}`);
+    if (preceding !== null) maxJump = Math.max(maxJump, Math.abs(ey - preceding));
+    preceding = ey;
     maxY = Math.max(maxY, ey);
     minY = Math.min(minY, ey);
   }
-  assert(presla, 'kamera musí při pohybu nahoru projít přes HY=74');
-  assert(maxY <= strop && maxY > strop - 1, `strop se má zastavit na ${strop}, skončil na ${maxY.toFixed(2)}`);
-  assert(maxSkok < 0.6, `žádný skok při průchodu hladinou (${maxSkok.toFixed(3)})`);
-  // vysoký cíl i při velkém sklonu a oddálení nikdy nepustí oko nad strop
+  assert(passed, 'moving up the camera must pass through HY=74');
+  assert(maxY <= ceiling && maxY > ceiling - 1, `the ceiling should stop at ${ceiling}, ended at ${maxY.toFixed(2)}`);
+  assert(maxJump < 0.6, `no jump when passing the surface (${maxJump.toFixed(3)})`);
+  // neither a high target nor a large tilt and zoom-out ever lets the eye over the ceiling
   for (const e of [-0.35, 0, 0.2, 0.45])
     for (const d of [24, 79, 252, 520]) {
-      const q = volnaVzhled({ c: [0, 60, 0], a: 0, e, d }, d0);
-      assert(volnaOko(q)[1] <= strop + 1e-9, `strop při e=${e}, d=${d}`);
+      const q = freeLook({ c: [0, 60, 0], a: 0, e, d }, d0);
+      assert(freeEye(q)[1] <= ceiling + 1e-9, `ceiling at e=${e}, d=${d}`);
     }
 }
 
-console.log('OK    testy mezi volné kamery prošly');
+console.log('OK    tests of the free camera limits passed');

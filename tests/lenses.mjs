@@ -1,281 +1,281 @@
-// Logické testy čoček (#59 krok 1: Kdo koho) přímo nad sestaveným útesem v Node bez prohlížeče.
+// Logic tests of the lenses (#59 step 1: Who eats whom) right over the built reef in Node without a browser.
 import assert from 'assert/strict';
-import { spustUtes } from './live-reef.mjs';
+import { launchReef } from './live-reef.mjs';
 
 const z = (t, ok, msg) => {
   if (!ok) throw Error(`FAIL: ${t}${msg ? ' — ' + msg : ''}`);
   console.log(`ok: ${t}`);
 };
 
-// 1) Bez #vztahy a bez #vyzkum-panel zůstává vše vypnuté a beze změny
+// 1) Without #relations and without #research-panel everything stays off and unchanged
 {
-  const r = await spustUtes(
-    'stav=0&dni=60',
+  const r = await launchReef(
+    'state=0&days=60',
     `
-    window.VEN = {
-      stav: cockyStav(),
-      maSvg: !!cockySvg,
-      maUi: !!cockyUi,
-      maPrep: !!cockyPrep,
-      maCss: !!cockyCss,
-      maxCar: COCKY_MAX_CAR,
-      poradi: [...COCKY_PORADI],
-      styly: Object.fromEntries(COCKY_PORADI.map(k => [k, { vzor: COCKY_STYLY[k].vzor, znak: COCKY_STYLY[k].znak, barva: COCKY_STYLY[k].barva }])),
-      csKlice: Object.keys(COCKY_TEXTY.cs).sort(),
-      enKlice: Object.keys(COCKY_TEXTY.en).sort(),
-      registr: COCKY_REGISTR.map(c => ({ id: c.id, dostupna: c.dostupna })),
-      vzhled: Object.fromEntries(Object.entries(COCKY_VZHLED).map(([k, v]) => [k, { sila: v.sila, barvy: [...v.barvy] }])),
-      maCocku: typeof pCocka != 'undefined' && pCocka && !!pCocka.p,
-      predehrate: typeof pCocka != 'undefined' && PREDEM.includes(pCocka),
-      kresliVypnuto: cockyKresli(),
+    window.OUT_DIR = {
+      state: lensState(),
+      maSvg: !!lensSvg,
+      maUi: !!lensUi,
+      maPrep: !!lensSwitch,
+      maCss: !!lensCss,
+      maxCar: LENS_MAX_LINES,
+      order: [...LENS_ORDER],
+      styles: Object.fromEntries(LENS_ORDER.map(k => [k, { samplerFor: LENS_STYLES[k].samplerFor, mark: LENS_STYLES[k].mark, color: LENS_STYLES[k].color }])),
+      csKeys: Object.keys(LENS_TEXTS.cs).sort(),
+      enKeys: Object.keys(LENS_TEXTS.en).sort(),
+      registry: LENS_REGISTRY.map(c => ({ id: c.id, available: c.available })),
+      look: Object.fromEntries(Object.entries(LENS_LOOK).map(([k, v]) => [k, { power: v.power, colors: [...v.colors] }])),
+      hasLens: typeof pLens != 'undefined' && pLens && !!pLens.p,
+      preheated: typeof pLens != 'undefined' && AHEAD.includes(pLens),
+      drawsOff: lensDraw(),
     };
     `,
   );
-  z('s vypnutou čočkou je stav zadna', r.stav === 'zadna');
-  z('s vypnutou čočkou nevzniká žádný DOM ani CSS', !r.maSvg && !r.maUi && !r.maPrep && !r.maCss);
-  z('s vypnutou čočkou se nic nekreslí', r.kresliVypnuto === false);
-  z('nejvýš hrstka čar najednou (<= 5)', r.maxCar >= 3 && r.maxCar <= 5, String(r.maxCar));
-  z('každý typ vztahu má jedinečné čárkování', new Set(r.poradi.map((k) => r.styly[k].vzor)).size === r.poradi.length);
-  z('každý typ vztahu má jedinečnou koncovou značku', new Set(r.poradi.map((k) => r.styly[k].znak)).size === r.poradi.length);
-  z('texty cs a en mají stejné klíče', JSON.stringify(r.csKlice) === JSON.stringify(r.enKlice));
-  z('registr má zapnutelné čočky zdravi a rasy', r.registr.some((c) => c.id === 'zdravi' && c.dostupna) && r.registr.some((c) => c.id === 'rasy' && c.dostupna));
-  z('barevné čočky mají rampu a sílu v COCKY_VZHLED', Object.values(r.vzhled).every((v) => v.sila > 0 && v.sila <= 1 && v.barvy.length >= 3 && v.barvy.every((b) => /^#[0-9a-f]{6}$/i.test(b))));
-  z('překryvný program pCocka existuje a je předem v PREDEM', r.maCocku && r.predehrate);
+  z('with the lens off the state is none', r.state === 'none');
+  z('with the lens off no DOM or CSS is created', !r.maSvg && !r.maUi && !r.maPrep && !r.maCss);
+  z('with the lens off nothing is drawn', r.drawsOff === false);
+  z('at most a handful of lines at once (<= 5)', r.maxCar >= 3 && r.maxCar <= 5, String(r.maxCar));
+  z('every kind of relation has its own dash pattern', new Set(r.order.map((k) => r.styles[k].samplerFor)).size === r.order.length);
+  z('every kind of relation has its own end mark', new Set(r.order.map((k) => r.styles[k].mark)).size === r.order.length);
+  z('texts cs and en have the same keys', JSON.stringify(r.csKeys) === JSON.stringify(r.enKeys));
+  z('the registry has the lenses health and algae that can be turned on', r.registry.some((c) => c.id === 'health' && c.available) && r.registry.some((c) => c.id === 'algae' && c.available));
+  z('the colour lenses have a ramp and a strength in LENSES_LOOK', Object.values(r.look).every((v) => v.power > 0 && v.power <= 1 && v.colors.length >= 3 && v.colors.every((b) => /^#[0-9a-f]{6}$/i.test(b))));
+  z('the overlay program pLens exists and is in PRECOMPILE', r.hasLens && r.preheated);
 }
 
-// 2) #vztahy zapne čočku, nepřesune kameru, přepínání a registrace budoucích čoček fungují
+// 2) #relations turns on a lens, does not move the camera, switching and registering future lenses work
 {
-  const r = await spustUtes(
-    'stav=0&dni=60&vztahy=1',
+  const r = await launchReef(
+    'state=0&days=60&relations=1',
     `{
-    kamera();
-    const k0 = [kam.x, kam.y, kam.cx, kam.cy];
-    const p1 = cockyStav();
+    camera();
+    const k0 = [whereTo.x, whereTo.y, whereTo.cx, whereTo.cy];
+    const p1 = lensState();
     const t0 = performance.now();
-    cockyNastav('zadna');
-    const p2 = cockyStav();
-    cockyNastav('vztahy');
+    lensSet('none');
+    const p2 = lensState();
+    lensSet('relations');
     const dt = performance.now() - t0;
-    const p3 = cockyStav();
+    const p3 = lensState();
 
-    // barevné čočky se také přepnou bez pohybu kamery a bez překreslení útesu
-    const obrazy0 = OBRAZY.map(m => [m.klic, m.vyd, m.hot]);
+    // the colour lenses also switch without moving the camera and without redrawing the reef
+    const pictures0 = PICTURES.map(m => [m.key, m.issued, m.hot]);
     const tZ = performance.now();
-    cockyNastav('zdravi');
-    const pZ = cockyStav();
-    const kZ = [kam.x, kam.y, kam.cx, kam.cy];
-    cockyNastav('rasy');
-    const pR = cockyStav();
-    const kR = [kam.x, kam.y, kam.cx, kam.cy];
-    const dtBarva = performance.now() - tZ;
-    const obrazy1 = OBRAZY.map(m => [m.klic, m.vyd, m.hot]);
-    cockyNastav('zadna');
-    const k1 = [kam.x, kam.y, kam.cx, kam.cy];
+    lensSet('health');
+    const pZ = lensState();
+    const kZ = [whereTo.x, whereTo.y, whereTo.cx, whereTo.cy];
+    lensSet('algae');
+    const pR = lensState();
+    const kR = [whereTo.x, whereTo.y, whereTo.cx, whereTo.cy];
+    const dtColor = performance.now() - tZ;
+    const pictures1 = PICTURES.map(m => [m.key, m.issued, m.hot]);
+    lensSet('none');
+    const k1 = [whereTo.x, whereTo.y, whereTo.cx, whereTo.cy];
 
-    // ověření nepřítomnosti falešné registrace nedostupné čočky
-    cockyRegistruj({ id: 'zkusebna', nazev: 'zadna', dostupna: false });
-    const neslo = cockyNastav('zkusebna');
+    // check that an unavailable lens is not registered falsely
+    lensRegister({ id: 'testRoom', title: 'none', available: false });
+    const blocked = lensSet('testRoom');
 
-    // registrace budoucí čočky funguje na jedno volání
-    let zap = 0, vyp = 0;
-    cockyRegistruj({ id: 'zkusebna', nazev: 'zdravi', dostupna: true, zapni: () => zap++, vypni: () => vyp++ });
-    const slo = cockyNastav('zkusebna');
-    cockyNastav('zadna');
+    // registering a future lens takes one call
+    let store = 0, lungeOut = 0;
+    lensRegister({ id: 'testRoom', title: 'health', available: true, turnOn: () => store++, turnOff: () => lungeOut++ });
+    const worked = lensSet('testRoom');
+    lensSet('none');
 
-    // ověření projekce vůči naPlose
-    const bod = [-10, -4, 12];
+    // check of the projection against onSurface
+    const point = [-10, -4, 12];
     const pt = [0, 0];
-    const okProj = cockyPromitni(bod, pt);
-    const zpet = naPlose(pt[0], pt[1], bod[2]);
-    const chybaProj = Math.hypot(zpet[0] - bod[0], zpet[1] - bod[1], zpet[2] - bod[2]);
+    const okProj = lensProject(point, pt);
+    const back = onSurface(pt[0], pt[1], point[2]);
+    const projError = Math.hypot(back[0] - point[0], back[1] - point[1], back[2] - point[2]);
 
-    // za kamerou se nepromítá
-    const zaKamerou = cockyPromitni([0, 0, OKO[2] + 10], pt);
+    // nothing is projected from behind the camera
+    const behindCamera = lensProject([0, 0, EYE[2] + 10], pt);
 
-    window.VEN = { p1, p2, p3, pZ, pR, dt, dtBarva, k0, k1, kZ, kR, bezPrekresleni: JSON.stringify(obrazy0) === JSON.stringify(obrazy1), neslo, slo, zap, vyp, okProj, chybaProj, zaKamerou };
+    window.OUT_DIR = { p1, p2, p3, pZ, pR, dt, dtColor, k0, k1, kZ, kR, withoutRedraw: JSON.stringify(pictures0) === JSON.stringify(pictures1), blocked, worked, store, lungeOut, okProj, projError, behindCamera };
     }`,
   );
-  z('#vztahy automaticky zapne čočku vztahy', r.p1 === 'vztahy' && r.p2 === 'zadna' && r.p3 === 'vztahy');
-  z('přepnutí trvá výrazně méně než 500 ms', r.dt < 50, r.dt.toFixed(2) + ' ms');
-  z('barevné čočky se přepnou bez překreslení útesu a pod 500 ms', r.pZ === 'zdravi' && r.pR === 'rasy' && r.bezPrekresleni && r.dtBarva < 500, r.dtBarva.toFixed(2) + ' ms');
-  z('přepnutí čočky nehýbe kamerou', JSON.stringify(r.k0) === JSON.stringify(r.k1) && JSON.stringify(r.k0) === JSON.stringify(r.kZ) && JSON.stringify(r.k0) === JSON.stringify(r.kR));
-  z('nedostupnou čočku nejde zapnout', r.neslo === false);
-  z('budoucí čočku lze zaregistrovat a zapnout', r.slo === true && r.zap === 1 && r.vyp === 1);
-  z('projekce cockyPromitni odpovídá naPlose', r.okProj && r.chybaProj < 1e-3, String(r.chybaProj));
-  z('bod za kamerou vrací false', r.zaKamerou === false);
+  z('#relations turns on the relations lens by itself', r.p1 === 'relations' && r.p2 === 'none' && r.p3 === 'relations');
+  z('switching takes much less than 500 ms', r.dt < 50, r.dt.toFixed(2) + ' ms');
+  z('the colour lenses switch without redrawing the reef and under 500 ms', r.pZ === 'health' && r.pR === 'algae' && r.withoutRedraw && r.dtColor < 500, r.dtColor.toFixed(2) + ' ms');
+  z('switching a lens does not move the camera', JSON.stringify(r.k0) === JSON.stringify(r.k1) && JSON.stringify(r.k0) === JSON.stringify(r.kZ) && JSON.stringify(r.k0) === JSON.stringify(r.kR));
+  z('an unavailable lens cannot be turned on', r.blocked === false);
+  z('a future lens can be registered and turned on', r.worked === true && r.store === 1 && r.lungeOut === 1);
+  z('the projection of the lenses matches onSurface', r.okProj && r.projError < 1e-3, String(r.projError));
+  z('a point behind the camera returns false', r.behindCamera === false);
 }
 
-// 3) Sběr skutečných živých vztahů (LOV, KLI, HON, potreby(F)) — bez vymýšlení
+// 3) Collecting real live relations (HUNT, CALM, CHASE, needsOf(F)), nothing made up
 {
-  const r = await spustUtes(
-    'stav=0&dni=60&vztahy=1',
+  const r = await launchReef(
+    'state=0&days=60&relations=1',
     `{
-    kamera();
-    const out = Array.from({ length: 24 }, cockyNovaPolozka);
-    const sber = () => {
-      const n = cockyVztahySber(out, 24);
-      return out.slice(0, n).map(x => ({ typ: x.typ, zdroj: x.zdroj, od: x.od, kam: x.kam, pr: x.pr, aktivni: x.aktivni }));
+    camera();
+    const out = Array.from({ length: 24 }, lensNewItem);
+    const gather = () => {
+      const n = lensRelationsCollect(out, 24);
+      return out.slice(0, n).map(x => ({ type: x.type, source: x.source, from: x.from, at: x.at, pr: x.pr, active: x.active }));
     };
 
-    // a) klid: žádné vymyšlené čáry
-    LOV = null; KLI = null; HON = null;
-    for (const F of RYBY) { F.po.strach = 0; F.po.chce = ''; potStav(F, F.po); }
-    for (const h of HEJNA) for (const F of h.F) { F.po.strach = 0; F.po.chce = ''; potStav(F, F.po); }
-    const pocetPrazdne = sber().length;
+    // a) calm: no made-up lines
+    HUNT = null; CALM = null; CHASE = null;
+    for (const F of FISH) { F.needState.fear = 0; F.needState.wants = ''; needState(F, F.needState); }
+    for (const h of SCHOOLS) for (const F of h.F) { F.needState.fear = 0; F.needState.wants = ''; needState(F, F.needState); }
+    const emptyCount = gather().length;
 
-    // b) skutečný LOV
-    const dravec = RYBY.find(F => F.drav && !F.mimo);
-    const korist = HEJNA[0].F[0];
-    dravec.mimo = false; korist.mimo = false; korist.snedena = false;
-    LOV = { D: dravec, K: korist, j: dravec.n, faze: 'vypad', t: 0 };
-    const sLov = sber();
-    const maLov = sLov.some(x => x.typ === 'lov' && x.zdroj === 'LOV' && x.od === dravec && x.kam === korist && x.aktivni);
+    // b) a real HUNT
+    const predator = FISH.find(F => F.predatory && !F.outside);
+    const prey = SCHOOLS[0].F[0];
+    predator.outside = false; prey.outside = false; prey.eaten = false;
+    HUNT = { D: predator, K: prey, j: predator.n, phase: 'strike', t: 0 };
+    const sHunt = gather();
+    const hasHunt = sHunt.some(x => x.type === 'hunt' && x.source === 'HUNT' && x.from === predator && x.at === prey && x.active);
 
-    // b2) neúspěšný lov (mimo) nebo snědená kořist čáru netvoří
-    LOV.faze = 'mimo';
-    const poMimo = sber().some(x => x.typ === 'lov');
-    LOV.faze = 'polyka';
-    korist.snedena = true;
-    const poSnedeni = sber().some(x => x.typ === 'lov');
-    korist.snedena = false;
-    LOV.faze = 'vypad';
+    // b2) a failed hunt (missed) or eaten prey makes no line
+    HUNT.phase = 'outside';
+    const afterOutside = gather().some(x => x.type === 'hunt');
+    HUNT.phase = 'swallows';
+    prey.eaten = true;
+    const afterEating = gather().some(x => x.type === 'hunt');
+    prey.eaten = false;
+    HUNT.phase = 'strike';
 
-    // c) skutečné čištění (KLI)
-    const cistic = CIST();
-    const klient = RYBY.find(F => !F.drav && !F.cist && !F.doma && !F.mimo);
-    klient.klient = true;
-    KLI = { F: klient, t: 0, do: 12, tam: true, yaw: 0 };
-    const sKli = sber();
-    const maKli = sKli.some(x => x.typ === 'cisteni' && x.zdroj === 'KLI' && x.od === cistic && x.kam === klient && x.aktivni);
+    // c) real cleaning (CALM)
+    const cleaner = CLEANER();
+    const client = FISH.find(F => !F.predatory && !F.cleaned && !F.atHome && !F.outside);
+    client.client = true;
+    CALM = { F: client, t: 0, to: 12, arrived: true, yaw: 0 };
+    const sCalm = gather();
+    const hasCalm = sCalm.some(x => x.type === 'cleaning' && x.source === 'CALM' && x.from === cleaner && x.at === client && x.active);
 
-    // d) skutečný spor o řasy (HON)
-    const tangA = RYBY.find(F => F.n === 'zluty' && !F.mimo);
-    const tangG = RYBY.find(F => F !== tangA && !F.drav && !F.cist && !F.doma && F !== klient && !F.mimo);
-    tangA.hon = 'lovi'; tangG.hon = 'prcha';
-    HON = { A: tangA, G: tangG, t: 2 };
-    const sHon = sber();
-    const maHon = sHon.some(x => x.typ === 'spory' && x.od === tangA && x.kam === tangG);
+    // d) a real quarrel over algae (CHASE)
+    const tangA = FISH.find(F => F.n === 'yellowTang' && !F.outside);
+    const tangG = FISH.find(F => F !== tangA && !F.predatory && !F.cleaned && !F.atHome && F !== client && !F.outside);
+    tangA.chase = 'hunting'; tangG.chase = 'flee';
+    CHASE = { A: tangA, G: tangG, t: 2 };
+    const sHon = gather();
+    const maHon = sHon.some(x => x.type === 'spores' && x.from === tangA && x.at === tangG);
 
-    // e) potřeba strach u ryby z hejna: celé hejno vyděšené -> nejvýš JEDNA čára pro hejno
-    const h = HEJNA[0];
+    // e) the need fear for a fish from a school: the whole school frightened -> at most ONE line for the school
+    const h = SCHOOLS[0];
     for (const F of h.F) {
-      F.mimo = false; F.pryc = false; F.snedena = false;
-      F.p = [dravec.p[0] + 10, dravec.p[1], dravec.p[2]];
-      F.po.strach = 0.9; F.po.chce = 'strach'; F.po.lek = T + 5;
-      potStav(F, F.po);
+      F.outside = false; F.gone = false; F.eaten = false;
+      F.p = [predator.p[0] + 10, predator.p[1], predator.p[2]];
+      F.needState.fear = 0.9; F.needState.wants = 'fear'; F.needState.scared = T + 5;
+      needState(F, F.needState);
     }
-    const sHej = sber();
-    const hejUkryt = sHej.filter(x => x.typ === 'ukryt' && h.F.includes(x.od)).length;
-    const poradiOk = sHej.every((x, i) => i === 0 || sHej[i - 1].pr >= x.pr);
+    const sSchool = gather();
+    const schoolSheltered = sSchool.filter(x => x.type === 'shelter' && h.F.includes(x.from)).length;
+    const orderOk = sSchool.every((x, i) => i === 0 || sSchool[i - 1].pr >= x.pr);
 
-    // bez dravce v okolí se falešná hrozba nevymyslí
-    LOV = null; KLI = null; HON = null;
-    for (const F of RYBY) if (F.drav) F.mimo = true;
-    if (MUR) MUR.skryta = true;
-    const bezHrozby = sber().filter(x => x.typ === 'ukryt').length;
+    // without a predator around no false threat is made up
+    HUNT = null; CALM = null; CHASE = null;
+    for (const F of FISH) if (F.predatory) F.outside = true;
+    if (MORAY) MORAY.isHidden = true;
+    const withoutThreat = gather().filter(x => x.type === 'shelter').length;
 
-    // duplicity párů: když LOV cílí na K, nesmí vzniknout opačná čára K -> D
-    for (const F of RYBY) if (F.drav) F.mimo = false;
-    LOV = { D: dravec, K: korist, j: dravec.n, faze: 'vypad', t: 0 };
-    korist.po.strach = 0.95; korist.po.chce = 'strach'; korist.po.lek = T + 5;
-    potStav(korist, korist.po);
-    const sDup = sber();
-    const paryDK = sDup.filter(x => (x.od === dravec && x.kam === korist) || (x.od === korist && x.kam === dravec)).length;
+    // duplicate pairs: when HUNT aims at K, the opposite line K -> D must not appear
+    for (const F of FISH) if (F.predatory) F.outside = false;
+    HUNT = { D: predator, K: prey, j: predator.n, phase: 'strike', t: 0 };
+    prey.needState.fear = 0.95; prey.needState.wants = 'fear'; prey.needState.scared = T + 5;
+    needState(prey, prey.needState);
+    const sDup = gather();
+    const pairsDK = sDup.filter(x => (x.from === predator && x.at === prey) || (x.from === prey && x.at === predator)).length;
 
-    window.VEN = { prazdne: pocetPrazdne, maLov, poMimo, poSnedeni, maKli, maHon, hejUkryt, poradiOk, bezHrozby, paryDK, pocetVse: sHej.length, prvniTyp: sHej[0] && sHej[0].typ };
+    window.OUT_DIR = { empty: emptyCount, hasHunt, afterOutside, afterEating, hasCalm, maHon, schoolSheltered, orderOk, withoutThreat, pairsDK, allCount: sSchool.length, firstType: sSchool[0] && sSchool[0].type };
     }`,
   );
-  z('v klidu bez vztahů nevzniká žádná čára', r.prazdne === 0, String(r.prazdne));
-  z('aktivní LOV vytvoří čáru lov', r.maLov);
-  z('LOV ve fázi mimo čáru nevytvoří', r.poMimo === false);
-  z('snědená kořist čáru nevytvoří', r.poSnedeni === false);
-  z('aktivní KLI vytvoří čáru cisteni', r.maKli);
-  z('aktivní HON vytvoří čáru spory', r.maHon);
-  z('celé vystrašené hejno dostane nejvýš 1 čáru', r.hejUkryt === 1, String(r.hejUkryt));
-  z('čáry jsou seřazeny podle důležitosti (LOV první)', r.poradiOk && r.prvniTyp === 'lov');
-  z('bez dravce v dosahu nevznikne falešná čára ukryt', r.bezHrozby === 0, String(r.bezHrozby));
-  z('pár (dravec, kořist) nemá duplicitní čáru', r.paryDK === 1, String(r.paryDK));
+  z('in calm without relations there is no line', r.empty === 0, String(r.empty));
+  z('an active HUNT makes a hunt line', r.hasHunt);
+  z('a HUNT in the missed phase makes no line', r.afterOutside === false);
+  z('eaten prey makes no line', r.afterEating === false);
+  z('an active CALM makes a cleaning line', r.hasCalm);
+  z('an active CHASE makes a quarrel line', r.maHon);
+  z('a whole frightened school gets at most 1 line', r.schoolSheltered === 1, String(r.schoolSheltered));
+  z('the lines are sorted by importance (HUNT first)', r.orderOk && r.firstType === 'hunt');
+  z('without a predator within reach there is no false shelter line', r.withoutThreat === 0, String(r.withoutThreat));
+  z('a pair (predator, prey) has no duplicate line', r.pairsDK === 1, String(r.pairsDK));
 }
 
-// 4) Čisté funkce zdraví korálů a pokrytí řas + skutečná data v uniformách překryvu
+// 4) Pure functions of coral health and algae cover + real data in the uniforms of the overlay
 {
-  const r = await spustUtes(
-    'stav=0&dni=60',
+  const r = await launchReef(
+    'state=0&days=60',
     `{
-    const c = { i: 5, jm: 'vetev', p: [0, -20, 0], u: [0, 1, 0], b: 0.5, v: 1 };
-    const baze = () => ({ k: 0.9, a: 0.85, bel: 0, hl: 0, oc: [], sn: [], st: [], jz: [], r: Array(12).fill(0.32), sp: [] });
+    const c = { i: 5, kind: 'branch', p: [0, -20, 0], u: [0, 1, 0], b: 0.5, v: 1 };
+    const base = () => ({ k: 0.9, a: 0.85, bleach: 0, hl: 0, oc: [], sn: [], st: [], scar: [], r: Array(12).fill(0.32), sp: [] });
 
-    // zdravý útes
-    const eZdravy = baze();
-    const zdrave = cockyZdraviKoralu(c, eZdravy);
+    // healthy reef
+    const eHealthy = base();
+    const healthy = lensCoralHealth(c, eHealthy);
 
-    // vybělený korál (teplo) a oslabený stav
-    const eBle = baze();
-    eBle.k = 0.65; eBle.bel = 0.8;
-    const bleached = cockyZdraviKoralu({ ...c, b: 0.8 }, eBle);
+    // bleached coral (warmth) and a weakened state
+    const eBleached = base();
+    eBleached.k = 0.65; eBleached.bleach = 0.8;
+    const bleached = lensCoralHealth({ ...c, b: 0.8 }, eBleached);
 
-    // přerostlé řasy
-    const eRasy = baze();
-    eRasy.k = 0.25; eRasy.r = Array(12).fill(0.92);
-    const overgrownZdravi = cockyZdraviKoralu(c, eRasy);
-    const overgrownRasy = cockyRasyMista(-10.5, eRasy);
+    // overgrown algae
+    const eAlgae = base();
+    eAlgae.k = 0.25; eAlgae.r = Array(12).fill(0.92);
+    const overgrownHealth = lensCoralHealth(c, eAlgae);
+    const overgrownAlgae = lensAlgaePlaces(-10.5, eAlgae);
 
-    // po bouřce: zákal, hlína na korálu, čerstvá jizva po ulomení
-    const eBoure = baze();
-    eBoure.k = 0.42; eBoure.hl = 0.85; eBoure.jz = [[5, 0, 0, 0, 0, 1, 0, 1, 1, 0.8]];
-    const poBouri = cockyZdraviKoralu(c, eBoure);
-    // vyčištění od hlíny (čistič) zdraví vrátí podle skutečného EKO.oc
-    const eCista = baze();
-    eCista.k = 0.42; eCista.hl = 0.85; eCista.oc = []; eCista.oc[5] = 1; eCista.jz = eBoure.jz;
-    const poCisteni = cockyZdraviKoralu(c, eCista);
+    // after a storm: turbidity, silt on a coral, a fresh scar after breaking
+    const eStorm = base();
+    eStorm.k = 0.42; eStorm.hl = 0.85; eStorm.scar = [[5, 0, 0, 0, 0, 1, 0, 1, 1, 0.8]];
+    const afterStorm = lensCoralHealth(c, eStorm);
+    // cleaning off the silt returns the health by the real ECO.oc
+    const eCleaned = base();
+    eCleaned.k = 0.42; eCleaned.hl = 0.85; eCleaned.oc = []; eCleaned.oc[5] = 1; eCleaned.scar = eStorm.scar;
+    const afterCleaning = lensCoralHealth(c, eCleaned);
 
-    // řasy podle výšky: prostředek pásma vrací přesně hodnotu EKO.r daného pásma
-    const ePasmo = baze();
-    ePasmo.r = [0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65];
-    const rasyVyska = [0, 3, 11].map(i => cockyRasyMista(56 - 19 * (i + 0.5), ePasmo));
-    // spasené místo (EKO.sp) řasy ubírá jen v jeho dosahu
-    const eSpas = baze();
+    // algae by height: the middle of a zone returns exactly the ECO.r value of that zone
+    const eBand = base();
+    eBand.r = [0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65];
+    const algaeHeight = [0, 3, 11].map(i => lensAlgaePlaces(56 - 19 * (i + 0.5), eBand));
+    // a grazed spot (ECO.sp) takes algae away only within its reach
+    const eSpas = base();
     eSpas.sp = [[0, -10.5, 0, 4]];
-    const rasyPred = cockyRasyMista(-10.5, eSpas, [0, -10.5, 0]);
-    const rasyVedle = cockyRasyMista(-10.5, eSpas, [20, -10.5, 0]);
+    const algaeFront = lensAlgaePlaces(-10.5, eSpas, [0, -10.5, 0]);
+    const algaeBeside = lensAlgaePlaces(-10.5, eSpas, [20, -10.5, 0]);
 
-    // překryvná pole: skutečné hodnoty korálů v záběru a převod světa do mřížky jejich tvaru
-    kamera();
-    cockyNaplnPole('zdravi');
-    let vsechnyV010 = true, pocetKoralu = 0;
-    for (const { c, P, M, s, r } of KOLI) {
-      if (!cockyVZaberu(s, r)) continue;
-      const o = pocetKoralu++ * 24, q = cockyKorPole;
-      if (Math.abs(q[o + 16] - cockyZdraviKoralu(c, EKO)) > 1e-5) vsechnyV010 = false;
-      const u = P.a.map((v, i) => v + [3, 5, 7][i] * P.h), // uzel mřížky 3, 5, 7 ve světě a zase zpátky
+    // overlay fields: real values of the corals in the shot and the conversion of the world into the grid of their shape
+    camera();
+    lensFillArray('health');
+    let allV010 = true, coralCount = 0;
+    for (const { c, P, M, s, r } of COLLIDERS) {
+      if (!lensInShot(s, r)) continue;
+      const o = coralCount++ * 24, q = lensCoralArray;
+      if (Math.abs(q[o + 16] - lensCoralHealth(c, ECO)) > 1e-5) allV010 = false;
+      const u = P.a.map((v, i) => v + [3, 5, 7][i] * P.h), // grid node 3, 5, 7 to the world and back
         w = [0, 1, 2].map((j) => M[j] * u[0] + M[4 + j] * u[1] + M[8 + j] * u[2] + M[12 + j]);
       for (let j = 0; j < 3; j++)
-        if (Math.abs(q[o + j * 4] * w[0] + q[o + j * 4 + 1] * w[1] + q[o + j * 4 + 2] * w[2] + q[o + j * 4 + 3] - [3, 5, 7][j]) > 0.05) vsechnyV010 = false;
+        if (Math.abs(q[o + j * 4] * w[0] + q[o + j * 4 + 1] * w[1] + q[o + j * 4 + 2] * w[2] + q[o + j * 4 + 3] - [3, 5, 7][j]) > 0.05) allV010 = false;
     }
-    if (pocetKoralu != cockyKolik || pocetKoralu >= KOLI.length) vsechnyV010 = false;
-    // hustota řas z trsů: někde husto, někde holý kámen
-    const hus = [...cockyHustota()], husto = hus.filter((v) => v > 0.7).length, ridko = hus.filter((v) => v > 0.05 && v < 0.3).length;
-    // kroužek dostane jen ryba, která na skále opravdu okusuje řasy
-    const pas = RYBY.find((F) => !BEZ_RAS.has(F.n) && cockyViditelne(F));
-    pas.pase = false;
-    const nepase = cockyOkusuje(pas);
-    pas.pase = true; pas.jite = 0.5;
-    const okusuje = cockyOkusuje(pas);
-    cockyNaplnPole('rasy');
-    const rasyPoleSedi = EKO.r.every((x, i) => Math.abs(cockyRasyPole[i] - x) < 1e-5);
+    if (coralCount != lensHowMany || coralCount >= COLLIDERS.length) allV010 = false;
+    // density of algae from tufts: thick in some places, bare rock in others
+    const hus = [...lensDensity()], dense = hus.filter((v) => v > 0.7).length, sparse = hus.filter((v) => v > 0.05 && v < 0.3).length;
+    // only a fish that really nibbles algae on the rock gets a ring
+    const band = FISH.find((F) => !NO_ALGAE.has(F.n) && lensVisible(F));
+    band.grazing = false;
+    const notGrazing = lensNibbles(band);
+    band.grazing = true; band.retargetT = 0.5;
+    const nibbles = lensNibbles(band);
+    lensFillArray('algae');
+    const algaeFieldMatches = ECO.r.every((x, i) => Math.abs(lensAlgaeArray[i] - x) < 1e-5);
 
-    window.VEN = { zdrave, bleached, overgrownZdravi, overgrownRasy, poBouri, poCisteni, rasyVyska, rasyPred, rasyVedle, vsechnyV010, pocetKoralu, rasyPoleSedi, husto, ridko, nepase, okusuje };
+    window.OUT_DIR = { healthy, bleached, overgrownHealth, overgrownAlgae, afterStorm, afterCleaning, algaeHeight, algaeFront, algaeBeside, allV010, coralCount, algaeFieldMatches, dense, sparse, notGrazing, nibbles };
     }`,
   );
-  z('zdravý korál má zdraví blízko 1', r.zdrave > 0.8 && r.zdrave <= 1, String(r.zdrave));
-  z('vybělený korál má výrazně nižší zdraví', r.bleached < r.zdrave - 0.2 && r.bleached < 0.6, String(r.bleached));
-  z('přerostlé řasy ukážou vysoké pokrytí a slabý korál', r.overgrownRasy > 0.8 && r.overgrownZdravi < r.zdrave * 0.6, `${r.overgrownRasy} / ${r.overgrownZdravi}`);
-  z('po bouřce zdraví klesne a po vyčištění hlíny se vrátí', r.poBouri < r.zdrave * 0.45 && r.poCisteni > r.poBouri, `${r.poBouri} -> ${r.poCisteni}`);
-  z('řasy podle výšky odpovídají pásmům EKO.r', Math.abs(r.rasyVyska[0] - 0.1) < 1e-3 && Math.abs(r.rasyVyska[1] - 0.25) < 1e-3 && Math.abs(r.rasyVyska[2] - 0.65) < 1e-3, JSON.stringify(r.rasyVyska));
-  z('spasené místo sníží řasy jen v místě', r.rasyPred < r.rasyVedle * 0.2 && Math.abs(r.rasyVedle - 0.32) < 1e-3, `${r.rasyPred} / ${r.rasyVedle}`);
-  z('překryvná pole nesou skutečné hodnoty korálů v záběru', r.vsechnyV010 && r.pocetKoralu > 2 && r.rasyPoleSedi, `${r.pocetKoralu} korálů`);
-  z('řasy mají na skále hustá i holá místa', r.husto > 50 && r.ridko > 50, `${r.husto} / ${r.ridko}`);
-  z('kroužek dostane jen ryba, která okusuje řasy', r.okusuje && !r.nepase);
+  z('a healthy coral has health near 1', r.healthy > 0.8 && r.healthy <= 1, String(r.healthy));
+  z('a bleached coral has a much lower health', r.bleached < r.healthy - 0.2 && r.bleached < 0.6, String(r.bleached));
+  z('overgrown algae show a high cover and a weak coral', r.overgrownAlgae > 0.8 && r.overgrownHealth < r.healthy * 0.6, `${r.overgrownAlgae} / ${r.overgrownHealth}`);
+  z('after a storm the health drops and returns after the silt is cleaned off', r.afterStorm < r.healthy * 0.45 && r.afterCleaning > r.afterStorm, `${r.afterStorm} -> ${r.afterCleaning}`);
+  z('algae by height match the zones ECO.r', Math.abs(r.algaeHeight[0] - 0.1) < 1e-3 && Math.abs(r.algaeHeight[1] - 0.25) < 1e-3 && Math.abs(r.algaeHeight[2] - 0.65) < 1e-3, JSON.stringify(r.algaeHeight));
+  z('a grazed spot lowers algae only in place', r.algaeFront < r.algaeBeside * 0.2 && Math.abs(r.algaeBeside - 0.32) < 1e-3, `${r.algaeFront} / ${r.algaeBeside}`);
+  z('the overlay fields carry the real values of the corals in the shot', r.allV010 && r.coralCount > 2 && r.algaeFieldMatches, `${r.coralCount} corals`);
+  z('algae have both thick and bare places on the rock', r.dense > 50 && r.sparse > 50, `${r.dense} / ${r.sparse}`);
+  z('only a fish that nibbles algae gets a ring', r.nibbles && !r.notGrazing);
 }
 
-console.log('všechny testy čoček prošly');
+console.log('all lens tests passed');

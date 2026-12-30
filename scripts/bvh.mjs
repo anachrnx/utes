@@ -1,4 +1,4 @@
-// jednoduchý strom krychlí a zásah paprskem
+// a simple tree of boxes and a ray hit
 export function bvh(P, I) {
   const n = I.length / 3,
     C = new Float32Array(n * 3),
@@ -61,7 +61,7 @@ export function bvh(P, I) {
     D[id * 2 + 1] = 0;
     st.push([l, s, i], [l + 1, i, e]);
   }
-  // trojúhelníky v pořadí stromu
+  // triangles in tree order
   const V = new Float32Array(n * 9);
   for (let i = 0; i < n; i++) {
     const t = T[i];
@@ -70,8 +70,8 @@ export function bvh(P, I) {
   return { N, D, V };
 }
 const S = new Int32Array(128);
-export function zasah(B, ox, oy, oz, dx, dy, dz, max) {
-  // vzdálenost nejbližšího zásahu, nebo max
+export function disturbance(B, ox, oy, oz, dx, dy, dz, max) {
+  // distance of the nearest hit, or max
   const { N, D, V } = B,
     ix = 1 / dx,
     iy = 1 / dy,

@@ -1,27 +1,27 @@
-// Názvy, pod kterými data zná kód stránky → soubory v data/.
+// Names under which the page code knows the data → files in data/.
 export const MESHES = {
-  koral: 'coral',
-  mriz: 'distance-grid',
-  stena: 'wall',
-  dalka: 'far-wall',
-  trsy: 'algae',
-  zelva: 'turtle',
-  utes0: 'reef0',
-  utes1: 'reef1',
-  utes2: 'reef2',
-  utes3: 'reef3',
-  utes4: 'reef4',
-  utes5: 'reef5',
-  vetev: 'branch',
-  mozek: 'brain',
-  talir: 'plate',
-  houba: 'sponge',
-  klobouk: 'mushroom',
-  vejir: 'fan',
-  sasanka: 'anemone',
+  coral: 'coral',
+  grid: 'distance-grid',
+  wall: 'wall',
+  farWall: 'far-wall',
+  tufts: 'algae',
+  turtle: 'turtle',
+  reef0: 'reef0',
+  reef1: 'reef1',
+  reef2: 'reef2',
+  reef3: 'reef3',
+  reef4: 'reef4',
+  reef5: 'reef5',
+  branch: 'branch',
+  brain: 'brain',
+  plate: 'plate',
+  sponge: 'sponge',
+  mushroom: 'mushroom',
+  fan: 'fan',
+  anemone: 'anemone',
 };
 
-// id prvku <img> ve stránce → soubor v data/
+// id of the <img> element in the page → file in data/
 export const IMAGES = {
   kb: 'coral-color.jpg',
   kn: 'coral-normals.jpg',

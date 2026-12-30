@@ -1,4 +1,4 @@
-# Z commitů v main udržuje release PR (verze + CHANGELOG.md); jeho sloučením vznikne tag, vydání a nasadí se ostrý web.
+# Keeps the release PR (version + CHANGELOG.md) from the commits in main; merging it creates the tag and the release and deploys the live site.
 name: Release
 on:
   push:
@@ -21,7 +21,7 @@ jobs:
     steps:
       - id: release
         uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
-  produkce:
+  production:
     needs: release
     if: needs.release.outputs.created == 'true'
     uses: ./.github/workflows/deploy.yml

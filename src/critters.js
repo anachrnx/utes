@@ -1,34 +1,34 @@
-// ---------- drobný život: vánoční červi, ježci, plži, krevety a stanice pyskouna čističe
-const ANK = (() => {
-  const f = new Float32Array(b64(DATA.trsy).buffer),
+// ---------- small life: Christmas tree worms, urchins, slugs, shrimps and the station of the cleaner wrasse
+const REEF_DETAILS = (() => {
+  const f = new Float32Array(b64(DATA.tufts).buffer),
     A = [];
   for (let i = 0; i < f.length; i += 12)
     A.push({ p: [f[i], f[i + 1], f[i + 2]], O: f[i + 3], n: norm([f[i + 4], f[i + 5], f[i + 6]]) });
   return A;
 })();
 let sD = 77;
-const dn = () => (sD = (sD * 16807) % 2147483647) / 2147483647; // vlastní náhoda: drobní obyvatelé bydlí pokaždé na stejném místě
-// souřadnice zvlášť za sebou: hledání okolo zvířete prochází tisíce míst každou chvíli a většinu vyřadí hned první osa
-const ANKP = Float32Array.from(ANK.flatMap((a) => a.p)),
-  okolA = (p, r, f) => {
+const dn = () => (sD = (sD * 16807) % 2147483647) / 2147483647; // its own random numbers: small inhabitants live in the same place every time
+// coordinates one after another: the search around an animal goes through thousands of places all the time and the first axis rules out most of them
+const ANCHOR_POINTS = Float32Array.from(REEF_DETAILS.flatMap((a) => a.p)),
+  aroundA = (p, r, f) => {
     const o = [];
-    for (let i = 0, j = 0; i < ANK.length; i++, j += 3) {
-      const y = ANKP[j + 1] - p[1];
+    for (let i = 0, j = 0; i < REEF_DETAILS.length; i++, j += 3) {
+      const y = ANCHOR_POINTS[j + 1] - p[1];
       if (y >= r || y <= -r) continue;
-      const x = ANKP[j] - p[0];
+      const x = ANCHOR_POINTS[j] - p[0];
       if (x >= r || x <= -r) continue;
-      if (Math.hypot(x, y, ANKP[j + 2] - p[2]) < r && (!f || f(ANK[i]))) o.push(ANK[i]);
+      if (Math.hypot(x, y, ANCHOR_POINTS[j + 2] - p[2]) < r && (!f || f(REEF_DETAILS[i]))) o.push(REEF_DETAILS[i]);
     }
     return o;
   };
-// místo, na které divák opravdu vidí: nezakrývá ho skála ani žádný korál, ani až doroste
-const odkryte = (a) => {
+// a place the viewer really sees: neither rock nor any coral hides it, not even once it has grown
+const uncovered = (a) => {
   const o = [-4, a.p[1] + 2, 79],
     d = norm(o.map((v, i) => v - a.p[i]));
   for (const t of [1.5, 3, 5, 8, 12, 18, 26]) {
     const q = a.p.map((v, i) => v + a.n[i] * 0.8 + d[i] * t);
     if (MZ(...q) < 0.3) return false;
-    for (const c of KOR)
+    for (const c of CORALS)
       if (
         Math.hypot(
           q[0] - c.p[0] - c.u[0] * c.r * 0.4,
@@ -41,7 +41,7 @@ const odkryte = (a) => {
   }
   return true;
 };
-const sitD = (V, I) => {
+const buildMesh = (V, I) => {
   const va = gl.createVertexArray();
   gl.bindVertexArray(va);
   const b = gl.createBuffer();
@@ -61,8 +61,8 @@ const sitD = (V, I) => {
   gl.bindVertexArray(null);
   return { va, m: I.length, t: gl.UNSIGNED_SHORT, bu: [b, e] };
 };
-// rotační těleso z profilu [poloměr, výška]
-const soustruh = (V, I, P, m, e) => {
+// solid of revolution from a profile [radius, height]
+const lathe = (V, I, P, m, e) => {
   const b = V.length / 10;
   P.forEach(([r, y], i) => {
     const q = P[Math.max(0, i - 1)],
@@ -90,7 +90,7 @@ const soustruh = (V, I, P, m, e) => {
       I.push(a, a + m + 1, a + 1, a + 1, a + m + 1, a + m + 2);
     }
 };
-const SIT = {};
+const MESH = {};
 {
   const V = [],
     I = [];
@@ -124,7 +124,7 @@ const SIT = {};
         I.push(q, q + 3, q + 1, q + 1, q + 3, q + 4);
       }
   }
-  soustruh(
+  lathe(
     V,
     I,
     [
@@ -136,12 +136,12 @@ const SIT = {};
     10,
     0,
   );
-  SIT.cerv = sitD(V, I);
+  MESH.worm = buildMesh(V, I);
 }
 {
   const V = [],
     I = [];
-  soustruh(
+  lathe(
     V,
     I,
     Array.from({ length: 11 }, (_, i) => {
@@ -150,8 +150,8 @@ const SIT = {};
     }),
     20,
     0,
-  ); // řitní váček nahoře
-  soustruh(
+  ); // the anal sac on top
+  lathe(
     V,
     I,
     [
@@ -163,8 +163,8 @@ const SIT = {};
     14,
     0,
   );
-  // pětičetná souměrnost: v pěti širokých pásech řady dlouhých trnů, v pěti úzkých jen krátké; uprostřed úzkého pásu zůstává holý pruh s modrou linkou
-  const trn = (th, y, z) => {
+  // fivefold symmetry: rows of long spines in five wide bands, only short ones in five narrow bands; a bare strip with a blue line stays in the middle of a narrow band
+  const spineAt = (th, y, z) => {
     const r = Math.sqrt(1 - y * y),
       d = [Math.cos(th) * r, y, Math.sin(th) * r],
       b = V.length / 10;
@@ -180,16 +180,16 @@ const SIT = {};
       for (let h = 0; h < 8; h++) {
         const n = m * 32 + c * 8 + h,
           y = -0.4 + (h + (c % 2) * 0.5) * 0.17;
-        trn(st + u + Math.sin(n * 12.9) * 0.05, y + Math.sin(n * 7.3) * 0.04, (n * 0.618) % 1);
+        spineAt(st + u + Math.sin(n * 12.9) * 0.05, y + Math.sin(n * 7.3) * 0.04, (n * 0.618) % 1);
       }
     });
     for (const u of [-0.11, 0.11])
       for (let h = 0; h < 9; h++) {
         const n = m * 18 + (u > 0 ? 9 : 0) + h;
-        trn(st + 0.62832 + u, -0.52 + h * 0.17, -1.1 + 0.35 * ((n * 0.618) % 1));
+        spineAt(st + 0.62832 + u, -0.52 + h * 0.17, -1.1 + 0.35 * ((n * 0.618) % 1));
       }
   }
-  SIT.jezek = sitD(V, I);
+  MESH.urchin = buildMesh(V, I);
 }
 {
   const V = [],
@@ -203,8 +203,8 @@ const SIT = {};
     P.push([0.09 + t * 0.72 + 0.03 * Math.abs(Math.sin(t * 15.7)), 1.12 - t * 1.02]);
   }
   P.push([0.62, 0.03], [0.001, 0.02]);
-  soustruh(V, I, P, 24, 0);
-  soustruh(
+  lathe(V, I, P, 24, 0);
+  lathe(
     V,
     I,
     [
@@ -217,7 +217,7 @@ const SIT = {};
     16,
     1,
   );
-  SIT.plz = sitD(V, I);
+  MESH.snail = buildMesh(V, I);
 }
 {
   const V = [],
@@ -254,10 +254,10 @@ const SIT = {};
       const a = i * (m + 1) + j;
       I.push(a, a + m + 1, a + 1, a + 1, a + m + 1, a + m + 2);
     }
-  const stu = (A, typ, s, w) => {
+  const stationTask = (A, type, s, w) => {
     const b = V.length / 10;
     A.forEach((p, i) => {
-      for (const z of [-1, 1]) V.push(...p, 0, 1, 0, i / (A.length - 1), z * w, s, typ);
+      for (const z of [-1, 1]) V.push(...p, 0, 1, 0, i / (A.length - 1), z * w, s, type);
     });
     for (let i = 0; i < A.length - 1; i++) {
       const q = b + i * 2;
@@ -276,12 +276,12 @@ const SIT = {};
         z * (0.08 + t * (0.7 + q * 0.8)),
       ]);
     }
-    stu(A, 1, k * 0.37, 0.022);
+    stationTask(A, 1, k * 0.37, 0.022);
   }
   for (let k = 0; k < 10; k++) {
     const z = k % 2 ? 1 : -1,
       x = 1.0 - (k >> 1) * 0.26;
-    stu(
+    stationTask(
       [
         [x, 0.5, z * 0.1],
         [x + 0.12, 0.52, z * 0.42],
@@ -293,7 +293,7 @@ const SIT = {};
     );
   }
   for (const z of [-1, 0, 1])
-    stu(
+    stationTask(
       [
         [-1.42, 0.2, z * 0.05],
         [-1.75, 0.1, z * 0.18],
@@ -303,15 +303,15 @@ const SIT = {};
       z,
       0.13,
     );
-  SIT.kreveta = sitD(V, I);
+  MESH.shrimp = buildMesh(V, I);
 }
-const pDro = prog(
+const pSmall = prog(
   HL +
     `layout(location=0)in vec3 aP;
 layout(location=1)in vec3 aN;
 layout(location=2)in vec4 aE;
 uniform mat4 uVP,uMF;
-uniform int uTyp;
+uniform int uKind;
 uniform vec4 uA;
 out vec3 P,N,Q;
 out vec4 E;
@@ -320,23 +320,23 @@ void main(){
   E=aE;
   Q=aP;
   float k=length(uMF[1].xyz);
-  vec3 c=uMF[3].xyz,pr=transpose(mat3(uMF))*proud(c,.4)/(k*k);
-  if(uTyp==0&&aE.w>.5){
+  vec3 c=uMF[3].xyz,pr=transpose(mat3(uMF))*currentAt(c,.4)/(k*k);
+  if(uKind==0&&aE.w>.5){
     float e=uA.x;
     p.xz=vec2(aE.z*.52,0.)*mix(.3,1.,e)+(p.xz-vec2(aE.z*.52,0.))*mix(.12,1.,e);
     p.y=mix(-.35,p.y,e);
     p+=pr*vec3(1.,0.,1.)*.16*aE.x*e;
   }
-  if(uTyp==1&&aE.w>.5){
+  if(uKind==1&&aE.w>.5){
     vec3 d=normalize(aP+.13*sin(uT*vec3(.7,.5,.6)+aE.z*vec3(41.,67.,23.))+pr*.10);
     float L=(2.7+1.9*aE.z)*mix(.55,1.,smoothstep(-.3,.5,aP.y))*uA.x;
-    vec3 w=(uMF*vec4(d*(.8+aE.x*L),1.)).xyz,wd=normalize(mat3(uMF)*d),q=normalize(cross(wd,uOko-w));
+    vec3 w=(uMF*vec4(d*(.8+aE.x*L),1.)).xyz,wd=normalize(mat3(uMF)*d),q=normalize(cross(wd,uEye-w));
     P=w+q*aE.y*k*.052*(1.-.82*aE.x);
     N=normalize(cross(q,wd));
     gl_Position=uVP*vec4(P,1.);
     return;
   }
-  if(uTyp==3){
+  if(uKind==3){
     p.y+=.05*sin(uT*1.1+uA.y);
     if(aE.w>.5&&aE.w<1.5){
       float t=aE.x;
@@ -344,9 +344,9 @@ void main(){
     }
     if(aE.w>.5){
       vec3 w=(uMF*vec4(p,1.)).xyz,
-        q=normalize(cross(normalize(mat3(uMF)*(aE.w<1.5?vec3(1.,.3,aP.z):vec3(-.2,1.,.3))),uOko-w));
+        q=normalize(cross(normalize(mat3(uMF)*(aE.w<1.5?vec3(1.,.3,aP.z):vec3(-.2,1.,.3))),uEye-w));
       P=w+q*aE.y*k;
-      N=normalize(uOko-w);
+      N=normalize(uEye-w);
       gl_Position=uVP*vec4(P,1.);
       return;
     }
@@ -360,35 +360,35 @@ void main(){
     `in vec3 P,N,Q;
 in vec4 E;
 out vec4 o;
-uniform int uTyp;
+uniform int uKind;
 uniform vec4 uA;
 uniform vec3 uC1,uC2;
-uniform sampler2D uHl,uPa;
-uniform vec2 uPosun,uRoz;
+uniform sampler2D uDepth,uPa;
+uniform vec2 uShift,uRes;
 uniform mat4 uVPc;` +
-    VODA +
-    STIN +
+    WATER +
+    SHADOW +
     FILM +
     `
 void main(){
   vec4 z=uVPc*vec4(P,1.);
   z.xyz=z.xyz/z.w*.5+.5;
-  if(z.z>textureLod(uHl,z.xy,0.).r+(uTyp==1?2e-5:8e-6))discard;
-  if(celyMaska(P)>.15)discard;
-  vec3 n=normalize(N),v=normalize(uOko-P);
+  if(z.z>textureLod(uDepth,z.xy,0.).r+(uKind==1?2e-5:8e-6))discard;
+  if(wholeMask(P)>.15)discard;
+  vec3 n=normalize(N),v=normalize(uEye-P);
   if(dot(n,v)<0.)n=-n;
   vec3 a=vec3(.5);
-  float ao=1.,pru=0.,le=.05;
-  if(uTyp==0){
+  float ao=1.,translucency=0.,le=.05;
+  if(uKind==0){
     if(E.w>.5){
       float f=abs(fract(E.x*4.6*17.)-.5)*2.;
       if(E.y>.42&&f<.34*smoothstep(.42,1.,E.y))discard;
       a=mix(uC1,uC2,smoothstep(.25,.95,E.y));
       a=mix(a,vec3(.85,.86,.82),smoothstep(.62,.72,E.y)*smoothstep(.86,.76,E.y)*.55);
       ao=mix(.45,1.,E.y)*mix(.6,1.,E.x);
-      pru=.6;
+      translucency=.6;
     } else a=vec3(.42,.36,.30);
-  } else if(uTyp==1){
+  } else if(uKind==1){
     if(E.w>.5){
       a=mix(vec3(.010,.008,.014),vec3(.035,.026,.05),step(.5,fract(E.x*7.))*.5);
       le=.16;
@@ -399,7 +399,7 @@ void main(){
       a=mix(a,vec3(.10,.35,.95),smoothstep(.10,.03,abs(fract(an)-.5))*smoothstep(.25,.4,r)*step(0.,Q.y));
       a=mix(a,vec3(.85),smoothstep(.075,.05,length(vec2((fract(an+.5)-.5)*1.1*r,r-.50)))*step(0.,Q.y));
     }
-  } else if(uTyp==2){
+  } else if(uKind==2){
     if(E.w<.5){
       float p=E.y*11.+E.x*2.6;
       a=mix(vec3(.62,.55,.45),vec3(.34,.075,.055),smoothstep(.35,.5,abs(fract(p)-.5)+.12*sin(E.x*60.)));
@@ -413,26 +413,26 @@ void main(){
       a=mix(a,vec3(.88,.86,.82),smoothstep(.86,.93,h));
       a*=.82+.18*sin(E.x*50.)*step(.4,E.x)+.05;
       if(E.x>.07&&E.x<.115&&abs(h-.35)<.22)a=vec3(.01);
-      pru=.35;
+      translucency=.35;
       le=.14;
     } else if(E.w<1.5){
       a=vec3(.86,.86,.84);
-      pru=.4;
+      translucency=.4;
     } else if(E.w<2.5)a=vec3(.72,.46,.28);
     else{
       a=mix(vec3(.66,.05,.03),vec3(.88),step(.55,E.x));
     }
   }
   float nl=dot(n,uS);
-  vec3 sl=uSl*stinM(P+n*.12)*kaust(P,1.2);
-  vec3 c=a*(sl*max((nl+.25)/1.56,0.)+okoli(n))*ao+a*sl*pow(max(dot(-v,uS),0.)*.5+.5,3.)*pru;
+  vec3 sl=uSl*shadowM(P+n*.12)*causticAmount(P,1.2);
+  vec3 c=a*(sl*max((nl+.25)/1.56,0.)+surroundings(n))*ao+a*sl*pow(max(dot(-v,uS),0.)*.5+.5,3.)*translucency;
   vec3 h=normalize(v+uS);
-  c+=(sl*pow(max(dot(n,h),0.),40.)+okoli(reflect(-v,n))*pow(1.-max(dot(n,v),0.),3.)*.8)*le;
+  c+=(sl*pow(max(dot(n,h),0.),40.)+surroundings(reflect(-v,n))*pow(1.-max(dot(n,v),0.),3.)*.8)*le;
   c*=ut(P.y);
-  vec2 q=(gl_FragCoord.xy+uPosun)/uRoz;
-  o=vec4(film(mlha(c,P)+texture(uPa,q).rgb*min(length(P-uOko)*.0008,1.),q),1.);
+  vec2 q=(gl_FragCoord.xy+uShift)/uRes;
+  o=vec4(film(fog(c,P)+texture(uPa,q).rgb*min(length(P-uEye)*.0008,1.),q),1.);
 }`,
-  'drobný život',
+  'small life',
 );
 const matD = (p, n, ot, k) => {
   const q = Math.abs(n[1]) < 0.95 ? norm(cross([0, 1, 0], n)) : [1, 0, 0],
@@ -443,7 +443,7 @@ const matD = (p, n, ot, k) => {
     Z = cross(X, n);
   return new Float32Array([...X.map((v) => v * k), 0, ...n.map((v) => v * k), 0, ...Z.map((v) => v * k), 0, ...p, 1]);
 };
-// ---- kde kdo bydlí
+// ---- who lives where
 const CB = [
   [
     [0.05, 0.12, 0.62],
@@ -466,15 +466,15 @@ const CB = [
     [0.62, 0.3, 0.85],
   ],
 ];
-const CERVI = (() => {
-  const u = b64(DATA.tv.mozek),
+const WORMS = (() => {
+  const u = b64(DATA.tv.brain),
     d = new DataView(u.buffer),
     n = d.getUint32(0, true),
-    mer = d.getFloat32(8, true),
+    scale = d.getFloat32(8, true),
     B = [];
   for (let k = 0; k < n; k += 3) {
     const o = 20 + k * 20,
-      p = [0, 2, 4].map((i) => (d.getInt16(o + i, true) / 32767) * mer);
+      p = [0, 2, 4].map((i) => (d.getInt16(o + i, true) / 32767) * scale);
     let a = d.getInt8(o + 8) / 127,
       b = d.getInt8(o + 9) / 127;
     const z = 1 - Math.abs(a) - Math.abs(b);
@@ -482,18 +482,18 @@ const CERVI = (() => {
     B.push([p, norm([a, b, z])]);
   }
   const G = [];
-  for (const c of KOR)
-    if (c.jm == 'mozek') {
+  for (const c of CORALS)
+    if (c.kind == 'brain') {
       const w = [];
       for (let i = 0; i < 900 && w.length < 7; i++) {
         const [q, m] = B[(dn() * B.length) | 0],
           M = c.M || [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
           k = Math.hypot(M[0], M[1], M[2]) || 1,
           N = [0, 1, 2].map((j) => (M[j] * m[0] + M[4 + j] * m[1] + M[8 + j] * m[2]) / k);
-        if (N[2] < 0.3 || N[1] < -0.25 || w.some((x) => vzdal(x.q, q) < 2.3)) continue;
+        if (N[2] < 0.3 || N[1] < -0.25 || w.some((x) => dist(x.q, q) < 2.3)) continue;
         w.push({ q, m, ot: dn() * 6.28, k: 0.76 + dn() * 0.46, b: CB[(dn() * CB.length) | 0], e: 1, s: 0, f: dn() });
       }
-      G.push({ c, w, den: c.den + 5 });
+      G.push({ c, w, day: c.day + 5 });
     }
   for (const [x, y] of [
     [-15, -12],
@@ -502,11 +502,11 @@ const CERVI = (() => {
     [8, -50],
     [-8, -92],
   ]) {
-    const o = okolA([x, y, 4], 11, (a) => a.O > 0.72 && a.n[2] > 0.45 && a.p[2] > -12 && odkryte(a));
+    const o = aroundA([x, y, 4], 11, (a) => a.O > 0.72 && a.n[2] > 0.45 && a.p[2] > -12 && uncovered(a));
     const w = [];
     for (let i = 0; i < 80 && w.length < 4 && o.length; i++) {
       const a = o[(dn() * o.length) | 0];
-      if (w.some((q) => vzdal(q.p, a.p) < 2.4)) continue;
+      if (w.some((q) => dist(q.p, a.p) < 2.4)) continue;
       w.push({
         p: a.p,
         n: a.n,
@@ -518,16 +518,16 @@ const CERVI = (() => {
         f: dn(),
       });
     }
-    if (w.length) G.push({ w, den: 7 + G.length * 3 });
+    if (w.length) G.push({ w, day: 7 + G.length * 3 });
   }
   return G;
 })();
-let cervDen = -1;
-const cervUmisti = () => {
-  cervDen = DNU;
-  for (const g of CERVI) {
-    g.je = DNU >= g.den && (!g.c || g.c.v);
-    if (!g.je) continue;
+let wormDay = -1;
+const placeWorm = () => {
+  wormDay = DAYS;
+  for (const g of WORMS) {
+    g.is = DAYS >= g.day && (!g.c || g.c.v);
+    if (!g.is) continue;
     if (g.c) {
       const M = g.c.M,
         k = Math.hypot(M[0], M[1], M[2]);
@@ -538,29 +538,29 @@ const cervUmisti = () => {
     }
     for (const w of g.w) w.M = matD(w.p, norm(w.n.map((v, i) => v + [0, 0.25, 0.35][i])), w.ot, w.k);
     g.p = [0, 1, 2].map((j) => g.w.reduce((a, w) => a + w.p[j], 0) / g.w.length);
-    g.rr = Math.max(...g.w.map((w) => vzdal(w.p, g.p))) + 2;
+    g.rr = Math.max(...g.w.map((w) => dist(w.p, g.p))) + 2;
   }
 };
-const cesta = (a, cil, krok, n, f = () => true) => {
+const filePath = (a, target, step, n, f = () => true) => {
   const C = [a];
   for (let i = 0; i < n; i++) {
     const t = C.at(-1),
-      o = okolA(t.p, krok, (b) => !C.includes(b) && dot(b.n, t.n) > 0.2 && f(b));
+      o = aroundA(t.p, step, (b) => !C.includes(b) && dot(b.n, t.n) > 0.2 && f(b));
     let b = null,
       bs = -1e9;
     for (const q of o) {
-      const s = cil(q, a) - vzdal(q.p, t.p) * 0.03;
+      const s = target(q, a) - dist(q.p, t.p) * 0.03;
       if (s > bs) {
         bs = s;
         b = q;
       }
     }
-    if (!b || bs <= cil(t, a)) break;
+    if (!b || bs <= target(t, a)) break;
     C.push(b);
   }
   return C;
 };
-const naCeste = (C, u) => {
+const onTheWay = (C, u) => {
   const D = [0];
   for (let i = 1; i < C.length; i++) D.push(D[i - 1] + Math.hypot(...C[i].p.map((v, j) => v - C[i - 1].p[j])));
   const s = u * D.at(-1);
@@ -570,43 +570,43 @@ const naCeste = (C, u) => {
   const t = ss(0, 1, (s - D[i - 1]) / (D[i] - D[i - 1] || 1));
   return { p: lerp(C[i - 1].p, C[i].p, t), n: norm(lerp(C[i - 1].n, C[i].n, t)), d: D.at(-1) };
 };
-// ježek má kolem sebe dlouhé trny: celý jejich dosah musí zůstat mimo korály, i dorostlé, a to po celé cestě. Měří se k vrcholům skutečných tvarů
-const TRNY = (() => {
-  const d0 = DNU,
-    u0 = KORUB,
+// an urchin has long spines around it: their whole reach has to stay outside the corals, grown ones too, along its whole path. It is measured to the vertices of the real shapes
+const SPINES = (() => {
+  const d0 = DAYS,
+    u0 = CORAL_LOSS,
     M = {},
     O = [];
-  DNU = 199;
-  KORUB = 0;
-  rust();
-  for (const c of KOR) {
-    if (c.hl || c.jm == 'sasanka') {
+  DAYS = 199;
+  CORAL_LOSS = 0;
+  growth();
+  for (const c of CORALS) {
+    if (c.hl || c.kind == 'anemone') {
       O.push({ p: c.hl ? [0, 4.5, 0] : c.p, r: c.r, B: [c.hl ? [0, 4.5, 0] : c.p], t: c.r });
       continue;
     }
-    if (!M[c.jm]) {
-      const u = b64(c.jm == 'koral' ? DATA.koral : DATA.tv[c.jm]),
+    if (!M[c.kind]) {
+      const u = b64(c.kind == 'coral' ? DATA.coral : DATA.tv[c.kind]),
         d = new DataView(u.buffer),
         n = d.getUint32(0, true),
-        mer = d.getFloat32(8, true);
-      M[c.jm] = [];
+        scale = d.getFloat32(8, true);
+      M[c.kind] = [];
       for (let k = 0; k < n; k += 12)
-        M[c.jm].push([0, 2, 4].map((i) => (d.getInt16(20 + k * 20 + i, true) / 32767) * mer));
+        M[c.kind].push([0, 2, 4].map((i) => (d.getInt16(20 + k * 20 + i, true) / 32767) * scale));
     }
     const m = c.M,
-      B = M[c.jm].map((q) => [0, 1, 2].map((j) => m[j] * q[0] + m[4 + j] * q[1] + m[8 + j] * q[2] + m[12 + j])),
+      B = M[c.kind].map((q) => [0, 1, 2].map((j) => m[j] * q[0] + m[4 + j] * q[1] + m[8 + j] * q[2] + m[12 + j])),
       p = [0, 1, 2].map((j) => m[12 + j]);
-    O.push({ p, r: Math.max(...B.map((q) => vzdal(q, p))), B, t: 0 });
+    O.push({ p, r: Math.max(...B.map((q) => dist(q, p))), B, t: 0 });
   }
-  DNU = d0;
-  KORUB = u0;
-  rust();
+  DAYS = d0;
+  CORAL_LOSS = u0;
+  growth();
   return O;
 })();
-const mimoKoraly = (a, k) => {
+const awayFromCorals = (a, k) => {
   const q = a.p.map((v, i) => v + a.n[i] * k * 0.55),
     R = k * 5;
-  return TRNY.every(
+  return SPINES.every(
     (c) =>
       Math.hypot(q[0] - c.p[0], q[1] - c.p[1], q[2] - c.p[2]) > c.r + R ||
       c.B.every((b) => {
@@ -617,20 +617,16 @@ const mimoKoraly = (a, k) => {
       }),
   );
 };
-// stanice čističe: vyvýšené, dobře viditelné místo, kam si ryby chodí pro očištění
-const STAN = (() => {
+// cleaning station: a raised, clearly visible place where fish come to be cleaned
+const STATIONS = (() => {
   let b = null,
     bs = -1e9;
-  for (const a of ANK) {
+  for (const a of REEF_DETAILS) {
     const [x, y, z] = a.p;
     if (y > -4 || y < -26 || x < -22 || x > 6 || z < -6 || a.n[2] < 0.2 || a.n[1] < 0.2) continue;
     const q = a.p.map((v, i) => v + a.n[i] * 9 + (i == 2 ? 3 : 0)),
       s =
-        a.O +
-        a.n[1] * 0.5 +
-        z * 0.02 +
-        Math.min(8, odstup(...q)) * 0.12 +
-        Math.min(16, vzdal(a.p, SAS.p)) * 0.06;
+        a.O + a.n[1] * 0.5 + z * 0.02 + Math.min(8, clearance(...q)) * 0.12 + Math.min(16, dist(a.p, ANEMONE.p)) * 0.06;
     if (s > bs) {
       bs = s;
       b = a;
@@ -638,30 +634,35 @@ const STAN = (() => {
   }
   return b;
 })();
-// kde má díry muréna (moray.js): tmavé kouty s tlustou skálou za sebou, volnou vodou před sebou a dobrým výhledem pro diváka
-const DIRY = (() => {
+// where the moray (moray.js) has its holes: dark corners with thick rock behind, open water in front and a good view for the viewer
+const HOLES = (() => {
   const K = [];
-  for (const a of ANK) {
+  for (const a of REEF_DETAILS) {
     if (a.O > 0.64 || a.n[2] < 0.2 || a.p[2] < -20 || a.p[1] > 4 || a.p[1] < -104 || a.p[0] < -16 || a.p[0] > 15)
       continue;
-    if (MZ(...posun(a.p, a.n, -9)) > -3 || (STAN && vzdal(a.p, STAN.p) < 10) || vzdal(a.p, SAS.p) < 13 || !odkryte(a))
+    if (
+      MZ(...addScaled(a.p, a.n, -9)) > -3 ||
+      (STATIONS && dist(a.p, STATIONS.p) < 10) ||
+      dist(a.p, ANEMONE.p) < 13 ||
+      !uncovered(a)
+    )
       continue;
     let b = null;
     for (const s of [-1, 1]) {
       const g = norm([s, 0.12, 0.42]),
-        v = Math.min(...[6, 12, 18].map((t) => MZ(...posun(posun(a.p, a.n, 3.5), g, t))));
-      if (a.p[0] + s * 21 < -26 || a.p[0] + s * 21 > 22) continue; // celý výpad musí zůstat v obraze
+        v = Math.min(...[6, 12, 18].map((t) => MZ(...addScaled(addScaled(a.p, a.n, 3.5), g, t))));
+      if (a.p[0] + s * 21 < -26 || a.p[0] + s * 21 > 22) continue; // the whole lunge has to stay in the picture
       if (!b || v > b.v) b = { g, v };
     }
     if (b && b.v > 2) K.push({ ...a, ...b, sk: Math.min(6, b.v) * 0.12 - a.O + a.n[2] * 0.3 });
   }
   const D = [];
-  for (const a of K.sort((a, b) => b.sk - a.sk)) if (D.length < 5 && D.every((b) => vzdal(a.p, b.p) > 17)) D.push(a);
+  for (const a of K.sort((a, b) => b.sk - a.sk)) if (D.length < 5 && D.every((b) => dist(a.p, b.p) > 17)) D.push(a);
   return D.sort((a, b) => b.p[1] - a.p[1]).map((d, i) => ({ ...d, r: 2.9, f: i * 1.7 }));
 })();
-const JEZ_ODSTUP = 16; // před dírou, kde muréna vyhlíží, ježek nesedí ani tudy nechodí
-// šest míst po stěně: co nejblíž zamýšlenému, ale s volným okolím a tak, aby bylo ježka vidět
-const JEZCI = [
+const URCHIN_GAP = 16; // no urchin sits or walks in front of a hole where the moray looks out
+// six places on the wall: as close to the intended one as possible, but with free surroundings and so that the urchin can be seen
+const URCHINS = [
   [-14, -8],
   [8, -24],
   [-24, -38],
@@ -673,38 +674,37 @@ const JEZCI = [
     const r = dn(),
       k = 0.9 + dn() * 0.2,
       ot = dn() * 6,
-      volne = (a) => mimoKoraly(a, k) && DIRY.every((d) => vzdal(a.p, d.p) > JEZ_ODSTUP);
-    const o = ANK.filter(
+      free = (a) => awayFromCorals(a, k) && HOLES.every((d) => dist(a.p, d.p) > URCHIN_GAP);
+    const o = REEF_DETAILS.filter(
       (a) =>
         Math.abs(a.p[1] - y) < 14 &&
         Math.abs(a.p[0] - x) < 18 &&
         a.p[2] > -12 &&
         a.n[2] > 0.05 &&
         a.O < 0.6 &&
-        volne(a) &&
-        odkryte(a),
+        free(a) &&
+        uncovered(a),
     )
       .sort((a, b) => a.O - b.O)
       .slice(0, 12);
     if (!o.length) return null;
     const a = o[(r * o.length) | 0];
     return {
-      C: cesta(
+      C: filePath(
         a,
-        (q, z) =>
-          q.O * 1.2 + q.n[1] * 0.5 + q.n[2] * 0.3 + Math.min(12, vzdal(q.p, z.p)) * 0.09,
+        (q, z) => q.O * 1.2 + q.n[1] * 0.5 + q.n[2] * 0.3 + Math.min(12, dist(q.p, z.p)) * 0.09,
         4.2,
         7,
-        volne,
+        free,
       ),
       u: 0,
       k,
       ot,
-      den: 8 + i * 5,
+      day: 8 + i * 5,
     };
   })
   .filter(Boolean);
-const PLZI = [
+const SNAILS = [
   [-12, 2],
   [4, -10],
   [-18, -28],
@@ -714,7 +714,7 @@ const PLZI = [
   [-16, -96],
 ]
   .map(([x, y], i) => {
-    const o = okolA([x, y, 4], 12, (a) => a.O > 0.6 && a.n[2] > 0.1 && a.p[2] > -12 && odkryte(a));
+    const o = aroundA([x, y, 4], 12, (a) => a.O > 0.6 && a.n[2] > 0.1 && a.p[2] > -12 && uncovered(a));
     if (!o.length) return null;
     const a = o[(dn() * o.length) | 0];
     return {
@@ -724,73 +724,75 @@ const PLZI = [
       L: 1,
       sm: [dn() - 0.5, dn() - 0.5, dn() - 0.5],
       k: 0.62 + dn() * 0.4,
-      den: 4 + i * 4,
+      day: 4 + i * 4,
       p: a.p,
       n: a.n,
       ot: 0,
     };
   })
   .filter(Boolean);
-const KREV = STAN
+const SHRIMPS = STATIONS
   ? (() => {
-      const o = okolA(STAN.p, 17, (a) => a.n[1] > 0.25 && a.n[2] > 0.05 && a.O > 0.5 && a.p[2] > -8 && odkryte(a)).sort(
-        (a, b) => vzdal(a.p, STAN.p) - vzdal(b.p, STAN.p),
-      );
-      const b = o[0] && o.find((a) => vzdal(a.p, o[0].p) > 5);
+      const o = aroundA(
+        STATIONS.p,
+        17,
+        (a) => a.n[1] > 0.25 && a.n[2] > 0.05 && a.O > 0.5 && a.p[2] > -8 && uncovered(a),
+      ).sort((a, b) => dist(a.p, STATIONS.p) - dist(b.p, STATIONS.p));
+      const b = o[0] && o.find((a) => dist(a.p, o[0].p) > 5);
       return [o[0], b].filter(Boolean);
     })().map((a, i) => ({ a, ot: i * 2.6 + 0.4, k: 0.8 - 0.12 * i, f: i * 3 }))
   : [];
-// ---- co dělají
-let plasi = null;
-const drobLekni = (c) => {
-  plasi = c;
+// ---- what they do
+let scares = null;
+const smallLifeStartle = (c) => {
+  scares = c;
 };
-function drobKrok(dt) {
-  if (cervDen != DNU) cervUmisti();
-  const noc = L.noc || 0,
-    R_ = [...RYBY.filter((F) => !F.mimo), ...(HOST && HOST.p ? [HOST] : [])];
-  for (const g of CERVI)
-    if (g.je && Math.abs(g.p[1] - OKO[1]) < pasVidet(45)) {
+function crumbsStep(dt) {
+  if (wormDay != DAYS) placeWorm();
+  const night = L.night || 0,
+    R_ = [...FISH.filter((F) => !F.outside), ...(HOST && HOST.p ? [HOST] : [])];
+  for (const g of WORMS)
+    if (g.is && Math.abs(g.p[1] - EYE[1]) < stripVisible(45)) {
       const bl = R_.filter((F) => {
-        const m = g.rr + (F.dl || 18) + 6;
-        return !daleko(F.p, g.p, m) && vzdal(F.p, g.p) < m;
+        const m = g.rr + (F.len || 18) + 6;
+        return !farAway(F.p, g.p, m) && dist(F.p, g.p) < m;
       });
       for (const w of g.w) {
         w.s -= dt;
-        let lek = plasi && vzdal(plasi, w.p) < 13;
-        if (!lek)
+        let scared = scares && dist(scares, w.p) < 13;
+        if (!scared)
           for (const F of bl) {
-            const d = Math.hypot(...w.p.map((v, i) => v - F.p[i] - F.f[i] * (F.dl || 0) * 0.4));
-            if (d < (F.dl || 16) * 0.62 + 2.6) {
-              lek = true;
+            const d = Math.hypot(...w.p.map((v, i) => v - F.p[i] - F.f[i] * (F.len || 0) * 0.4));
+            if (d < (F.len || 16) * 0.62 + 2.6) {
+              scared = true;
               break;
             }
           }
-        if (lek) w.s = 2.5 + w.f * 5;
+        if (scared) w.s = 2.5 + w.f * 5;
         const c = w.s > 0 ? 0 : 1;
         w.e += (c - w.e) * (1 - Math.exp(-dt * (c ? 0.75 + w.f * 0.5 : 26)));
       }
     }
-  plasi = null;
-  for (const J of JEZCI) {
-    const c = ss(0.4, 0.8, noc);
+  scares = null;
+  for (const J of URCHINS) {
+    const c = ss(0.4, 0.8, night);
     if (J.d === undefined) {
       J.u = c;
       J.d = 1;
     }
-    J.u += (mez(-1, 1, (c - J.u) * 40) * dt) / 45;
+    J.u += (clampTo(-1, 1, (c - J.u) * 40) * dt) / 45;
   }
-  for (const P of PLZI) {
-    P.t += (dt * (0.05 + 0.06 * noc)) / Math.max(0.4, P.L);
+  for (const P of SNAILS) {
+    P.t += (dt * (0.05 + 0.06 * night)) / Math.max(0.4, P.L);
     if (P.t >= 1) {
       P.a = P.b;
       P.p = P.a.p;
       let b = null,
         bs = -1e9;
-      for (const q of okolA(
+      for (const q of aroundA(
         P.a.p,
         3.6,
-        (q) => q !== P.a && q.n[2] > -0.1 && dot(q.n, P.a.n) > 0.35 && (q.vid ??= odkryte(q)),
+        (q) => q !== P.a && q.n[2] > -0.1 && dot(q.n, P.a.n) > 0.35 && (q.visibleNow ??= uncovered(q)),
       )) {
         const d = q.p.map((v, i) => v - P.a.p[i]),
           l = Math.hypot(...d);
@@ -803,7 +805,7 @@ function drobKrok(dt) {
       }
       if (b) {
         P.b = b;
-        P.L = vzdal(b.p, P.a.p);
+        P.L = dist(b.p, P.a.p);
         P.t = 0;
         P.sm = norm(
           P.sm.map(
@@ -825,34 +827,34 @@ function drobKrok(dt) {
     }
   }
 }
-const OBD = (typ, p, rr, k) => ({ dro: typ, p, rr, d: { vel: 1 }, k: 1, ...k });
-function drobSeznam() {
+const OBSTACLE_BODY = (type, p, rr, k) => ({ smallLife: type, p, rr, d: { sizeF: 1 }, k: 1, ...k });
+function smallLifeList() {
   const o = [],
-    v = (p, r) => Math.abs(p[1] - OKO[1]) < pasVidet(24) + r;
-  for (const g of CERVI) if (g.je && v(g.p, g.rr)) o.push(OBD(0, g.p, g.rr, { g }));
-  for (const J of JEZCI)
-    if (DNU >= J.den) {
-      const q = naCeste(J.C, J.u),
+    v = (p, r) => Math.abs(p[1] - EYE[1]) < stripVisible(24) + r;
+  for (const g of WORMS) if (g.is && v(g.p, g.rr)) o.push(OBSTACLE_BODY(0, g.p, g.rr, { g }));
+  for (const J of URCHINS)
+    if (DAYS >= J.day) {
+      const q = onTheWay(J.C, J.u),
         p = q.p.map((x, i) => x + q.n[i] * J.k * 0.55);
-      if (v(p, 6)) o.push(OBD(1, p, J.k * 5.9, { M: matD(p, q.n, J.ot, J.k) }));
+      if (v(p, 6)) o.push(OBSTACLE_BODY(1, p, J.k * 5.9, { M: matD(p, q.n, J.ot, J.k) }));
     }
-  for (const P of PLZI)
-    if (DNU >= P.den && v(P.p, 2))
+  for (const P of SNAILS)
+    if (DAYS >= P.day && v(P.p, 2))
       o.push(
-        OBD(2, P.p, 1.7 * P.k + 0.3, {
+        OBSTACLE_BODY(2, P.p, 1.7 * P.k + 0.3, {
           M: matD(
             P.p.map((x, i) => x - P.n[i] * 0.05),
             P.n,
-            1 + P.den,
+            1 + P.day,
             P.k,
           ),
         }),
       );
-  if (DNU >= 15)
-    for (const K of KREV)
+  if (DAYS >= 15)
+    for (const K of SHRIMPS)
       if (v(K.a.p, 4))
         o.push(
-          OBD(
+          OBSTACLE_BODY(
             3,
             K.a.p.map((x, i) => x + K.a.n[i] * 0.5),
             4.4 * K.k,
@@ -867,268 +869,270 @@ function drobSeznam() {
             },
           ),
         );
-  return [...o, ...neporSeznam()];
+  return [...o, ...troubleList()];
 }
-function drobKresli(s, F, pl) {
-  if (F.dro > 3) return neporKresli(s, F, pl);
+function crumbsDraw(s, F, pl) {
+  if (F.smallLife > 3) return troubleDraw(s, F, pl);
   gl.disable(gl.BLEND);
-  sada(pDro, s, pl);
-  un({ uTyp: F.dro });
-  if (F.dro == 0) {
+  setOf(pSmall, s, pl);
+  un({ uKind: F.smallLife });
+  if (F.smallLife == 0) {
     for (const w of F.g.w) {
       un({ uMF: w.M, uA: [w.e, 0, 0, 0], uC1: w.b[0], uC2: w.b[1] });
-      kresli(SIT.cerv);
+      draw(MESH.worm);
     }
     return;
   }
   un({ uMF: F.M, uA: [1, F.f || 0, 0, 0] });
-  kresli([0, SIT.jezek, SIT.plz, SIT.kreveta][F.dro]);
+  draw([0, MESH.urchin, MESH.snail, MESH.shrimp][F.smallLife]);
 }
-// ---------- skutečné chování: čistící stanice, hájení řas a noční úkryty
-let KLI = null,
-  kliT = 9,
-  HON = null,
-  honT = 16;
-const CIST = () => RYBY.find((F) => F.cist),
-  volny = (F) =>
-    !F.doma &&
-    !F.mlade &&
-    !(F.drav && (F.n != 'kanic' || tedLovi(F))) &&
-    !F.cist &&
-    !F.odch &&
-    !F.mimo &&
+// ---------- real behaviour: cleaning stations, defending algae and night shelters
+let CALM = null,
+  calmT = 9,
+  CHASE = null,
+  chaseT = 16;
+const CLEANER = () => FISH.find((F) => F.cleaned),
+  freeSlot = (F) =>
+    !F.atHome &&
+    !F.juvenile &&
+    !(F.predatory && (F.n != 'grouper' || huntsNow(F))) &&
+    !F.cleaned &&
+    !F.leaving &&
+    !F.outside &&
     !F.zr &&
-    F.vol === undefined &&
-    !F.klient &&
-    !F.hon &&
-    !F.usk;
-const spolu = (F, G) =>
-  (LOV && ((LOV.D === F && LOV.K === G) || (LOV.D === G && LOV.K === F))) ||
-  (KLI && ((F.cist && KLI.F === G) || (G.cist && KLI.F === F)));
-const vNoci = () => (L.noc || 0) > 0.6;
-const cisteniZacni = (F, doba = 20) => {
-  if (!F || !STAN) return false;
-  if (KLI) {
-    KLI.F.klient = false;
-    KLI = null;
+    F.clearWay === undefined &&
+    !F.client &&
+    !F.chase &&
+    !F.rockAction;
+const together = (F, G) =>
+  (HUNT && ((HUNT.D === F && HUNT.K === G) || (HUNT.D === G && HUNT.K === F))) ||
+  (CALM && ((F.cleaned && CALM.F === G) || (G.cleaned && CALM.F === F)));
+const atNight = () => (L.night || 0) > 0.6;
+const startCleaning = (F, period = 20) => {
+  if (!F || !STATIONS) return false;
+  if (CALM) {
+    CALM.F.client = false;
+    CALM = null;
   }
-  F.klient = true;
-  F.ukr = null;
-  F.usnul = false;
-  KLI = { F, t: 0, do: doba, tam: false, yaw: Math.cos(F.yaw || 0) > 0 ? 0.18 : 2.96 };
+  F.client = true;
+  F.shelterSpot = null;
+  F.fellAsleep = false;
+  CALM = { F, t: 0, to: period, arrived: false, yaw: Math.cos(F.yaw || 0) > 0 ? 0.18 : 2.96 };
   return true;
 };
-// Film: co čistič u klienta dělá, určuje scénář. 'bok' = projede mu po boku od ocasu k hlavě, 'tlama' = vpluje mu do tlamy
-// a zase ven, 'tanec' = čeká na něj u stanice. Místo je dané časem, takže je v každém promítání stejné.
-const cisteniFilm = (kde) => {
-  if (!KLI) return;
-  KLI.film = kde;
-  KLI.ft = 0;
-  const C = CIST();
-  if (C && KLI.tam && kde != 'tanec') Object.assign(C, { p: mistoCistice(KLI, C), dr: [0, 0, 0], v: 0 });
+// Film: the script decides what the cleaner does at the client. 'side' = runs along its side from tail to head, 'mouth' = swims into its mouth
+// and out again, 'dance' = waits for it at the station. The place is given by time, so it is the same in every screening.
+const cleaningFilm = (where) => {
+  if (!CALM) return;
+  CALM.film = where;
+  CALM.ft = 0;
+  const C = CLEANER();
+  if (C && CALM.arrived && where != 'dance') Object.assign(C, { p: cleanerPlace(CALM, C), dr: [0, 0, 0], v: 0 });
 };
-const veFilmuCisti = (C, G) => !!(C.cist && KLI && KLI.F === G && KLI.film && KLI.film != 'tanec');
-// kolik je klientova tlama otevřená: čistič má uvnitř klid, zavře se, až je venku
-const tlamaKlienta = (t) => ss(1.2, 2.6, t) * ss(12.2, 11, t);
-function mistoCistice(K, C) {
+const cleansInFilm = (C, G) => !!(C.cleaned && CALM && CALM.F === G && CALM.film && CALM.film != 'dance');
+// how far the client's mouth is open: the cleaner is left in peace inside, it closes once the cleaner is out
+const clientMouth = (t) => ss(1.2, 2.6, t) * ss(12.2, 11, t);
+function cleanerPlace(K, C) {
   const G = K.F,
     m = G.MF,
-    k = G.d.vel * G.k,
-    osa = (j) => [m[j] / k, m[j + 1] / k, m[j + 2] / k],
-    strana = Math.sign(m[10] || 1),
-    f = osa(0),
-    u = osa(4),
-    z = osa(8).map((v) => v * strana),
+    k = G.d.sizeF * G.k,
+    timeline = (j) => [m[j] / k, m[j + 1] / k, m[j + 2] / k],
+    side = Math.sign(m[10] || 1),
+    f = timeline(0),
+    u = timeline(4),
+    z = timeline(8).map((v) => v * side),
     t = K.ft,
-    bod = (a, b, c) => G.p.map((v, i) => v + f[i] * a + u[i] * b + z[i] * c);
-  if (K.film == 'tlama') {
-    const ven = 1 - ss(2.6, 5, t) + ss(9.4, 11.4, t); // 1 = před tlamou, 0 = uvnitř
-    return bod(
-      cenich(G) + C.dl * lerp(-0.12, 1.3, ven),
-      -0.07 * G.dl + 0.12 * Math.sin(t * 2.1) - 0.3 * ven,
-      C.dl * 0.45 * ven,
+    point = (a, b, c) => G.p.map((v, i) => v + f[i] * a + u[i] * b + z[i] * c);
+  if (K.film == 'mouth') {
+    const out = 1 - ss(2.6, 5, t) + ss(9.4, 11.4, t); // 1 = in front of the mouth, 0 = inside
+    return point(
+      snout(G) + C.len * lerp(-0.12, 1.3, out),
+      -0.07 * G.len + 0.12 * Math.sin(t * 2.1) - 0.3 * out,
+      C.len * 0.45 * out,
     );
   }
-  const s = mez(0, 1, t / 10.5) + 0.035 * Math.sin(t * 1.9);
-  return bod(
-    lerp(-0.3, 0.42, s) * G.dl,
-    (0.05 * Math.sin(s * 9) + 0.17) * G.dl,
-    1.05 * G.d.vel + 0.75 + 0.9 * Math.sin(Math.PI * mez(0, 1, s * 0.9 + 0.1)) + 0.14 * Math.sin(t * 5.2),
+  const s = clampTo(0, 1, t / 10.5) + 0.035 * Math.sin(t * 1.9);
+  return point(
+    lerp(-0.3, 0.42, s) * G.len,
+    (0.05 * Math.sin(s * 9) + 0.17) * G.len,
+    1.05 * G.d.sizeF + 0.75 + 0.9 * Math.sin(Math.PI * clampTo(0, 1, s * 0.9 + 0.1)) + 0.14 * Math.sin(t * 5.2),
   );
 }
-function filmCistic(F, dt) {
-  const G = KLI.F,
-    c = mistoCistice(KLI, F),
+function filmCleaner(F, dt) {
+  const G = CALM.F,
+    c = cleanerPlace(CALM, F),
     k = 1 - Math.exp(-dt * 5),
-    tl = KLI.film == 'tlama',
-    // do tlamy hlavou napřed a couvá ven; po boku pluje dopředu a mírně se ke klientovi natáčí
+    tl = CALM.film == 'mouth',
+    // into the mouth head first and backs out; along the side it swims forward and turns slightly towards the client
     y = tl ? G.yaw + Math.PI : G.yaw - 0.32 * Math.sign(G.MF[10] || 1);
-  priprav(F);
-  F.v = Math.min(6, (vzdal(c, F.p) / Math.max(dt, 1e-3)) * k) + 1.2;
+  prepareFish(F);
+  F.v = Math.min(6, (dist(c, F.p) / Math.max(dt, 1e-3)) * k) + 1.2;
   F.p = F.p.map((v, i) => v + (c[i] - v) * k);
-  F.yaw = uhel(F.yaw + uhel(y - F.yaw) * (1 - Math.exp(-dt * 4)));
+  F.yaw = angleOf(F.yaw + angleOf(y - F.yaw) * (1 - Math.exp(-dt * 4)));
   F.vy = F.yaw;
   F.om = 0;
-  F.pit = F.vp = (F.pit || 0) + ((tl ? 0 : 0.1 * Math.sin(KLI.ft * 1.4)) - (F.pit || 0)) * (1 - Math.exp(-dt * 3));
+  F.pit = F.vp = (F.pit || 0) + ((tl ? 0 : 0.1 * Math.sin(CALM.ft * 1.4)) - (F.pit || 0)) * (1 - Math.exp(-dt * 3));
   F.f = [Math.cos(F.yaw) * Math.cos(F.pit), Math.sin(F.pit), Math.sin(F.yaw) * Math.cos(F.pit)];
 }
-function chovani(dt) {
-  const C = CIST(),
-    film = typeof FILM_BEZI != 'undefined' && FILM_BEZI,
-    klid = !UVOD && !UKAZ && !VOLA && !vNoci() && BOUR < 0.5;
-  if (!film) uskalyKrok(dt, klid);
-  if (KLI) {
-    KLI.t += dt;
-    if (KLI.film) KLI.ft += dt;
+function behavior(dt) {
+  const C = CLEANER(),
+    film = typeof FILM_RUNNING != 'undefined' && FILM_RUNNING,
+    calm = !INTRO && !SHOWCASE && !CALLER && !atNight() && STORM < 0.5;
+  if (!film) rockStep(dt, calm);
+  if (CALM) {
+    CALM.t += dt;
+    if (CALM.film) CALM.ft += dt;
     if (
-      !klid ||
-      seBoji(KLI.F) ||
-      KLI.F.odch ||
-      KLI.F.zr ||
-      RYBY.indexOf(KLI.F) < 0 ||
-      KLI.t > KLI.do ||
-      (!KLI.tam && KLI.t > 18)
+      !calm ||
+      isAfraid(CALM.F) ||
+      CALM.F.leaving ||
+      CALM.F.zr ||
+      FISH.indexOf(CALM.F) < 0 ||
+      CALM.t > CALM.to ||
+      (!CALM.arrived && CALM.t > 18)
     ) {
-      KLI.F.klient = false;
-      KLI.F.cil = null;
-      KLI = null;
-      kliT = 28 + rn() * 45;
+      CALM.F.client = false;
+      CALM.F.target = null;
+      CALM = null;
+      calmT = 28 + rn() * 45;
     }
-  } else if (!film && C && STAN && klid && (kliT -= dt) < 0) {
-    // na řadu jde ten, koho paraziti trápí nejvíc; čistá ryba nemá proč přijít
-    const k = RYBY.filter(
-      (F) => volny(F) && !F.ukr && F.po.paraziti > 0.3 && vzdal(F.p, STAN.p) < 70,
-    ).sort((a, b) => b.po.paraziti - a.po.paraziti)[0];
+  } else if (!film && C && STATIONS && calm && (calmT -= dt) < 0) {
+    // next is the one troubled most by parasites; a clean fish has no reason to come
+    const k = FISH.filter(
+      (F) => freeSlot(F) && !F.shelterSpot && F.needState.parasites > 0.3 && dist(F.p, STATIONS.p) < 70,
+    ).sort((a, b) => b.needState.parasites - a.needState.parasites)[0];
     if (k) {
-      k.klient = true;
-      KLI = { F: k, t: 0, do: 40, tam: false, yaw: Math.cos(k.yaw || 0) > 0 ? 0.18 : 2.96 };
-    } else kliT = 6;
+      k.client = true;
+      CALM = { F: k, t: 0, to: 40, arrived: false, yaw: Math.cos(k.yaw || 0) > 0 ? 0.18 : 2.96 };
+    } else calmT = 6;
   }
-  if (HON) {
-    HON.t -= dt;
-    if (HON.t < 0 || !klid || HON.A.zr || HON.G.zr || seBoji(HON.A) || seBoji(HON.G)) {
-      HON.A.hon = HON.G.hon = null;
-      HON.A.cil = HON.G.cil = null;
-      HON = null;
-      honT = 28 + rn() * 40;
+  if (CHASE) {
+    CHASE.t -= dt;
+    if (CHASE.t < 0 || !calm || CHASE.A.zr || CHASE.G.zr || isAfraid(CHASE.A) || isAfraid(CHASE.G)) {
+      CHASE.A.chase = CHASE.G.chase = null;
+      CHASE.A.target = CHASE.G.target = null;
+      CHASE = null;
+      chaseT = 28 + rn() * 40;
     }
-  } else if (!film && klid && (honT -= dt) < 0) {
-    honT = 1;
-    for (const A of RYBY)
-      if (A.n == 'zluty' && volny(A) && !A.ukr) {
-        const G = RYBY.find(
+  } else if (!film && calm && (chaseT -= dt) < 0) {
+    chaseT = 1;
+    for (const A of FISH)
+      if (A.n == 'yellowTang' && freeSlot(A) && !A.shelterSpot) {
+        const G = FISH.find(
           (G) =>
             G !== A &&
-            (G.n == 'zluty' || G.n == 'modry') &&
-            volny(G) &&
-            !G.ukr &&
-            vzdal(G.p, A.p) < 27,
+            (G.n == 'yellowTang' || G.n == 'blueTang') &&
+            freeSlot(G) &&
+            !G.shelterSpot &&
+            dist(G.p, A.p) < 27,
         );
         if (G) {
-          HON = { A, G, t: 2.4 + rn() * 1.4 };
-          A.hon = 'lovi';
-          G.hon = 'prcha';
+          CHASE = { A, G, t: 2.4 + rn() * 1.4 };
+          A.chase = 'hunting';
+          G.chase = 'flee';
           break;
         }
       }
   }
 }
-const kStanici = (F) => STAN.p.map((v, i) => v + STAN.n[i] * (F.dl * 0.95 + 3.5) + [0, 1.5, 4][i]);
-// vrací true, když rybu právě vede některé z těchto chování
-function zijChovani(F, dt) {
-  if (F.cist) return (zijCistic(F, dt), true);
-  if (F.klient && KLI) {
-    const c = kStanici(F),
-      l = vzdal(c, F.p);
-    if (!KLI.tam && l > 4) pluj(F, c, dt, mez(2, F.rych * 1.15, 1.5 + l * 0.4), { kUkolu: 1 });
+const toStation = (F) => STATIONS.p.map((v, i) => v + STATIONS.n[i] * (F.len * 0.95 + 3.5) + [0, 1.5, 4][i]);
+// returns true when one of these behaviours is leading the fish
+function liveBehavior(F, dt) {
+  if (F.cleaned) return (liveCleaner(F, dt), true);
+  if (F.client && CALM) {
+    const c = toStation(F),
+      l = dist(c, F.p);
+    if (!CALM.arrived && l > 4) swimTo(F, c, dt, clampTo(2, F.rate * 1.15, 1.5 + l * 0.4), { toTask: 1 });
     else {
-      if (!KLI.tam) {
-        KLI.tam = true;
-        KLI.t = 0;
-        if (!KLI.film) KLI.do = 11 + rn() * 7;
-        if (typeof creatureCisteni == 'function') creatureCisteni(KLI.F, CIST());
+      if (!CALM.arrived) {
+        CALM.arrived = true;
+        CALM.t = 0;
+        if (!CALM.film) CALM.to = 11 + rn() * 7;
+        if (typeof creatureCleaning == 'function') creatureCleaning(CALM.F, CLEANER());
       }
-      visi(F, c, KLI.yaw, dt, 3, KLI.film ? 0.08 : 0.3);
-      if (KLI.film == 'tlama') F.tlama = Math.max(F.tlama || 0, tlamaKlienta(KLI.ft));
+      hover(F, c, CALM.yaw, dt, 3, CALM.film ? 0.08 : 0.3);
+      if (CALM.film == 'mouth') F.mouth = Math.max(F.mouth || 0, clientMouth(CALM.ft));
     }
-    pohon(F, dt, 1);
+    drive(F, dt, 1);
     return true;
   }
-  if (F.hon && HON) {
-    const A = HON.A,
-      G = HON.G,
+  if (F.chase && CHASE) {
+    const A = CHASE.A,
+      G = CHASE.G,
       d = norm(G.p.map((v, i) => v - A.p[i]));
     if (F === A)
-      pluj(
+      swimTo(
         F,
         G.p.map((v, i) => v + G.f[i] * 2),
         dt,
-        F.rych * 2.1,
-        { kUkolu: 1 },
+        F.rate * 2.1,
+        { toTask: 1 },
       );
     else
-      pluj(
+      swimTo(
         F,
         F.p.map((v, i) => v + d[i] * 24 * (i == 1 ? 0.5 : 1) + (i == 0 ? -4 : 0)),
         dt,
-        F.rych * 2.0,
-        { kUkolu: 1 },
+        F.rate * 2.0,
+        { toTask: 1 },
       );
-    pohon(F, dt);
+    drive(F, dt);
     return true;
   }
-  if (F.usk && zijUskaly(F, dt)) return true;
-  F.spi = (F.spi || 0) + ((F.ukr && F.usnul ? 1 : 0) - (F.spi || 0)) * (1 - Math.exp(-dt * 0.25));
-  const kam = kUkrytu(F);
-  if (!kam) {
-    F.ukr = null;
-    F.usnul = false;
+  if (F.rockAction && liveRockAction(F, dt)) return true;
+  F.sleeps = (F.sleeps || 0) + ((F.shelterSpot && F.fellAsleep ? 1 : 0) - (F.sleeps || 0)) * (1 - Math.exp(-dt * 0.25));
+  const whereTo = toShelter(F);
+  if (!whereTo) {
+    F.shelterSpot = null;
+    F.fellAsleep = false;
     return false;
   }
-  if (!F.ukr) F.ukr = ukryt(F);
-  const c = F.ukr.p,
-    l = vzdal(c, F.p);
-  F.cil = c;
-  F.pase = false;
-  F.lhuta = 20;
-  if (l > F.dl * 0.45 + (F.usnul || F.ukr.tam ? 5 : 2)) {
-    F.usnul = F.ukr.tam = false;
-    // nablízku a s volnou cestou míří rovnou dovnitř, jinak by kolem štěrbiny kroužila; kam se nedostane, tam to vzdá
-    if (l < F.dl * 3.2 && volnaCesta(F, c)) mirNa(F, c);
-    if ((F.ukr.t = (F.ukr.t || 0) + dt) > 20) F.ukr = null;
-    pluj(F, c, dt, mez(1.2, F.rych * (kam == 2 ? 1.6 : 0.75), 1 + l * 0.3), { tesne: 1 });
+  if (!F.shelterSpot) F.shelterSpot = shelter(F);
+  const c = F.shelterSpot.p,
+    l = dist(c, F.p);
+  F.target = c;
+  F.grazing = false;
+  F.deadline = 20;
+  if (l > F.len * 0.45 + (F.fellAsleep || F.shelterSpot.arrived ? 5 : 2)) {
+    F.fellAsleep = F.shelterSpot.arrived = false;
+    // when near and with a free way it heads straight in, otherwise it would circle around the crevice; where it cannot get, it gives up
+    if (l < F.len * 3.2 && freePath(F, c)) aimedAt(F, c);
+    if ((F.shelterSpot.t = (F.shelterSpot.t || 0) + dt) > 20) F.shelterSpot = null;
+    swimTo(F, c, dt, clampTo(1.2, F.rate * (whereTo == 2 ? 1.6 : 0.75), 1 + l * 0.3), { tight: 1 });
   } else {
-    F.ukr.tam = true;
-    F.usnul = kam == 1;
-    visi(F, c, F.ukr.yaw, dt, 1.6, 0.06);
+    F.shelterSpot.arrived = true;
+    F.fellAsleep = whereTo == 1;
+    hover(F, c, F.shelterSpot.yaw, dt, 1.6, 0.06);
   }
-  pohon(F, dt, 0.2);
+  drive(F, dt, 0.2);
   return true;
 }
-// štěrbina, do které se ryba vejde; nejraději blízko a ve stínu skály
-function ukryt(F) {
+// a crevice the fish fits into; preferably near and in the shadow of the rock
+function shelter(F) {
   let b = null,
     bs = -1e9;
-  const vid = RYBY.filter((G) => G !== F && G.ukr && Math.abs(G.ukr.p[1] - OKO[1]) < 14).length < 2;
+  const visibleNow =
+    FISH.filter((G) => G !== F && G.shelterSpot && Math.abs(G.shelterSpot.p[1] - EYE[1]) < 14).length < 2;
   for (let i = 0; i < 420; i++) {
-    const a = ANK[(rn() * ANK.length) | 0];
-    if (a.p[2] < -22 || a.p[1] < F.pasmo[0] - 6 || a.p[1] > F.pasmo[1] + 4 || a.n[2] < -0.1) continue;
-    const p = a.p.map((v, k) => v + a.n[k] * F.dl * 0.62),
-      o = odstup(...p);
-    if (o < F.dl * 0.5 || o > F.dl * 0.95) continue;
-    if (SAS.v && vzdal(p, SAS.p) < 13 + F.dl) continue;
-    if (RYBY.some((G) => G !== F && G.ukr && vzdal(p, G.ukr.p) < (F.dl + G.dl) * 1.4))
-      continue;
-    const kryt = [
+    const a = REEF_DETAILS[(rn() * REEF_DETAILS.length) | 0];
+    if (a.p[2] < -22 || a.p[1] < F.bandRange[0] - 6 || a.p[1] > F.bandRange[1] + 4 || a.n[2] < -0.1) continue;
+    const p = a.p.map((v, k) => v + a.n[k] * F.len * 0.62),
+      o = clearance(...p);
+    if (o < F.len * 0.5 || o > F.len * 0.95) continue;
+    if (ANEMONE.v && dist(p, ANEMONE.p) < 13 + F.len) continue;
+    if (FISH.some((G) => G !== F && G.shelterSpot && dist(p, G.shelterSpot.p) < (F.len + G.len) * 1.4)) continue;
+    const cover = [
       [1, 0, 0],
       [-1, 0, 0],
       [0, 1, 0],
-    ].reduce((s, d) => s + (odstup(...p.map((v, k) => v + d[k] * F.dl * 1.3)) < F.dl * 0.7 ? 1 : 0), 0);
+    ].reduce((s, d) => s + (clearance(...p.map((v, k) => v + d[k] * F.len * 1.3)) < F.len * 0.7 ? 1 : 0), 0);
     const s =
-      kryt * 0.5 -
+      cover * 0.5 -
       a.O * 0.8 -
-      vzdal(p, F.p) * (vNoci() ? 0.014 : 0.045) + // ve dne se schová kousek od místa, kde je
-      (vid && Math.abs(p[1] - OKO[1] + 2) < 13 && Math.abs(p[0] - OKO[0]) < 13 * Math.min(1.6, cv.width / cv.height)
+      dist(p, F.p) * (atNight() ? 0.014 : 0.045) + // by day it hides near the place where it is
+      (visibleNow &&
+      Math.abs(p[1] - EYE[1] + 2) < 13 &&
+      Math.abs(p[0] - EYE[0]) < 13 * Math.min(1.6, cv.width / cv.height)
         ? 0.9
         : 0);
     if (s > bs) {
@@ -1138,39 +1142,41 @@ function ukryt(F) {
   }
   return { p: b || [...F.p], yaw: Math.cos(F.yaw || 0) > 0 ? 0.25 + rn() * 0.3 : 2.6 + rn() * 0.3 };
 }
-// když se útes otevře v noci, ryby už spí na svých místech
-function uspi() {
-  for (const F of RYBY)
-    if (!F.doma && !F.cist && !F.drav) {
-      F.ukr = ukryt(F);
-      F.p = [...F.ukr.p];
-      priprav(F);
-      F.yaw = F.vy = F.ukr.yaw;
+// when the reef is opened at night, the fish are already asleep in their places
+function putToSleep() {
+  for (const F of FISH)
+    if (!F.atHome && !F.cleaned && !F.predatory) {
+      F.shelterSpot = shelter(F);
+      F.p = [...F.shelterSpot.p];
+      prepareFish(F);
+      F.yaw = F.vy = F.shelterSpot.yaw;
       F.v = 0.3;
-      F.usnul = true;
-      F.spi = 1;
+      F.fellAsleep = true;
+      F.sleeps = 1;
       F.f = [Math.cos(F.yaw), 0, Math.sin(F.yaw)];
     }
-  for (const h of HEJNA)
-    if (!h.hlub)
+  for (const h of SCHOOLS)
+    if (!h.deepColor)
       for (const F of h.F) {
-        const p = hnizdo(h, F);
+        const p = nest(h, F);
         if (p) {
           F.p = [...p];
-          F.spi = 1;
+          F.sleeps = 1;
         }
       }
 }
-// hejno spí mezi větvemi korálů, každá rybka má své místo
-function hnizdo(h, F) {
-  if (F.hn !== undefined && F.hnD == DNU) return F.hn;
-  F.hnD = DNU;
-  const K = KOR.filter((c) => c.v > 0.5 && (c.jm == 'koral' || c.jm == 'vetev') && c.p[1] > -34 && c.p[2] > -22);
+// the school sleeps between the branches of corals, every fish has its place
+function nest(h, F) {
+  if (F.hn !== undefined && F.nestDay == DAYS) return F.hn;
+  F.nestDay = DAYS;
+  const K = CORALS.filter(
+    (c) => c.v > 0.5 && (c.kind == 'coral' || c.kind == 'branch') && c.p[1] > -34 && c.p[2] > -22,
+  );
   if (!K.length) return (F.hn = null);
-  return (F.hn = vVetvich(K, (h.od || 0) + h.F.indexOf(F)));
+  return (F.hn = inBranches(K, (h.from || 0) + h.F.indexOf(F)));
 }
-// i-té místo mezi větvemi korálů K, rozdělené podle jejich velikosti
-function vVetvich(K, i) {
+// the i-th place between the branches of corals K, shared out by their size
+function inBranches(K, i) {
   const v = K.map((c) => c.r * c.v * (c.hl ? 1.6 : 1)),
     S = v.reduce((a, b) => a + b, 0);
   let x = ((i * 0.618034) % 1) * S,
@@ -1184,74 +1190,74 @@ function vVetvich(K, i) {
     z = cross(q, c.u);
   return c.p.map((v, k) => v + c.u[k] * y + (q[k] * Math.cos(a) + z[k] * Math.sin(a)) * r);
 }
-function zijCistic(F, dt) {
-  if (!STAN) return;
-  const dom = STAN.p.map((v, i) => v + STAN.n[i] * 4.5 + (i == 2 ? 2 : 0));
-  if (vNoci()) {
-    visi(
+function liveCleaner(F, dt) {
+  if (!STATIONS) return;
+  const dom = STATIONS.p.map((v, i) => v + STATIONS.n[i] * 4.5 + (i == 2 ? 2 : 0));
+  if (atNight()) {
+    hover(
       F,
-      STAN.p.map((v, i) => v + STAN.n[i] * 1.9),
+      STATIONS.p.map((v, i) => v + STATIONS.n[i] * 1.9),
       0.3,
       dt,
       1.5,
     );
-    pohon(F, dt, 0.1);
+    drive(F, dt, 0.1);
     return;
   }
-  if (KLI && KLI.tam && KLI.film && KLI.film != 'tanec') filmCistic(F, dt);
-  else if (KLI && KLI.tam && !KLI.film) {
-    const G = KLI.F;
+  if (CALM && CALM.arrived && CALM.film && CALM.film != 'dance') filmCleaner(F, dt);
+  else if (CALM && CALM.arrived && !CALM.film) {
+    const G = CALM.F;
     F.ct = (F.ct || 0) - dt;
     if (F.ct < 0 || !F.cm) {
       F.ct = 2.2 + rn() * 2.2;
-      F.cm = [(rn() * 1.7 - 0.75) * G.dl * 0.85, (rn() * 1.2 - 0.45) * G.dl * 0.42, rn() < 0.75 ? 1 : -1];
+      F.cm = [(rn() * 1.7 - 0.75) * G.len * 0.85, (rn() * 1.2 - 0.45) * G.len * 0.42, rn() < 0.75 ? 1 : -1];
     }
     const m = G.MF,
-      k = G.d.vel * G.k,
-      r = 1.25 * G.d.vel + 0.95,
+      k = G.d.sizeF * G.k,
+      r = 1.25 * G.d.sizeF + 0.95,
       c = [0, 1, 2].map(
         (i) => G.p[i] + (m[i] * F.cm[0] + m[4 + i] * F.cm[1] + m[8 + i] * F.cm[2] * r * Math.sign(m[10] || 1)) / k,
       ),
-      l = vzdal(c, F.p);
-    if (l > 2.2) pluj(F, c, dt, mez(3, 11, 2.5 + l * 1.3), { kUkolu: 1, tesne: 1 });
-    else visi(F, c, G.yaw + (F.cm[0] > 0 ? 2.7 : 0.4) + Math.sin(T * 5) * 0.12, dt, 5);
+      l = dist(c, F.p);
+    if (l > 2.2) swimTo(F, c, dt, clampTo(3, 11, 2.5 + l * 1.3), { toTask: 1, tight: 1 });
+    else hover(F, c, G.yaw + (F.cm[0] > 0 ? 2.7 : 0.4) + Math.sin(T * 5) * 0.12, dt, 5);
   } else {
-    const z = KLI ? 1.5 : 1,
+    const z = CALM ? 1.5 : 1,
       c = [
         dom[0] + Math.sin(T * 0.55) * 5.5,
         dom[1] + 2 + Math.sin(T * 2.5) * 1.3 * z,
         dom[2] + Math.cos(T * 0.42) * 2.5,
       ];
-    pluj(F, c, dt, mez(1.4, 8, vzdal(c, F.p) * 1.1), { kUkolu: 1, tesne: 1 });
+    swimTo(F, c, dt, clampTo(1.4, 8, dist(c, F.p) * 1.1), { toTask: 1, tight: 1 });
   }
-  pohon(F, dt, 0.6);
+  drive(F, dt, 0.6);
 }
-osazeni();
-if (vNoci()) {
-  kamera();
-  uspi();
+settling();
+if (atNight()) {
+  camera();
+  putToSleep();
 }
-if (EKO.zp > 0.1) {
-  for (const F of RYBY) if (odchod(F)) F.odch = F.mimo = true;
-  for (const h of HEJNA) for (const F of h.F) if (odchod(F, h)) F.mimo = true;
+if (ECO.neglect > 0.1) {
+  for (const F of FISH) if (shouldLeave(F)) F.leaving = F.outside = true;
+  for (const h of SCHOOLS) for (const F of h.F) if (shouldLeave(F, h)) F.outside = true;
 }
-ukazPriprav();
-if (H.has('prehlidka')) {
-  const n = H.get('prehlidka').split(',');
-  RYBY.length = 0;
-  HEJNA.length = 0;
+showPrepare();
+if (H.has('tour')) {
+  const n = H.get('tour').split(',');
+  FISH.length = 0;
+  SCHOOLS.length = 0;
   n.forEach((j, i) => {
-    const F = nova(j, {});
-    F.p = [OKO ? 0 : 0, 0, 0];
-    F.stat = i;
-    RYBY.push(F);
+    const F = addFish(j, {});
+    F.p = [EYE ? 0 : 0, 0, 0];
+    F.stationIndex = i;
+    FISH.push(F);
   });
-  zijRyba = (F, dt) => {
-    const i = F.stat;
-    F.p = [-14 + (i % 2) * 20, kam.y + 10 - (i >> 1) * 11, 30];
-    priprav(F);
+  liveFish = (F, dt) => {
+    const i = F.stationIndex;
+    F.p = [-14 + (i % 2) * 20, whereTo.y + 10 - (i >> 1) * 11, 30];
+    prepareFish(F);
     F.f = norm([1, 0, 0.12]);
     F.v = 4;
-    pohon(F, dt);
+    drive(F, dt);
   };
 }

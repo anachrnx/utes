@@ -116,7 +116,7 @@ This repository is public and so are its Actions logs.
 - The token in GitHub cannot touch DNS or mail. Cloudflare does not limit Pages tokens to one project, so it **could** change every Pages project in the account.
 - Pull requests from forks do not get the token. Anyone with write access to the repository can reach it, so give that access only to people you would trust with the live site.
 - Pages previews and staging are public to anyone who knows the address. Do not upload anything private.
-- Cloudflare can add its Web Analytics script to pages by itself. `PODMINKY.md` promises that nobody is tracked, so it must stay off: *Web Analytics → Manage site → Disable*.
+- Cloudflare can add its Web Analytics script to pages by itself. `TERMS.cs.md` promises that nobody is tracked, so it must stay off: *Web Analytics → Manage site → Disable*.
 
 **When a token leaks**, or you only suspect it: [roll or delete it](https://dash.cloudflare.com/profile/api-tokens) in Cloudflare first, because removing it from git does not help. Then store the new one, look through the account's audit log and the list of deployments, and redeploy if anything is not yours.
 

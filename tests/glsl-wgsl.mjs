@@ -1,14 +1,14 @@
-// Přeloží všechny shadery hry z GLSL do WGSL bez prohlížeče: node tests/glsl-wgsl.mjs
-// Hlídá, že překladač (src/glsl-to-wgsl.js) žádný neodmítne a nic z GLSL ve výsledku nezbude. Jestli je WGSL platné,
-// řekne až prohlížeč: tests/webgpu-pipelines.mjs a compare-renderers.mjs.
-import { spustUtes } from './live-reef.mjs';
-const V = await spustUtes(
-  'stav=0&dni=60',
-  `window.VEN=PROGRAMY.map((p,i)=>{const [v,f]=p.p.S||[];try{const x=glslNaWgsl(v,f);return {i,vs:x.vs,fs:x.fs,vel:x.vel}}catch(e){return {i,chyba:e.message}}})`,
+// Translates all shaders of the game from GLSL to WGSL without a browser: node tests/glsl-wgsl.mjs
+// It watches that the translator (src/glsl-to-wgsl.js) does not refuse any and nothing of GLSL stays in the result. Whether the WGSL is valid
+// only a browser can tell: tests/webgpu-pipelines.mjs and compare-renderers.mjs.
+import { launchReef } from './live-reef.mjs';
+const V = await launchReef(
+  'state=0&days=60',
+  `window.OUT_DIR=PROGRAMS.map((p,i)=>{const [v,f]=p.p.S||[];try{const x=glslToWgsl(v,f);return {i,vs:x.vs,fs:x.fs,sizeF:x.sizeF}}catch(e){return {i,error:e.message}}})`,
 );
-const ZBYTKY = /\b(gl_\w+\s*\(|texture\s*\(|textureLod\s*\(|uniform\s+(high|medium|low)p|layout\s*\(|precision\s+|#version|discard\s*\()/;
-const zle = V.filter((x) => x.chyba || !/@vertex/.test(x.vs) || (x.fs && !/@fragment/.test(x.fs)) || !(x.vel > 0) || ZBYTKY.test(x.vs + (x.fs || '')));
-for (const x of zle) console.log(`CHYBA shader ${x.i}: ${x.chyba || (x.vs + (x.fs || '')).match(ZBYTKY)?.[0] || 'neúplný výsledek'}`);
-const ok = !zle.length && V.length > 20;
-console.log(`${ok ? 'ok   ' : 'CHYBA'} přeloženo ${V.length - zle.length} z ${V.length} programů`);
+const LEFTOVERS = /\b(gl_\w+\s*\(|texture\s*\(|textureLod\s*\(|uniform\s+(high|medium|low)p|layout\s*\(|precision\s+|#version|discard\s*\()/;
+const bad = V.filter((x) => x.error || !/@vertex/.test(x.vs) || (x.fs && !/@fragment/.test(x.fs)) || !(x.sizeF > 0) || LEFTOVERS.test(x.vs + (x.fs || '')));
+for (const x of bad) console.log(`ERROR shader ${x.i}: ${x.error || (x.vs + (x.fs || '')).match(LEFTOVERS)?.[0] || 'incomplete result'}`);
+const ok = !bad.length && V.length > 20;
+console.log(`${ok ? 'ok   ' : 'ERROR'} translated ${V.length - bad.length} of ${V.length} programs`);
 process.exit(ok ? 0 : 1);

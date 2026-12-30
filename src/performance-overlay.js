@@ -1,11 +1,11 @@
-// ---------- měření výkonu na telefonu (?vykon): 60 s snímků, z toho 10 s posouvání kamery dolů a zpět.
-// Bez ?vykon v adrese se nespustí nic a pro běžné hráče se nic nemění.
-if (new URLSearchParams(location.search).has('vykon')) {
+// ---------- measuring performance on a phone (?perf): 60 s of frames, 10 s of them moving the camera down and back.
+// Without ?perf in the address nothing runs and nothing changes for ordinary players.
+if (new URLSearchParams(location.search).has('perf')) {
   const Q = new URLSearchParams(location.search),
-    DUR = 60000,
-    POSUN_MS = 10000,
+    DURATION = 60000,
+    SCROLL_MS = 10000,
     CH = [],
-    zapisCh = (k, a) => {
+    writeMusic = (k, a) => {
       CH.push(
         k +
           ' ' +
@@ -19,43 +19,43 @@ if (new URLSearchParams(location.search).has('vykon')) {
   for (const k of ['error', 'warn']) {
     const o = console[k].bind(console);
     console[k] = (...a) => {
-      zapisCh(k, a);
+      writeMusic(k, a);
       o(...a);
     };
   }
-  addEventListener('error', (e) => zapisCh('ERR', [e.message + ' :' + (e.lineno || 0)]));
-  addEventListener('unhandledrejection', (e) => zapisCh('REJ', [e.reason]));
+  addEventListener('error', (e) => writeMusic('ERR', [e.message + ' :' + (e.lineno || 0)]));
+  addEventListener('unhandledrejection', (e) => writeMusic('REJ', [e.reason]));
 
-  // bez rozmazaného pozadí: počítalo by se každý snímek a zkreslilo by měření
+  // without a blurred background: it would be computed in every frame and distort the measurement
   const st = document.createElement('style');
   st.textContent =
-    '#vykon-m{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));z-index:99;max-width:440px;box-sizing:border-box;padding:12px 14px;border-radius:12px;background:rgba(3,18,28,.92);color:#d7eef4;font:13px/1.4 ui-monospace,Menlo,monospace}' +
-    '#vykon-m pre{margin:0 0 10px;white-space:pre-wrap;word-break:break-word;max-height:52vh;overflow:auto;font:inherit;-webkit-user-select:text;user-select:text}' +
-    '#vykon-m .b{display:flex;gap:8px;flex-wrap:wrap}' +
-    '#vykon-m button{font:600 15px/1 system-ui;min-height:44px;padding:10px 16px;border:0;border-radius:9px;background:#78d2e2;color:#03121c;cursor:pointer;touch-action:manipulation}' +
-    '#vykon-m button.v{background:rgba(215,238,244,.16);color:#d7eef4}' +
-    '#vykon-m button:disabled{opacity:.55;cursor:default}';
+    '#perf-m{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));z-index:99;max-width:440px;box-sizing:border-box;padding:12px 14px;border-radius:12px;background:rgba(3,18,28,.92);color:#d7eef4;font:13px/1.4 ui-monospace,Menlo,monospace}' +
+    '#perf-m pre{margin:0 0 10px;white-space:pre-wrap;word-break:break-word;max-height:52vh;overflow:auto;font:inherit;-webkit-user-select:text;user-select:text}' +
+    '#perf-m .b{display:flex;gap:8px;flex-wrap:wrap}' +
+    '#perf-m button{font:600 15px/1 system-ui;min-height:44px;padding:10px 16px;border:0;border-radius:9px;background:#78d2e2;color:#03121c;cursor:pointer;touch-action:manipulation}' +
+    '#perf-m button.v{background:rgba(215,238,244,.16);color:#d7eef4}' +
+    '#perf-m button:disabled{opacity:.55;cursor:default}';
   document.head.append(st);
 
   const box = document.createElement('div');
-  box.id = 'vykon-m';
-  box.innerHTML = `<pre id="vykon-t">${tx('perf.ready')}</pre><div class="b"><button id="vykon-b">${tx('perf.measure')}</button><button id="vykon-k" class="v">${tx('diag.copy')}</button><button id="vykon-z" class="v">${tx('rec.copy')}</button></div>`;
+  box.id = 'perf-m';
+  box.innerHTML = `<pre id="perf-t">${tx('perf.ready')}</pre><div class="b"><button id="perf-b">${tx('perf.measure')}</button><button id="perf-k" class="v">${tx('diag.copy')}</button><button id="perf-z" class="v">${tx('rec.copy')}</button></div>`;
   document.body.append(box);
   for (const e of ['pointerdown', 'pointermove', 'pointerup', 'wheel'])
     box.addEventListener(e, (x) => x.stopPropagation());
 
-  const pre = document.getElementById('vykon-t'),
-    btnM = document.getElementById('vykon-b'),
-    btnK = document.getElementById('vykon-k'),
-    btnZ = document.getElementById('vykon-z');
+  const preEl = document.getElementById('perf-t'),
+    btnM = document.getElementById('perf-b'),
+    btnK = document.getElementById('perf-k'),
+    btnRecord = document.getElementById('perf-z');
 
-  const prumer = (a) => a.reduce((s, x) => s + x, 0) / a.length;
-  const percentil = (a, q) => {
+  const average = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+  const percentile = (a, q) => {
     if (!a.length) return 0;
     const s = [...a].sort((x, y) => x - y);
     return s[Math.min(s.length - 1, Math.max(0, Math.ceil(q * s.length) - 1))];
   };
-  const souhrn = (a) => {
+  const summary = (a) => {
     if (!a.length) return null;
     const n = a.length,
       max = a.reduce((m, x) => (x > m ? x : m), 0),
@@ -63,32 +63,32 @@ if (new URLSearchParams(location.search).has('vykon')) {
       n50 = a.filter((x) => x > 50).length;
     return {
       n,
-      fps: 1000 / prumer(a),
-      med: percentil(a, 0.5),
-      p95: percentil(a, 0.95),
-      p99: percentil(a, 0.99),
+      fps: 1000 / average(a),
+      median: percentile(a, 0.5),
+      p95: percentile(a, 0.95),
+      p99: percentile(a, 0.99),
       max,
-      nad25: (n25 / n) * 100,
-      nad50: (n50 / n) * 100,
+      over25: (n25 / n) * 100,
+      over50: (n50 / n) * 100,
     };
   };
   const ms = (x) => x.toFixed(1) + ' ms';
-  const radekSouhrnu = (s) =>
+  const summaryRow = (s) =>
     s
       ? tx('perf.summary', {
           fps: s.fps.toFixed(1),
-          med: ms(s.med),
+          median: ms(s.median),
           p95: ms(s.p95),
           p99: ms(s.p99),
           max: ms(s.max),
-          over25: s.nad25.toFixed(1),
-          over50: s.nad50.toFixed(1),
+          over25: s.over25.toFixed(1),
+          over50: s.over50.toFixed(1),
         })
       : tx('perf.noFrames');
 
   let M = null;
 
-  const okno = () =>
+  const window = () =>
     tx('perf.window', {
       sw: screen.width,
       sh: screen.height,
@@ -98,49 +98,51 @@ if (new URLSearchParams(location.search).has('vykon')) {
       ih: innerHeight,
       vw: visualViewport ? Math.round(visualViewport.width) : '?',
       vh: visualViewport ? Math.round(visualViewport.height) : '?',
-      orient: PL.orientace,
-      dev: PL.zar + ' duo=' + PL.duo,
-      layout: PL.roz,
+      orient: PL.orientation,
+      dev: PL.device + ' duo=' + PL.duo,
+      layout: PL.layout,
     });
 
-  const zprava = () => {
-    if (!M || !M.hotovo) {
-      return (M && M.bezi ? tx('perf.progress', { s: (M.ted / 1000).toFixed(1) }) : tx('perf.first')) + '\n' + okno();
+  const message = () => {
+    if (!M || !M.finished) {
+      return (
+        (M && M.running ? tx('perf.progress', { s: (M.now / 1000).toFixed(1) }) : tx('perf.first')) + '\n' + window()
+      );
     }
-    const radky = [
+    const rows = [
       tx('perf.title'),
-      tx('diag.build', { build: O_APLIKACI.verze + (O_APLIKACI.commit ? ` (${O_APLIKACI.commit})` : '') }),
+      tx('diag.build', { build: ABOUT_APP.version + (ABOUT_APP.commit ? ` (${ABOUT_APP.commit})` : '') }),
       tx('diag.address', { address: location.pathname + location.search + location.hash }),
       tx('diag.device', { device: navigator.userAgent }),
       tx('perf.canvas', { width: cv.width, height: cv.height, cssW: PL.w, cssH: PL.h, dpr: devicePixelRatio }),
-      okno(),
-      tx('diag.renderer', { renderer: gl.jadro || 'WebGL2' }),
-      `MERIT: ${M.merit0} → ${MERIT}`,
-      tx('perf.age', { n: DNU }),
-      tx('perf.saving', { mode: REZIM.jm, from: M.stup0, to: merI, value: Q.get('uspora') }),
+      window(),
+      tx('diag.renderer', { renderer: gl.engine || 'WebGL2' }),
+      `RES_SCALE: ${M.merit0} → ${RES_SCALE}`,
+      tx('perf.age', { n: DAYS }),
+      tx('perf.saving', { mode: MODE.kind, from: M.degree0, to: measuredIdx, value: Q.get('saving') }),
       tx('diag.errors', { list: CH.length ? '\n  ' + CH.join('\n  ') : tx('diag.none') }),
       '',
-      tx('perf.total', { s: (M.doba / 1000).toFixed(1), n: M.vse.length, summary: radekSouhrnu(souhrn(M.vse)) }),
+      tx('perf.total', { s: (M.period / 1000).toFixed(1), n: M.all.length, summary: summaryRow(summary(M.all)) }),
     ];
     for (let i = 0; i < 4; i++)
-      radky.push(
+      rows.push(
         tx('perf.quarter', {
           i: i + 1,
-          from: i ? i * 15 : POSUN_MS / 1000,
+          from: i ? i * 15 : SCROLL_MS / 1000,
           to: (i + 1) * 15,
-          n: M.ctvrtiny[i].length,
-          summary: radekSouhrnu(souhrn(M.ctvrtiny[i])),
+          n: M.quarters[i].length,
+          summary: summaryRow(summary(M.quarters[i])),
         }),
       );
-    radky.push(tx('perf.scroll', { s: POSUN_MS / 1000, n: M.posun.length, summary: radekSouhrnu(souhrn(M.posun)) }));
-    radky.push(CASTI.souhrn());
-    if (M.dlouhe.length) radky.push(tx('diag.longFrames'));
-    for (const x of CASTI.nejdelsi(M.dlouhe))
-      radky.push(tx(x.skryto ? 'perf.longHidden' : 'perf.long', { t: x.t, ms: Math.round(x.ms) }), CASTI.radek(x));
-    return radky.join('\n');
+    rows.push(tx('perf.scroll', { s: SCROLL_MS / 1000, n: M.shift.length, summary: summaryRow(summary(M.shift)) }));
+    rows.push(PARTS.summary());
+    if (M.longFrames.length) rows.push(tx('diag.longFrames'));
+    for (const x of PARTS.longest(M.longFrames))
+      rows.push(tx(x.hiddenBy ? 'perf.longHidden' : 'perf.long', { t: x.t, ms: Math.round(x.ms) }), PARTS.row(x));
+    return rows.join('\n');
   };
 
-  const kopiruj = async (text, btn = btnK, jm = 'diag.copy') => {
+  const copyTex = async (text, btn = btnK, kind = 'diag.copy') => {
     let ok = false;
     try {
       await navigator.clipboard.writeText(text);
@@ -157,59 +159,59 @@ if (new URLSearchParams(location.search).has('vykon')) {
       t.remove();
     }
     btn.textContent = tx(ok ? 'diag.copied' : 'diag.copyFailed');
-    setTimeout(() => (btn.textContent = tx(jm)), 2500);
+    setTimeout(() => (btn.textContent = tx(kind)), 2500);
   };
-  btnK.onclick = () => kopiruj(zprava());
-  btnZ.onclick = () => kopiruj(ZAZNAMNIK.text(CH), btnZ, 'rec.copy');
+  btnK.onclick = () => copyTex(message());
+  btnRecord.onclick = () => copyTex(RECORDER.text(CH), btnRecord, 'rec.copy');
 
-  const vykresli = CASTI.mer('panel', () => {
-    if (M && M.bezi)
-      pre.textContent = [
-        tx('perf.progress', { s: (M.ted / 1000).toFixed(1) }),
-        tx('perf.frames', { n: M.vse.length }),
-        tx(M.ted < POSUN_MS ? 'perf.moving' : 'perf.still'),
-        `MERIT: ${M.merit0} → ${MERIT}`,
+  const drawAll = PARTS.scale('panel', () => {
+    if (M && M.running)
+      preEl.textContent = [
+        tx('perf.progress', { s: (M.now / 1000).toFixed(1) }),
+        tx('perf.frames', { n: M.all.length }),
+        tx(M.now < SCROLL_MS ? 'perf.moving' : 'perf.still'),
+        `RES_SCALE: ${M.merit0} → ${RES_SCALE}`,
       ].join('\n');
-    else if (M && M.hotovo) pre.textContent = zprava();
+    else if (M && M.finished) preEl.textContent = message();
   });
-  // Před měřením panel ukazuje velikost okna a drží ji aktuální při otáčení a skládání
-  const pripraveno = () => {
-    if (!M) pre.textContent = zprava();
+  // Before the measurement the panel shows the size of the window and keeps it up to date while turning and folding
+  const prepared = () => {
+    if (!M) preEl.textContent = message();
   };
-  pripraveno();
-  addEventListener('resize', pripraveno);
+  prepared();
+  addEventListener('resize', prepared);
 
   btnM.onclick = () => {
-    if (M && M.bezi) return;
-    const cy = Math.max(DOLE, Math.min(NAHORE, kam.cy));
-    // z místa, kde kamera stojí, sjede dolů až na DOLE a vrátí se; když už je dole, vyjede nahoru
-    const doCy = cy - DOLE < 20 ? NAHORE : DOLE;
+    if (M && M.running) return;
+    const cy = Math.max(BOTTOM, Math.min(TOP, whereTo.cy));
+    // from where the camera stands it goes down to BOTTOM and returns; when it is already down, it goes up
+    const toCy = cy - BOTTOM < 20 ? TOP : BOTTOM;
     M = {
-      bezi: true,
-      hotovo: false,
+      running: true,
+      finished: false,
       start: 0,
       prev: 0,
-      ted: 0,
-      posledKresba: 0,
-      doba: 0,
-      merit0: MERIT,
-      stup0: merI,
-      odCy: cy,
-      doCy,
-      vratil: false,
-      vse: [],
-      ctvrtiny: [[], [], [], []],
-      posun: [],
-      dlouhe: [],
+      now: 0,
+      lastDrawing: 0,
+      period: 0,
+      merit0: RES_SCALE,
+      degree0: measuredIdx,
+      fromCy: cy,
+      toCy,
+      returned: false,
+      all: [],
+      quarters: [[], [], [], []],
+      shift: [],
+      longFrames: [],
     };
     btnM.disabled = true;
     btnM.textContent = tx('perf.measuring');
-    pre.textContent = tx('perf.progress', { s: '0.0' });
+    preEl.textContent = tx('perf.progress', { s: '0.0' });
   };
 
-  const tik = (t) => {
-    requestAnimationFrame(tik);
-    if (!M || !M.bezi) return;
+  const tick = (t) => {
+    requestAnimationFrame(tick);
+    if (!M || !M.running) return;
     if (!M.start) {
       M.start = M.prev = t;
       return;
@@ -217,38 +219,38 @@ if (new URLSearchParams(location.search).has('vykon')) {
     const d = t - M.prev;
     M.prev = t;
     const el = t - M.start;
-    const posouva = el < POSUN_MS;
-    if (posouva) {
-      const p = Math.max(0, Math.min(1, el / POSUN_MS));
+    const shifts = el < SCROLL_MS;
+    if (shifts) {
+      const p = Math.max(0, Math.min(1, el / SCROLL_MS));
       const f = p < 0.5 ? p * 2 : (1 - p) * 2;
       const s = f * f * (3 - 2 * f);
-      kam.cy = Math.max(DOLE, Math.min(NAHORE, M.odCy + (M.doCy - M.odCy) * s));
-    } else if (!M.vratil) {
-      kam.cy = Math.max(DOLE, Math.min(NAHORE, M.odCy));
-      M.vratil = true;
+      whereTo.cy = Math.max(BOTTOM, Math.min(TOP, M.fromCy + (M.toCy - M.fromCy) * s));
+    } else if (!M.returned) {
+      whereTo.cy = Math.max(BOTTOM, Math.min(TOP, M.fromCy));
+      M.returned = true;
     }
     if (d > 0) {
-      M.vse.push(d);
-      // posouvání se do čtvrtin nepočítá, jinak by první nešla srovnat s ostatními
-      if (posouva) M.posun.push(d);
-      else M.ctvrtiny[Math.min(3, Math.floor(el / 15000))].push(d);
+      M.all.push(d);
+      // moving does not count to the quarters, otherwise the first one could not be compared with the others
+      if (shifts) M.shift.push(d);
+      else M.quarters[Math.min(3, Math.floor(el / 15000))].push(d);
     }
-    const c = CASTI.snimek;
-    if (c && c.ms > CASTI.DLOUHY) M.dlouhe.push({ ...c, t: (el / 1000).toFixed(1) });
-    M.ted = el;
-    if (el >= DUR) {
-      M.bezi = false;
-      M.hotovo = true;
-      M.doba = el;
+    const c = PARTS.renderFrame;
+    if (c && c.ms > PARTS.LONG_MS) M.longFrames.push({ ...c, t: (el / 1000).toFixed(1) });
+    M.now = el;
+    if (el >= DURATION) {
+      M.running = false;
+      M.finished = true;
+      M.period = el;
       btnM.disabled = false;
       btnM.textContent = tx('perf.again');
-      vykresli();
+      drawAll();
       return;
     }
-    if (t - M.posledKresba > 400) {
-      M.posledKresba = t;
-      vykresli();
+    if (t - M.lastDrawing > 400) {
+      M.lastDrawing = t;
+      drawAll();
     }
   };
-  requestAnimationFrame(tik);
+  requestAnimationFrame(tick);
 }
