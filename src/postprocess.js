@@ -271,6 +271,28 @@ vec2 vlni(float mk){
   vec3 pr=proud(vec3(w,0.),.7);
   return vec2(.0062/as*pr.x,.0045*pr.y)*uSi*mk;
 }
+// kolmice k povrchu v bodě p z hloubky vedlejších bodů; bere se ten bližší z každé dvojice, ať se nepočítá přes hranu.
+// Krok je přesně jeden bod hloubky, jinde se hloubka zaokrouhlí na souseda a světlo zrní.
+vec3 bod(vec2 u){
+  vec4 h=uIVP*vec4(u*2.-1.,textureLod(uHl,u,0.).r*2.-1.,1.);
+  return h.xyz/h.w;
+}
+vec3 povrch(vec2 u,vec3 p){
+  vec2 t=1./vec2(textureSize(uHl,0));
+  vec3 a=bod(u+vec2(t.x,0.))-p,b=p-bod(u-vec2(t.x,0.)),c=bod(u+vec2(0.,t.y))-p,d=p-bod(u-vec2(0.,t.y));
+  return normalize(cross(dot(a,a)<dot(b,b)?a:b,dot(c,c)<dot(d,d)?c:d)+vec3(0.,0.,1e-5));
+}
+// Záloha je celý útes z dálky, takže je v ní o hodně víc vody než v pohledu zblízka a tmavá skála by v ní zmodrala.
+// Voda mezi zálohou a bodem p se odečte a přidá se ta, která je před bodem doopravdy. Červené z dálky skoro nic nezbývá,
+// proto se odstín drží v mezích, jaké skála a korály mají. Ostrých obrazů se to netýká.
+vec3 blize(vec3 c,vec3 p){
+  if(uZa<.5)return c;
+  vec3 v=p-uOb;
+  float d=length(v);
+  vec3 e=exp(-uSig*d*.01);
+  c=max(max(c-voda(v/d)*(1.-e),0.)/max(e,.15),(uHor+uNah)*.03); // úplně černá není ani škvíra ve stínu
+  return mlha(vec3(clamp(c.r,c.g*.8,c.g*1.8),c.g,min(c.b,c.g*1.1)),p);
+}
 void main(){
   vec2 u=q,du;
   float z=textureLod(uHl,u,0.).r;
@@ -305,28 +327,39 @@ void main(){
       dt=texture(uDet,(p.xy+p.zz*.6)*.035).g*.65+texture(uDet,(p.yx-p.zz*.4)*.11).g*.35;
     c=f>.999?vec3(0.):mix(mlha(vec3(.085,.075,.07)*(uNah*.42+uHor*1.6+uSl*.012)*(.3+1.4*dt)*ut(p.y),p),mix(texture(uGa,am).rgb,texture(uGb,em).rgb,kz)*(.35+1.3*dt),.10+.80*ven);
     if(f<.999){
+      // Místo, které žádný obraz neviděl (bok korálu v zatáčce), převezme barvu okolní skály. Blízko díry se bere ostrý obraz,
+      // dál jeho rozostřená podoba: stačí na ni pár vzorků, takže plocha nezrní. Čím bližší hloubka, tím větší váha; jiná hloubka
+      // se ale nevyřadí, jinak by ve velké díře nezbylo nic a zůstala by hnědá. Za krajem obrazu pokračuje jeho zrcadlo.
+      // Tvar dodá světlo na skutečném povrchu, odvrácené a zastíněné strany jsou tmavší a chladnější; bez něj by z korálu byla
+      // plochá skvrna a z tmavé škvíry u murény světlá. Se stínem útesu čte program 16 textur, víc jich WebGL ani WebGPU nezaručí.
       vec4 g=vec4(0.);
-      float asp=float(textureSize(uZ0,0).y)/float(textureSize(uZ0,0).x),
-        j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),dp=length(p-uOko),
-        tl_=2.5*pow(max(1.,dp/70.),1.6);
+      float asp=float(textureSize(uZ0,0).y)/float(textureSize(uZ0,0).x),dp=length(p-uOko),
+        tl_=2.5*pow(max(1.,dp/70.),1.6),dv=0.;
       for(int i=0;i<28;i++){
-        float n=(float(i)+.5)/28.,an=float(i)*2.39996+j*6.28;
+        float n=(float(i)+.5)/28.,an=float(i)*2.39996,ro=smoothstep(.06,.25,n);
         vec2 v=vec2(cos(an)*asp,sin(an))*(.004+.16*n*n);
         for(int k=0;k<2;k++){
-          vec2 x=(k==0?e.xy:a.xy)+v;
-          if(any(lessThan(x,vec2(.01)))||any(greaterThan(x,vec2(.99))))continue;
+          vec2 x=clamp(1.-abs(1.-abs((k==0?e.xy:a.xy)+v)),.015,.985);
           float D=li(k==0?textureLod(uHb,x,0.).r:textureLod(uHa,x,0.).r);
-          float w1=(1.-smoothstep(tl_,tl_*3.,abs(D-dp)))/(.02+n)*(k==0?rb:ra);
-          if(w1>.01){
+          float od=(D-dp)/(tl_*2.),w1=1./(1.+od*od)/(.02+n)*(k==0?rb:ra);
+          if(w1>.002){
             vec3 y=k==0?textureLod(uW0,x,0.).rgb+textureLod(uW1,x,0.).rgb*.45:textureLod(uZ0,x,0.).rgb+
               textureLod(uZ1,x,0.).rgb*.45;
+            y=mix(y,(k==0?textureLod(uGb,x,0.).rgb:textureLod(uGa,x,0.).rgb)*(.55+.9*dt),ro);
             g+=vec4(y,1.)*w1;
+            dv+=D*w1;
           }
         }
       }
-      c=mix(c,g.rgb/max(g.a,1e-4),smoothstep(.1,.8,g.a));
+      g.rgb/=max(g.a,1e-4);
+      // barva z bližší skály na vzdálené: zbytek cesty je voda
+      g.rgb=mlha(g.rgb,uOko+(p-uOko)/dp*max(dp-dv/max(g.a,1e-4),0.));
+      // světlo mění jen skálu, ne vodu před ní, jinak by odvrácené strany v dálce ztmavly
+      vec3 vo=mlha(vec3(0.),p),kn=povrch(u,p);
+      c=vo+max(mix(c,g.rgb,smoothstep(.02,.3,g.a))-vo,0.)*mix(vec3(.36,.47,.49),vec3(1.3,1.26,1.2),max(dot(kn,uS),0.)*stinM(p+kn*.3));
     }
-    c=mix(c,texture(uZ0,a.xy-du).rgb*wa+texture(uW0,e.xy-du).rgb*wb,f);
+    vec3 zb=blize(texture(uW0,e.xy-du).rgb,p);
+    c=mix(c,texture(uZ0,a.xy-du).rgb*wa+zb.rgb*wb,f);
   }
   if(s.r+s.g+s.b>.0008){
     st=mix(1.,stinR(p),.88)*uMr;
