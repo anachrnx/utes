@@ -504,7 +504,7 @@ async function main() {
   if (ma('list')) {
     const { reused, running } = afterBuild(sortOut(), browser ? buildTask(cache).reason : null);
     byLength(running);
-    if (reused.length) console.log(`reused: (${reused.length}): ${names(reused)}`);
+    if (reused.length) console.log(`reused (${reused.length}): ${names(reused)}`);
     if (running.length) console.log(`will run (${running.length}), estimate ${secondsText(estimate([], running, P))}:`);
     for (const u of running) console.log(`  ${u.kind.padEnd(24)} ${secondsText(u.waits).padStart(8)}  ${u.reason}`);
     return;

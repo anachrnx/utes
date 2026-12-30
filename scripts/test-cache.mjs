@@ -191,7 +191,7 @@ export function openCache({ root = '.', folder = cacheFolder(root), browser = ()
     if (!changed.length) return null;
     // first what somebody really changed, not the build that came out of it
     const f = (changed.find((k) => !BUILT.test(k.split('|')[1])) || changed[0]).split('|')[1];
-    return `change in ${f}${changed.length > 1 ? ` a ${changed.length - 1} more` : ''}`;
+    return `change in ${f}${changed.length > 1 ? ` and ${changed.length - 1} more` : ''}`;
   };
   return {
     folder,
