@@ -68,6 +68,7 @@ const over = (jm, ok, co = '') => {
   over('výpis testů pozná celý test od dílů', jmena(D) == 'film-full' && jmena([D[2], D[0]]) == 'film-full 1/5 3/5', jmena([D[2], D[0]]));
   over('odhad: čtyři najednou', odhad([], [N(3), N(3), N(3), N(3)], P) == 3);
   over('odhad: prohlížeče po jednom', odhad([], [W(5), W(5)], P) == 10);
+  over('odhad: test, který běží déle než měl, neslibuje konec za chvilku', odhad([{ ...W(5), uz: 400 }], [], P) == 100);
   over('odhad: běžící test se počítá zbytkem', odhad([{ ...W(5), uz: 3 }], [W(5)], P) == 7);
 }
 

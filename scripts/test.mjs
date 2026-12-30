@@ -180,7 +180,8 @@ const vejdeSe = (u, bezi, P) =>
   bezi.reduce((a, x) => a + cena(x, P), 0) + cena(u, P) <= P.rozpocet && (u.druh != 'web' || bezi.filter((x) => x.druh == 'web').length < P.web);
 export function odhad(bezi, fronta, P) {
   let cas = 0,
-    B = bezi.map((u) => ({ u, konec: Math.max(0.5, u.ceka - u.uz) }));
+    // kdo už běží déle, než měl, asi hned neskončí: počítá se mu ještě čtvrtina toho, co uběhlo
+    B = bezi.map((u) => ({ u, konec: u.uz < u.ceka ? Math.max(0.5, u.ceka - u.uz) : Math.max(0.5, u.uz / 4) }));
   const F = [...fronta];
   for (;;) {
     for (let i = 0; i < F.length; i++) if (vejdeSe(F[i], B.map((b) => b.u), P)) B.push({ u: F[i], konec: cas + F.splice(i--, 1)[0].ceka });
