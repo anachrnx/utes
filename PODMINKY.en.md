@@ -4,15 +4,15 @@
 
 ## Use
 
-Útes is free and comes as it is, without warranty. It may change at any time, stop running or lose saved progress.
+Útes is free and provided as is, without warranty. It may change at any time, stop running or lose saved progress.
 
-The source code is under the MIT licence (file LICENSE). Models by other authors have their own licences, which the MIT licence does not change.
+The source code is under the MIT licence (see the LICENSE file). Models by other authors have their own licences, which the MIT licence does not change.
 
 ## Privacy
 
 Útes has no accounts, ads, cookies or visitor tracking.
 
-Game progress, settings from the Menu, the picture quality your device can keep up with, the names of the fish and a limited history of the reef are stored only in your browser. The history holds events on the reef and the course of the ecosystem values; older samples are sparser and the number of records is limited. Demo addresses keep the history in memory only. The browser also keeps downloaded models, images and narrator recordings so it does not download them again next time. You can delete everything by clearing the site data.
+Game progress, settings from the Menu, the picture quality your device can keep up with, the names of the fish and a limited history of the reef are stored only in your browser. The history holds events on the reef and how the ecosystem values changed. Older records are sparser and their number is limited. Demo addresses keep the history in memory only, so it is gone once you close the page. The browser also keeps downloaded models, images and narrator recordings so that it does not have to download them again. To delete everything, clear the site data in your browser.
 
 The website is hosted by Cloudflare Pages. When you visit, Cloudflare processes technical data including your IP address under its own policies.
 

@@ -10,7 +10,7 @@ Zdrojový kód je pod licencí MIT (soubor LICENSE). Modely od jiných autorů m
 
 Útes nemá účty, reklamy, cookies ani měření návštěvnosti.
 
-Postup hry, nastavení z Menu, kvalita obrazu, kterou tvoje zařízení plynule zvládá, jména ryb a omezená historie útesu se ukládají jen v tvém prohlížeči. Historie obsahuje události na útesu a průběh hodnot ekosystému; starší vzorky jsou řidší a počet záznamů je omezený. Ukázkové adresy ukládají historii jen do paměti. Prohlížeč si také nechává stažené modely, obrázky a nahrávky vypravěče, aby je příště nestahoval znovu. Všechno smažeš smazáním dat stránky.
+Postup hry, nastavení z Menu, kvalita obrazu, kterou tvoje zařízení plynule zvládá, jména ryb a omezená historie útesu se ukládají jen v tvém prohlížeči. V historii jsou události na útesu a to, jak se měnily hodnoty ekosystému. Starší záznamy jsou řidší a jejich počet je omezený. Na ukázkových adresách se historie drží jen v paměti a po zavření stránky zmizí. Prohlížeč si také nechává stažené modely, obrázky a nahrávky vypravěče, aby je příště nestahoval znovu. Všechno odstraníš tím, že v prohlížeči smažeš data stránky.
 
 Web hostuje Cloudflare Pages. Cloudflare při návštěvě zpracovává technické údaje včetně IP adresy podle svých vlastních zásad.
 
