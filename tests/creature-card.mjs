@@ -99,7 +99,7 @@ window.__cardTest = {
       inCard: !!(e && document.activeElement && e.contains(document.activeElement)),
       zrna: ZRNA.length,
       krmeni: EKO_HIST.u.filter((u) => u[1] == 'krmeni').length,
-      kam: [kam.x, kam.y, kam.cx, kam.cy],
+      uhel: ((VOLNA_POZA && VOLNA_POZA()) || { a: 0 }).a * 57.29578, // o kolik je kamera otočená kolem útesu
       roz: PL.roz,
       vw: PL.vw,
       vh: PL.vh,
@@ -429,7 +429,7 @@ const PRIPADY = [
     const poTapu = await p.evaluate(() => __cardTest.state());
     over('klepnutí na tvora neotevře kartu a nakrmí', poTapu.hidden && (poTapu.zrna > pred.zrna || poTapu.krmeni > pred.krmeni), `zrna ${pred.zrna}→${poTapu.zrna}, krmení ${pred.krmeni}→${poTapu.krmeni}`);
 
-    // tažení od tvora posune kameru, neotevře kartu a nenakrmí
+    // tažení od tvora do strany otočí kameru, neotevře kartu a nenakrmí
     t = await vyber(p, new Set(), true);
     const predD = await p.evaluate(() => __cardTest.state());
     const dx = t.x < 300 ? 90 : -90;
@@ -444,9 +444,9 @@ const PRIPADY = [
     await p.waitForTimeout(120);
     const poDragu = await p.evaluate(() => __cardTest.state());
     over(
-      'tažení neotevře kartu a posune kameru',
-      poDragu.hidden && Math.abs(poDragu.kam[2] - predD.kam[2]) + Math.abs(poDragu.kam[1] - predD.kam[1]) > 0.01 && poDragu.krmeni === predD.krmeni,
-      `karta ${poDragu.hidden ? 'zavřená' : 'otevřená'}, kam ${predD.kam.map((x) => x.toFixed(2)).join(',')} → ${poDragu.kam.map((x) => x.toFixed(2)).join(',')}`,
+      'tažení neotevře kartu a otočí kameru',
+      poDragu.hidden && Math.abs(poDragu.uhel - predD.uhel) > 5 && poDragu.krmeni === predD.krmeni,
+      `karta ${poDragu.hidden ? 'zavřená' : 'otevřená'}, úhel ${predD.uhel.toFixed(1)} → ${poDragu.uhel.toFixed(1)}°`,
     );
 
     // klávesnice: Enter uprostřed obrazu otevře kartu a Esc vrátí fokus na plátno
