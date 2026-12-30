@@ -8,8 +8,19 @@ const ANK = (() => {
 })();
 let sD = 77;
 const dn = () => (sD = (sD * 16807) % 2147483647) / 2147483647; // vlastní náhoda: drobní obyvatelé bydlí pokaždé na stejném místě
-const okolA = (p, r, f = () => true) =>
-  ANK.filter((a) => Math.abs(a.p[1] - p[1]) < r && Math.hypot(a.p[0] - p[0], a.p[1] - p[1], a.p[2] - p[2]) < r && f(a));
+// souřadnice zvlášť za sebou: hledání okolo zvířete prochází tisíce míst každou chvíli a většinu vyřadí hned první osa
+const ANKP = Float32Array.from(ANK.flatMap((a) => a.p)),
+  okolA = (p, r, f) => {
+    const o = [];
+    for (let i = 0, j = 0; i < ANK.length; i++, j += 3) {
+      const y = ANKP[j + 1] - p[1];
+      if (y >= r || y <= -r) continue;
+      const x = ANKP[j] - p[0];
+      if (x >= r || x <= -r) continue;
+      if (Math.hypot(x, y, ANKP[j + 2] - p[2]) < r && (!f || f(ANK[i]))) o.push(ANK[i]);
+    }
+    return o;
+  };
 // místo, na které divák opravdu vidí: nezakrývá ho skála ani žádný korál, ani až doroste
 const odkryte = (a) => {
   const o = [-4, a.p[1] + 2, 79],
@@ -479,7 +490,7 @@ const CERVI = (() => {
           M = c.M || [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
           k = Math.hypot(M[0], M[1], M[2]) || 1,
           N = [0, 1, 2].map((j) => (M[j] * m[0] + M[4 + j] * m[1] + M[8 + j] * m[2]) / k);
-        if (N[2] < 0.3 || N[1] < -0.25 || w.some((x) => Math.hypot(...x.q.map((v, j) => v - q[j])) < 2.3)) continue;
+        if (N[2] < 0.3 || N[1] < -0.25 || w.some((x) => vzdal(x.q, q) < 2.3)) continue;
         w.push({ q, m, ot: dn() * 6.28, k: 0.76 + dn() * 0.46, b: CB[(dn() * CB.length) | 0], e: 1, s: 0, f: dn() });
       }
       G.push({ c, w, den: c.den + 5 });
@@ -495,7 +506,7 @@ const CERVI = (() => {
     const w = [];
     for (let i = 0; i < 80 && w.length < 4 && o.length; i++) {
       const a = o[(dn() * o.length) | 0];
-      if (w.some((q) => Math.hypot(...q.p.map((v, j) => v - a.p[j])) < 2.4)) continue;
+      if (w.some((q) => vzdal(q.p, a.p) < 2.4)) continue;
       w.push({
         p: a.p,
         n: a.n,
@@ -527,7 +538,7 @@ const cervUmisti = () => {
     }
     for (const w of g.w) w.M = matD(w.p, norm(w.n.map((v, i) => v + [0, 0.25, 0.35][i])), w.ot, w.k);
     g.p = [0, 1, 2].map((j) => g.w.reduce((a, w) => a + w.p[j], 0) / g.w.length);
-    g.rr = Math.max(...g.w.map((w) => Math.hypot(...w.p.map((v, j) => v - g.p[j])))) + 2;
+    g.rr = Math.max(...g.w.map((w) => vzdal(w.p, g.p))) + 2;
   }
 };
 const cesta = (a, cil, krok, n, f = () => true) => {
@@ -538,7 +549,7 @@ const cesta = (a, cil, krok, n, f = () => true) => {
     let b = null,
       bs = -1e9;
     for (const q of o) {
-      const s = cil(q, a) - Math.hypot(...q.p.map((v, j) => v - t.p[j])) * 0.03;
+      const s = cil(q, a) - vzdal(q.p, t.p) * 0.03;
       if (s > bs) {
         bs = s;
         b = q;
@@ -562,9 +573,11 @@ const naCeste = (C, u) => {
 // ježek má kolem sebe dlouhé trny: celý jejich dosah musí zůstat mimo korály, i dorostlé, a to po celé cestě. Měří se k vrcholům skutečných tvarů
 const TRNY = (() => {
   const d0 = DNU,
+    u0 = KORUB,
     M = {},
     O = [];
   DNU = 199;
+  KORUB = 0;
   rust();
   for (const c of KOR) {
     if (c.hl || c.jm == 'sasanka') {
@@ -583,9 +596,10 @@ const TRNY = (() => {
     const m = c.M,
       B = M[c.jm].map((q) => [0, 1, 2].map((j) => m[j] * q[0] + m[4 + j] * q[1] + m[8 + j] * q[2] + m[12 + j])),
       p = [0, 1, 2].map((j) => m[12 + j]);
-    O.push({ p, r: Math.max(...B.map((q) => Math.hypot(...q.map((v, j) => v - p[j])))), B, t: 0 });
+    O.push({ p, r: Math.max(...B.map((q) => vzdal(q, p))), B, t: 0 });
   }
   DNU = d0;
+  KORUB = u0;
   rust();
   return O;
 })();
@@ -616,7 +630,7 @@ const STAN = (() => {
         a.n[1] * 0.5 +
         z * 0.02 +
         Math.min(8, odstup(...q)) * 0.12 +
-        Math.min(16, Math.hypot(...a.p.map((v, i) => v - SAS.p[i]))) * 0.06;
+        Math.min(16, vzdal(a.p, SAS.p)) * 0.06;
     if (s > bs) {
       bs = s;
       b = a;
@@ -678,7 +692,7 @@ const JEZCI = [
       C: cesta(
         a,
         (q, z) =>
-          q.O * 1.2 + q.n[1] * 0.5 + q.n[2] * 0.3 + Math.min(12, Math.hypot(...q.p.map((v, j) => v - z.p[j]))) * 0.09,
+          q.O * 1.2 + q.n[1] * 0.5 + q.n[2] * 0.3 + Math.min(12, vzdal(q.p, z.p)) * 0.09,
         4.2,
         7,
         volne,
@@ -720,9 +734,9 @@ const PLZI = [
 const KREV = STAN
   ? (() => {
       const o = okolA(STAN.p, 17, (a) => a.n[1] > 0.25 && a.n[2] > 0.05 && a.O > 0.5 && a.p[2] > -8 && odkryte(a)).sort(
-        (a, b) => Math.hypot(...a.p.map((v, i) => v - STAN.p[i])) - Math.hypot(...b.p.map((v, i) => v - STAN.p[i])),
+        (a, b) => vzdal(a.p, STAN.p) - vzdal(b.p, STAN.p),
       );
-      const b = o[0] && o.find((a) => Math.hypot(...a.p.map((v, i) => v - o[0].p[i])) > 5);
+      const b = o[0] && o.find((a) => vzdal(a.p, o[0].p) > 5);
       return [o[0], b].filter(Boolean);
     })().map((a, i) => ({ a, ot: i * 2.6 + 0.4, k: 0.8 - 0.12 * i, f: i * 3 }))
   : [];
@@ -739,11 +753,11 @@ function drobKrok(dt) {
     if (g.je && Math.abs(g.p[1] - OKO[1]) < pasVidet(45)) {
       const bl = R_.filter((F) => {
         const m = g.rr + (F.dl || 18) + 6;
-        return !daleko(F.p, g.p, m) && Math.hypot(...F.p.map((v, i) => v - g.p[i])) < m;
+        return !daleko(F.p, g.p, m) && vzdal(F.p, g.p) < m;
       });
       for (const w of g.w) {
         w.s -= dt;
-        let lek = plasi && Math.hypot(...plasi.map((v, i) => v - w.p[i])) < 13;
+        let lek = plasi && vzdal(plasi, w.p) < 13;
         if (!lek)
           for (const F of bl) {
             const d = Math.hypot(...w.p.map((v, i) => v - F.p[i] - F.f[i] * (F.dl || 0) * 0.4));
@@ -789,7 +803,7 @@ function drobKrok(dt) {
       }
       if (b) {
         P.b = b;
-        P.L = Math.hypot(...b.p.map((v, i) => v - P.a.p[i]));
+        P.L = vzdal(b.p, P.a.p);
         P.t = 0;
         P.sm = norm(
           P.sm.map(
@@ -983,7 +997,7 @@ function chovani(dt) {
   } else if (!film && C && STAN && klid && (kliT -= dt) < 0) {
     // na řadu jde ten, koho paraziti trápí nejvíc; čistá ryba nemá proč přijít
     const k = RYBY.filter(
-      (F) => volny(F) && !F.ukr && F.po.paraziti > 0.3 && Math.hypot(...F.p.map((v, i) => v - STAN.p[i])) < 70,
+      (F) => volny(F) && !F.ukr && F.po.paraziti > 0.3 && vzdal(F.p, STAN.p) < 70,
     ).sort((a, b) => b.po.paraziti - a.po.paraziti)[0];
     if (k) {
       k.klient = true;
@@ -1008,7 +1022,7 @@ function chovani(dt) {
             (G.n == 'zluty' || G.n == 'modry') &&
             volny(G) &&
             !G.ukr &&
-            Math.hypot(...G.p.map((v, i) => v - A.p[i])) < 27,
+            vzdal(G.p, A.p) < 27,
         );
         if (G) {
           HON = { A, G, t: 2.4 + rn() * 1.4 };
@@ -1025,7 +1039,7 @@ function zijChovani(F, dt) {
   if (F.cist) return (zijCistic(F, dt), true);
   if (F.klient && KLI) {
     const c = kStanici(F),
-      l = Math.hypot(...c.map((v, i) => v - F.p[i]));
+      l = vzdal(c, F.p);
     if (!KLI.tam && l > 4) pluj(F, c, dt, mez(2, F.rych * 1.15, 1.5 + l * 0.4), { kUkolu: 1 });
     else {
       if (!KLI.tam) {
@@ -1102,8 +1116,8 @@ function ukryt(F) {
     const p = a.p.map((v, k) => v + a.n[k] * F.dl * 0.62),
       o = odstup(...p);
     if (o < F.dl * 0.5 || o > F.dl * 0.95) continue;
-    if (SAS.v && Math.hypot(...p.map((v, k) => v - SAS.p[k])) < 13 + F.dl) continue;
-    if (RYBY.some((G) => G !== F && G.ukr && Math.hypot(...p.map((v, k) => v - G.ukr.p[k])) < (F.dl + G.dl) * 1.4))
+    if (SAS.v && vzdal(p, SAS.p) < 13 + F.dl) continue;
+    if (RYBY.some((G) => G !== F && G.ukr && vzdal(p, G.ukr.p) < (F.dl + G.dl) * 1.4))
       continue;
     const kryt = [
       [1, 0, 0],
@@ -1113,7 +1127,7 @@ function ukryt(F) {
     const s =
       kryt * 0.5 -
       a.O * 0.8 -
-      Math.hypot(...p.map((v, k) => v - F.p[k])) * (vNoci() ? 0.014 : 0.045) + // ve dne se schová kousek od místa, kde je
+      vzdal(p, F.p) * (vNoci() ? 0.014 : 0.045) + // ve dne se schová kousek od místa, kde je
       (vid && Math.abs(p[1] - OKO[1] + 2) < 13 && Math.abs(p[0] - OKO[0]) < 13 * Math.min(1.6, cv.width / cv.height)
         ? 0.9
         : 0);
@@ -1198,7 +1212,7 @@ function zijCistic(F, dt) {
       c = [0, 1, 2].map(
         (i) => G.p[i] + (m[i] * F.cm[0] + m[4 + i] * F.cm[1] + m[8 + i] * F.cm[2] * r * Math.sign(m[10] || 1)) / k,
       ),
-      l = Math.hypot(...c.map((v, i) => v - F.p[i]));
+      l = vzdal(c, F.p);
     if (l > 2.2) pluj(F, c, dt, mez(3, 11, 2.5 + l * 1.3), { kUkolu: 1, tesne: 1 });
     else visi(F, c, G.yaw + (F.cm[0] > 0 ? 2.7 : 0.4) + Math.sin(T * 5) * 0.12, dt, 5);
   } else {
@@ -1208,7 +1222,7 @@ function zijCistic(F, dt) {
         dom[1] + 2 + Math.sin(T * 2.5) * 1.3 * z,
         dom[2] + Math.cos(T * 0.42) * 2.5,
       ];
-    pluj(F, c, dt, mez(1.4, 8, Math.hypot(...c.map((v, i) => v - F.p[i])) * 1.1), { kUkolu: 1, tesne: 1 });
+    pluj(F, c, dt, mez(1.4, 8, vzdal(c, F.p) * 1.1), { kUkolu: 1, tesne: 1 });
   }
   pohon(F, dt, 0.6);
 }

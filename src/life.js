@@ -102,9 +102,21 @@ if (SLUZBA) {
 if (!H.has('dni')) {
   DNU = ST.dny - (ST.den == denTed() ? 1 : 0);
   DNU = Math.max(0, DNU);
-  rust();
-  KUL = KOUL();
+  ekoRustKoralu();
 } // co dnes přibylo, je vidět až při dalším otevření
+// skutečný věk uloženého útesu; posuvník Stáří a zrychlený čas mění DNU jen na obrazovce a nesmí se dostat do uložených dat
+const denUtesu = () => (NAHLED ? DNU : Math.min(DNU, ST.dny));
+// Posune věk útesu na obrazovce dopředu (zrychlený čas, tlačítka Posunout). Korály dorostou, noví obyvatelé připlují.
+let vekZbytek = 0;
+function utesZestarne(dny) {
+  vekZbytek += dny;
+  const d = Math.floor(vekZbytek + 1e-9);
+  if (d < 1) return;
+  vekZbytek -= d;
+  const pred = DNU;
+  DNU = Math.min(OSA_MAX_DEN, DNU + d);
+  if (DNU != pred) osaPribyli(pred, DNU);
+}
 const UVOD0 = H.has('uvod') || (!NAHLED && ST.prvni);
 let UVOD = UVOD0;
 // ---- ryby
@@ -198,7 +210,7 @@ const volno = (c, m) => {
     bo = -99;
   for (let i = 0; i < 120; i++) {
     const p = i ? [c[0] + (rn() - 0.5) * 50, c[1] + (rn() - 0.5) * 24, c[2] + (rn() - 0.5) * 30] : c,
-      o = Math.min(m, odstup(...p)) - Math.hypot(...p.map((v, k) => v - c[k])) * 0.05;
+      o = Math.min(m, odstup(...p)) - vzdal(p, c) * 0.05;
     if (o > bo) {
       bo = o;
       b = p;
@@ -641,7 +653,7 @@ function zivotKresli(s) {
   const MANTA_F = HOST && HOST.kdo == 'manta' && HOST.draha ? HOST : null; // ve filmu pluje i mezi rybami, ve hře vždy daleko za nimi
   if (HOST && HOST.kdo == 'manta' && !MANTA_F) rybaVrstva(s, [HOST]);
   const ZEL = HOST && HOST.kdo == 'zelva' ? HOST : null,
-    hlo_ = (F) => Math.hypot(...F.p.map((v, i) => v - OKO[i]));
+    hlo_ = (F) => vzdal(F.p, OKO);
   let zelva = ZEL;
   // ryba v tlamě murény se kreslí s ní do jednoho plátna, jinak by ji čelisti a hrdlo nikdy nezakryly
   const sousto = LOV && LOV.D.had && LOV.K.chycen && !LOV.K.snedena ? LOV.K : null;
@@ -661,7 +673,7 @@ function zivotKresli(s) {
           D = [],
           V = [];
         for (const F of RYBY.filter((F, i) => F.host || i < zobrazenych()))
-          if (!F.mimo && F !== sousto) (sf && Math.hypot(...F.p.map((v, i) => v - sf.p[i])) < sf.rr + F.dl ? D : V).push(F);
+          if (!F.mimo && F !== sousto) (sf && vzdal(F.p, sf.p) < sf.rr + F.dl ? D : V).push(F);
         return [...V.map((F) => [F]), ...(sf ? [[sf, ...D]] : [])];
       })(),
     ]
@@ -772,15 +784,12 @@ addEventListener('pointerdown', (e) => {
   dr = {
     x: e.clientX,
     y: e.clientY,
-    a: kam.cx,
     b: kam.cy,
     m: 0,
-    px: e.clientX,
     py: e.clientY,
     t: performance.now(),
     od: e.timeStamp,
     lt: performance.now(),
-    vx: 0,
     vy: 0,
     cil: najdiPodPrstem(e.clientX, e.clientY),
   };
@@ -798,16 +807,13 @@ addEventListener('pointermove', (e) => {
     x = e.clientX - dr.x,
     y = e.clientY - dr.y,
     d = Math.max(4, n - dr.lt);
-  dr.vx = dr.vx * 0.6 + (0.4 * (e.clientX - dr.px)) / d;
   dr.vy = dr.vy * 0.6 + (0.4 * (e.clientY - dr.py)) / d;
-  dr.px = e.clientX;
   dr.py = e.clientY;
   dr.lt = n;
   dr.m = Math.max(dr.m, Math.hypot(x, y));
   if (dr.vola) return;
   if (dr.m > 12) {
-    const xx = Math.sign(x) * Math.max(0, Math.abs(x) - Math.max(20, Math.abs(y) * 0.4));
-    kam.cx = mez(-1, 1, dr.a - (xx / PL.w) * 2.2);
+    // do stran otáčí volná kamera (src/free-camera.js), tahle jezdí jen nahoru a dolů
     kam.cy = mez(DOLE, NAHORE, dr.b + (y / PL.h) * 2 * TGY * 74);
   }
 });
@@ -822,12 +828,7 @@ const pust = (e) => {
     else tukni(dr.x, dr.y) || krm(dr.x, dr.y);
   }
   else if (performance.now() - dr.lt < 70)
-    setr = [
-      Math.abs(dr.vx) < Math.abs(dr.vy) * 0.7 ? 0 : mez(-3, 3, ((-dr.vx * 1000) / PL.w) * 2.2),
-      mez(-150, 150, ((dr.vy * 1000) / PL.h) * 2 * TGY * 74),
-    ];
-  kam.cx = mez(-1, 1, kam.cx + setr[0] / 2.6);
-  setr[0] = 0;
+    setr = [0, mez(-150, 150, ((dr.vy * 1000) / PL.h) * 2 * TGY * 74)];
   dr = null;
 };
 addEventListener('pointerup', pust);
@@ -846,6 +847,7 @@ addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('keydown', (e) => {
   if (typeof FILM_BEZI != 'undefined' && FILM_BEZI) return;
   vstup();
+  if (e.ctrlKey || e.metaKey || e.altKey) return; // zkratky prohlížeče (Ctrl+F, Alt+←) patří prohlížeči
   if (e.key == 'f')
     document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
   if (e.key == 'm') zvukPrepni();

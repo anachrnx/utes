@@ -88,12 +88,40 @@ function plavani(F) {
   ];
   F.OH = [F.oh || 0, F.oo || 0, q.kol, 1.45 * (1 - ss(0.15, 0.6, ak))];
 }
+// Volba směru běží pro každou rybu každý krok a zkouší až 17 směrů. Kde bude kdo plavat za chvíli, na zkoušeném směru
+// nezávisí, proto se to spočítá jednou předem.
+const VOLBA_T = [0.5, 1.5, 2.8, 4.2],
+  VOLBA_TH = [0.8, 2.2],
+  VOLBA_BLIZ = [3, 1.8, 0.8],
+  VOLBA_V = [2.8, 1.2, 0.4],
+  VOLBA_DAL = [0, 0, 0],
+  VOLBA_R = []; // sousedi: [ryba, dosah, 4× (x, y, z, vzdálenost od oka)]
 function volbaSmeru(F, g, opt) {
   const v = Math.max(F.v, 2),
     nut = F.dl * 0.65 + (opt.tesne ? 0.2 : F.doma ? 2.6 : 1.5);
   let nej = -1e9;
   const gy = Math.atan2(g[2], g[0]),
     gp = mez(-0.42, 0.42, Math.asin(mez(-1, 1, g[1])));
+  const P0 = F.p[0],
+    P1 = F.p[1],
+    P2 = F.p[2],
+    dal = VOLBA_DAL,
+    sasanka = SAS.v && !F.doma && !F.maly && !opt.kUkolu && RYBY.some((G) => G.doma);
+  dal[0] = F.dl * 1.05;
+  dal[1] = F.dl * 2.1 + v * 0.4;
+  dal[2] = F.dl * 3 + v * 1.1;
+  let sousedu = 0;
+  for (const G of RYBY) {
+    if (G === F || G.mimo || spolu(F, G)) continue;
+    const R = (VOLBA_R[sousedu++] ||= { G, m: 0, x: [0, 0, 0, 0], y: [0, 0, 0, 0], z: [0, 0, 0, 0] });
+    R.G = G;
+    R.m = (F.dl + G.dl) * 1.15;
+    for (let i = 0; i < 4; i++) {
+      R.x[i] = G.p[0] + G.f[0] * G.v * VOLBA_T[i];
+      R.y[i] = G.p[1] + G.f[1] * G.v * VOLBA_T[i];
+      R.z[i] = G.p[2] + G.f[2] * G.v * VOLBA_T[i];
+    }
+  }
   const zkus = (y, p) => {
     const cp = Math.cos(p),
       dx = Math.cos(y) * cp,
@@ -104,22 +132,23 @@ function volbaSmeru(F, g, opt) {
       0.2 * Math.abs(uhel(y - F.yaw)) -
       0.1 * Math.abs(uhel(y - F.vy)) -
       (opt.kUkolu ? 0 : 0.28 * Math.abs(dz));
-    const dal = [F.dl * 1.05, F.dl * 2.1 + v * 0.4, F.dl * 3 + v * 1.1];
     for (let i = 0; i < 3; i++) {
-      const o = odstup(F.p[0] + dx * dal[i], F.p[1] + dy * dal[i], F.p[2] + dz * dal[i]);
-      if (o < nut) s -= (1 - o / nut) * [3, 1.8, 0.8][i];
-      if (o < 0) s -= [2.8, 1.2, 0.4][i];
+      const o = odstup(P0 + dx * dal[i], P1 + dy * dal[i], P2 + dz * dal[i]);
+      if (o < nut) s -= (1 - o / nut) * VOLBA_BLIZ[i];
+      if (o < 0) s -= VOLBA_V[i];
     }
-    for (const G of RYBY) {
-      if (G === F || G.mimo || spolu(F, G)) continue;
-      const m3 = (F.dl + G.dl) * 1.15;
-      for (const t of [0.5, 1.5, 2.8, 4.2]) {
-        const x = F.p[0] + dx * v * t,
-          yy = F.p[1] + dy * v * t,
-          z = F.p[2] + dz * v * t,
-          X = G.p[0] + G.f[0] * G.v * t,
-          Y = G.p[1] + G.f[1] * G.v * t,
-          Z = G.p[2] + G.f[2] * G.v * t,
+    for (let j = 0; j < sousedu; j++) {
+      const R = VOLBA_R[j],
+        G = R.G,
+        m3 = R.m;
+      for (let i = 0; i < 4; i++) {
+        const t = VOLBA_T[i],
+          x = P0 + dx * v * t,
+          yy = P1 + dy * v * t,
+          z = P2 + dz * v * t,
+          X = R.x[i],
+          Y = R.y[i],
+          Z = R.z[i],
           d = Math.abs(x - X) < m3 && Math.abs(z - Z) < m3 ? Math.hypot(x - X, (yy - Y) * 1.25, z - Z) : m3;
         if (d < m3) s -= (1 - d / m3) * Math.max(0.3, 1.9 - t * 0.4);
         const a = OKO[2] - z,
@@ -135,7 +164,7 @@ function volbaSmeru(F, g, opt) {
     if (!F.maly && !opt.zvana)
       for (const h of HEJNA) {
         if (!h.V || h.hlub || (h.F[0].mimo && h.F.at(-1).mimo)) continue;
-        for (const t of [0.8, 2.2]) {
+        for (const t of VOLBA_TH) {
           const X = (F.p[0] + dx * v * t - h.V.p[0] - h.V.f[0] * h.V.v * t) / (h.R[0] + F.dl),
             Y = (F.p[1] + dy * v * t - h.V.p[1]) / (h.R[1] + F.dl),
             Z = (F.p[2] + dz * v * t - h.V.p[2] - h.V.f[2] * h.V.v * t) / (h.R[2] + F.dl),
@@ -153,7 +182,7 @@ function volbaSmeru(F, g, opt) {
         m = 25 + F.dl;
       if (d < m) s -= (1 - d / m) * 2.6;
     }
-    if (SAS.v && !F.doma && !F.maly && !opt.kUkolu && RYBY.some((G) => G.doma)) {
+    if (sasanka) {
       const t = 1.8,
         x = F.p[0] + dx * v * t,
         yy = F.p[1] + dy * v * t,
@@ -498,7 +527,7 @@ function novyCil(F) {
         ];
       let s = -Math.abs(uhel(Math.atan2(p[2] - F.p[2], p[0] - F.p[0]) - F.yaw)) * 0.5 + rn();
       for (const G of RYBY)
-        if (G !== F && G.doma && G.cil) s += Math.min(1.5, Math.hypot(...p.map((v, k) => v - G.cil[k])) / 6);
+        if (G !== F && G.doma && G.cil) s += Math.min(1.5, vzdal(p, G.cil) / 6);
       if (s > bs) {
         bs = s;
         b = p;
@@ -537,7 +566,7 @@ function novyCil(F) {
   y1 = Math.max(y0 + 14, y1 - 26 * BOUR);
   if (LAKA && !vz && !F.pase && rn() < 0.55) {
     const p = LAKA.p.map((v, i) => v + (rn() - 0.5) * [16, 8, 8][i]);
-    if (odstup(...p) > F.dl * 0.9 && Math.hypot(...p.map((v, i) => v - F.p[i])) > F.dl * 1.6) {
+    if (odstup(...p) > F.dl * 0.9 && vzdal(p, F.p) > F.dl * 1.6) {
       F.cil = p;
       F.lhuta = 10 + rn() * 6;
       F.jite = 0;
@@ -614,7 +643,7 @@ const prstenec = (F, c, i, n, r, dt, rych) => {
   const a = T * 0.24 + (i / n) * 6.283,
     k = [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r * 0.62, c[2] + Math.sin(a + 1) * r * 0.35],
     k2 = [c[0] + Math.cos(a + 0.42) * r, c[1] + Math.sin(a + 0.42) * r * 0.62, c[2] + Math.sin(a + 1.42) * r * 0.35],
-    l = Math.hypot(...k.map((v, j) => v - F.p[j]));
+    l = vzdal(k, F.p);
   pluj(F, k2, dt, l > 14 ? rych * 1.9 : mez(1.6, rych * 1.4, r * 0.24 + l * 0.35), { kUkolu: 1 });
 };
 function zijRyba(F, dt) {
@@ -637,7 +666,7 @@ function zijRyba(F, dt) {
         OKO[1] - 1.8 + Math.sin(T * 0.7) * 0.5,
         mez(20, 34, 20 + (cv.width / cv.height) * 9),
       ],
-      l = Math.hypot(...c.map((v, i) => v - F.p[i]));
+      l = vzdal(c, F.p);
     if (l > 10) pluj(F, c, dt, 8, { kUkolu: 1 });
     else visi(F, c, 0.42 + Math.sin(T * 0.4) * 0.22, dt);
     pohon(F, dt, 1.6);
@@ -705,7 +734,7 @@ function zijRyba(F, dt) {
     F.zr = z;
     F.zere = true;
     const u = F.p.map((v, i) => v + F.f[i] * F.dl * 0.92),
-      d = Math.hypot(...u.map((v, i) => v - z.p[i]));
+      d = vzdal(u, z.p);
     pluj(F, z.p, dt, mez(2.2, F.rych * 1.9, 1.8 + zd * 0.32), { kUkolu: 1, tesne: 1 });
     if (d < 1.7 + 0.5 * F.d.vel) {
       z.pryc = true;
@@ -721,7 +750,7 @@ function zijRyba(F, dt) {
   F.vol = VOLA ? F.vol : undefined;
   if (zijChovani(F, dt)) return;
   if (!F.cil) novyCil(F);
-  const l = Math.hypot(...F.cil.map((v, i) => v - F.p[i]));
+  const l = vzdal(F.cil, F.p);
   F.lhuta -= dt;
   if (F.pase) {
     const u = F.p.map((v, i) => v + F.f[i] * F.dl),
@@ -755,7 +784,7 @@ const NAVSTEVA = 240,
 function privolejRybu(n) {
   UVOD = false;
   const V = RYBY.filter((F, i) => F.n == n && !F.odch && !F.mimo && (F.host || i < zobrazenych())),
-    dal = (F) => Math.hypot(...F.p.map((v, i) => v - OKO[i]));
+    dal = (F) => vzdal(F.p, OKO);
   let F = V.filter(volny).sort((a, b) => dal(a) - dal(b))[0];
   if (!F && V.some(vidiSe)) return; // je v záběru a má práci u skály nebo u čističe
   if (!F) RYBY.push((F = nova(n, { host: 1, rych: RYCH[n], p: [-200, 0, 0] })));
@@ -804,11 +833,11 @@ function ukazuj(F, dt) {
   if (ukazT > 240) return ukazHotovo();
   if (ven) {
     const cil = [mez(OKO[0] - 14, OKO[0] + 8, k[0]), OKO[1] - 2 + Math.sign(dy) * (10.5 + 1.8 * Math.sin(T * 0.8)), 10],
-      l = Math.hypot(...cil.map((v, i) => v - F.p[i]));
+      l = vzdal(cil, F.p);
     if (l > 9) pluj(F, cil, dt, 7, { kUkolu: 1 });
     else visi(F, cil, Math.cos(F.yaw) > 0 ? 0.1 : 3.04, dt);
   } else {
-    const l = Math.hypot(...k.map((v, i) => v - F.p[i]));
+    const l = vzdal(k, F.p);
     if (l < 18 && (c.uk = (c.uk || 0) + dt) > 18) return ukazHotovo();
     prstenec(F, k, 0, 1, 8, dt, 5);
   }
@@ -882,7 +911,7 @@ function zijHejno(h, dtH) {
     h.w = h.filmCil;
     h.t = 5;
   }
-  const dal = h.w ? Math.hypot(...h.w.map((v, i) => v - V.p[i])) : 0;
+  const dal = h.w ? vzdal(h.w, V.p) : 0;
   if (!h.w || h.t < 0 || dal < 9) {
     h.t = 16 + rn() * 10;
     const den = h.hlub && noc < 0.5,
@@ -911,11 +940,11 @@ function zijHejno(h, dtH) {
   }
   let c = h.w,
     ry = h.rych * 0.72 * (1 - 0.5 * noc * (h.hlub ? 0 : 1));
-  if (VOLA && Math.hypot(...VOLA.map((v, i) => v - V.p[i])) < 75) {
+  if (VOLA && vzdal(VOLA, V.p) < 75) {
     c = [VOLA[0] - 8, VOLA[1] + 12, VOLA[2] - 14];
     ry *= 1.6;
   }
-  pluj(V, c, dt, Math.hypot(...c.map((v, i) => v - V.p[i])) < 8 ? 1.4 : ry);
+  pluj(V, c, dt, vzdal(c, V.p) < 8 ? 1.4 : ry);
   h.c = V.p;
   for (const [i, F] of h.F.entries()) {
     const dt = casZvirete(F, i, dtH);
@@ -956,7 +985,7 @@ function zijHejno(h, dtH) {
     if (!kr && !sam && F.fz % 1 < 0.45 && (F.syt || 0) < 0.6 + F.po.hlad)
       for (const z of ZRNA)
         if (!z.pryc && (!z.kdo || z.kdo.zr !== z)) {
-          const e = Math.hypot(...z.p.map((v, i) => v - F.p[i])) * (1 + ((F.fz * z.r * 37) % 1));
+          const e = vzdal(z.p, F.p) * (1 + ((F.fz * z.r * 37) % 1));
           if (e < qd) {
             qd = e;
             q = z;

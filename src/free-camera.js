@@ -1,5 +1,6 @@
 // Volná kamera: připravuje obrazy v místech, kam kamera míří, a prolíná je.
-// Dokud se hráč nedotkne nových ovládacích prvků, běží původní kamera a rozvrh z main beze změny.
+// Dokud hráč jezdí jen nahoru a dolů, běží původní kamera a rozvrh ze scheduler.js. Otočení, přiblížení a cesta nad hladinu
+// patří volné kameře; převezme je uprostřed tahu, bez zastavení a se stejným dojezdem.
 {
   const jeFilm = () => typeof FILM_BEZI != 'undefined' && FILM_BEZI;
   const jeTah = () => typeof OSA != 'undefined' && OSA && OSA.tahne;
@@ -27,47 +28,56 @@
     hladce = (t) => t * t * (3 - 2 * t);
   let POZ = vychozi(),
     cil = kopie(POZ),
-    minP = kopie(POZ),
     zakladD = POZ.d,
     AKTIVNI = false,
     akt = null,
     pred = null,
+    podklad = null, // vrstvy původní kamery, než je hotový první vlastní obraz
+    celek = null, // { m, l, jz, ok }: celý útes z největší dálky, vidět je tam, kam ostrý obraz nesahá
     dela = null,
     prol = 1,
     prolD = 0.12,
     nova = null,
-    cas = performance.now();
+    minC = kopie(POZ), // cíl v minulém snímku a jak rychle se hýbe, pro odhad, kam obraz kreslit
+    rych = [0, 0, 0],
+    setrv = { a: 0, y: 0 }, // dojezd po puštění prstu: rad/s a cm/s
+    tlak = 0, // o kolik kamera zrovna couvá před živočichem
+    zoomT = -1e9,
+    jede = false,
+    ceka = false, // oddálení čeká na obraz
+    dtK = 0;
   const maxVzdal = () => Math.max(volnaVzdalMax(Math.tan(uhel() / 2)), VYCHOZI_Z + 1);
   const omezPoza = (p) => {
     p.d = mez(VOLNA_MIN_VZDAL, maxVzdal(), p.d);
-    if (p.c[1] < VOLNA_DOLE) p.c[1] = VOLNA_DOLE;
+    p.c[1] = mez(VOLNA_DOLE, volnaStrop(p.d, p.e), p.c[1]);
     return volnaOmezVysku(p);
   };
-  // primo: obraz s vlastním středem záběru, který se podle dálky už neposouvá
   // K prostředku útesu se střed posouvá po celé cestě k největší dálce, takže se při přibližování cestou nic neztratí z obrazu.
   const rozsah = () => maxVzdal() - zakladD,
-    vzhled = (p) => (p.primo ? p : volnaVzhled(p, zakladD, VOLNA_VYSKA_STROP, rozsah()));
-  // svislý posun: nad hladinou se zastaví s obzorem v záběru, sklon pohledu nemění
-  // Při oddálení se střed záběru stejně drží uprostřed útesu, posun proto slábne spolu s ním; jinak by se
-  // neviditelně nasčítal a po přiblížení by kamera skočila jinam. Ven z vody smí jen tah, který začal těsně pod hladinou.
-  const VOLNA_POD_HLADINOU = 62,
-    podilStredu = (d) => volnaPodil(d, zakladD, rozsah()),
-    uHladiny = () => cil.c[1] > VOLNA_POD_HLADINOU - 6;
-  const svisle = (dy, ven = true) => {
-    dy *= 1 - podilStredu(cil.d);
-    const strop = ven ? VOLNA_VYSKA_STROP - cil.d * Math.sin(cil.e) : VOLNA_POD_HLADINOU;
-    cil.c[1] = dy > 0 ? Math.max(cil.c[1], Math.min(strop, cil.c[1] + dy)) : cil.c[1] + dy;
+    vzhled = (p) => volnaVzhled(p, zakladD, VOLNA_VYSKA_STROP, rozsah()),
+    podilStredu = (d) => volnaPodil(d, zakladD, rozsah());
+  // Svislý posun o dy cm na obraze, z každé dálky stejný a bez zastávky až nad hladinu
+  const svisle = (dy) => {
+    const k = podilStredu(cil.d),
+      vrch = volnaStrop(cil.d, cil.e),
+      v = volnaStredY(cil.c[1], k, vrch),
+      n = mez(volnaStredY(VOLNA_DOLE, k, vrch), Math.max(v, vrch), v + dy);
+    cil.c[1] = volnaZamerY(n, k, vrch, cil.c[1]);
+    cil = omezPoza(cil);
+    return n != v;
   };
 
-  // vejde se záběr z pózy q do obrazu kresleného z pózy o? (v rovině útesu, obraz má kolem okna přesah)
-  const pokryje = (o, q) => {
-    const vo = vzhled(o),
-      vq = vzhled(q),
+  // Vejde se záběr z pózy q do obrazů kreslených z póz O? (v rovině útesu, obraz má kolem okna přesah)
+  // Obrazy původní kamery stojí nad sebou a překrývají se, počítají se proto dohromady.
+  const pokryje = (O, q) => {
+    const vq = vzhled(q),
       ty = Math.tan(uhel() / 2),
-      tx = (ty * cv.width) / cv.height;
+      tx = (ty * cv.width) / cv.height,
+      V = O.map((o) => [vzhled(o).c, o.d]);
     return (
-      Math.abs(vq.c[0] - vo.c[0]) + q.d * tx <= ((o.d * tx) / PRESAH[0]) * 0.98 &&
-      Math.abs(vq.c[1] - vo.c[1]) + q.d * ty <= ((o.d * ty) / PRESAH[1]) * 0.98
+      V.every(([c, d]) => Math.abs(vq.c[0] - c[0]) + q.d * tx <= ((d * tx) / PRESAH[0]) * 0.98) &&
+      vq.c[1] + q.d * ty <= Math.max(...V.map(([c, d]) => c[1] + ((d * ty) / PRESAH[1]) * 0.98)) &&
+      vq.c[1] - q.d * ty >= Math.min(...V.map(([c, d]) => c[1] - ((d * ty) / PRESAH[1]) * 0.98))
     );
   };
 
@@ -99,11 +109,15 @@
   };
   // Stisk prstů i kolečko s ctrl míří na místo vybrané na začátku; kdyby se hledalo znovu při každém pohybu, utíkalo by z obrazu,
   // protože se pod prsty mezitím posouvá i záběr.
-  const zamer = (x, y) => ({ d: cil.d, c: [...cil.c], v: vzhled(cil).c, w: mistoPod(x, y) }),
-    dalka = (z, d) => {
-      cil.d = mez(VOLNA_MIN_VZDAL, maxVzdal(), d);
+  const zamer = (x, y) => ({ d: cil.d, e: cil.e, c: [...cil.c], v: vzhled(cil).c, w: mistoPod(x, y) }),
+    // kolikrat: změna dálky proti současné. Ke skále se přiblíží jen na dosah, jinak by oddálení začínalo naprázdno
+    dalka = (z, kolikrat) => {
+      setrv = { a: 0, y: 0 };
+      zoomT = performance.now();
+      cil.d = mez(VOLNA_MIN_VZDAL, maxVzdal(), volno(cil) * kolikrat);
       cil.c = volnaPriblizNa(z, cil.d, zakladD, rozsah());
       cil = omezPoza(cil);
+      if (kolikrat < 1) cil.d = volno(cil);
     };
 
   // vzdálenost od povrchu nejbližšího živočicha (bez alokace)
@@ -176,6 +190,25 @@
     return d;
   };
 
+  // nejmenší dálka od p.d výš, ze které oko není ve skále ani v korálu; dál není omezená, zatáčení tedy nic nezastaví
+  const volno = (p) => {
+    const jde = (d) => prekazka(...oko(vzhled({ ...p, d }))) >= 9,
+      max = maxVzdal();
+    if (jde(p.d)) return p.d;
+    let a = p.d,
+      b = a;
+    while (!jde((b = Math.min(max, b * 1.04)))) {
+      if (b >= max) return max;
+      a = b;
+    }
+    for (let i = 0; i < 8; i++) {
+      const m = (a + b) / 2;
+      if (jde(m)) b = m;
+      else a = m;
+    }
+    return b;
+  };
+
   const kameraV = (p) => {
     const v = vzhled(p),
       a = cv.width / cv.height,
@@ -231,17 +264,29 @@
   const zadejV = (l, dur) => {
     nova = { l: { ...l, S: [...l.S] }, dur: Math.max(0.12, dur || 0.12), jz: EKV.jz };
   };
-  const zacniObraz = (poza) => {
-      const m = OBRAZY.find((o) => o !== akt && o !== pred);
+  // místo, ze kterého je obraz nakreslený; obrazy původní kamery ho poznají podle oka
+  const pozaObrazu = (m) => (m.OKO && m.OKO[2] == VYCHOZI_Z ? volnaVychozi((m.OKO[0] + 4) / 17, m.OKO[1] - 5.5) : m.poza || kopie(POZ)),
+    obrazyV = (V) => (V ? V.flatMap((v) => [v.a, v.b]) : []);
+  // záloha ve znatelně jiném světle by kolem obrazu svítila, taková neplatí
+  const podobne = (l, n) =>
+    ['uSl', 'uNah', 'uHor', 'uZar', 'uSig'].every((q) => l[q].every((v, i) => Math.abs(v - n[q][i]) < 0.2 * (Math.abs(v) + 0.05))) &&
+    Math.hypot(...l.S.map((v, i) => v - n.S[i])) < 0.2;
+  const zaloha = () => (celek && celek.ok ? celek.m : null),
+    cerstvy = () => celek && celek.l === SVL && celek.jz === JIZVY;
+  const zacniObraz = (poza, jeCelek = false) => {
+      const drzi = [akt, pred, celek && !jeCelek && celek.m, ...obrazyV(podklad)],
+        m = OBRAZY.find((o) => !drzi.includes(o));
       if (!m) return null;
+      if (jeCelek && celek && celek.m === m) celek = null;
       m.hot = false;
-      const svetlo = nova;
+      const svetlo = jeCelek ? null : nova;
       return {
         l: svetlo ? svetlo.l : SVL,
         jz: svetlo ? svetlo.jz : JIZVY,
         svetlo,
         m,
-        poza: { ...kopie(poza), primo: poza.primo },
+        celek: jeCelek,
+        poza: kopie(poza),
         pohled: null,
         K: DILY(2),
         k: 0,
@@ -252,21 +297,35 @@
       return ++p.k >= p.K.length;
     },
     hotovo = (p) => {
+      p.m.poza = p.poza;
+      if (p.celek) {
+        celek = { m: p.m, l: p.l, jz: p.jz, ok: podobne(p.l, SVL) };
+        if (!podklad) return;
+        // z obrazů původní kamery zůstane ten bližší, zbytek okna doplní záloha
+        const v = podklad.at(-1);
+        akt = v.q < 0.5 ? v.a : v.b;
+        akt.poza = pozaObrazu(akt);
+        podklad = null;
+        return;
+      }
       pred = akt;
       akt = p.m;
-      akt.poza = p.poza;
-      prol = pred ? 0 : 1;
+      prol = pred || podklad ? 0 : 1;
       prolD = p.svetlo ? p.svetlo.dur : 0.12;
       if (p.svetlo) {
         SVL = p.l;
         JIZVY = p.jz;
         if (nova === p.svetlo) nova = null;
+        if (celek) celek.ok = podobne(celek.l, SVL);
       }
     };
-  const odZacatkuV = () => {
-    akt = pred = dela = null;
+  const zahod = () => {
+    akt = pred = dela = podklad = celek = null;
     prol = 1;
     nova = null;
+  };
+  const odZacatkuV = () => {
+    zahod();
     for (const m of OBRAZY) m.hot = false;
     SVL = { ...Ld, S: [...Ld.S] };
     JIZVY = EKV.jz;
@@ -284,92 +343,87 @@
     }
     return false;
   };
-  const pracujV = () => {
-    const n = performance.now(),
-      dt = Math.min(0.1, (n - cas) / 1000);
-    cas = n;
+  // Prolínání dvou obrazů. Pomalé prolnutí do nového světla nesmí zdržet pohyb: další obraz by čekal i devět vteřin.
+  const prolinej = (dt) => {
+    if (prol >= 1) return;
+    if (prolD > 0.12 && (ceka || (akt && ruzne(akt.poza, POZ)))) prolD = 0.12;
     prol = Math.min(1, prol + dt / prolD);
-    if (PROL) return true;
-    if (prol < 1) return true;
-    // rozdělaný obraz zblízka je při oddalování k ničemu, začne se rovnou z větší dálky
-    if (dela && !dela.svetlo && !dela.ven && cil.d > POZ.d * 1.15 && dela.poza.d < Math.min(cil.d, POZ.d * 1.5)) dela = null;
-    if (!dela && !nova && akt && !ruzne(akt.poza || POZ, POZ)) return true;
+    if (prol >= 1) pred = podklad = null;
+  };
+  // kde kamera bude, až se obraz dokreslí
+  const odhad = () => {
+    const q = kopie(cil);
+    q.d = volno(q) + tlak;
+    q.a = mez(-VOLNA_UHEL, VOLNA_UHEL, q.a + mez(-0.3, 0.3, rych[0] * 0.15));
+    q.e += mez(-0.08, 0.08, rych[1] * 0.15);
+    q.c[1] += mez(-8, 8, rych[2] * 0.15) * (1 - podilStredu(q.d));
+    return omezPoza(q);
+  };
+  // jeden díl práce; false = není co dělat
+  const pracujV = () => {
+    const ven = cil.d > POZ.d * 1.02;
+    // Při oddalování je nejdřív potřeba celý útes: dokud není, kamera nemá kam couvat. Rozdělaný obraz zblízka je k ničemu.
+    if (dela && !dela.svetlo && !dela.celek && ven && (!zaloha() || dela.poza.d < Math.min(cil.d, POZ.d * 1.5))) dela = null;
     if (!dela) {
-      const q = kopie(POZ),
-        ven = cil.d > POZ.d * 1.02;
-      if (!nova) {
-        const k = 0.18 / Math.max(dt, 0.008);
-        q.a += mez(-0.12, 0.12, (POZ.a - minP.a) * k);
-        q.e += mez(-0.08, 0.08, (POZ.e - minP.e) * k);
-        q.d *= Math.pow(mez(0.985, 1.015, POZ.d / minP.d), k);
-        q.c = q.c.map((v, i) => v + mez(-6, 6, (POZ.c[i] - minP.c[i]) * k));
-      }
-      // při oddalování se kreslí rovnou obraz z větší dálky, ať má kamera kam couvat
-      if (ven) {
-        q.d = Math.min(cil.d * 1.02, POZ.d * 2.2);
-        q.c = kopie(cil).c;
-        q.a = cil.a;
-        q.e = cil.e;
-        // Z dálky se střed záběru posouvá k prostředku útesu. Obraz, který by nekryl ani dnešní záběr, by kameru nepustil
-        // dál a kreslil by se pořád dokola; jeho střed se proto posune jen o tolik, aby dnešní záběr ještě kryl.
-        if (!pokryje(q, POZ)) {
-          const v = vzhled(POZ).c,
-            ty = Math.tan(uhel() / 2),
-            t = [(ty * cv.width) / cv.height, ty],
-            w = vzhled(q).c;
-          for (const i of [0, 1]) {
-            const r = Math.max(0, ((q.d * t[i]) / PRESAH[i]) * 0.96 - POZ.d * t[i]);
-            q.c[i] = mez(v[i] - r, v[i] + r, w[i]);
-          }
-          q.primo = true;
-        }
-      }
-      dela = zacniObraz(q);
-      if (dela) dela.ven = ven;
+      if (ven && !nova && !zaloha()) dela = zacniObraz({ c: [VOLNA_STRED_X, CELY_STRED_Y, 0], a: 0, e: VOLNA_SKLON, d: maxVzdal() }, true);
+      else if (nova || !akt || ruzne(akt.poza, POZ)) dela = zacniObraz(nova && !jede ? POZ : odhad());
+      else if (!cerstvy()) dela = zacniObraz({ c: [VOLNA_STRED_X, CELY_STRED_Y, 0], a: 0, e: VOLNA_SKLON, d: maxVzdal() }, true);
+      if (!dela) return false;
     }
-    if (dela) {
-      if (!dela.st) {
-        dela.st = stinyKrok(dela.l);
-        return true;
-      }
-      if (kus(dela)) {
-        hotovo(dela);
-        dela = null;
-      }
+    if (!dela.st) {
+      dela.st = stinyKrok(dela.l);
+      return true;
     }
+    // hotový obraz počká, až se dva předchozí prolnou
+    if (dela.k < dela.K.length && !kus(dela)) return true;
+    if (!dela.celek && prol < 1) return false;
+    hotovo(dela);
+    dela = null;
     return true;
   };
-  const vrstvyV = () =>
-    pred && prol < 1
-      ? [{ a: pred, b: akt, q: hladce(prol), al: 1 }]
-      : akt
-        ? [{ a: akt, b: akt, q: 0, al: 1 }]
-        : [];
+  const vrstvyV = () => {
+    const z = zaloha(),
+      sama = (m, al = 1) => ({ a: m, b: z || m, q: 0, al, za: z ? 1 : 0 });
+    if (!akt) return podklad || [];
+    if (prol < 1 && podklad) return [...podklad, sama(akt, hladce(prol))];
+    if (prol < 1 && pred)
+      return z && !(pokryje([pred.poza], POZ) && pokryje([akt.poza], POZ))
+        ? [sama(pred), sama(akt, hladce(prol))]
+        : [{ a: pred, b: akt, q: hladce(prol), al: 1 }];
+    return [sama(akt)];
+  };
 
   const aktivuj = () => {
     if (AKTIVNI) return;
+    let V = [];
+    try {
+      V = vrstvy0();
+    } catch (e) {}
     AKTIVNI = true;
     // původní kamera mohla mezitím odjet jinam (kolečko, karta živočicha), volná začíná přesně tam, kde je
     POZ = volnaVychozi(kam.x, kam.y);
     cil = kopie(POZ);
+    minC = kopie(POZ);
+    setrv = { a: 0, y: 0 };
+    tlak = 0;
     OSTRE = 77;
     VOLNA_VZ = 0;
-    pred = null;
-    dela = null;
-    nova = null;
-    prol = 1;
-    if (!akt) {
-      let m = null;
-      try {
-        const ls = vrstvy0();
-        if (ls && ls.length) m = ls[ls.length - 1].a;
-      } catch (e) {}
-      if (!m) m = OBRAZY.find((o) => o.hot) || null;
-      if (m) {
-        akt = m;
-        m.poza = kopie(POZ);
-      }
+    zahod();
+    // světlo, které původní rozvrh prolínal nebo teprve chystal, dokončí volná kamera
+    if (PROL) {
+      VYD = PROL.b;
+      SVL = PROL.l;
+      PROL = null;
     }
+    const s = chci || (prace && prace.klice ? prace : null);
+    if (s) nova = { l: s.l, dur: Math.max(0.12, s.dur || 0), jz: EKV.jz };
+    chci = prace = null;
+    if (V.length) {
+      podklad = V;
+      for (const m of obrazyV(V)) m.poza = pozaObrazu(m);
+      // čtyři obrazy mezi dvěma sloupci by nenechaly kam kreslit
+      if (new Set(obrazyV(V)).size > 2) podklad = [{ ...V.at(-1), al: 1 }];
+    } else if ((akt = OBRAZY.find((o) => o.hot) || null)) akt.poza = pozaObrazu(akt);
   };
 
   const overlay = document.createElement('div');
@@ -385,6 +439,7 @@
     if (jeFilm() || jeTah()) return;
     if (!AKTIVNI && !ruzne(POZ, vychozi())) return;
     aktivuj();
+    setrv = { a: 0, y: 0 };
     cil = vychozi();
   };
   overlay.querySelector('button').addEventListener('click', vystred);
@@ -394,28 +449,32 @@
       e.target !== cv &&
       e.target !== document.body &&
       e.target !== document.documentElement;
-  // Dokud stačí původní kamera, patří jí jeden prst celý: tažení, klepnutí i podržení (src/life.js).
-  // Volná ho převezme, až když tah pokračuje za kraj původní kamery, nebo když přibude druhý prst.
+  // Dokud stačí původní kamera, patří jí jeden prst celý: tah nahoru a dolů, klepnutí i podržení (src/life.js).
+  // Volná ho převezme, jakmile tah začne otáčet, dojede k hornímu kraji původní kamery, nebo přibude druhý prst.
   const prevezmi = () => {
     if (dr) clearTimeout(dr.c);
     dr = null;
     setr = [0, 0];
     aktivuj();
   };
-  const zaKrajem = (dx, dy, ven) =>
-    (ven && dy > 0 && Math.abs(dy) >= Math.abs(dx) && kam.cy >= NAHORE && kam.y > NAHORE - 1) ||
-    (Math.abs(dx) > Math.abs(dy) && kam.cx * -dx > 0 && Math.abs(kam.cx) >= 1 && Math.abs(kam.x) > 0.96);
+  const posunPrstem = (dy) => (dy / Math.max(1, PL.h)) * 2 * TGY * cil.d,
+    // původní kamera by chtěla výš, než smí: volná pokračuje ze stejného místa, o nic z tahu se nepřijde
+    pokracujNahoru = (y) => {
+      const od = kam.y;
+      prevezmi();
+      svisle(y - od);
+    };
   let kolT = 0, // tah kolečkem končí krátkou pauzou
-    kolVen = false,
     kolZam = null, // kam míří přibližování kolečkem
     stiskZam = null; // a kam prsty
   let podrzOd = 0, // kdy začal dotyk a co pod ním bylo
     podrzCil = null;
-  let podrz = 0
+  let podrz = 0;
   const gesto = (typ, e) => {
     if (nadOverlay(e) || jeFilm() || jeTah()) return;
     if (typ == 'pointerdown') {
-      const p = [e.clientX, e.clientY, e.clientX, e.clientY, false, AKTIVNI ? uHladiny() : kam.y > NAHORE - 1, ''];
+      // x0, y0: odkud se pozná směr tahu; tah: už to není klepnutí; osa: co tah dělá, 'x' otáčí a 'y' posouvá
+      const p = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, tah: false, osa: '', v: 0, t: performance.now() };
       prsty.set(e.pointerId, p);
       stiskZam = null;
       clearTimeout(podrz);
@@ -423,10 +482,14 @@
       podrzCil = null;
       if (prsty.size == 1) {
         if (!AKTIVNI) return;
-        const x = (podrzCil = najdiPodPrstem(p[0], p[1]));
+        // dotyk dojezd zastaví na místě
+        if (setrv.a) cil.a = POZ.a;
+        if (setrv.y) cil.c[1] = POZ.c[1];
+        setrv = { a: 0, y: 0 };
+        const x = (podrzCil = najdiPodPrstem(p.x, p.y));
         podrz = setTimeout(() => {
-          if (!x || prsty.size != 1 || prsty.get(e.pointerId)?.[4] !== false) return;
-          prsty.get(e.pointerId)[4] = 'karta';
+          if (!x || prsty.size != 1 || prsty.get(e.pointerId) !== p || p.tah) return;
+          p.tah = 'karta';
           podrzeno(x);
         }, PODRZENI);
       } else prevezmi();
@@ -435,54 +498,66 @@
     }
     const p = prsty.get(e.pointerId);
     if (!p) return;
+    const ted = performance.now();
     if (typ != 'pointermove') {
       prsty.delete(e.pointerId);
       stiskZam = null;
       clearTimeout(podrz);
+      // prst, který po sevření zůstal na skle, začíná nový tah: směr se nesmí počítat z pohybu při přibližování
+      for (const q of prsty.values()) Object.assign(q, { x0: q.x, y0: q.y, tah: true, osa: '', v: 0 });
       if (!AKTIVNI) return;
-      if (typ == 'pointerup' && !p[4] && !prsty.size) {
+      if (typ == 'pointerup' && !prsty.size) {
         // podržení na volné vodě nic nedělá; na tvorovi sem dojde, jen když puštění předběhlo časovač
-        if (e.timeStamp - podrzOd >= PODRZENI) podrzeno(podrzCil);
-        else tukni(p[2], p[3]) || krm(p[2], p[3]);
+        if (!p.tah) {
+          if (e.timeStamp - podrzOd >= PODRZENI) podrzeno(podrzCil);
+          else tukni(p.x0, p.y0) || krm(p.x0, p.y0);
+        } else if (p.osa && ted - p.t < 70 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          if (p.osa == 'x') setrv.a = mez(-2, 2, ((-p.v * 1000) / Math.max(1, PL.w)) * VOLNA_OTOCENI);
+          else setrv.y = mez(-150, 150, posunPrstem(p.v * 1000) * (79 / cil.d)) * (cil.d / 79);
+        }
       }
       e.stopImmediatePropagation();
       return;
     }
-    if (jeFilm() || jeTah()) return;
-    const predchozi = [...prsty.values()];
-    let stare = 0,
-      nove = 0;
-    if (prsty.size == 2) {
-      const i = predchozi.indexOf(p),
-        q = predchozi[1 - i];
-      stare = Math.max(20, Math.hypot(p[0] - q[0], p[1] - q[1]));
-      nove = Math.max(20, Math.hypot(e.clientX - q[0], e.clientY - q[1]));
+    let dx = e.clientX - p.x,
+      dy = e.clientY - p.y;
+    const druhy = prsty.size == 2 ? [...prsty.values()].find((q) => q !== p) : null,
+      roztec = () => Math.max(20, Math.hypot(p.x - druhy.x, p.y - druhy.y)),
+      stare = druhy ? roztec() : 0;
+    let zacal = false;
+    p.x = e.clientX;
+    p.y = e.clientY;
+    if (prsty.size > 1) p.tah = true;
+    else if (p.tah != 'karta' && !p.osa && Math.hypot(p.x - p.x0, p.y - p.y0) > 12) {
+      // jeden tah dělá jednu věc: buď otáčí, nebo posouvá
+      p.tah = true;
+      p.osa = Math.abs(p.x - p.x0) > Math.abs(p.y - p.y0) ? 'x' : 'y';
+      zacal = true;
     }
-    const dx = e.clientX - p[0],
-      dy = e.clientY - p[1];
-    const tah = p[4] || Math.hypot(e.clientX - p[2], e.clientY - p[3]) > 12;
-    // jeden tah dělá jednu věc: buď otáčí, nebo posouvá
-    const osa = p[6] || (tah ? (Math.abs(e.clientX - p[2]) > Math.abs(e.clientY - p[3]) ? 'x' : 'y') : '');
-    prsty.set(e.pointerId, [e.clientX, e.clientY, p[2], p[3], tah || prsty.size > 1, p[5], osa]);
+    if (p.osa) p.v = p.v * 0.6 + (0.4 * (p.osa == 'x' ? dx : dy)) / Math.max(4, ted - p.t);
+    // než se poznal směr, kus tahu už proběhl; útes ho dožene, ať zůstane pod prstem
+    if (zacal) [dx, dy] = [p.x - p.x0, p.y - p.y0];
+    p.t = ted;
     if (!AKTIVNI) {
-      if (!dr || dr.vola || !tah || !zaKrajem(e.clientX - p[2], e.clientY - p[3], p[5])) return;
-      prevezmi();
-    }
-    if (prsty.size == 2) {
-      if (stare !== nove) {
-        aktivuj();
-        if (!stiskZam) {
-          const [q0, q1] = predchozi;
-          stiskZam = zamer((q0[0] + q1[0]) / 2, (q0[1] + q1[1]) / 2);
-        }
-        dalka(stiskZam, cil.d * mez(0.7, 1.4, stare / nove));
+      if (!dr || dr.vola || !p.osa) return;
+      if (p.osa == 'x') prevezmi();
+      else {
+        const y = dr.b + ((p.y - dr.y) / PL.h) * 2 * TGY * 74;
+        if (y <= NAHORE) return;
+        pokracujNahoru(y);
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        return;
       }
-    } else if (prsty.size == 1 && tah && tah != 'karta' && (dx || dy)) {
-      aktivuj();
-      if (osa == 'x') cil.a = mez(-Math.PI / 4, Math.PI / 4, cil.a - (dx / Math.max(1, PL.w)) * 1.8);
-      else svisle((dy / Math.max(1, PL.h)) * 2 * TGY * cil.d, p[5]);
-      cil = omezPoza(cil);
     }
+    if (druhy) {
+      const nove = roztec();
+      if (stare !== nove) {
+        stiskZam ||= zamer((p.x + druhy.x) / 2, (p.y + druhy.y) / 2);
+        dalka(stiskZam, Math.pow(mez(0.7, 1.4, stare / nove), VOLNA_ZOOM));
+      }
+    } else if (p.osa == 'x') cil.a = volnaOtoc(cil.a, dx, PL.w);
+    else if (p.osa == 'y') svisle(posunPrstem(dy));
     e.stopImmediatePropagation();
     e.preventDefault();
   };
@@ -492,13 +567,22 @@
     'wheel',
     (e) => {
       if (nadOverlay(e) || jeFilm() || jeTah()) return;
-      // kolečko posouvá nahoru a dolů, u stropu původní kamery plynule pokračuje až nad hladinu;
-      // přibližuje sevření prstů na touchpadu (prohlížeč ho hlásí jako ctrl)
-      if (!e.ctrlKey && !AKTIVNI && !(e.deltaY < 0 && kam.cy >= NAHORE && kam.y > NAHORE - 0.5)) return;
+      // Kolečko posouvá nahoru a dolů, u stropu původní kamery plynule pokračuje až nad hladinu; dva prsty do strany na touchpadu
+      // otáčejí stejně jako tah po displeji. Přibližuje sevření prstů na touchpadu (prohlížeč ho hlásí jako ctrl).
+      const bod = e.deltaMode ? 18 : 1,
+        doStrany = !e.ctrlKey && Math.abs(e.deltaX || 0) > Math.abs(e.deltaY),
+        krokY = -e.deltaY * 0.045 * bod;
+      if (!e.ctrlKey && !doStrany && !AKTIVNI) {
+        if (kam.cy + krokY <= NAHORE || krokY <= 0) return;
+        pokracujNahoru(kam.cy + krokY);
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        return;
+      }
       aktivuj();
-      const ted = performance.now();
-      const novy = ted - kolT > 280;
-      if (novy) kolVen = uHladiny();
+      setrv = { a: 0, y: 0 };
+      const ted = performance.now(),
+        novy = ted - kolT > 280;
       kolT = ted;
       if (e.ctrlKey) {
         const z = kolZam,
@@ -513,12 +597,10 @@
         )
           kolZam = { ...zamer(e.clientX, e.clientY), x: e.clientX, y: e.clientY, ven: false };
         kolZam.ven ||= ven;
-        dalka(kolZam, cil.d * Math.exp(e.deltaY * 0.01));
+        dalka(kolZam, Math.exp(mez(-1.2, 1.2, e.deltaY * bod * 0.01 * VOLNA_ZOOM)));
         kolZam.po = kopie(cil);
-      } else {
-        svisle(-e.deltaY * 0.045 * (e.deltaMode ? 18 : 1) * Math.max(1, cil.d / 79), kolVen);
-        cil = omezPoza(cil);
-      }
+      } else if (doStrany) cil.a = volnaOtoc(cil.a, -e.deltaX * bod, PL.w);
+      else svisle(krokY * Math.max(1, cil.d / 79));
       e.stopImmediatePropagation();
       e.preventDefault();
     },
@@ -529,6 +611,9 @@
     (e) => {
       const c = e.target;
       if (
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
         nadOverlay(e) ||
         jeFilm() ||
         jeTah() ||
@@ -538,13 +623,15 @@
       const krokK = e.shiftKey ? 0.1 : 0.035;
       if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '+', '=', '-'].includes(e.key)) aktivuj();
       let pouzito = true;
-      if (e.key == 'ArrowLeft') cil.a = mez(-Math.PI / 4, Math.PI / 4, cil.a - krokK);
-      else if (e.key == 'ArrowRight') cil.a = mez(-Math.PI / 4, Math.PI / 4, cil.a + krokK);
+      setrv = { a: 0, y: 0 };
+      if (e.key == 'ArrowLeft') cil.a = mez(-VOLNA_UHEL, VOLNA_UHEL, cil.a - krokK);
+      else if (e.key == 'ArrowRight') cil.a = mez(-VOLNA_UHEL, VOLNA_UHEL, cil.a + krokK);
       else if (e.key == 'ArrowUp') cil.e = mez(-0.35, 0.45, cil.e + krokK);
       else if (e.key == 'ArrowDown') cil.e = mez(-0.35, 0.45, cil.e - krokK);
+      else if (!AKTIVNI && e.key == 'PageUp' && kam.cy + 40 > NAHORE) pokracujNahoru(kam.cy + 40);
       else if (AKTIVNI && (e.key == 'PageUp' || e.key == 'PageDown')) svisle(e.key == 'PageUp' ? 40 : -40);
-      else if (e.key == '+' || e.key == '=') cil.d *= 0.9;
-      else if (e.key == '-') cil.d *= 1.1;
+      else if (e.key == '+' || e.key == '=') cil.d = volno(cil) * 0.9;
+      else if (e.key == '-') cil.d = volno(cil) * 1.1;
       else pouzito = false;
       if (!pouzito) return;
       cil = omezPoza(cil);
@@ -559,7 +646,6 @@
     if (!AKTIVNI) return false;
     cil.c[1] = POZ.c[1];
     svisle(dy);
-    cil = omezPoza(cil);
     return true;
   };
 
@@ -569,6 +655,8 @@
       aktivuj();
       POZ = kopie(p);
       cil = kopie(p);
+      minC = kopie(p);
+      setrv = { a: 0, y: 0 };
     }
     return AKTIVNI && !jeFilm() ? kopie(POZ) : null;
   };
@@ -587,68 +675,98 @@
   zadej = (l, dur) => (AKTIVNI && !jeFilm() ? zadejV(l, dur) : zadej0(l, dur));
   odZacatku = () => (AKTIVNI && !jeFilm() ? odZacatkuV() : odZacatku0());
   pripravuj = () => (AKTIVNI && !jeFilm() ? pripravujV() : pripravuj0());
-  pracuj = () => (AKTIVNI && !jeFilm() ? pracujV() : pracuj0());
+  // V pohybu se obrazy chystají stejně jako při posouvání původní kamery: tolik dílů za snímek, kolik zařízení stíhá.
+  let vRozvrhu = false;
+  pracuj = () => {
+    if (!AKTIVNI || jeFilm()) return pracuj0();
+    if (vRozvrhu || !jede) return pracujV();
+    vRozvrhu = pohyb = true;
+    pracujPohyb(dtK);
+    vRozvrhu = false;
+    return true;
+  };
   vrstvy = () => (AKTIVNI && !jeFilm() ? vrstvyV() : vrstvy0());
   krok = (dt) => {
     const film = jeFilm();
     // tlačítko má smysl, jen když je kam se vracet
     const skryt = film || !AKTIVNI || (!ruzne(cil, vychozi()) && !ruzne(POZ, vychozi()));
     if (overlay.hidden !== skryt) overlay.hidden = skryt;
+    // dojezd původní kamery neskončí u jejího horního kraje, volná v něm pokračuje
+    if (!film && !AKTIVNI && !dr && setr[1] > 0.8 && kam.cy >= NAHORE) {
+      const v = setr[1];
+      pokracujNahoru(kam.cy);
+      setrv.y = v;
+    }
     if (film || !AKTIVNI) {
       OSTRE = 77;
       VOLNA_VZ = 0;
       krok0(dt);
       return;
     }
+    const d = (dtK = Math.min(0.05, dt)),
+      ihned = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (cil.d > maxVzdal()) cil.d = maxVzdal();
-    minP = kopie(POZ);
-    const d = Math.min(0.05, dt),
-      k = 1 - Math.exp(-d * 12);
-    let q = matchMedia('(prefers-reduced-motion: reduce)').matches ? kopie(cil) : mezi(POZ, cil, k),
-      blocked = false;
-    for (let i = 0; i < 24; i++) {
-      const e = oko(vzhled(q)),
-        ee = e[0],
-        ey = e[1],
-        ez = e[2];
-      if (prekazka(ee, ey, ez) >= 9 && vzdalZvirat(ee, ey, ez) >= 4) break;
-      // místo se nenašlo ani na konci povolené dálky: kamera zůstane, kde byla
-      if (q.d >= maxVzdal()) {
-        q = kopie(POZ);
-        cil = kopie(POZ);
-        blocked = false;
-        break;
-      }
-      q.d = Math.min(maxVzdal(), q.d * 1.06);
-      blocked = true;
+    // stejný dojezd jako u původní kamery (src/life.js)
+    if (setrv.a) {
+      const a = mez(-VOLNA_UHEL, VOLNA_UHEL, cil.a + setrv.a * d);
+      setrv.a = Math.abs(setrv.a) < 0.01 || a == cil.a ? 0 : setrv.a * Math.exp(-d * 2.6);
+      cil.a = a;
     }
-    if (blocked && q.d > cil.d) {
-      cil = kopie(cil);
-      cil.d = q.d;
+    if (setrv.y) setrv.y = svisle(setrv.y * d) && Math.abs(setrv.y) > 0.8 ? setrv.y * Math.exp(-d * 2.6) : 0;
+    if (d > 0.001)
+      rych = [cil.a - minC.a, cil.e - minC.e, cil.c[1] - minC.c[1]].map((v, i) => (v || Math.abs(rych[i]) > 0.02 ? rych[i] * 0.5 + (0.5 * v) / d : 0));
+    minC = kopie(cil);
+    // Skála a živočich kameru jen odtlačí, hráčova dálka se nemění: jakmile je místo, kamera se vrátí. Otáčení se to netýká.
+    const k = 1 - Math.exp(-d * (prsty.size || performance.now() - zoomT < 400 ? 18 : 9)),
+      t = kopie(cil),
+      o = oko(vzhled(POZ)),
+      zv = vzdalZvirat(...o);
+    tlak += (Math.max(0, tlak + mez(-6, 6, 4 - zv)) - tlak) * (1 - Math.exp(-d * 5));
+    if (tlak < 0.05) tlak = 0;
+    t.d = Math.min(maxVzdal(), volno(cil) + tlak);
+    let q = ihned ? kopie(t) : mezi(POZ, t, k);
+    // Z dálky odpovídá velkému kusu zamířené výšky malý kus obrazu a naopak, plynule proto musí jet to, co je vidět
+    if (!ihned && podilStredu(t.d) && Math.abs(t.d - POZ.d) < 0.5) {
+      const y = vzhled(POZ).c[1],
+        kp = podilStredu(q.d),
+        vrch = volnaStrop(q.d, q.e);
+      q.c[1] = volnaZamerY(y + (vzhled(t).c[1] - y) * k, kp, vrch, t.c[1]);
     }
-    if (!ruzne(q, cil)) q = kopie(cil);
+    q.d = volno(q);
+    if (!ruzne(q, t) || !ruzne(vzhled(q), vzhled(t))) q = t;
     // couvat smí jen tak daleko, kam sahá hotový obraz; jinak by kolem něj zela nevykreslená místa
-    // při prolínání je vidět i předchozí obraz, rozhoduje tedy ten
-    const hotovy = pred && prol < 1 && pred.poza ? pred : akt;
-    if (q.d > POZ.d && hotovy && hotovy.poza && !pokryje(hotovy.poza, q)) {
-      let a = 0,
-        b = 1;
-      for (let i = 0; i < 7; i++) {
-        const t = (a + b) / 2;
-        if (pokryje(hotovy.poza, mezi(POZ, q, t))) a = t;
-        else b = t;
+    ceka = false;
+    if (q.d > POZ.d && !zaloha()) {
+      const O = podklad ? obrazyV(podklad) : [pred || akt].filter(Boolean),
+        P = O.map((m) => m.poza),
+        cele = q.d;
+      if (P.length && !pokryje(P, q)) {
+        let a = 0,
+          b = 1;
+        const na = (x) => (q.d = POZ.d * Math.pow(cele / POZ.d, x));
+        for (let i = 0; i < 7; i++) {
+          na((a + b) / 2);
+          if (pokryje(P, q)) a = (a + b) / 2;
+          else b = (a + b) / 2;
+        }
+        na(a);
+        ceka = true;
       }
-      q = mezi(POZ, q, a);
     }
-    pohyb = ruzne(q, POZ);
+    jede = ruzne(q, POZ) || ceka;
     POZ = q;
+    prolinej(d);
     // Původní kamera teď není vidět a k cíli by nikdy nedojela, obrazy volné kamery pro ni neplatí.
     // Hra by na ně čekala dál a v každém snímku kreslila aspoň tři díly útesu, i když zařízení nestíhá. Proto je v cíli hned.
     setr = [0, 0];
     kam.x = kam.cx = SLOUPY.reduce((a, b) => (Math.abs(b - kam.cx) < Math.abs(a - kam.cx) ? b : a));
     kam.y = kam.cy;
-    stoji = false;
+    // Když je obraz moc jinde než kamera, chybí v něm boky korálů, na které teď nově vidí. Pak je stejně jako u původní kamery
+    // lepší vynechat snímek a nakreslit obraz dřív.
+    const O = akt ? [akt.poza] : podklad ? obrazyV(podklad).map((m) => m.poza) : [];
+    stoji = ceka || (jede && O.length > 0 && (Math.abs(O[0].a - POZ.a) > 0.08 || !pokryje(O, POZ)));
     krok0(dt);
-    pohyb = ruzne(POZ, cil) || Boolean(dela) || prol < 1;
+    stoji = false;
+    pohyb = jede || ruzne(POZ, t) || Boolean(dela) || prol < 1;
   };
 }

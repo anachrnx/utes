@@ -100,7 +100,7 @@ function sasKresli(s) {
     a = BARVY.sasanka[0],
     t = TV.sasanka,
     K = new Float32Array(16);
-  RYBY.filter((F) => Math.hypot(...F.p.map((v, i) => v - SASF.p[i])) < 13 * k + F.dl)
+  RYBY.filter((F) => vzdal(F.p, SASF.p) < 13 * k + F.dl)
     .slice(0, 4)
     .forEach((F, i) => K.set([...F.p, F.dl * 0.62], i * 4));
   jed(pSas);

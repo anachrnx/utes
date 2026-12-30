@@ -10,7 +10,7 @@ if (!S.includes(HAK)) throw Error('sestavení se změnilo');
 const F = Buffer.from(
     S.replace(
       HAK,
-      `window.__k=()=>{const v=vrstvy().at(-1);return{y:OKO[1],z:OKO[2],d:VOLNA_VZ||79,obraz:v&&v.a.poza?v.a.poza.d:0,presah:PRESAH[0]}};` +
+      `window.__k=()=>{const v=vrstvy().at(-1);return{y:OKO[1],z:OKO[2],d:VOLNA_VZ||79,obraz:v&&v.a.poza?Math.max(v.a.poza.d,v.za?v.b.poza.d:0):0,presah:PRESAH[0]}};` +
         `window.__puvodni=()=>({ceka:stoji,zbyva:Math.abs(kam.cx-kam.x)*50+Math.abs(kam.cy-kam.y)});window.__posli=(y)=>{kam.cy=y};` + HAK,
     ),
   ),
@@ -60,7 +60,7 @@ try {
       }
       await T('touchEnd', []);
     };
-  // oddálení: záběr nikdy nepřesáhne hotový obraz
+  // oddálení: záběr nikdy nepřesáhne hotový obraz; pod ostrým obrazem je jako záloha celý útes, ten se počítá taky
   await p.evaluate(() => {
     window.__l = [];
     const t0 = performance.now(),

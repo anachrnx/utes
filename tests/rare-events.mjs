@@ -57,8 +57,8 @@ const otevriPlanovac = () => {
     'STAVY',
     'FILM',
     'window',
-    `let DNU=60,BOUR=0,NEPO=null,HOST=null,UVOD=false,UKAZ=null,TRENI=0,T=0,OKO=[0,0,79],L={noc:0},Lz=L,Ld=L,Lt=1,DUR=1,pohyb=false;
-    const LAB_ADRESA=false,NAHLED=false,KOR=[],RYBY=[],HEJNA=[],ROJE=[],UTES_NAST={},ulozST=()=>{},zadej=()=>{},
+    `let DNU=60,BOUR=0,NEPO=null,HOST=null,UVOD=false,UKAZ=null,TRENI=0,T=0,OKO=[0,0,79],L={noc:0},Lz=L,Ld=L,Lt=1,DUR=1,pohyb=false,KORUB=0,rustDen=-1,KUL=[];const KORUB_MAX=40,rust=()=>{},KOUL=()=>[];
+    const LAB_ADRESA=false,NAHLED=false,KOR=[],RYBY=[],HEJNA=[],ROJE=[],UTES_NAST={},ulozST=()=>{},zadej=()=>{},denUtesu=()=>DNU,
       cis=()=>0,rn=()=>0.5,denTed=()=>'2026-6-1',denCislo=()=>20600,addEventListener=()=>{},
       document={addEventListener(){},getElementById(){return null}},cv={width:960,height:600},gl=null;
     ${glslCommonSrc.replace(/const VS =[\s\S]*/, '')}

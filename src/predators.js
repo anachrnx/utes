@@ -348,7 +348,8 @@ function lovZacni(kdo, moznosti = null) {
 function lovKonec(za) {
   if (!LOV) return;
   const { D, K } = LOV;
-  ekoUdalost('lov', D, K, K.p || D.p, K.snedena ? 0.95 : 0.6);
+  // do deníku patří jen skutečný výpad, který nevyšel; úlovek zapisuje snezK a přerušené plížení nikdo neviděl
+  if (LOV.vypadByl && !K.snedena) ekoUdalost('lov', D, K, K.p || D.p, 0.6);
   K.kor = false;
   D.sta = null;
   D.cil = null;
@@ -393,6 +394,7 @@ function snezK() {
   }
   ekoUdalost('uloveni', D, K, K.p || D.p, 1);
   K.snedena = true;
+  if (typeof creatureUhyn == 'function') creatureUhyn(K);
   if (h) {
     h.F = h.F.filter((F) => F !== K);
     EKO.n[POPJ[h.j]] = Math.max(0.08, EKO.n[POPJ[h.j]] - 1 / h.M);
@@ -632,7 +634,20 @@ function murCiha(dt) {
       )
         break;
   if (!K) return false;
-  LOV = { D: m, j: 'murena', K, h, faze: 'plizi', t: 0, uspech: rn() < DRUHY_D.murena.uspech, pokus: 1, ciha: true };
+  LOV = {
+    D: m,
+    j: 'murena',
+    K,
+    h,
+    faze: 'plizi',
+    t: 0,
+    uspech: rn() < DRUHY_D.murena.uspech,
+    pokus: 1,
+    unikne: null,
+    film: false,
+    vypadByl: false,
+    ciha: true,
+  };
   return true;
 }
 // muréna: sleduje kořist z díry, vymrští se, stiskne ji zuby a stáhne ji dovnitř

@@ -146,7 +146,7 @@ const PKORAL = {},
 let KOLI = null,
   koliM = '';
 const koliObnov = () => {
-  const k = KOR.length + '/' + DNU;
+  const k = KOR.length + '/' + DNU + '/' + KORUB;
   if (KOLI && k == koliM) return;
   koliM = k;
   PSKALA = PSKALA || poleZe(DATA.utes, [-46, -176, -46], [50, 56, 40], 1.5, 2);
@@ -844,9 +844,10 @@ function prichyt(u, n) {
     u: norm(posun(n, [0, 0.5, 0.1], 1)),
     f: rn() * 6,
     b: u.c.b,
-    den: DNU + 1,
+    den: denUtesu() + 1,
   };
   pridejKoral(q);
+  ekoUdalost('nova_koral', q.jm, '', q.p, 0.7);
   rust();
   if (!NAHLED && !(typeof FILM_BEZI != 'undefined' && FILM_BEZI)) {
     (ST.nove = ST.nove || []).push(q);
@@ -886,14 +887,14 @@ function ulomekSit(u8, V, L_, c) {
   const P = [],
     I = [],
     nv = new Map(),
-    B = BARVY[c.jm],
-    b = B
-      ? B[Math.floor(c.b * B.length)]
-      : [
-          [0.3, 0.15, 0.06],
-          [0.45, 0.26, 0.12],
-          [0.5, 0.42, 0.62],
-        ],
+    sken = !c.bar,
+    b =
+      c.bar ||
+      [
+        [0.3, 0.15, 0.06],
+        [0.45, 0.26, 0.12],
+        [0.5, 0.42, 0.62],
+      ].map((q) => q.map((v, j) => v * odstinSkenu(c)[j])),
     bod = (i) => {
       if (nv.has(i)) return nv.get(i);
       const o = 20 + i * 20,
@@ -903,7 +904,7 @@ function ulomekSit(u8, V, L_, c) {
         f = d.getInt8(o + 9) / 127;
       const z = 1 - Math.abs(e) - Math.abs(f);
       if (z < 0) [e, f] = [(1 - Math.abs(f)) * (e < 0 ? -1 : 1), (1 - Math.abs(e)) * (f < 0 ? -1 : 1)];
-      const x = B ? E[0] : 0.4,
+      const x = sken ? 0.4 : E[0],
         y = c.jm == 'koral' ? ss(0.12, 0.85, E[2]) : E[2],
         ba = [0, 1, 2].map((j) => lerp1(lerp1(b[0][j], b[1][j], x), b[2][j], y)),
         r = P.length / 10;

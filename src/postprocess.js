@@ -232,6 +232,7 @@ vec3 hladina(vec3 d,float t){
 }
 `;
 // útes se skládá ze dvou obrazů, řady pod kamerou (a) a nad ní (b); uPr = kde mezi nimi kamera je
+// uZa = 1: b je záloha, ukáže se jen tam, kam a nesahá (celý útes z dálky pod obrazem volné kamery)
 const FIN_T = `in vec2 q;
 out vec4 o;
 uniform sampler2D uZ0,uZ1,uHl,uMk,uPa;
@@ -241,7 +242,7 @@ uniform float uKA,uSi,uMr;
 uniform sampler2D uW0,uW1,uHa,uHb,uGa,uGb,uMl,uDet;
 uniform mat4 uVPa,uVPb;
 uniform vec3 uOa,uOb;
-uniform float uPr,uAl;
+uniform float uPr,uAl,uZa;
 float li(float z){
   return 35200./(2208.-(z*2.-1.)*2192.);
 }
@@ -291,16 +292,18 @@ void main(){
   } else{
     vec3 a=kam(uVPa,uHa,p,min(distance(uOko,uOa)/8.,1.)),e=kam(uVPb,uHb,p,min(distance(uOko,uOb)/8.,1.));
     // ra, rb: na místě jednoho obrazu nesmí být po druhém ani stopa, tam se totiž vymění za další
-    float ra=smoothstep(0.,.12,1.-uPr),rb=smoothstep(0.,.12,uPr),k=smoothstep(0.,1.,uPr);
-    du=vlni(mix(texture(uMk,a.xy).r,texture(uMl,e.xy).r,k));
+    float ra=smoothstep(0.,.12,1.-uPr),rb=max(uZa,smoothstep(0.,.12,uPr)),k=smoothstep(0.,1.,uPr);
+    // kz: kam a nesahá, tam o barvě okolí rozhoduje záloha
+    vec2 am=clamp(a.xy,.03,.97),em=clamp(e.xy,.03,.97);
+    float kz=max(k,uZa*smoothstep(0.,.03,length(am-a.xy)));
+    du=vlni(mix(texture(uMk,a.xy).r,texture(uMl,e.xy).r,kz));
     float wa=a.z*(1.-k+.004*ra),wb=e.z*(k+.004*rb),w=wa+wb,f=smoothstep(.0008,.004,w);
     wa/=max(w,1e-6);
     wb/=max(w,1e-6);
     s=(texture(uZ1,a.xy-du)*wa+texture(uW1,e.xy-du)*wb)*f;
-    vec2 am=clamp(a.xy,.03,.97),em=clamp(e.xy,.03,.97);
-    float ven=smoothstep(.0,.06,mix(length(am-a.xy),length(em-e.xy),k)),
+    float ven=smoothstep(.0,.06,mix(length(am-a.xy),length(em-e.xy),kz)),
       dt=texture(uDet,(p.xy+p.zz*.6)*.035).g*.65+texture(uDet,(p.yx-p.zz*.4)*.11).g*.35;
-    c=f>.999?vec3(0.):mix(mlha(vec3(.085,.075,.07)*(uNah*.42+uHor*1.6+uSl*.012)*(.3+1.4*dt)*ut(p.y),p),mix(texture(uGa,am).rgb,texture(uGb,em).rgb,k)*(.35+1.3*dt),.10+.80*ven);
+    c=f>.999?vec3(0.):mix(mlha(vec3(.085,.075,.07)*(uNah*.42+uHor*1.6+uSl*.012)*(.3+1.4*dt)*ut(p.y),p),mix(texture(uGa,am).rgb,texture(uGb,em).rgb,kz)*(.35+1.3*dt),.10+.80*ven);
     if(f<.999){
       vec4 g=vec4(0.);
       float asp=float(textureSize(uZ0,0).y)/float(textureSize(uZ0,0).x),
