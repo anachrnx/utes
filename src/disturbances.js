@@ -758,9 +758,9 @@ let disturbanceUi = null,
   disturbanceObserver = null,
   disturbanceLastKey = '';
 
-const DISTURBANCE_CSS = `#disturbances-box{--zp-fg:var(--foam,#eef8fa);--zp-tl:var(--mutedText,rgba(226,243,247,.78));--zp-ak:var(--yellow,#ffd23f);--zp-pl:var(--plate,rgba(214,240,247,.12));margin-top:16px;color:var(--zp-fg);font:14px/19px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+const DISTURBANCE_CSS = `#disturbances-box{--zp-fg:var(--foam,#eef8fa);--zp-muted:var(--mutedText,rgba(226,243,247,.78));--zp-ak:var(--yellow,#ffd23f);--zp-pl:var(--plate,rgba(214,240,247,.12));margin-top:16px;color:var(--zp-fg);font:14px/19px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 #disturbances-box *{box-sizing:border-box}#disturbances-box[hidden],#disturbances-box [hidden]{display:none!important}
-#disturbances-box h3{margin:14px 0 8px;font-size:13px;line-height:18px;font-weight:500;color:var(--zp-tl)}
+#disturbances-box h3{margin:14px 0 8px;font-size:13px;line-height:18px;font-weight:500;color:var(--zp-muted)}
 #disturbances-box h3:first-child{margin-top:0}
 #disturbances-box button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;padding:0}
 #disturbances-box :focus-visible,#disturbances-box .z-power input:focus-visible+span{outline:2px solid var(--zp-ak);outline-offset:2px}
@@ -775,7 +775,7 @@ const DISTURBANCE_CSS = `#disturbances-box{--zp-fg:var(--foam,#eef8fa);--zp-tl:v
 #disturbances-box .z-big button:active,#disturbances-box .z-ud button:active{transform:scale(.97)}
 #disturbances-box .z-big svg{width:34px;height:34px;flex:none}
 #disturbances-box .z-big b{display:block;font-size:13px;line-height:16px;font-weight:600}
-#disturbances-box .z-big small{display:block;font-size:11.5px;line-height:14px;color:var(--zp-tl);margin-top:2px;text-align:left}
+#disturbances-box .z-big small{display:block;font-size:11.5px;line-height:14px;color:var(--zp-muted);margin-top:2px;text-align:left}
 #disturbances-box .z-big button.is,#disturbances-box .z-ud button.is{box-shadow:inset 0 0 0 1.5px var(--zp-ak);background:rgba(255,210,63,.14)}
 #disturbances-box .z-ud{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 -4px}
 #disturbances-box .z-ud button{display:grid;justify-items:center;align-content:center;gap:4px;height:68px;border-radius:14px;font-size:12px;line-height:15px;transition:background-color .18s,transform .18s}
@@ -783,18 +783,18 @@ const DISTURBANCE_CSS = `#disturbances-box{--zp-fg:var(--foam,#eef8fa);--zp-tl:v
 #disturbances-box .z-question{margin-top:10px;padding:12px;border-radius:16px;background:rgba(255,154,98,.16);box-shadow:inset 0 0 0 1px rgba(255,180,120,.45)}
 #disturbances-box .z-question p{margin:0 0 10px;font-size:13px;line-height:18px}
 #disturbances-box .z-action{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#disturbances-box .z-tl{height:38px;border-radius:19px;background:var(--zp-pl);font-size:13px;font-weight:600;padding:0 12px}
-#disturbances-box .z-tl.hl{background:var(--zp-ak);color:#07344a}
+#disturbances-box .z-button{height:38px;border-radius:19px;background:var(--zp-pl);font-size:13px;font-weight:600;padding:0 12px}
+#disturbances-box .z-button.primary{background:var(--zp-ak);color:#07344a}
 #disturbances-box .z-state{margin-top:12px;padding:10px 12px;border-radius:16px;background:var(--zp-pl);display:grid;gap:8px}
 #disturbances-box .z-chips{display:flex;flex-wrap:wrap;gap:6px}
 #disturbances-box .z-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:12px;background:rgba(255,210,63,.18);color:var(--zp-fg)}
 #disturbances-box .z-explain{margin:0;font-size:13px;line-height:18px;color:var(--zp-fg)}
-#disturbances-box .z-timeline{display:flex;flex-wrap:wrap;gap:6px;font-size:11.5px;color:var(--zp-tl)}
+#disturbances-box .z-timeline{display:flex;flex-wrap:wrap;gap:6px;font-size:11.5px;color:var(--zp-muted)}
 #disturbances-box .z-timeline span{padding:2px 7px;border-radius:8px;background:rgba(214,240,247,.08)}
 #disturbances-box .z-comparison{margin-top:8px;display:grid;gap:8px}
-#disturbances-box .z-comparison h4{margin:0;font-size:12.5px;font-weight:600;color:var(--zp-tl)}
+#disturbances-box .z-comparison h4{margin:0;font-size:12.5px;font-weight:600;color:var(--zp-muted)}
 #disturbances-box .z-graph{width:100%;height:78px;border-radius:12px;background:rgba(3,18,28,.35);display:block}
-#disturbances-box .z-leg{display:flex;gap:14px;font-size:11.5px;color:var(--zp-tl)}
+#disturbances-box .z-leg{display:flex;gap:14px;font-size:11.5px;color:var(--zp-muted)}
 #disturbances-box .z-leg i{display:inline-block;width:16px;height:0;vertical-align:middle;margin-right:5px;border-top:2px solid var(--zp-ak)}
 #disturbances-box .z-leg i.without{border-top:2px dashed #8fe0d2}
 #disturbances-box .z-tab{display:grid;gap:6px;font-size:12px}
@@ -802,8 +802,8 @@ const DISTURBANCE_CSS = `#disturbances-box{--zp-fg:var(--foam,#eef8fa);--zp-tl:v
 #disturbances-box .z-bar{position:relative;height:8px;border-radius:4px;background:rgba(214,240,247,.14);overflow:hidden}
 #disturbances-box .z-bar b{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:#ff9a62;opacity:.9}
 #disturbances-box .z-bar s{position:absolute;top:0;bottom:0;width:2px;background:#8fe0d2;text-decoration:none}
-#disturbances-box .z-number{text-align:right;font-variant-numeric:tabular-nums;color:var(--zp-tl)}
-@media(hover:hover){#disturbances-box .z-big button:hover,#disturbances-box .z-ud button:hover,#disturbances-box .z-tl:hover{background:rgba(214,240,247,.2)}#disturbances-box .z-tl.hl:hover{background:#ffe06e}}
+#disturbances-box .z-number{text-align:right;font-variant-numeric:tabular-nums;color:var(--zp-muted)}
+@media(hover:hover){#disturbances-box .z-big button:hover,#disturbances-box .z-ud button:hover,#disturbances-box .z-button:hover{background:rgba(214,240,247,.2)}#disturbances-box .z-button.primary:hover{background:#ffe06e}}
 @media(max-width:359px){#disturbances-box .z-big{grid-template-columns:1fr}#disturbances-box .z-row{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){#disturbances-box *{transition-duration:.01s!important}}`;
 
@@ -859,8 +859,8 @@ function disturbanceBuildUi() {
         `<button type="button" data-disturbances="${k}" aria-label="${T.kinds[k].title}: ${T.kinds[k].description}">${disturbanceIcon(k)}<span>${T.kinds[k].short}</span></button>`,
     )
     .join('')}</div>
-<div id="disturbances_question" class="z-question" role="alertdialog" aria-label="${T.heading}" hidden><p>${T.gameWarning}</p><div class="z-action"><button type="button" id="disturbances_yes" class="z-tl hl">${T.gameConfirm}</button><button type="button" id="disturbances_no" class="z-tl">${T.gameCancel}</button></div></div>
-<div id="disturbances_state" class="z-state" hidden><div id="disturbances_chips" class="z-chips"></div><p id="disturbances_explain" class="z-explain" aria-live="polite"></p><div id="disturbances_timeline" class="z-timeline" aria-label="${T.timelineTitle}"></div><button type="button" id="disturbances_comparison_btn" class="z-tl" aria-expanded="false" aria-controls="disturbances_comparison">${T.compareOpen}</button><div id="disturbances_comparison" class="z-comparison" hidden></div></div>`;
+<div id="disturbances_question" class="z-question" role="alertdialog" aria-label="${T.heading}" hidden><p>${T.gameWarning}</p><div class="z-action"><button type="button" id="disturbances_yes" class="z-button primary">${T.gameConfirm}</button><button type="button" id="disturbances_no" class="z-button">${T.gameCancel}</button></div></div>
+<div id="disturbances_state" class="z-state" hidden><div id="disturbances_chips" class="z-chips"></div><p id="disturbances_explain" class="z-explain" aria-live="polite"></p><div id="disturbances_timeline" class="z-timeline" aria-label="${T.timelineTitle}"></div><button type="button" id="disturbances_comparison_btn" class="z-button" aria-expanded="false" aria-controls="disturbances_comparison">${T.compareOpen}</button><div id="disturbances_comparison" class="z-comparison" hidden></div></div>`;
 
   for (const inp of box.querySelectorAll('input[name=disturbances_power]')) {
     inp.onchange = () => {

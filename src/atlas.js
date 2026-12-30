@@ -390,7 +390,7 @@ const atlasButton = (a) =>
 const atlasRow = (a) => {
   const kind = a.n || tx('species.' + a.k),
     latin = a.radius ? tx('latin.' + a.radius, { name: a.la }) : a.la;
-  return `<div class="tv"><details name="atlas" id="a_${a.k}"><summary><span class="frame">${drawingAtlas(a.k).replace('<svg ', '<svg aria-hidden="true" ')}</span><span><b>${kind}</b><em></em></span></summary><div><span class="lat">${latin}</span><p>${a.t || tx(`atlas.${a.k}.text`)}</p><dl>${a.len || `<dt>${tx('atlas.size')}</dt><dd>${tx(`atlas.${a.k}.size`)}</dd><dt>${tx('atlas.food')}</dt><dd>${tx(`atlas.${a.k}.food`)}</dd>`}</dl></div></details>${a.summon ? `<button type="button" class="summon" id="${a.summon}" aria-label="${tx(`summon.${atlasButton(a)}.aria`, { name: kind })}">${tx('summon.' + atlasButton(a))}</button>` : ''}</div>`;
+  return `<div class="creature"><details name="atlas" id="a_${a.k}"><summary><span class="frame">${drawingAtlas(a.k).replace('<svg ', '<svg aria-hidden="true" ')}</span><span><b>${kind}</b><em></em></span></summary><div><span class="latin">${latin}</span><p>${a.t || tx(`atlas.${a.k}.text`)}</p><dl>${a.len || `<dt>${tx('atlas.size')}</dt><dd>${tx(`atlas.${a.k}.size`)}</dd><dt>${tx('atlas.food')}</dt><dd>${tx(`atlas.${a.k}.food`)}</dd>`}</dl></div></details>${a.summon ? `<button type="button" class="summon" id="${a.summon}" aria-label="${tx(`summon.${atlasButton(a)}.aria`, { name: kind })}">${tx('summon.' + atlasButton(a))}</button>` : ''}</div>`;
 };
 // behaviour at the rock: shown by a fish that happens to be near
 const BEHAVIOR_MENU = [

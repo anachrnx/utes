@@ -173,7 +173,7 @@ if (PANEL) {
       if (e.key == 'Escape' && !e.repeat) opened() ? close(e) : open(e);
     });
   // ---- tabs: the sheet stands on the bottom and changes only its height, so the tabs stay under the thumb
-  const CONTENT_EL = p.querySelector('.ob'),
+  const CONTENT_EL = p.querySelector('.content'),
     updateMore = () =>
       CONTENT_EL.classList.toggle(
         'farther',
@@ -349,10 +349,10 @@ if (PANEL) {
       );
   const skyDome = () => {
     const t = NOW(),
-      k = [clockText(t), t.getDate(), WEATHER.clouds, WEATHER.rain, $('ob').clientWidth, $('ob').clientHeight].join();
+      k = [clockText(t), t.getDate(), WEATHER.clouds, WEATHER.rain, $('p_sky').clientWidth, $('p_sky').clientHeight].join();
     if (k == skyS) return;
     skyS = k;
-    tab.style.setProperty('--water', `rgba(${skyDraw($('ob_k'), t.getHours() + t.getMinutes() / 60, t, WEATHER)},.86)`);
+    tab.style.setProperty('--water', `rgba(${skyDraw($('p_skyDrawing'), t.getHours() + t.getMinutes() / 60, t, WEATHER)},.86)`);
   };
   const VERSION = tx(ABOUT_APP.commit ? 'page.versionBuild' : 'page.version', {
       version: ABOUT_APP.version,
@@ -392,8 +392,8 @@ if (PANEL) {
     };
   const headerPart = () => {
     const [a, b] = (HEADER[tab.dataset.s] || (() => [PAGES.get(tab.dataset.s), VERSION]))();
-    $('na_h').textContent = a;
-    $('na_p').textContent = b;
+    $('p_title').textContent = a;
+    $('p_subtitle').textContent = b;
   };
   const atlasShow = () => {
     if (tab.dataset.s != 'atlas') return;
@@ -590,7 +590,7 @@ if (PANEL) {
   // the sun can be grabbed anywhere in the sky and follows the finger; a drag down closes the sheet
   {
     let t = null;
-    const o = $('ob'),
+    const o = $('p_sky'),
       k = (e) => {
         const r = o.getBoundingClientRect(),
           v = clampTo(0, 23.75, Math.round(((e.clientX - r.left - 20) / (r.width - 40)) * 96) / 4);
@@ -632,7 +632,7 @@ if (PANEL) {
   $('p_day').oninput = (e) => {
     na('p_day', e.target.value);
     $('o_day').textContent = e.target.value;
-    $('na_h').textContent = age(e.target.value);
+    $('p_title').textContent = age(e.target.value);
   };
   $('p_day').onchange = ageOf;
   // calling: the drawing swims away and the board closes to clear the view. A panel beside the reef covers nothing, so it stays open
@@ -757,7 +757,7 @@ if (PANEL) {
     useIt();
     save();
   });
-  $('pz').onclick = () => {
+  $('p_reset').onclick = () => {
     measureForget();
     Object.assign(SETTINGS, SETTINGS0);
     SETTINGS.scene = '';

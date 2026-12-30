@@ -27,7 +27,7 @@ const NEED_STATES = [
     'feeding', // somebody has thrown food
     'satiety',
     'predator',
-    'soused',
+    'neighbour',
     'company',
     'loneliness',
     'parasites',
@@ -221,7 +221,7 @@ function needState(F, P) {
   if (c == 'fear')
     return needSet(P, F.small && !F.school.cover ? 'school' : T < P.scared && !F.small ? 'flee' : 'cover', 'predator');
   if (F.client) return needSet(P, 'cleaning', 'parasites');
-  if (F.chase) return F.chase == 'hunting' ? needSet(P, 'guarding', 'algae') : needSet(P, 'flee', 'soused');
+  if (F.chase) return F.chase == 'hunting' ? needSet(P, 'guarding', 'algae') : needSet(P, 'flee', 'neighbour');
   if (F.zr && !F.zr.gone) return needSet(P, 'food', P.hunger > THRESHOLD.hunger[1] ? 'hunger' : 'feeding');
   if (F.clearWay !== undefined) return needSet(P, 'curiosity', 'calling');
   if (A == 'nibble') return needSet(P, 'food', 'hunger');

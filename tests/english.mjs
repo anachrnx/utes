@@ -42,7 +42,7 @@ const clipped = () => {
     const r = e.getBoundingClientRect();
     if (!r.width || e.closest('[hidden],details:not([open])>div') || e.id == 'pb' || e.closest('#pb')) continue;
     // the subtitle in the header is shortened with an ellipsis on the narrowest phone on purpose, the build does not fit there in any language
-    if (e.id == 'na_p' && innerWidth < 360) continue;
+    if (e.id == 'p_subtitle' && innerWidth < 360) continue;
     const kind = e.id || e.textContent.trim().slice(0, 30);
     if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display != 'inline') out.push('text ' + kind);
     if (r.right > tab.right + 1 || r.left < tab.left - 1) out.push('outside ' + kind);
