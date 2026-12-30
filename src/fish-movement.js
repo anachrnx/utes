@@ -230,40 +230,54 @@ function stuckNear(F, o) {
   return false;
 }
 // how many obstacles the body has in its way in direction s: it moves the real outline of the fish through the real branches and rock as a dry run.
-// clearance() knows a coral only as a ball, so between the branches it does not know the way out. The body is turned along the direction as it will swim when backing off
-function stuckPath(F, s) {
+// clearance() knows a coral only as a ball, so between the branches it does not know the way out. The body is turned along the direction as it will swim
+// when backing off, or when it swims backwards (backward) it stays turned as it is
+function stuckPath(F, s, backward) {
   const L = F.len * 1.2 + 3,
     N = 9,
-    G = bodyV(
-      F,
-      F.p,
-      Math.hypot(s[0], s[2]) > 0.3 ? Math.atan2(s[2], s[0]) : F.yaw,
-      clampTo(-0.45, 0.45, Math.asin(clampTo(-1, 1, s[1]))),
-    );
+    heading = !backward && Math.hypot(s[0], s[2]) > 0.3 ? Math.atan2(s[2], s[0]) : F.yaw,
+    pitch = backward ? F.pit : clampTo(-0.45, 0.45, Math.asin(clampTo(-1, 1, s[1]))),
+    G = bodyV(F, F.p, heading, pitch);
   let c = 0;
+  const addHit = (g) => {
+    if (touchU(g, 0.05)) c += Math.min(1.5, -REEF_CONTACT.m) + 0.15;
+  };
+  // before the fish swims off along the direction, it has to turn to it on the spot, and between branches that often cannot be done
+  if (!backward) {
+    const e = angleOf(heading - F.yaw);
+    for (const k of [0.35, 0.7, 1]) addHit(bodyV(F, F.p, F.yaw + e * k, F.pit + (pitch - F.pit) * k));
+  }
   for (let i = 1; i <= N; i++) {
     G.p = addScaled(F.p, s, (L * i) / N);
-    if (touchU(G, 0.05)) c += Math.min(1.5, -REEF_CONTACT.m) + 0.15;
+    addHit(G);
   }
   return c;
 }
-// the freest direction from the place where the fish got stuck; it avoids directions already tried in vain
+// the freest direction from the place where the fish got stuck; it avoids directions already tried in vain. backward: it gets out only when it does not turn
 function stuckDir(F, worst0) {
   const p = F.p,
     f = F.f || [1, 0, 0],
     len = F.len || 3,
     bodyShape = F.droplets && COLLIDERS && F.touchT !== undefined && T - F.touchT < 0.9,
     n = F.endN && F.touchT !== undefined && T - F.touchT < 0.8 ? F.endN : null;
+  const mayReverse = !F.small && !worst0 && T > (F.reverseT || 0); // swimming backwards is tried once, the second time the fish already turns
   let b = [-f[0], -f[1], -f[2]],
-    bs = -1e9;
+    bs = -1e9,
+    bestBackward = false;
   const trial = (dx, dy, dz) => {
     const l = Math.hypot(dx, dy, dz) || 1;
     dx /= l;
     dy /= l;
     dz /= l;
     let s = (-dx * f[0] - dy * f[1] - dz * f[2]) * 0.7;
-    if (bodyShape) s -= stuckPath(F, [dx, dy, dz]) * 4;
-    else if (n) s += (dx * n[0] + dy * n[1] + dz * n[2]) * 2;
+    let backward = false;
+    if (bodyShape) {
+      const turning = stuckPath(F, [dx, dy, dz]),
+        straight = turning > 0 && mayReverse ? stuckPath(F, [dx, dy, dz], true) + 0.1 : 1e9;
+      backward = straight < turning;
+      s -= Math.min(turning, straight) * 4;
+    }
+    if (!bodyShape && n) s += (dx * n[0] + dy * n[1] + dz * n[2]) * 2;
     for (const t of [len * 0.8, len * 1.8, len * 3.5]) {
       const o = clearance(p[0] + dx * t, p[1] + dy * t, p[2] + dz * t);
       s += Math.min(o, 6) * (bodyShape ? 0.3 : 0.8);
@@ -272,6 +286,7 @@ function stuckDir(F, worst0) {
     if (worst0) for (const z of worst0) s -= Math.max(0, dx * z[0] + dy * z[1] + dz * z[2] - 0.6) * 20;
     if (s > bs) {
       bs = s;
+      bestBackward = backward;
       b = [dx, dy, dz];
     }
   };
@@ -286,15 +301,15 @@ function stuckDir(F, worst0) {
         cp = Math.cos(pt);
       trial(Math.cos(a) * cp, Math.sin(pt), Math.sin(a) * cp);
     }
-  return b;
+  if (bestBackward) F.reverseT = T + 8;
+  return { s: b, backward: bestBackward };
 }
 function makeStuck(F) {
   if (F.slip) return;
-  const s = stuckDir(F);
   F.slip = {
     t: 0,
     to: 1.5,
-    s,
+    ...stuckDir(F),
     vainly: [],
     time: 0,
     p0: [F.p[0], F.p[1], F.p[2]],
@@ -310,7 +325,7 @@ function stuckTurn(F) {
   const U = F.slip;
   U.vainly.push(U.s);
   if (U.vainly.length > 3) U.vainly.shift();
-  U.s = stuckDir(F, U.vainly);
+  Object.assign(U, stuckDir(F, U.vainly));
 }
 // time of the retreat: watches whether the fish really backs off; returns true when the retreat has just ended
 function stuckRetreat(F, dt) {
@@ -324,6 +339,7 @@ function stuckRetreat(F, dt) {
   const touch = F.touchT !== undefined && T - F.touchT < 0.35;
   if (U.time >= 0.45) {
     if (touch && dist(F.p, U.p0) < 0.25 * (F.rate || 4) * U.time) stuckTurn(F);
+    else if (U.backward && !touch) U.backward = false; // it has backed out, now it can turn
     again();
   }
   if (U.t < U.to) return false;
@@ -411,8 +427,8 @@ function swimTo(F, c, dt, rate, opt = {}) {
     l = Math.hypot(...d) || 1e-3;
   if (F.slip) {
     const s = retreatDirection(F);
-    F.vy = Math.atan2(s[2], s[0]);
-    F.vp = clampTo(-0.45, 0.45, Math.asin(clampTo(-1, 1, s[1])));
+    F.vy = F.slip.backward ? F.yaw : Math.atan2(s[2], s[0]);
+    F.vp = F.slip.backward ? F.pit : clampTo(-0.45, 0.45, Math.asin(clampTo(-1, 1, s[1])));
   } else {
     F.lookTimer -= dt;
     if (F.lookTimer < 0) {
@@ -438,7 +454,8 @@ function swimTo(F, c, dt, rate, opt = {}) {
   F.heat += dt;
   const breath = 1 + 0.16 * Math.sin(F.heat * 0.9) + 0.1 * Math.sin(F.heat * 0.37 + 2);
   let vz = rate * breath * (1 - 0.42 * Math.min(1, Math.abs(e) / 1.6));
-  if (F.slip) vz *= clampTo(0.08, 1, 0.15 + 0.85 * Math.max(0, Math.cos(e)));
+  if (F.slip)
+    vz *= F.slip.backward ? Math.max(0, dot(F.f, F.slip.s)) : clampTo(0.08, 1, 0.15 + 0.85 * Math.max(0, Math.cos(e)));
   const vd = vz * stroke(F, dt, vz, e);
   F.wants = e;
   runOut(F, dt, rate);

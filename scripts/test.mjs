@@ -72,6 +72,7 @@ export const TESTS = {
   'webgpu-pipelines': T('web', 9, ['render', 'perf']),
   'still-after-scroll': T('web', 4, ['render', 'camera']),
   'under-surface': T('web', 3, ['render']),
+  'turn-fill': T('web', 12, ['render', 'camera']),
   'free-camera': T('web', 55, ['camera']),
   'camera-angles': T('web', 60, ['camera', 'render']),
   navigation: T('reef', 12, ['camera']),

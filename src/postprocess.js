@@ -271,6 +271,28 @@ vec2 ripple(float mk){
   vec3 pr=currentAt(vec3(w,0.),.7);
   return vec2(.0062/as*pr.x,.0045*pr.y)*uSi*mk;
 }
+// the normal of the surface in the point p from the depth of the neighbouring points; the nearer one of each pair is taken so that it does not count across an edge.
+// The step is exactly one point of the depth, otherwise the depth is rounded to the neighbour and the light is grainy.
+vec3 pointAt(vec2 u){
+  vec4 h=uIVP*vec4(u*2.-1.,textureLod(uDepth,u,0.).r*2.-1.,1.);
+  return h.xyz/h.w;
+}
+vec3 normalAt(vec2 u,vec3 p){
+  vec2 t=1./vec2(textureSize(uDepth,0));
+  vec3 a=pointAt(u+vec2(t.x,0.))-p,b=p-pointAt(u-vec2(t.x,0.)),c=pointAt(u+vec2(0.,t.y))-p,d=p-pointAt(u-vec2(0.,t.y));
+  return normalize(cross(dot(a,a)<dot(b,b)?a:b,dot(c,c)<dot(d,d)?c:d)+vec3(0.,0.,1e-5));
+}
+// The backup is the whole reef from far away, so it holds much more water than the view from close up and a dark rock would turn blue in it.
+// The water between the backup and the point p is taken away and the water that really is in front of the point is added. From far away almost no red is left,
+// so the shade is kept within the limits that rock and corals have. Sharp pictures are not affected.
+vec3 closer(vec3 c,vec3 p){
+  if(uZa<.5)return c;
+  vec3 v=p-uOb;
+  float d=length(v);
+  vec3 e=exp(-uSig*d*.01);
+  c=max(max(c-water(v/d)*(1.-e),0.)/max(e,.15),(uHorizon+uUpColor)*.03); // not even a crevice in the shade is completely black
+  return fog(vec3(clamp(c.r,c.g*.8,c.g*1.8),c.g,min(c.b,c.g*1.1)),p);
+}
 void main(){
   vec2 u=q,du;
   float z=textureLod(uDepth,u,0.).r;
@@ -305,28 +327,39 @@ void main(){
       dt=texture(uDet,(p.xy+p.zz*.6)*.035).g*.65+texture(uDet,(p.yx-p.zz*.4)*.11).g*.35;
     c=f>.999?vec3(0.):mix(fog(vec3(.085,.075,.07)*(uUpColor*.42+uHorizon*1.6+uSl*.012)*(.3+1.4*dt)*ut(p.y),p),mix(texture(uGa,am).rgb,texture(uGb,em).rgb,kz)*(.35+1.3*dt),.10+.80*outward);
     if(f<.999){
+      // A place that no picture has seen (the side of a coral in a turn) takes the colour of the rock around. Near the hole the sharp picture is taken,
+      // farther its blurred form: a few samples are enough for it, so the area is not grainy. The nearer the depth, the bigger the weight; another depth
+      // is not left out though, otherwise nothing would be left in a big hole and it would stay brown. Behind the edge of the picture its mirror continues.
+      // The shape comes from the light on the real surface, sides turned away and in the shade are darker and cooler; without it a coral would be
+      // a flat spot and a dark crevice at the moray a light one. With the shadow of the reef the program reads 16 textures, WebGL and WebGPU do not guarantee more.
       vec4 g=vec4(0.);
-      float asp=float(textureSize(uZ0,0).y)/float(textureSize(uZ0,0).x),
-        j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),dp=length(p-uEye),
-        vignette=2.5*pow(max(1.,dp/70.),1.6);
+      float asp=float(textureSize(uZ0,0).y)/float(textureSize(uZ0,0).x),dp=length(p-uEye),
+        vignette=2.5*pow(max(1.,dp/70.),1.6),dv=0.;
       for(int i=0;i<28;i++){
-        float n=(float(i)+.5)/28.,an=float(i)*2.39996+j*6.28;
+        float n=(float(i)+.5)/28.,an=float(i)*2.39996,ro=smoothstep(.06,.25,n);
         vec2 v=vec2(cos(an)*asp,sin(an))*(.004+.16*n*n);
         for(int k=0;k<2;k++){
-          vec2 x=(k==0?e.xy:a.xy)+v;
-          if(any(lessThan(x,vec2(.01)))||any(greaterThan(x,vec2(.99))))continue;
+          vec2 x=clamp(1.-abs(1.-abs((k==0?e.xy:a.xy)+v)),.015,.985);
           float D=li(k==0?textureLod(uHb,x,0.).r:textureLod(uHa,x,0.).r);
-          float w1=(1.-smoothstep(vignette,vignette*3.,abs(D-dp)))/(.02+n)*(k==0?rb:ra);
-          if(w1>.01){
+          float od=(D-dp)/(vignette*2.),w1=1./(1.+od*od)/(.02+n)*(k==0?rb:ra);
+          if(w1>.002){
             vec3 y=k==0?textureLod(uW0,x,0.).rgb+textureLod(uW1,x,0.).rgb*.45:textureLod(uZ0,x,0.).rgb+
               textureLod(uZ1,x,0.).rgb*.45;
+            y=mix(y,(k==0?textureLod(uGb,x,0.).rgb:textureLod(uGa,x,0.).rgb)*(.55+.9*dt),ro);
             g+=vec4(y,1.)*w1;
+            dv+=D*w1;
           }
         }
       }
-      c=mix(c,g.rgb/max(g.a,1e-4),smoothstep(.1,.8,g.a));
+      g.rgb/=max(g.a,1e-4);
+      // the colour of a nearer rock on a distant one: the rest of the way is water
+      g.rgb=fog(g.rgb,uEye+(p-uEye)/dp*max(dp-dv/max(g.a,1e-4),0.));
+      // the light changes only the rock, not the water in front of it, otherwise the sides turned away would get dark in the distance
+      vec3 vo=fog(vec3(0.),p),kn=normalAt(u,p);
+      c=vo+max(mix(c,g.rgb,smoothstep(.02,.3,g.a))-vo,0.)*mix(vec3(.36,.47,.49),vec3(1.3,1.26,1.2),max(dot(kn,uS),0.)*shadowM(p+kn*.3));
     }
-    c=mix(c,texture(uZ0,a.xy-du).rgb*wa+texture(uW0,e.xy-du).rgb*wb,f);
+    vec3 zb=closer(texture(uW0,e.xy-du).rgb,p);
+    c=mix(c,texture(uZ0,a.xy-du).rgb*wa+zb.rgb*wb,f);
   }
   if(s.r+s.g+s.b>.0008){
     st=mix(1.,shadowR(p),.88)*uMr;
