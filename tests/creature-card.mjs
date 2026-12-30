@@ -99,7 +99,7 @@ window.__cardTest = {
       inCard: !!(e && document.activeElement && e.contains(document.activeElement)),
       grains: FOOD_GRAINS.length,
       feeding: ECO_HIST.u.filter((u) => u[1] == 'feeding').length,
-      at: [whereTo.x, whereTo.y, whereTo.cx, whereTo.cy],
+      angle: ((FREE_POSE && FREE_POSE()) || { a: 0 }).a * 57.29578, // how far the camera is turned around the reef
       layout: PL.layout,
       vw: PL.vw,
       vh: PL.vh,
@@ -465,7 +465,7 @@ const CASES = [
       `grains ${front.grains}→${afterTaps.grains}, feeding ${front.feeding}→${afterTaps.feeding}`,
     );
 
-    // a drag from a creature moves the camera, does not open the card and does not feed
+    // a sideways drag from a creature turns the camera, does not open the card and does not feed
     t = await pick(p, new Set(), true);
     const frontD = await p.evaluate(() => __cardTest.state());
     const dx = t.x < 300 ? 90 : -90;
@@ -480,11 +480,9 @@ const CASES = [
     await p.waitForTimeout(120);
     const afterDrag = await p.evaluate(() => __cardTest.state());
     over(
-      'a drag does not open the card and moves the camera',
-      afterDrag.hidden &&
-        Math.abs(afterDrag.at[2] - frontD.at[2]) + Math.abs(afterDrag.at[1] - frontD.at[1]) > 0.01 &&
-        afterDrag.feeding === frontD.feeding,
-      `card ${afterDrag.hidden ? 'closed' : 'open'}, at ${frontD.at.map((x) => x.toFixed(2)).join(',')} → ${afterDrag.at.map((x) => x.toFixed(2)).join(',')}`,
+      'a drag does not open the card and turns the camera',
+      afterDrag.hidden && Math.abs(afterDrag.angle - frontD.angle) > 5 && afterDrag.feeding === frontD.feeding,
+      `card ${afterDrag.hidden ? 'closed' : 'open'}, angle ${frontD.angle.toFixed(1)} → ${afterDrag.angle.toFixed(1)}°`,
     );
 
     // keyboard: Enter in the middle of the picture opens the card and Esc returns the focus to the canvas
@@ -512,7 +510,7 @@ const CASES = [
     over(
       'Esc closes the card and returns the focus to the canvas',
       afterEsc.hidden && afterEsc.active === 'c',
-      `fokus ${afterEsc.active}`,
+      `focus ${afterEsc.active}`,
     );
     over('no page errors during gestures', !ch.length, ch.slice(0, 3).join(' | '));
   }),
