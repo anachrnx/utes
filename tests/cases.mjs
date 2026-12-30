@@ -73,7 +73,7 @@ export async function runCases(cases, { atOnce = 1 } = {}) {
     }
     errorCount += bad;
     console.log(
-      `— ${p.kind} (${((Date.now() - startedAt) / 1000).toFixed(1)} s)\n${rows.join('\n')}${bad ? '\n  Znovu: ' + caseCommand(p.kind) : ''}`,
+      `— ${p.kind} (${((Date.now() - startedAt) / 1000).toFixed(1)} s)\n${rows.join('\n')}${bad ? '\n  Again: ' + caseCommand(p.kind) : ''}`,
     );
   };
   await Promise.all(

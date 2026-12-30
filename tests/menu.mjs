@@ -137,7 +137,7 @@ const trials = {
   async 'the card of a creature leads to its description'(p) {
     await p.evaluate(() => __atlas('snail'));
     const m = await p.evaluate(() => {
-      const d = document.getElementById('a_nudibranch'),
+      const d = document.getElementById('a_snail'),
         r = d.getBoundingClientRect(),
         o = document.querySelector('#pn .ob').getBoundingClientRect();
       return [

@@ -210,7 +210,7 @@ if (PANEL) {
     // a hidden button would lose the keyboard: it moves to Back and after the return again to the row it left from
     if (isPage) $('p_back').focus({ preventScroll: true, focusVisible: kl });
     else if (PAGES.has(previous) && !f && document.activeElement != $('z_' + k))
-      p.querySelector(`.from[data-s="${previous}"]`).focus({ preventScroll: true, focusVisible: kl });
+      p.querySelector(`.link[data-s="${previous}"]`).focus({ preventScroll: true, focusVisible: kl });
     show();
     updateMore();
     if (!REDUCED_MOTION.matches && PL.layout != 'side')
@@ -375,7 +375,7 @@ if (PANEL) {
             (ECO.neglect > 0.5 ? 'ruined' : ECO.k > 0.7 ? 'healthy' : ECO.k > 0.45 ? 'weakening' : 'struggling'),
         ),
       ],
-      prefs: () => [tx('settings.title'), VERSION],
+      settings: () => [tx('settings.title'), VERSION],
       picture: () => [
         PAGES.get('picture'),
         tx('value.renderInfo', {
