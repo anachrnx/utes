@@ -147,15 +147,22 @@ Four tiers, all run by `scripts/test.mjs`:
 
 | Tier | Command | What it runs | When |
 |---|---|---|---|
-| 0 | `npm run test:unit` | pure Node: texts, shader translation, logic and the lab scenes in `tests/lab/*.json`; under 3 s, needs no build and no Playwright | after every change; GitHub runs only this one |
+| 0 | `npm run test:unit` | pure Node: texts, shader translation, logic, the test runner itself and the lab scenes in `tests/lab/*.json`; under 3 s, needs no build and no Playwright | after every change; GitHub runs only this one |
 | 1 | `npm test` | tier 0 and the tests of the sections the git diff touches: `life`, `render`, `camera`, `film`, `ui`, `perf`, except those longer than 40 s, which it lists | while working |
-| 2 | `npm run test:full` | everything | only before a release, on `main`, before the release PR is merged; never before an ordinary merge |
+| 2 | `npm run test:full` | everything, never reusing a result | only before a release, on `main`, before the release PR is merged; never before an ordinary merge |
 | 3 | `npm run dev`, `npm run sim:check`, the real phone | the reef seen by eye | anything that changes the look or controls |
 
-- Useful options: `--section=life,film`, `--long` (adds the long tests to tier 1), `--only=picking,sound`, `--list` (only prints what would run), `--power=auto|quiet|balanced|turbo` (`auto` is quiet on battery). Do not start test files in parallel by hand: the script shares one budget and one browser, two suites at once cause false failures.
+- **A test that passed is not run again until something it reads changes.** The runner records every file, folder listing and missing file a test touched and compares their content, so a second `npm test` with nothing changed takes seconds and names what it reused. All worktrees share the results (`.git/utes-testy`). Only passed results are kept; a test that starts another program or writes into the repository always runs. `npm run test:full` runs everything again, `npm run test:full -- --reuse` continues after a fix.
+- Start with `npm test -- --list`: it runs nothing and prints which tests would run, why (`změna v src/fish.js`) and how long it will take.
+- Useful options: `--section=life,film`, `--long` (adds the long tests to tier 1), `--only=picking,sound`, `--only=creature-card --jen=gesta` (one case of one test), `--fresh` (reuse nothing), `--power=auto|quiet|balanced|turbo` (`auto` is quiet on battery, balanced on AC and turbo for the whole suite on AC), `--help`. Do not start test files in parallel by hand: the script shares one budget, two suites at once cause false failures.
+- Outside a terminal the runner prints a progress line every 20 s, failures at once and a summary at the end. Read that, never pipe it through `tail`. A failure shows the lines that matter, the command that repeats only the failed part and the path of the whole output in `tests/output/logy/`. `tests/output/vysledek.json` has the same for scripts.
+- `POZOR … běží už …` means a test takes more than twice its usual time on this computer: something else is running, or the change made it slower.
 - The build runs by itself when a browser test needs it and the sources are newer.
 - A bug fix comes with a test that fails without it. For fish movement that is usually a scene in `tests/lab/`; `"znamaChyba": 107` marks a scene that is expected to fail until that issue is fixed.
 - Before an ordinary merge run only the tests the change touches (tier 0 and tier 1). The full suite is for releases. After a later fix, repeat only the affected tests, unless the fix touches shared code such as rendering or the main loop.
+- **A new test** goes into `TESTY` in `scripts/test.mjs` with its sections; `tests/test-runner.mjs` fails until it is there. A test longer than about 20 s is written as independent cases with `tests/pripady.mjs`: the runner then splits it (`dilu`) and anybody can run one case (`--jen=`, `--vypis` lists them). A limit over many attempts ("18 of 20") stays inside one case.
+- Reefs in Node (`spustVedle` in `tests/live-reef.mjs`) start much faster when the injected code is the same text and only the seed or the address differs.
+- `node tests/history-cost.mjs` measures the price of the history and is run by hand; that history changes nothing in the reef is checked by `history-same`.
 - Delegated agents run the tests of their own change, not the full suite.
 - Never add Playwright, long simulations or a build to `.github/workflows/tests.yml`; it must finish in seconds.
 
@@ -193,6 +200,6 @@ If a request, or the agent's own plan, goes against this file or wastes noticeab
 
 ## Build
 
-`npm run build` builds the site into `web/` and checks it. After a change to rendering or shaders also run `npm test -- --section=render`; it compares both renderers on 8 scenes, `npm run test:renderers -- --full` on all of them (needed when `webgpu.js` or `glsl-to-wgsl.js` changes). The picture may depend only on where the camera is, never on whether it is moving. `scripts/about.mjs` puts the version, changelog, licence and terms into the Menu.
+`npm run build` builds the site into `web/` and checks it. After a change to rendering or shaders also run `npm test -- --section=render`; it compares both renderers on 8 scenes, `npm run test:full -- --only=compare-renderers` on all of them, in parts side by side (needed when `webgpu.js` or `glsl-to-wgsl.js` changes). The picture may depend only on where the camera is, never on whether it is moving. `scripts/about.mjs` puts the version, changelog, licence and terms into the Menu.
 
 If you change what the app stores or where it connects, update `PODMINKY.md` and `PODMINKY.en.md`. A new third-party model or other material needs its author and licence in `PODMINKY.md`, `PODMINKY.en.md` and `README.md`.
