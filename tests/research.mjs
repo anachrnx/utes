@@ -265,8 +265,8 @@ const over = (jm, ok, co) => {
       window.VEN = { pred, v, vr, k0, kPo, bel: EKO.bel };
     }`,
   );
-  const teplo = o.v.duvody.find(([, t]) => t.includes('Oteplení'));
-  const teploR = o.vr.duvody.find(([, t]) => t.includes('Oteplení'));
+  const teplo = o.v.duvody.find(([, t]) => /oteplení/i.test(t));
+  const teploR = o.vr.duvody.find(([, t]) => /oteplení/i.test(t));
   over(
     'při oteplení korály klesají: trend, cíl i důvod odpovídají simulaci',
     o.k0 < 0.7 &&

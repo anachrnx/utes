@@ -11,18 +11,19 @@ const ZASAHY_TEXTY = {
     stredni: 'Střední',
     silny: 'Silný',
     aktivni: 'Probíhá',
-    zotaveni: 'Zotavování',
+    zotaveni: 'Zotavuje se',
     dnu: (n) => (n < 1 ? 'méně než den' : n == 1 ? '1 den' : n < 5 ? `${n} dny` : `${n} dní`),
-    zbyva: (n) => `zbývá ${n < 1 ? '< 1 den' : n == 1 ? '1 den' : n < 5 ? `${n} dny` : `${n} dní`}`,
+    zbyva: (n) =>
+      n < 1 ? 'zbývá méně než den' : n == 1 ? 'zbývá 1 den' : n < 5 ? `zbývají ${n} dny` : `zbývá ${n} dní`,
     hraUpozorneni:
-      'V režimu #hra se následky zásahu uloží do tvého útesu. Všechno jde ale napravit péčí a žádný druh nevymře. Chceš zásah opravdu spustit?',
+      'Následky zásahu se uloží do tvého útesu. Péčí se ale dá všechno napravit a žádný druh nevymře. Opravdu chceš zásah spustit?',
     hraPotvrdit: 'Spustit zásah',
     hraZrusit: 'Zrušit',
     srovnatOtevrit: 'Srovnat bez zásahu',
     srovnatZavrit: 'Skrýt srovnání',
     srovnatNadpis: 'Útes se zásahem a bez něj',
-    srovnatTed: (d) => `Po ${d.toFixed(1)} dnech od zásahu`,
-    srovnatVyhled: (d) => `Výhled za ${d} dní (se zásahem vs. bez zásahu)`,
+    srovnatTed: (d) => `${d.toFixed(1).replace('.', ',')} dne od zásahu`,
+    srovnatVyhled: (d) => `Výhled na ${d} dní, se zásahem a bez něj`,
     legendaSe: 'Se zásahem',
     legendaBez: 'Bez zásahu',
     osaNadpis: 'Zásahy na časové ose',
@@ -43,62 +44,62 @@ const ZASAHY_TEXTY = {
       otepleni: {
         nazev: 'Oteplení vody',
         kratky: 'Oteplení',
-        popis: 'Korály zbělají a slábnou, řasy se šíří.',
-        pricina: (s) => `Oteplení vody (${s} %) způsobuje bělení korálů, oslabuje je a podporuje růst řas.`,
+        popis: 'Korály bělají a slábnou, řasy se šíří.',
+        pricina: (s) => `Kvůli oteplení vody (${s} %) korály bělají a slábnou a řasy se šíří.`,
       },
       bylozravci: {
         nazev: 'Vylovení býložravců',
-        kratky: 'Býložravci',
-        popis: 'Ubyde spásačů, řasy přerostou a korály zeslábnou.',
-        pricina: (s) => `Vylovení býložravců (${s} %) ubralo spásače, takže řasy přerůstají a korály slábnou.`,
+        kratky: 'Bez býložravců',
+        popis: 'Ubude ryb, které spásají řasy. Řasy přerostou a korály zeslábnou.',
+        pricina: (s) => `Po vylovení býložravců (${s} %) řasy přerůstají a korály slábnou.`,
       },
       dravci: {
         nazev: 'Odlov dravců',
         kratky: 'Bez dravců',
-        popis: 'Dravci zmizí a hejna kořisti se přemnoží.',
-        pricina: (s) => `Odlov dravců (${s} %) uvolnil tlak na kořist, takže se hejna přemnožují.`,
+        popis: 'Ubude dravců a hejna jejich kořisti se přemnoží.',
+        pricina: (s) => `Po odlovu dravců (${s} %) se jejich kořist přemnožuje.`,
       },
       ziviny: {
         nazev: 'Splach živin',
         kratky: 'Splach živin',
-        popis: 'Plankton a řasy rozkvetou, voda se zakalí.',
-        pricina: (s) => `Splach živin (${s} %) vyvolal rozkvět planktonu a řas a zakalil vodu.`,
+        popis: 'Plankton a řasy se přemnoží a voda se zakalí.',
+        pricina: (s) => `Kvůli splachu živin (${s} %) se přemnožil plankton i řasy a voda se zakalila.`,
       },
       boure: {
         nazev: 'Bouřka',
         kratky: 'Bouřka',
-        popis: 'Zvíří vodu, zvedne zákal a ubere světlo.',
-        pricina: (s) => `Bouřka (${s} %) zvedla zákal vody, promíchala živiny a ubrala světlo korálům.`,
+        popis: 'Zakalí vodu a korály mají méně světla.',
+        pricina: (s) => `Bouřka (${s} %) zakalila vodu, rozvířila živiny a ubrala korálům světlo.`,
       },
       hvezda: {
         nazev: 'Hvězdice trnová koruna',
         kratky: 'Hvězdice',
-        popis: 'Okusuje korály a oslabuje je.',
-        pricina: (s) => `Hvězdice trnová koruna (${s} %) poškozuje korály a oslabuje jejich zdraví.`,
+        popis: 'Žere korály a oslabuje je.',
+        pricina: (s) => `Trnová koruna (${s} %) žere korály a oslabuje je.`,
       },
       sit: {
         nazev: 'Rybářská síť',
         kratky: 'Síť',
-        popis: 'Stíní korálům a omezuje ryby na útesu.',
-        pricina: (s) => `Rybářská síť (${s} %) stíní korálům a omezuje ryby na útesu.`,
+        popis: 'Stíní korálům a překáží rybám.',
+        pricina: (s) => `Rybářská síť (${s} %) stíní korálům a překáží rybám.`,
       },
       lahev: {
         nazev: 'Plastová lahev',
         kratky: 'Lahev',
-        popis: 'Stíní korálu a uvolňuje znečištění.',
-        pricina: (s) => `Plastová lahev (${s} %) stíní korálu a mírně znečišťuje vodu.`,
+        popis: 'Stíní korálu a špiní vodu.',
+        pricina: (s) => `Plastová lahev (${s} %) stíní korálu a trochu špiní vodu.`,
       },
       hlina: {
         nazev: 'Hlína po dešti',
         kratky: 'Hlína',
-        popis: 'Zakalí vodu a usazuje se na korálech.',
-        pricina: (s) => `Hlína po dešti (${s} %) zakalila vodu a dusí korály na útesu.`,
+        popis: 'Zakalí vodu a usadí se na korálech.',
+        pricina: (s) => `Hlína po dešti (${s} %) zakalila vodu a dusí korály.`,
       },
     },
   },
   en: {
     nadpis: 'Reef disturbances',
-    velkeNadpis: 'Multi-day disturbances',
+    velkeNadpis: 'Long-lasting disturbances',
     udalostiNadpis: 'Sudden events',
     sila: 'Disturbance strength',
     slaby: 'Mild',
@@ -107,19 +108,19 @@ const ZASAHY_TEXTY = {
     aktivni: 'Active',
     zotaveni: 'Recovering',
     dnu: (n) => (n < 1 ? 'less than a day' : n == 1 ? '1 day' : `${n} days`),
-    zbyva: (n) => `${n < 1 ? '< 1 day' : n == 1 ? '1 day' : `${n} days`} left`,
+    zbyva: (n) => (n < 1 ? 'less than a day left' : n == 1 ? '1 day left' : `${n} days left`),
     hraUpozorneni:
-      'In #hra, the consequences of a disturbance are saved to your reef. Everything can be repaired with care and no species will die out. Start this disturbance?',
+      'The effects of this disturbance will be saved to your reef. With care the reef can fully recover, and no species will die out. Start it anyway?',
     hraPotvrdit: 'Start disturbance',
     hraZrusit: 'Cancel',
     srovnatOtevrit: 'Compare without disturbance',
     srovnatZavrit: 'Hide comparison',
-    srovnatNadpis: 'Reef with vs. without disturbance',
-    srovnatTed: (d) => `After ${d.toFixed(1)} days since disturbance`,
-    srovnatVyhled: (d) => `${d}-day outlook (with vs. without disturbance)`,
+    srovnatNadpis: 'The reef with and without the disturbance',
+    srovnatTed: (d) => `${d.toFixed(1)} days after the disturbance`,
+    srovnatVyhled: (d) => `${d}-day outlook, with and without the disturbance`,
     legendaSe: 'With disturbance',
     legendaBez: 'Without disturbance',
-    osaNadpis: 'Disturbances on timeline',
+    osaNadpis: 'Disturbances on the timeline',
     osaDen: (d) => `Day ${Math.round(d)}`,
     pricinaZotaveni: (jm) => `The reef is recovering from: ${jm}.`,
     pricinaVypis: (casti) => casti.join(' '),
@@ -137,32 +138,32 @@ const ZASAHY_TEXTY = {
       otepleni: {
         nazev: 'Water warming',
         kratky: 'Warming',
-        popis: 'Corals bleach and weaken, algae take over.',
-        pricina: (s) => `Water warming (${s}%) causes coral bleaching, weakens corals, and promotes algae.`,
+        popis: 'Corals bleach and weaken, algae spread.',
+        pricina: (s) => `Warmer water (${s}%) is bleaching and weakening the corals while algae spread.`,
       },
       bylozravci: {
         nazev: 'Overfishing of grazers',
-        kratky: 'Overfishing',
-        popis: 'Fewer grazers let algae overgrow and weaken corals.',
-        pricina: (s) => `Overfishing of grazers (${s}%) reduced algae eaters, letting algae overgrow and weaken corals.`,
+        kratky: 'No grazers',
+        popis: 'With fewer fish to graze them, algae overgrow the corals.',
+        pricina: (s) => `With grazers fished out (${s}%), algae are overgrowing the corals and weakening them.`,
       },
       dravci: {
         nazev: 'Removing predators',
         kratky: 'No predators',
-        popis: 'Predators drop and prey outgrows normal numbers.',
-        pricina: (s) => `Removing predators (${s}%) eased predation, so prey schools outgrow normal numbers.`,
+        popis: 'With fewer predators, their prey multiplies.',
+        pricina: (s) => `With predators removed (${s}%), their prey is multiplying.`,
       },
       ziviny: {
         nazev: 'Nutrient run-off',
         kratky: 'Run-off',
-        popis: 'Plankton and algae bloom, water turns cloudy.',
-        pricina: (s) => `Nutrient run-off (${s}%) triggered a plankton and algae bloom and made the water cloudy.`,
+        popis: 'Plankton and algae bloom and the water turns cloudy.',
+        pricina: (s) => `Nutrient run-off (${s}%) made plankton and algae bloom and turned the water cloudy.`,
       },
       boure: {
         nazev: 'Storm',
         kratky: 'Storm',
-        popis: 'Stirs up cloudy water and dims light.',
-        pricina: (s) => `A storm (${s}%) stirred up cloudy water, mixed nutrients, and dimmed sunlight.`,
+        popis: 'Clouds the water and leaves corals with less light.',
+        pricina: (s) => `A storm (${s}%) clouded the water, stirred up nutrients and left the corals with less light.`,
       },
       hvezda: {
         nazev: 'Crown-of-thorns starfish',
@@ -173,20 +174,20 @@ const ZASAHY_TEXTY = {
       sit: {
         nazev: 'Fishing net',
         kratky: 'Net',
-        popis: 'Shades corals and restricts reef fish.',
-        pricina: (s) => `A fishing net (${s}%) shades corals and restricts reef fish.`,
+        popis: 'Shades corals and gets in the way of fish.',
+        pricina: (s) => `A fishing net (${s}%) is shading the corals and getting in the way of the fish.`,
       },
       lahev: {
         nazev: 'Plastic bottle',
         kratky: 'Bottle',
-        popis: 'Shades coral and adds pollution.',
-        pricina: (s) => `A plastic bottle (${s}%) shades coral and adds mild pollution.`,
+        popis: 'Shades a coral and pollutes the water.',
+        pricina: (s) => `A plastic bottle (${s}%) is shading a coral and slightly polluting the water.`,
       },
       hlina: {
-        nazev: 'Mud run-off',
-        kratky: 'Mud',
+        nazev: 'Silt after rain',
+        kratky: 'Silt',
         popis: 'Clouds the water and settles on corals.',
-        pricina: (s) => `Mud run-off (${s}%) clouded the water and settled on corals.`,
+        pricina: (s) => `Silt washed in by rain (${s}%) has clouded the water and is smothering the corals.`,
       },
     },
   },
@@ -744,7 +745,7 @@ function zasahReset() {
   zasahObnovUI();
 }
 
-// ---------- uživatelské rozhraní: připojuje se do #vyzkum-panel (#56), jinak do záložky Přivolat (#s_ryba)
+// ---------- uživatelské rozhraní: připojuje se do #vyzkum-panel (#56), jinak do záložky Stav (#s_koral)
 let zasUI = null,
   zasCeka = null,
   zasSrovOtevreno = false,
@@ -980,7 +981,7 @@ function zasahObnovUI() {
     .join('')}</div>`;
 }
 
-// Připojí ovládání zásahů do #vyzkum-panel (#56); když chybí, přidá ho na konec záložky Přivolat (#s_ryba).
+// Připojí ovládání zásahů do #vyzkum-panel (#56); když chybí, přidá ho na konec záložky Stav (#s_koral).
 // Když se #vyzkum-panel objeví později, ovládání se do něj samo přesune.
 function zasahPripojUI() {
   if (typeof document == 'undefined' || !document.body) return;
@@ -991,7 +992,7 @@ function zasahPripojUI() {
     document.head.append(st);
   }
   if (!zasUI) zasUI = zasahSestavUI();
-  const cil = document.getElementById('vyzkum-panel') || document.getElementById('s_ryba');
+  const cil = document.getElementById('vyzkum-panel') || document.getElementById('s_koral');
   if (cil && zasUI.parentElement !== cil) cil.append(zasUI);
   zasahObnovUI();
   if (!zasSledovac && typeof MutationObserver != 'undefined' && !document.getElementById('vyzkum-panel')) {
