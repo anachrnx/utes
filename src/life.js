@@ -858,6 +858,7 @@ addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('keydown', (e) => {
   if (typeof FILM_BEZI != 'undefined' && FILM_BEZI) return;
   vstup();
+  if (e.ctrlKey || e.metaKey || e.altKey) return; // zkratky prohlížeče (Ctrl+F, Alt+←) patří prohlížeči
   if (e.key == 'f')
     document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
   if (e.key == 'm') zvukPrepni();

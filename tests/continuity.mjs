@@ -7,7 +7,7 @@ const over = (jm, ok, co = '') => {
   console.log(`${ok ? 'ok   ' : 'CHYBA'} ${jm}${co ? ': ' + co : ''}`);
   if (!ok) chyb++;
 };
-const [denik, cas, rust, osa] = await Promise.all([
+const [denik, cas, rust, osa, svet] = await Promise.all([
   // ---- deník a jména
   spustVedle(
     'dni=60&stav=0',
@@ -70,6 +70,17 @@ const [denik, cas, rust, osa] = await Promise.all([
     zapis(331,'nova_koral','vetev','',null,.7);zapis(341,'uloveni','Mango','Pip',null,1);zapis(351,'vzacne','treni','',null,1);
     window.VEN=osaUdalosti().filter(u=>u.zdroj=='historie').map(u=>[u.den,u.typ,u.popis])`,
   ),
+  // ---- stíny a hosté jdou s útesem
+  spustVedle(
+    'dni=60&stav=0',
+    `const V={};kamera();
+    // růst se zdravím mění i stíny
+    for(let i=0;i<400&&!stinyKrok(L);i++);const k0=stinK;KORUB=12;for(let i=0;i<400&&!stinyKrok(L);i++);V.stiny=k0!==stinK;KORUB=0;
+    // plánovaná návštěva se zapíše, až když je host vidět
+    HOST=null;hostKdo='zelva';hostKdy=T-1;hostZapsat=true;hostKrok(1/60);
+    V.host=!!HOST&&HOST.kdo=='zelva'&&hostZapsat===true&&hostKdy>1e8;
+    window.VEN=V`,
+  ),
 ]);
 over('deník ukázkového útesu začíná jeho věkem', denik.den == 60, denik.den);
 over('přerušené plížení se nezapíše', !denik.plizeni.length, denik.plizeni);
@@ -102,5 +113,7 @@ over(
   osa.map((u) => u[1]).join() == 'host,nepor,nepor,koral,lov,host' && osa.every((u) => u[2].includes(' · ')),
   osa.map((u) => u[2]).join(', '),
 );
+over('stíny se překreslí, když se korály zpozdí v růstu', svet.stiny);
+over('plánovaný host se zapíše až po spatření', svet.host);
 console.log(chyb ? `CHYB: ${chyb}` : 'VŠE V POŘÁDKU');
 process.exit(chyb ? 1 : 0);
