@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.11.0](https://github.com/michtesar/utes/compare/v0.10.2...v0.11.0) (2026-12-30)
+
+
+### Features
+
+* a clearer menu with every animal in one place ([2552931](https://github.com/michtesar/utes/commit/25529313f500a56482e17cde867621b58bc4adc3))
+
+
+### Fixes
+
+* English menu labels for deep fish and Research say what they mean ([#137](https://github.com/michtesar/utes/issues/137)) ([f23e918](https://github.com/michtesar/utes/commit/f23e918265f0638bef9abb0b36ab0039d61a6db9))
+* texts across the reef read more clearly in Czech and English ([#133](https://github.com/michtesar/utes/issues/133)) ([e3e7a99](https://github.com/michtesar/utes/commit/e3e7a99bb208f8593483223bc9e42814bddfe577))
+* the Atlas link on a creature card opens the menu at that creature ([2552931](https://github.com/michtesar/utes/commit/25529313f500a56482e17cde867621b58bc4adc3))
+
 ## [0.10.2](https://github.com/michtesar/utes/compare/v0.10.1...v0.10.2) (2026-12-29)
 
 
