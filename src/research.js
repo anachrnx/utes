@@ -778,11 +778,11 @@ const RESEARCH_CSS = `#research,#research-graph{--foam:#f0fafc;--mutedText:rgba(
 #research-panel #research-graph{width:100%;max-width:none;max-height:none;overflow:visible}
 #research-panel #research-graph #research-g-close{display:none}
 #research-panel #research-g-svg{height:auto;aspect-ratio:320/112}
-#research-axis{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:flex-end;pointer-events:none}
-#research-axis>*{pointer-events:auto}
-:is([data-device=mac],[data-device=ipad],[data-device=android-large],[data-device=win],[data-device=linux]) #research-axis{left:max(136px,calc(env(safe-area-inset-left) + 128px))}
-:is([data-device=iphone],[data-device=android]) #research-axis{right:max(84px,calc(env(safe-area-inset-right) + 76px))}
-[data-device=duo] #research-axis{left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom))}
+#research-timeline{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:flex-end;pointer-events:none}
+#research-timeline>*{pointer-events:auto}
+:is([data-device=mac],[data-device=ipad],[data-device=android-large],[data-device=win],[data-device=linux]) #research-timeline{left:max(136px,calc(env(safe-area-inset-left) + 128px))}
+:is([data-device=iphone],[data-device=android]) #research-timeline{right:max(84px,calc(env(safe-area-inset-right) + 76px))}
+[data-device=duo] #research-timeline{left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom))}
 @media(hover:hover){#research-summary button:hover{background:rgba(10,44,62,.88)}#research-g-close:hover{background:rgba(218,244,250,.14)}#research-g-choices button:hover:not([aria-pressed=true]){background:rgba(218,244,250,.2)}}
 @media(max-width:359px){#research-summary{gap:4px}#research-summary button{padding:5px 6px}#research-summary .research-ho{font-size:13.5px}}
 @media(max-height:480px){#research-top{top:6px}#research-summary button{min-height:40px;padding:4px 8px}#research-graph{max-height:calc(100vh - 96px)}}

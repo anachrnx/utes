@@ -734,7 +734,7 @@ function rareAtlasAdd(atlas, drawings) {
         la: u.subheading,
         summon: 'p_v_' + k,
         t: u.description,
-        tu: () => !!(RARE && RARE.k == k),
+        here: () => !!(RARE && RARE.k == k),
         len: `<dt>${T_.when}</dt><dd>${u.when}</dd><dt>${T_.first}</dt><dd id="when${k}">${T_.unseen}</dd>`,
         state: () => {
           if (RARE && RARE.k == k) return [T_.now, 1];

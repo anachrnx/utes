@@ -901,7 +901,7 @@ const lensFindPanel = () => {
   return el && el.id == 'research-panel' ? el : null;
 };
 
-// Attaches the switch to the element #research-panel (created by task #56), or to #lenses-ui when testing with #relations.
+// Attaches the switch to the element #research-panel (created by task #56), or to #lens-ui when testing with #relations.
 function lensAttach(el) {
   const target = el || lensFindPanel();
   let ok = false;

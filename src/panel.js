@@ -366,7 +366,7 @@ if (PANEL) {
       ],
       atlas: () => [
         tx('atlas.title'),
-        tx('atlas.count', { n: ATLAS_ALL.length, here: ATLAS_ALL.filter((a) => a.tu()).length }),
+        tx('atlas.count', { n: ATLAS_ALL.length, here: ATLAS_ALL.filter((a) => a.here()).length }),
       ],
       coral: () => [
         age($('p_day').value),
@@ -401,7 +401,7 @@ if (PANEL) {
       const e = $('a_' + a.k).querySelector('em'),
         [t, is] = atlasState(a);
       if (e.textContent != t) e.textContent = t;
-      e.classList.toggle('is', !!is);
+      e.classList.toggle('here', !!is);
     }
     rareAtlasShow();
   };

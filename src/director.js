@@ -1703,28 +1703,28 @@ html[data-mode=film] :is(#free-camera,#side-hide,#research-panel,#research-timel
 #film-curtain[data-color="white"]{background:#eef7fb}
 /* on the Duo the reef is visible under the Safari controls too, outside the page window: the whole canvas has to fade, otherwise a strip would stay lit there */
 .duo :is(#film-curtain,#film-back){position:absolute;inset:0 auto auto 0;width:var(--w);height:var(--h)}
-#film-title{position:absolute;left:max(20px,env(safe-area-inset-left));right:max(20px,env(safe-area-inset-right));bottom:max(82px,calc(env(safe-area-inset-bottom) + 74px));text-align:center;font-size:clamp(16px,2.4vw,22px);line-height:1.38;font-weight:500;text-shadow:0 2px 12px rgba(0,8,16,.92),0 1px 3px rgba(0,0,0,.95);white-space:preEl-line;pointer-events:none}
+#film-title{position:absolute;left:max(20px,env(safe-area-inset-left));right:max(20px,env(safe-area-inset-right));bottom:max(82px,calc(env(safe-area-inset-bottom) + 74px));text-align:center;font-size:clamp(16px,2.4vw,22px);line-height:1.38;font-weight:500;text-shadow:0 2px 12px rgba(0,8,16,.92),0 1px 3px rgba(0,0,0,.95);white-space:pre-line;pointer-events:none}
 #film-title:empty{display:none}
 #film-back{position:fixed;inset:0;z-index:10;background:#cfe6ee;pointer-events:none;animation:film-back .26s ease-in both}
 #film-back.gone{opacity:0;animation:none;transition:opacity 1s ease-out}
 @keyframes film-back{from{opacity:0}}
 #film-ovl{position:absolute;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:8px;pointer-events:none}
 #film-title.title{bottom:auto;top:26%;font-size:clamp(30px,6.4vw,58px);line-height:1.12;font-weight:600;letter-spacing:.01em;text-shadow:0 2px 26px rgba(20,8,0,.5),0 1px 4px rgba(20,8,0,.45)}
-#film-stripe{transition:opacity .25s linear,visibility 0s}
-#film-ui[data-bar="0"] #film-stripe{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s linear,visibility 0s .4s}
+#film-bar{transition:opacity .25s linear,visibility 0s}
+#film-ui[data-bar="0"] #film-bar{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s linear,visibility 0s .4s}
 [data-device=duo] #film-title,[data-device=duo] #film-ovl{right:84px}
-#film-stripe{display:inline-flex;align-items:center;gap:6px;padding:4px 6px;border-radius:999px;pointer-events:auto;background:rgba(6,30,44,.72);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:inset 0 0 0 1px rgba(220,245,252,.22),0 8px 24px rgba(0,10,18,.42)}
-#film-stripe button{display:inline-flex;align-items:center;gap:6px;min-width:44px;min-height:44px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:#eef8fa;font:500 14px/1 inherit;cursor:pointer;touch-action:manipulation}
-#film-stripe button:hover{background:rgba(214,240,247,.16)}
-#film-stripe button:active{transform:scale(.96)}
-#film-stripe button:focus-visible{outline:2px solid #ffd23f;outline-offset:2px}
-#film-stripe svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#film-bar{display:inline-flex;align-items:center;gap:6px;padding:4px 6px;border-radius:999px;pointer-events:auto;background:rgba(6,30,44,.72);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:inset 0 0 0 1px rgba(220,245,252,.22),0 8px 24px rgba(0,10,18,.42)}
+#film-bar button{display:inline-flex;align-items:center;gap:6px;min-width:44px;min-height:44px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:#eef8fa;font:500 14px/1 inherit;cursor:pointer;touch-action:manipulation}
+#film-bar button:hover{background:rgba(214,240,247,.16)}
+#film-bar button:active{transform:scale(.96)}
+#film-bar button:focus-visible{outline:2px solid #ffd23f;outline-offset:2px}
+#film-bar svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #film-scene i{font-style:normal}
 #film-tip{position:absolute;left:50%;bottom:0;transform:translateX(-50%);display:flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:0;border-radius:999px;pointer-events:auto;cursor:pointer;touch-action:manipulation;white-space:nowrap;color:#eef8fa;font:500 15px/1 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif;background:rgba(6,30,44,.72);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:inset 0 0 0 1px rgba(220,245,252,.22),0 8px 24px rgba(0,10,18,.42)}
 #film-tip svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #film-tip[hidden],#film-ui[data-bar="1"] #film-tip{display:none}
 #film-scene{padding:0 8px;font-size:12.5px;color:rgba(226,243,247,.78);white-space:nowrap}
-@media(max-width:560px){#film-stripe button span,#film-scene i{display:none}#film-stripe button{padding:0 12px}}
+@media(max-width:560px){#film-bar button span,#film-scene i{display:none}#film-bar button{padding:0 12px}}
 @media(prefers-reduced-motion:reduce){#film-ui *,#film-curtain,#film-back{transition-duration:.01s!important;animation-duration:.01s!important}}`;
 
   const ICON_PATHS = {
