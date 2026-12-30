@@ -1448,6 +1448,7 @@ function druh(D) {
     cis: D.cis || 0,
     tc: D.tl || [0, 0, 1, 0],
     vej: D.vej || 0,
+    srp: D.srp || 0,
     les: D.les || 0,
   });
   return V;
@@ -1465,7 +1466,7 @@ uniform vec4 uOh;
 uniform vec4 uTc; // tlama v bodech předlohy: špička a koutek
 uniform vec4 uSk; // stisk čelistmi: kde na těle (x), jak silný, o kolik se konec za ním prohne dolů a do strany
 uniform float uHr; // odkud dopředu (x) je tělo stlačené v hrdle dravce
-uniform vec2 uTv; // rozevření tlamy, rozevření vějířových prsních ploutví (0 = obyčejné)
+uniform vec2 uTv; // rozevření tlamy, rozevření vějířových prsních ploutví (0 = obyčejné, −1 = dlouhé srpovité)
 // příčná vlna běží od hlavy k ocasu; výchylka a0+a1.s+a2.s², u čenichu malý protipohyb, největší na ocasu. Zatáčka ohne tělo do oblouku
 float zz(float x){
   float q=clamp((8.-x)/18.,0.,1.15),c=max(0.,1.-q/.30),e=x-1.;
@@ -1493,7 +1494,10 @@ void tvar(out vec3 p,out vec3 n){
       vec3 d=vec3(-cos(fi),0.,s*sin(fi));
       vec3 up=normalize(vec3(-.16,1.,s*.30*cos(fa)));
       float L=(.62+.20*sin(t*3.14159)+.24*t)*uPrs.w*h;
-      a+=.20*h*h;
+      if(uTv.y<0.){ // kranas: úzký srp, nejdelší jsou horní paprsky a špička se stáčí dolů
+        L=(.24+.86*t*t)*uPrs.w*h;
+        a=(t-.5)*.95-.16-.34*h*h*t;
+      } else a+=.20*h*h;
       p=z+(d*cos(a)+up*sin(a)*1.1)*L+up*(t-.5)*.50;
       p.y-=.10*h;
       n=normalize(cross(d,up))*s;
@@ -1789,6 +1793,7 @@ void main(){
   float dal=smoothstep(.45,1.,t);
   float ne=(dr<2.5)?mix(1.,.72,dal*smoothstep(.05,.7,h)):(dr<3.5?mix(1.,.80,smoothstep(.25,1.,h)):(dr<4.5?.16+.16*(1.-h):.75));
   float al=mix(ne,dr>3.5&&dr<4.5?.70*(1.-h*.35):.99,pap)*okr;
+  if(dr>3.5&&dr<4.5&&uCis==1)al=mix(mix(.50,.88,smoothstep(.62,.78,h)),.94,pap)*okr; // klaun má prsní ploutev sytou s černým lemem
   if(dr>3.5&&dr<4.5&&uCis>9&&uCis<13)al=mix(uCis==12?.55:.86,.99,pap)*okr;
   al*=mix(1.,(uCis==3?mix(.55,1.,pap):uCis==4?mix(.50,1.,pap):uCis==0||uCis==2?mix(.78,1.,pap):.94),smoothstep(.12,.75,h)*step(dr,3.5));
   al=mix(1.,al,dr<3.5?hr:1.);
@@ -1910,7 +1915,7 @@ const uniR = (F) => ({
   uPrs: F.d.prs,
   uBri: F.d.bri,
   uTc: F.d.tc,
-  uTv: [F.tlama || 0, F.d.vej && (F.vejir ?? 0.7)],
+  uTv: [F.tlama || 0, F.d.srp ? -1 : F.d.vej && (F.vejir ?? 0.7)],
   uLes: F.d.les,
 });
 window.rybaStin = (S, up) => {
