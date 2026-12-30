@@ -9,6 +9,7 @@ const hlo = () => Math.max(0, Math.min(1, -OKO[1] / 112)),
   svet = (l) => ({
     uRs: EKV.r,
     uPas: EKV.sp,
+    uVek: vekSkaly(),
     uOko: OKO,
     uS: l.S,
     uSl: l.uSl,

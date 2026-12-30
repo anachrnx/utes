@@ -573,9 +573,11 @@ const naCeste = (C, u) => {
 // ježek má kolem sebe dlouhé trny: celý jejich dosah musí zůstat mimo korály, i dorostlé, a to po celé cestě. Měří se k vrcholům skutečných tvarů
 const TRNY = (() => {
   const d0 = DNU,
+    u0 = KORUB,
     M = {},
     O = [];
   DNU = 199;
+  KORUB = 0;
   rust();
   for (const c of KOR) {
     if (c.hl || c.jm == 'sasanka') {
@@ -597,6 +599,7 @@ const TRNY = (() => {
     O.push({ p, r: Math.max(...B.map((q) => vzdal(q, p))), B, t: 0 });
   }
   DNU = d0;
+  KORUB = u0;
   rust();
   return O;
 })();

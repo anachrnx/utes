@@ -1,7 +1,7 @@
 let stinP = null; // rozpracované stíny
 function stinyKrok(l) {
   const S = l.S,
-    k = S.map((x) => x.toFixed(4)).join() + DNU;
+    k = S.map((x) => x.toFixed(4)).join() + DNU + '/' + KORUB;
   if (k == stinK) return true;
   if (!stinP || stinP.k != k) {
     const up = Math.abs(S[1]) > 0.95 ? [0, 0, 1] : [0, 1, 0],

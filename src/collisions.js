@@ -887,14 +887,11 @@ function ulomekSit(u8, V, L_, c) {
   const P = [],
     I = [],
     nv = new Map(),
-    B = BARVY[c.jm],
-    b = B
-      ? B[Math.floor(c.b * B.length)]
-      : [
-          [0.3, 0.15, 0.06],
-          [0.45, 0.26, 0.12],
-          [0.5, 0.42, 0.62],
-        ],
+    b = c.bar || [
+      [0.3, 0.15, 0.06],
+      [0.45, 0.26, 0.12],
+      [0.5, 0.42, 0.62],
+    ],
     bod = (i) => {
       if (nv.has(i)) return nv.get(i);
       const o = 20 + i * 20,

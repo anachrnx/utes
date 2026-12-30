@@ -360,7 +360,7 @@ const pSkala = prog(
   FSH +
     `uniform sampler2D uDet,uBar;
 uniform int uKde;
-uniform float uDt;
+uniform float uDt,uVek;
 void main(){
   vec3 n0=normalize(N),v=normalize(uOko-P);
   vec3 w=pow(abs(n0),vec3(5.));
@@ -386,6 +386,8 @@ void main(){
     h3=x3.z*w.x+y3.z*w.y+z3.z*w.z;
   }
   bb=texture(uBar,P.zy/31.)*w.x+texture(uBar,P.xz/31.)*w.y+texture(uBar,P.xy/31.)*w.z;
+  // povlaky: druhé, jemnější vzorkování téže textury, posunuté, aby se skvrny nekryly s ostatními
+  vec4 bp=texture(uBar,P.zy/11.7+.37)*w.x+texture(uBar,P.xz/11.7+.37)*w.y+texture(uBar,P.xy/11.7+.37)*w.z;
   if(uKde>0){
     hv=bb.x;
     h2=bb.y;
@@ -395,8 +397,9 @@ void main(){
   float ao=pow(O1,1.25)*mix(.55,1.12,smoothstep(.18,.62,hv))*mix(.75,1.08,smoothstep(.2,.65,h2));
   float nah=smoothstep(-.1,.75,n0.y);
   float ra=uKde==0?ras(P):.32;
-  float m1=smoothstep(.40,.62,E.x+(bb.x-.5)*.9),
-    m2=smoothstep(.46,.66,E.y+(bb.y-.5)*.8+(h2-.4)*.5+(ra-.32)*1.05),m3=smoothstep(.70,.80,E.z+(bb.x-.5)*.5);
+  float mlada=1.-clamp(uVek/.42,0.,1.),stara=clamp((uVek-.42)/.50,0.,1.);
+  float m1=smoothstep(.40,.62,E.x+(bb.x-.5)*.9-mlada*.30+stara*.24),
+    m2=smoothstep(.46,.66,E.y+(bb.y-.5)*.8+(h2-.4)*.5+(ra-.32)*1.05-mlada*.26-stara*.05),m3=smoothstep(.70,.80,E.z+(bb.x-.5)*.5);
   vec3 rus=mix(vec3(.30,.095,.135),vec3(.50,.26,.29),smoothstep(.3,.8,bb.y+h2*.4)),
     tur=mix(vec3(.050,.046,.020),vec3(.15,.125,.055),bb.y),vap=mix(vec3(.20,.165,.115),vec3(.42,.37,.28),h2);
   tur=mix(tur,tur*vec3(.85,1.45,.60),smoothstep(.40,.65,ra));
@@ -405,6 +408,14 @@ void main(){
   alb=mix(alb,mix(vec3(.13,.03,.055),vec3(.23,.07,.11),bb.y),m3*(1.-nah)*.9);
   float hou=smoothstep(.80,.86,E.w+(bb.y-.5)*.12)*smoothstep(.35,.1,nah)*step(.55,E.z);
   alb=mix(alb,vec3(.50,.13,.022)*(.6+h2*.8),hou);
+  // pestré povlaky hub, zoantů a korálů: každá skvrna má jednu barvu a světlejší rostoucí okraj
+  float pk=bp.x+(bb.y-.5)*.30+(h2-.5)*.06-(.68-.15*stara),po=smoothstep(0.,.018,pk)*stara*(1.-smoothstep(.44,.62,ra));
+  float vb=.5+.5*sin(P.x*.13+P.y*.19+2.2*sin(P.z*.10+P.y*.06)+bb.x*2.);
+  vec3 pc=mix(vec3(.40,.105,.030),vec3(.40,.27,.045),smoothstep(.20,.24,vb));
+  pc=mix(pc,vec3(.050,.20,.165),smoothstep(.45,.49,vb));
+  pc=mix(pc,vec3(.29,.085,.26),smoothstep(.72,.76,vb));
+  alb=mix(alb,pc*(.55+.75*h2)*(1.+.7*smoothstep(.030,.010,pk)),po*(uKde==0?.85:.45));
+  alb=mix(alb,vec3(.46,.42,.33)*(.55+.75*h2),mlada*.42);
   // bez okusování skálu potáhne souvislý zelený povlak; zdravý útes (.32) se nemění
   alb=mix(alb,mix(vec3(.050,.085,.022),vec3(.125,.180,.050),bb.y),smoothstep(.40,.62,ra)*(.45+.40*nah));
   alb*=mix(.7,1.2,bb.z*.6+hv*.4);
@@ -413,7 +424,7 @@ void main(){
   ao*=mix(.80,1.05,smoothstep(.15,.5,h3));
   if(uKde==0){
     float pi=smoothstep(.42,.80,n0.y)*smoothstep(.60,.34,hv+(bb.x-.5)*.55+(O1-.6)*.25)*
-      (1.-.75*smoothstep(.45,.8,ra));
+      (1.-.75*smoothstep(.45,.8,ra))*(1.-.55*stara);
     vec3 pis=mix(vec3(.44,.37,.27),vec3(.74,.66,.52),h3)*(.85+.3*step(.62,fract(h3*13.7)));
     alb=mix(alb,pis,pi*.85);
     n=normalize(mix(n,n0,pi*.6));
