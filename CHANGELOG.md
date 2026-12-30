@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.12.0](https://github.com/michtesar/utes/compare/v0.11.0...v0.12.0) (2026-12-30)
+
+
+### Features
+
+* coral colonies come in more colours and each keeps its own for life ([5cc1dd9](https://github.com/michtesar/utes/commit/5cc1dd95fdffbee8de9a9ead304dc812ef6a8bc0))
+* corals grow slower while the reef is weak and catch up once it recovers ([5cc1dd9](https://github.com/michtesar/utes/commit/5cc1dd95fdffbee8de9a9ead304dc812ef6a8bc0))
+* the reef starts as pale rock and grows more colourful with age ([5cc1dd9](https://github.com/michtesar/utes/commit/5cc1dd95fdffbee8de9a9ead304dc812ef6a8bc0))
+* trevally, male anthias and clownfish have true-to-life fins ([5cc1dd9](https://github.com/michtesar/utes/commit/5cc1dd95fdffbee8de9a9ead304dc812ef6a8bc0))
+
+
+### Fixes
+
+* big fish back out of tight coral gaps instead of jittering in place ([#143](https://github.com/michtesar/utes/issues/143)) ([74d3f8c](https://github.com/michtesar/utes/commit/74d3f8c566d1e0f46ab6352377df4593a20eebba))
+* broken coral pieces have the colour of the coral they came from ([5cc1dd9](https://github.com/michtesar/utes/commit/5cc1dd95fdffbee8de9a9ead304dc812ef6a8bc0))
+* browser shortcuts such as Ctrl+F no longer switch the reef to full screen ([5cc1dd9](https://github.com/michtesar/utes/commit/5cc1dd95fdffbee8de9a9ead304dc812ef6a8bc0))
+* one drag or scroll carries you through the surface and above the water ([07d84d9](https://github.com/michtesar/utes/commit/07d84d93b8101fac3290a13da514b0eb0e77ecfb))
+* resetting the picture settings no longer resets the health of your reef ([5cc1dd9](https://github.com/michtesar/utes/commit/5cc1dd95fdffbee8de9a9ead304dc812ef6a8bc0))
+* speeding up time now ages the whole reef, its corals and its fish ([5cc1dd9](https://github.com/michtesar/utes/commit/5cc1dd95fdffbee8de9a9ead304dc812ef6a8bc0))
+* the creature diary shows only what really happened to that animal ([5cc1dd9](https://github.com/michtesar/utes/commit/5cc1dd95fdffbee8de9a9ead304dc812ef6a8bc0))
+* the timeline marks rare visitors, new corals and litter ([5cc1dd9](https://github.com/michtesar/utes/commit/5cc1dd95fdffbee8de9a9ead304dc812ef6a8bc0))
+* turning is smooth and equally fast at every zoom ([07d84d9](https://github.com/michtesar/utes/commit/07d84d93b8101fac3290a13da514b0eb0e77ecfb))
+* turning the camera no longer shows brown patches on corals and rock ([#142](https://github.com/michtesar/utes/issues/142)) ([63578c6](https://github.com/michtesar/utes/commit/63578c6a6dff96f86487823d4164afaf5d140c18))
+* zooming in and out keeps up with your fingers ([07d84d9](https://github.com/michtesar/utes/commit/07d84d93b8101fac3290a13da514b0eb0e77ecfb))
+
+
+### Performance
+
+* swimming fish need less computing power ([5cc1dd9](https://github.com/michtesar/utes/commit/5cc1dd95fdffbee8de9a9ead304dc812ef6a8bc0))
+
 ## [0.11.0](https://github.com/michtesar/utes/compare/v0.10.2...v0.11.0) (2026-12-30)
 
 
