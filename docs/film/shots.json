@@ -1323,7 +1323,7 @@
       },
       "action": "The usual view of the game. The subtitle disappears and the game simply goes on.",
       "subtitle": "This reef is {N} days old.\nIts story is just beginning.",
-      "subtitle_no_reef": "Here begins your reef.\nIts story is just beginning.",
+      "subtitle_no_reef": "Today is its first day.\nIts story is just beginning.",
       "music": "turns into the ordinary music of the game"
     }
   ]

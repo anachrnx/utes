@@ -1900,8 +1900,8 @@
                 "en": "This reef is {N} days old.\nIts story is just beginning."
               },
               "subtitleNoReef": {
-                "cs": "Tady začíná tvůj útes.\nJeho příběh teprve začíná.",
-                "en": "Here begins your reef.\nIts story is just beginning."
+                "cs": "Dnes má první den.\nJeho příběh teprve začíná.",
+                "en": "Today is its first day.\nIts story is just beginning."
               },
               "music": "calm"
             }
