@@ -32,12 +32,17 @@ const EKO0 = () => ({
   n: { ...POP0 },
   jz: [],
   bel: 0,
+  ub: 0,
   zas: [],
   zasLog: [],
 });
 // Historie používá dny útesu, ne čas procesoru. V novější části ukládá čtyři vzorky za den,
-// ve starší části jeden za den; oba kruhy mají pevné meze.
-const EKO_HIST_MAX = 180000,
+// ve starší části jeden za den; oba kruhy mají pevné meze: 900 vzorků po nejvýš 130 znacích a 160 událostí
+// po nejvýš 140 znacích, dohromady pod 140 kB. Délka se proto nemusí měřit převodem celé historie na text.
+const EKO_HIST_VZORKU = 900,
+  EKO_HIST_UDALOSTI = 160,
+  EKO_HIST_BEZNYCH = 60, // tolik z nich smí zabrat pastva, sousta a čištění
+  EKO_HIST_BEZNA = 0.4,
   EKO_HIST = { t: 0, v: [], u: [] },
   ekoHodnota = (e) => [
     e.z, e.p, e.k, e.a, e.h, e.kal, e.zp,
@@ -49,16 +54,37 @@ function ekoHistorieVzorek(force = false) {
   EKO_HIST.v.push([+EKO_HIST.t.toFixed(3), ...ekoHodnota(EKO)]);
   const hranice = EKO_HIST.t - 14;
   EKO_HIST.v = EKO_HIST.v.filter((q) => q[0] >= hranice || q[0] - Math.floor(q[0]) < 0.26);
-  while (EKO_HIST.v.length > 900) EKO_HIST.v.shift();
-  while (JSON.stringify(EKO_HIST).length > EKO_HIST_MAX && EKO_HIST.v.length > 2) EKO_HIST.v.shift();
+  while (EKO_HIST.v.length > EKO_HIST_VZORKU) EKO_HIST.v.shift();
 }
+// Běžné věci (pastva, sousto, čištění) se u téhož zvířete za jeden den píšou jednou a mají v deníku jen svůj díl místa,
+// jinak by za chvíli vytlačily lov, návštěvu želvy nebo nový korál.
 function ekoUdalost(typ, kdo = '', koho = '', p = null, zajimavost = 0.5) {
+  // co se stane ve filmu nebo při prohlížení jiného dne, do deníku živého útesu nepatří
+  if ((typeof osaProhlizi == 'function' && osaProhlizi()) || (typeof FILM_BEZI != 'undefined' && FILM_BEZI)) return;
   const bod = Array.isArray(p) ? p.slice(0, 3).map((x) => +(+x).toFixed(1)) : null;
   const jmeno = (x) =>
     typeof creatureRef == 'function' ? creatureRef(x) : String(x?.cardName || x?.n || x || '');
-  EKO_HIST.u.push([+EKO_HIST.t.toFixed(3), String(typ).slice(0, 24), String(jmeno(kdo)).slice(0, 24), String(jmeno(koho)).slice(0, 24), bod, +e01(+zajimavost || 0)]);
-  while (EKO_HIST.u.length > 160) EKO_HIST.u.shift();
-  while (JSON.stringify(EKO_HIST).length > EKO_HIST_MAX && EKO_HIST.v.length > 2) EKO_HIST.v.shift();
+  const U = EKO_HIST.u,
+    z = [+EKO_HIST.t.toFixed(3), String(typ).slice(0, 24), String(jmeno(kdo)).slice(0, 24), String(jmeno(koho)).slice(0, 24), bod, +e01(+zajimavost || 0)],
+    bezna = (u) => u[5] < EKO_HIST_BEZNA;
+  if (bezna(z)) {
+    const den = Math.floor(z[0]);
+    let kolik = 0;
+    for (let i = U.length - 1; i >= 0; i--) {
+      if (!bezna(U[i])) continue;
+      if (Math.floor(U[i][0]) == den && U[i][1] == z[1] && U[i][2] == z[2] && U[i][3] == z[3]) {
+        U.splice(i, 1);
+        break;
+      }
+      kolik++;
+    }
+    if (kolik >= EKO_HIST_BEZNYCH) U.splice(U.findIndex(bezna), 1);
+  }
+  U.push(z);
+  if (U.length > EKO_HIST_UDALOSTI) {
+    const i = U.findIndex(bezna);
+    U.splice(Math.max(0, i), 1);
+  }
 }
 function ekoHistorie(od = -Infinity, doo = Infinity, tvor) {
   const j = (x) => x == null ? '' : String(x?.n || x), t = j(tvor);
@@ -161,7 +187,7 @@ function ekoPriciny(e, v = {}) {
   };
 }
 // jz jizvy po ulomení: [korál, střed lomu 3×, směr 3×, poloměr, výška, čerstvost 1–0] v souřadnicích korálu
-// zp zpustlost, pe jak nedávno se někdo staral, kh hlína ve vodě, hl hlína na útesu; u každého korálu oc očištěno, sn sežráno hvězdicí, st zastíněno odpadem
+// ub zameškané dny růstu korálů, zp zpustlost, pe jak nedávno se někdo staral, kh hlína ve vodě, hl hlína na útesu; u každého korálu oc očištěno, sn sežráno hvězdicí, st zastíněno odpadem
 const EKOP = ['oc', 'sn', 'st'],
   rocni = () => Math.cos(((TED().getMonth() + TED().getDate() / 30 - 7.5) / 12) * 2 * Math.PI); // 1 vrchol léta, -1 zima
 let EKO = EKO0(),
@@ -292,6 +318,8 @@ function ekoKrok(e, v, dny) {
         (1 - 0.26 * si) *
         (1 - 0.18 * la);
     e.k = k(e.k, kt, kt > e.k ? 0.24 : 0.13);
+    // slabé korály nerostou: zameškané dny se sčítají a zdravý útes je pomalu dohání
+    e.ub = e01((e.ub || 0) + d * (eS(0.7, 0.42, e.k) - 0.5 * eS(0.72, 0.85, e.k)), 0, KORUB_MAX);
     e.s = k(e.s, 0.1 + 0.18 * R + 0.08 * e.p, 0.22);
     const ht = (0.3 + 0.7 * eS(0.3, 0.7, 0.35 * e.k + 0.65 * e.s)) * (1 - eS(0.3, 0.9, zp)) * (1 - 0.18 * si);
     e.h = k(e.h, ht, ht > e.h ? 0.55 : 0.2);
@@ -367,9 +395,11 @@ const ekoHost = (k) => {
 };
 function ekoNacti() {
   if (NAHLED) {
+    EKO_HIST.t = DNU; // ukázkový útes má svůj věk, události v deníku nesmí začínat dnem nula
     if (H.has('pust')) {
       ekoKrok(EKO, { sv: 0.8, bour: 0, klaun: true }, +H.get('pust'));
       EKV = ekoVid();
+      ekoRustKoralu();
     }
     return;
   }
@@ -379,8 +409,10 @@ function ekoNacti() {
     if (h && Array.isArray(h.v) && Array.isArray(h.u) && h.v.length <= 1000 && h.u.length <= 200) {
       maHistorii = true;
       EKO_HIST.t = isFinite(h.t) ? +h.t : +(ST.dny || 0);
-      EKO_HIST.v = h.v.filter((q) => Array.isArray(q) && q.length == 17 && q.every(isFinite)).slice(-900);
-      EKO_HIST.u = h.u.filter((q) => Array.isArray(q) && q.length == 6 && isFinite(q[0]) && typeof q[1] == 'string').slice(-160);
+      EKO_HIST.v = h.v.filter((q) => Array.isArray(q) && q.length == 17 && q.every(isFinite)).slice(-EKO_HIST_VZORKU);
+      EKO_HIST.u = h.u.filter((q) => Array.isArray(q) && q.length == 6 && isFinite(q[0]) && typeof q[1] == 'string')
+        .filter((q) => !(q[1] == 'lov' && q[5] > 0.9)) // dřív se úspěšný lov zapsal dvakrát: jako lov i jako úlovek
+        .slice(-EKO_HIST_UDALOSTI);
     } else EKO_HIST.t = +(ST.dny || 0);
   } catch {
     EKO_HIST.t = +(ST.dny || 0);
@@ -399,6 +431,7 @@ function ekoNacti() {
       ...o,
       ...Object.fromEntries(EKOP.map((q) => [q, Array.isArray(o[q]) ? Array.from(o[q], (x) => e01(+x || 0)) : []])),
       ...Object.fromEntries(['zp', 'kh', 'hl'].map((q) => [q, e01(+o[q] || 0)])),
+      ub: e01(+o.ub || 0, 0, KORUB_MAX),
       pe: o.pe === undefined ? 1 : e01(+o.pe || 0),
       r: o.r.map((x) => e01(+x || 0, 0.06, 0.97)),
       n: Object.fromEntries(Object.keys(POP0).map((q) => [q, o.n && isFinite(o.n[q]) ? e01(+o.n[q], 0.08, 1.6) : 1])), // starší uložené útesy početnost druhů neznají
@@ -427,6 +460,15 @@ function ekoNacti() {
   if (!ST.ekoT && !maHistorii) EKO_HIST.t = +(ST.dny || 0);
   EKO_HIST.t = Math.max(EKO_HIST.t, +(ST.dny || 0));
   EKV = ekoVid();
+  KORUB = EKO.ub;
+}
+// Přepočítá velikost korálů, když se změnil věk útesu nebo počet zameškaných dnů. Vrátí, jestli je co překreslit.
+function ekoRustKoralu() {
+  if (DNU == rustDen && Math.abs(EKO.ub - KORUB) < 0.5) return false;
+  KORUB = EKO.ub;
+  rust();
+  KUL = KOUL();
+  return true;
 }
 const ekoUloz = () => {
   if (NAHLED || (typeof osaProhlizi == 'function' && osaProhlizi()) || (typeof FILM_BEZI != 'undefined' && FILM_BEZI)) return;
@@ -452,6 +494,7 @@ function ekoTik(dt) {
   if (typeof osaProhlizi == 'function' && osaProhlizi()) return;
   const dny = (dt / 86400) * ekoRych;
   ekoKrok(EKO, ekoVstup(), dny);
+  if (ekoRych > 1) utesZestarne(dny); // zrychlený čas platí pro celý útes, ne jen pro ukazatele
   EKO_HIST.t += dny;
   ekoHistorieVzorek();
   if (BOUR > 0.75 && !ekoBourek) ekoUdalost('bourka', '', '', null, 0.7);
@@ -476,6 +519,7 @@ function ekoTik(dt) {
     );
   m = Math.max(m, Math.abs(n.hl - EKV.hl) * 0.6, Math.abs(n.jz.length - EKV.jz.length));
   n.jz.forEach((q, i) => (m = Math.max(m, Math.abs(q[9] - (EKV.jz[i] || q)[9]) * 0.35)));
+  if (ekoRustKoralu()) m = 1;
   const mv = Math.max(m, Math.abs((n.kal || 0) - (EKV.kal || 0)), Math.abs((n.p || 0) - (EKV.p || 0)));
   if (m > 0.03) {
     EKV = n;

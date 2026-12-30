@@ -146,7 +146,7 @@ const PKORAL = {},
 let KOLI = null,
   koliM = '';
 const koliObnov = () => {
-  const k = KOR.length + '/' + DNU;
+  const k = KOR.length + '/' + DNU + '/' + KORUB;
   if (KOLI && k == koliM) return;
   koliM = k;
   PSKALA = PSKALA || poleZe(DATA.utes, [-46, -176, -46], [50, 56, 40], 1.5, 2);
@@ -844,9 +844,10 @@ function prichyt(u, n) {
     u: norm(posun(n, [0, 0.5, 0.1], 1)),
     f: rn() * 6,
     b: u.c.b,
-    den: DNU + 1,
+    den: denUtesu() + 1,
   };
   pridejKoral(q);
+  ekoUdalost('nova_koral', q.jm, '', q.p, 0.7);
   rust();
   if (!NAHLED && !(typeof FILM_BEZI != 'undefined' && FILM_BEZI)) {
     (ST.nove = ST.nove || []).push(q);

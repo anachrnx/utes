@@ -540,7 +540,10 @@ function neporPoloha(dt) {
       const u = smooth01(N.t / 16);
       N.p = lerp(N.od.p, N.cil, u);
       N.n = smes(N.od.n, N.os, u);
-      if (N.t > 16) N.st = 'lezi';
+      if (N.t > 16) {
+        N.st = 'lezi';
+        ekoUdalost('hvezda', 'hvezda', '', N.cil, 0.6);
+      }
     } else if (N.st == 'lezi') {
       N.p = N.cil;
       N.n = N.os;
@@ -747,7 +750,7 @@ function sfoukni(c) {
 function neporPryc() {
   const N = NEPO;
   if (!N) return;
-  ekoUdalost(N.typ == 'hvezda' ? 'nova_koral' : 'odpad_odstranen', 'clovek', N.typ, N.cil, 0.75);
+  ekoUdalost(N.typ == 'hvezda' ? 'hvezda_pryc' : 'odpad_odstranen', 'clovek', N.typ, N.cil, 0.75);
   N.st = 'pryc';
   N.t = 0;
   zvukJev('fuk', N.cil);
@@ -810,9 +813,10 @@ function novyKoral(N) {
       u: norm(a.n.map((v, i) => v + [0, 0.5, 0.1][i])),
       f: rn() * 6,
       b: rn(),
-      den: DNU + 1,
+      den: denUtesu() + 1,
     };
   pridejKoral(q);
+  ekoUdalost('nova_koral', q.jm, '', q.p, 0.7);
   rust();
   if (!NAHLED && !(typeof FILM_BEZI != 'undefined' && FILM_BEZI)) {
     (ST.nove = ST.nove || []).push(q);

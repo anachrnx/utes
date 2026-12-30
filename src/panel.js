@@ -457,7 +457,10 @@ if (PANEL) {
         for (let k = 0; k < 12; k++) ekoSnez();
       }
       ekoKrok(EKO, { sv: 0.8, bour: 0, klaun: DNU >= 6, rok: rocni() }, 1);
+      EKO_HIST.t += 1;
+      ekoHistorieVzorek(true);
     }
+    utesZestarne(dn);
     ukaz();
     ekoT = 0;
     noveSvetlo(1.5);
@@ -720,8 +723,11 @@ if (PANEL) {
     POC = { ...POC0 };
     vybNa('p_mes', '');
     vybNa('p_poc', '');
-    EKO = EKO0();
-    if (typeof zasahReset == 'function') zasahReset();
+    // stav ekosystému je u vlastního útesu uložený postup, ne nastavení obrazu
+    if (NAHLED) {
+      EKO = EKO0();
+      if (typeof zasahReset == 'function') zasahReset();
+    }
     ekoRych = 1;
     vybNa('p_ry', 1);
     ekoT = 0;

@@ -17,6 +17,7 @@ const otevri = (ST, NAHLED = false) =>
     'NAHLED',
     `let DNU=ST.dny,BOUR=0,NEPO=null;const TED=()=>new Date(2026,11,27),POC={mraky:0,dest:0},H=new Map(),ulozST=()=>{},
     addEventListener=()=>{},document={addEventListener(){}};
+    let KORUB=0,rustDen=DNU,KUL=[];const KORUB_MAX=40,rust=()=>{rustDen=DNU},KOUL=()=>[];
     ${src};
     ${srcZas};
     return {ekoHistorie,ekoUdalost,ekoPriciny,ekoHistorieVzorek,historie:EKO_HIST,EKO0,ekoKrok,ekoNacti,ekoUloz,ekoVstup,ekoRas,eko:()=>EKO,ZASAHY_PORADI,ZASAHY_TEXTY,zasahPridej,zasahVysvetleni,zasahPorovnejStav,zasahSrovnani,zasahSpust,zasahZnackyOsy}`,

@@ -102,9 +102,21 @@ if (SLUZBA) {
 if (!H.has('dni')) {
   DNU = ST.dny - (ST.den == denTed() ? 1 : 0);
   DNU = Math.max(0, DNU);
-  rust();
-  KUL = KOUL();
+  ekoRustKoralu();
 } // co dnes přibylo, je vidět až při dalším otevření
+// skutečný věk uloženého útesu; posuvník Stáří a zrychlený čas mění DNU jen na obrazovce a nesmí se dostat do uložených dat
+const denUtesu = () => (NAHLED ? DNU : Math.min(DNU, ST.dny));
+// Posune věk útesu na obrazovce dopředu (zrychlený čas, tlačítka Posunout). Korály dorostou, noví obyvatelé připlují.
+let vekZbytek = 0;
+function utesZestarne(dny) {
+  vekZbytek += dny;
+  const d = Math.floor(vekZbytek + 1e-9);
+  if (d < 1) return;
+  vekZbytek -= d;
+  const pred = DNU;
+  DNU = Math.min(OSA_MAX_DEN, DNU + d);
+  if (DNU != pred) osaPribyli(pred, DNU);
+}
 const UVOD0 = H.has('uvod') || (!NAHLED && ST.prvni);
 let UVOD = UVOD0;
 // ---- ryby

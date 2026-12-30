@@ -484,6 +484,7 @@ function osaNavrat() {
   UKAZ = z.ukaz;
   sR = z.sr;
   if (KOR.length > z.korDelka) KOR.length = z.korDelka;
+  KORUB = EKO.ub;
   rust();
   KUL = KOUL();
   cervDen = -1;
@@ -528,13 +529,14 @@ function utesNaDen(den, volby = {}) {
   // deterministická podoba korálů a ekosystému
   if (OSA.pritomnost && KOR.length > OSA.pritomnost.korDelka) KOR.length = OSA.pritomnost.korDelka;
   DNU = cil;
+  EKO = osaEkoProDen(cil);
+  KORUB = EKO.ub;
   rust();
   KUL = KOUL();
   cervDen = -1;
   if (typeof cervUmisti == 'function') cervUmisti();
   koliM = '';
 
-  EKO = osaEkoProDen(cil);
   EKV = ekoVid();
   JIZVY = EKV.jz;
   BOUR = osaVstupProDen(cil).bour;
@@ -674,6 +676,35 @@ function osaDoplnZvirata(den, dt) {
   return false;
 }
 
+// Kdo na útes patří mezi dnem pred (už tu je) a dnem den (právě připlouvá). Pro zrychlený čas živého útesu:
+// ryby, které tu jsou, zůstávají, jen přibudou nové a hejna mohou víc narůst.
+function osaPribyli(pred, den) {
+  if (H.has('prehlidka') || LAB) return;
+  const nove = (od) => od > pred && od <= den;
+  for (const pol of OSA_RYBY_PLAN) {
+    if (nove(pol.od) && !(pol.vyz && !pol.vyz())) RYBY.push(osaVytvorRybu(pol, den, true));
+    else if (pol.mladeK && pol.od <= pred) {
+      const F = RYBY.find((r) => r.osaId == pol.id) || RYBY.filter((r) => r.doma)[pol.id.split(':')[1]];
+      if (F) {
+        F.k = pol.mladeK(den);
+        F.dl = 6.6 * F.d.vel * F.k;
+      }
+    }
+  }
+  if (nove(26) && !MUR && DIRY.length) MUR = murNova(0);
+  for (const pl of OSA_HEJNA_PLAN) {
+    if (den < pl.od) continue;
+    const h = HEJNA.find((q) => q.j == pl.j);
+    if (h) h.M = osaKusu(den, pl.od, pl.a, pl.b);
+    else {
+      const n = osaVytvorHejno(pl, den, 3); // zbytek hejna připlouvá po jednom v populaceKrok()
+      for (const F of n.F) F.p = [-93, mez(-110, 20, n.c[1]), -40];
+      HEJNA.push(n);
+    }
+  }
+  if (typeof creatureAssignAll == 'function') creatureAssignAll();
+}
+
 // ---------- události pro značky na časové ose
 function osaUdalosti() {
   const seznam = [],
@@ -716,20 +747,13 @@ function osaUdalosti() {
   if (h && Array.isArray(h.udalosti)) {
     const mapa = {
       lov: 'lov',
-      uloven: 'lov',
+      uloveni: 'lov',
       bourka: 'bourka',
-      koral: 'koral',
-      novyKoral: 'koral',
-      cisteni: 'cisteni',
-      host: 'host',
-      zelva: 'host',
-      manta: 'host',
-      nepor: 'nepor',
+      nova_koral: 'koral',
+      navstevnik: 'host',
+      vzacne: 'host',
       hvezda: 'nepor',
-      lahev: 'nepor',
-      sit: 'nepor',
-      hlina: 'nepor',
-      prichod: 'prichod',
+      odpad: 'nepor',
     };
     for (const u of h.udalosti) {
       const jm = u && u[1];
@@ -743,9 +767,7 @@ function osaUdalosti() {
       }
       const typ = mapa[jm];
       if (!typ) continue;
-      const druhyT = osaText('druhy'),
-        kdo = druhyT[u[2]] || u[2] || '';
-      pridej(u[0], typ, kdo || osaText('udalost')[typ], 'historie');
+      pridej(u[0], typ, osaPopisUdalosti(typ, u), 'historie');
     }
   }
 
@@ -779,6 +801,18 @@ function osaUdalosti() {
   pridej(200, 'obmena', udT.obmena);
   seznam.sort((a, b) => a.den - b.den);
   return seznam;
+}
+
+// čitelný popis zapsané události: druh události a koho se týká, jménem zvířete nebo druhu
+function osaPopisUdalosti(typ, u) {
+  const co = osaText('udalost')[typ],
+    kdo = u[2],
+    vzac = typeof vzacT == 'function' && u[1] == 'vzacne' ? vzacT().udalosti[kdo] : null,
+    nazev = vzac
+      ? vzac.nazev
+      : { lahev: tx('event.bottle'), sit: tx('event.net') }[kdo] ||
+        (creatureHasText('species.' + kdo) ? creatureSpeciesName(kdo) : kdo == 'clovek' ? '' : kdo);
+  return nazev ? `${co} · ${nazev}` : co;
 }
 
 const osaStav = () => ({

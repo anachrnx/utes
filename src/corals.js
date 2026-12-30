@@ -152,12 +152,19 @@ const OBM = 9,
     c.den = 200 + (((c.i * 29) % n) + m * n) * OBM;
     c.b = (c.b0 + 0.37 * (m + 1)) % 1;
   };
+// Kolik dní růstu korálům ubral slabý útes (EKO.ub). Mladý korál zaostane v růstu, dlouho slabý útes se i trochu zmenší;
+// zdravý útes ztrátu zase dožene.
+let KORUB = 0,
+  rustDen = -1; // pro který věk útesu platí spočítané velikosti
+const KORUB_MAX = 40;
 function rust() {
+  rustDen = DNU;
   for (const c of KOR) {
     obmena(c);
-    const v = DNU - c.den;
+    const stari = DNU - c.den,
+      v = stari < 0 ? stari : Math.max(stari * 0.3, stari - KORUB);
     c.v = v < 0 ? 0 : c.hl ? 0.7 + 0.3 * smooth01(DNU / 24) : 0.34 + 0.66 * (1 - Math.exp(-v / 7));
-    if (c.v) c.v *= 1 + 0.26 * (1 - Math.exp(-Math.max(0, v - 25) / 130));
+    if (c.v) c.v *= (1 + 0.26 * (1 - Math.exp(-Math.max(0, v - 25) / 130))) * (1 - 0.14 * (KORUB / KORUB_MAX) ** 2);
     const k = c.k * c.v,
       y = c.u,
       q = Math.abs(y[1]) < 0.95 ? norm(cross([0, 1, 0], y)) : [1, 0, 0],

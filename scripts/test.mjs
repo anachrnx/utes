@@ -36,6 +36,7 @@ export const TESTY = {
   ecosystem: T('utes', 130, ['life']),
   'stuck-fish': T('utes', 115, ['life']),
   'rare-events': T('utes', 20, ['life']),
+  continuity: T('utes', 9, ['life', 'ui']),
   director: T('utes', 37, ['film']),
   'film-all-shots': T('utes', 11, ['film', 'life']),
   'film-full': T('utes', 420, ['film']),
