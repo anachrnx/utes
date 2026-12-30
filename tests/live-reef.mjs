@@ -72,8 +72,48 @@ for (const f of ['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'exp', 'e
   const puvodni = Math[f];
   MATH[f] = (a, b, ...c) => Math.fround(b === undefined ? puvodni(a) : puvodni(a, b, ...c));
 }
+// Ovládání: ovladani: [šířka, výška] dá útesu displej, skutečné posluchače událostí a hodiny, které posouvá jen vložený kód.
+// POSLI(typ, {...}) pošle událost stejnou cestou jako prohlížeč, HODINY.krok(ms) posune čas i časovače.
+const ovladaci = ([w, h]) => {
+  let t = 1000,
+    casovace = [];
+  const posluchaci = {},
+    okno = {
+      innerWidth: w,
+      innerHeight: h,
+      screen: { width: w, height: h },
+      Node: class {},
+      performance: { now: () => t },
+      addEventListener: (typ, f, o) => (posluchaci[typ] ||= []).push([f, o === true || !!(o && o.capture)]),
+      HODINY: {
+        zapnute: false, // načítání útesu na čase nezávisí, časovače v něm proběhnou hned
+        ted: () => t,
+        krok: (ms) => {
+          t += ms;
+          for (const c of casovace.filter((c) => c.t <= t)) if (casovace.includes(c)) okno.clearTimeout(c), c.f();
+        },
+      },
+      setTimeout: (f, ms = 0) => {
+        const c = { f, t: t + ms };
+        if (okno.HODINY.zapnute) casovace.push(c);
+        else setImmediate(f);
+        return c;
+      },
+      clearTimeout: (c) => (casovace = casovace.filter((x) => x !== c)),
+      POSLI: (type, e) => {
+        let dost = false;
+        const u = {
+          type, target: null, isPrimary: true, pointerId: 1, pointerType: 'touch', timeStamp: t,
+          deltaX: 0, deltaY: 0, deltaMode: 0, ctrlKey: false, shiftKey: false, movementX: 0, movementY: 0,
+          preventDefault() {}, stopPropagation() {}, stopImmediatePropagation: () => (dost = true), ...e,
+        };
+        for (const [f] of [...(posluchaci[type] || [])].sort((a, b) => b[1] - a[1])) if (!dost) f(u);
+      },
+    };
+  return okno;
+};
 // adresa je část za #, kod se vloží na konec útesu a vidí všechno uvnitř; co přiřadí do window.VEN, to se vrátí
-export async function spustUtes(adresa, kod, { semeno = 1, html = HTML, okno: navic = {} } = {}) {
+export async function spustUtes(adresa, kod, { semeno = 1, html = HTML, ovladani = null, okno: navic = {} } = {}) {
   const zdroj = html ? null : await (zeZdroju ||= nactiZdroje()),
     s = html ? fs.readFileSync(html, 'utf8') : zdroj.html,
     skripty = [...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]),
@@ -138,6 +178,7 @@ export async function spustUtes(adresa, kod, { semeno = 1, html = HTML, okno: na
     HOTOVO: hotovo,
     // útes si data smí přepsat (#lab=), proto kopie
     SUROVE: zdroj && Object.fromEntries(Object.entries(zdroj.surove).map(([n, u]) => [n, new Uint8Array(u)])),
+    ...(ovladani && ovladaci(ovladani)),
     ...navic,
     document: atrapa({
       images: [],

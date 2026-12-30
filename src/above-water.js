@@ -764,6 +764,7 @@ PREDEM.push(pPonor);
         uDet: T_DET,
         uPr: 0,
         uAl: 1,
+        uZa: 0,
         uDes: 0,
         uVit: 0.2,
         ...nadUniformy(),

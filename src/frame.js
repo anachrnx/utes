@@ -140,7 +140,7 @@ function snimek(dt = 0) {
   };
   const nad = nadKrok(dt);
   if (!X('konec'))
-    vrstvy().forEach(({ a, b, q, al }, i) => {
+    vrstvy().forEach(({ a, b, q, al, za = 0 }, i) => {
       if (i) {
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -167,6 +167,7 @@ function snimek(dt = 0) {
         uDet: T_DET,
         uPr: q,
         uAl: al,
+        uZa: za,
       });
       gl.disable(gl.BLEND);
     });

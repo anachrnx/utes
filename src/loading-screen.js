@@ -114,6 +114,7 @@ async function pripravRouryWebGPU() {
         uDet: T_DET,
         uPr: 0,
         uAl: 1,
+        uZa: 0,
       };
     post(null, W, Hh, pFin, finU);
     gl.enable(gl.BLEND);

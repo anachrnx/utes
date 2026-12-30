@@ -77,8 +77,9 @@ const stranka = async ([w, h, cim]) => {
     odStredu = (k) => Math.hypot(k.x - w / 2, k.y - h / 2),
     foto = (n) => FOTKY && p.screenshot({ path: `${FOTKY}/${w}_${cim}_${n}.jpg`, type: 'jpeg', quality: 80 });
   if (cim == 'prsty') {
+    // rozteč nesmí narazit na největší dálku, tam by se z tahu kus ztratil
     const zac = await p.evaluate(() => __k()),
-      zpet = await stisk(w / 2, h / 2, 330, 115, 330);
+      zpet = await stisk(w / 2, h / 2, 330, 160, 330);
     over(`${jm}: oddálení a přiblížení jedním tahem se vrátí na začátek`, Math.abs(zpet.y - zac.y) < 3 && Math.abs(zpet.d - zac.d) < 3,
       `výška ${zac.y.toFixed(1)} → ${zpet.y.toFixed(1)}, dálka ${zac.d.toFixed(0)} → ${zpet.d.toFixed(0)}`);
   }
