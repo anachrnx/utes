@@ -210,7 +210,7 @@ function newLight(dur) {
   let r = 0;
   for (const q of ['uSl', 'uUpColor', 'uHorizon', 'uGlow', 'uSig'])
     l[q].forEach((v, i) => (r = Math.max(r, Math.abs(v - Ld[q][i]) / (Math.abs(v) + 0.05))));
-  r = Math.max(r, Math.hypot(...l.S.map((v, i) => v - Ld.S[i])) * 1.2, Math.abs(l.uCaustics - Ld.uCaustics));
+  r = Math.max(r, dist(l.S, Ld.S) * 1.2, Math.abs(l.uCaustics - Ld.uCaustics));
   if (r < 0.02) return;
   Lz = { ...L };
   Ld = l;

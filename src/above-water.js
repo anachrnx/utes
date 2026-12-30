@@ -764,6 +764,7 @@ AHEAD.push(pDive);
         uDet: T_DET,
         uPr: 0,
         uAl: 1,
+        uZa: 0,
         uRain: 0,
         uWind: 0.2,
         ...aboveUniforms(),
@@ -974,7 +975,11 @@ function aboveLife(day, sunUp, mr, des, meF) {
   ABOVE_LIFE[1] = (1 - 0.8 * ss(0.1, 0.9, des)) * (1 - 0.25 * ss(0.6, 1, mr));
   ABOVE_LIFE[2] = Math.max(sunUp * (0.55 + 0.45 * day) * (1 - 0.4 * mr), 0.03 + 0.16 * meF);
   // four birds by day, two at dawn and sunset, none at night and in bad weather
-  aboveBirdsStep(T * (calm ? 0.4 : 1), sunUp > 0.05 ? (2 + 2 * ss(0.1, 0.5, day)) * ss(0.05, 0.4, sunUp) * (1 - unavailableT) : 0, calm);
+  aboveBirdsStep(
+    T * (calm ? 0.4 : 1),
+    sunUp > 0.05 ? (2 + 2 * ss(0.1, 0.5, day)) * ss(0.05, 0.4, sunUp) * (1 - unavailableT) : 0,
+    calm,
+  );
   aboveJumpStep(T, !calm && unavailableT < 0.5);
 }
 
@@ -1047,7 +1052,8 @@ function aboveUniforms() {
   aboveSetV3(ABOVE_MOON, mX, mY, -Math.sqrt(Math.max(0.01, 1 - mX * mX - mY * mY)));
   // lightning in the clouds (deterministic from the time T so that WebGL2 and WebGPU match)
   const storminess = des * ss(0.65, 0.95, mr),
-    lightningNow = storminess > 0.05 ? Math.pow(Math.max(0, Math.sin(T * 0.73 + 0.4) * Math.sin(T * 1.91 + 0.2)), 14) : 0,
+    lightningNow =
+      storminess > 0.05 ? Math.pow(Math.max(0, Math.sin(T * 0.73 + 0.4) * Math.sin(T * 1.91 + 0.2)), 14) : 0,
     lightning = storminess * (0.16 + 0.84 * lightningNow) * (aboveReduced() ? 0.2 : 1);
   ABOVE_SKY[0] = day;
   ABOVE_SKY[1] = sunUp;
@@ -1119,7 +1125,11 @@ function aboveTransitionDraw(s) {
   post(null, W, Hh, pDive, {
     ...s,
     uRes: [W, Hh],
-    uDive: [aboveTransition.t, (aboveReduced() ? 0.35 : 1) * (1 - ss(1.4, 1.8, aboveTransition.t)), aboveTransition.downward],
+    uDive: [
+      aboveTransition.t,
+      (aboveReduced() ? 0.35 : 1) * (1 - ss(1.4, 1.8, aboveTransition.t)),
+      aboveTransition.downward,
+    ],
   });
   gl.disable(gl.BLEND);
 }

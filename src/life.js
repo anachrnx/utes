@@ -29,7 +29,10 @@ const GET_COLLISION_FIELD = () =>
   CORALS.filter((c) => c.v && c.kind != 'anemone').map((c) =>
     c.hl
       ? [0, 4.5, 0, 9.5]
-      : [...c.p.map((v, i) => v + c.u[i] * c.k * c.v * (c.kind == 'fan' ? 9 : 4)), c.r * c.v * (c.kind == 'plate' || c.kind == 'mushroom' ? 1 : 0.9)],
+      : [
+          ...c.p.map((v, i) => v + c.u[i] * c.k * c.v * (c.kind == 'fan' ? 9 : 4)),
+          c.r * c.v * (c.kind == 'plate' || c.kind == 'mushroom' ? 1 : 0.9),
+        ],
   );
 let COLLISION_FIELD = GET_COLLISION_FIELD();
 let FOREIGN = false; // the anemone is an obstacle for everyone except the clownfish that live in it
@@ -37,7 +40,11 @@ const clearance = (x, y, z) => {
   let d = MZ(x, y, z);
   if (FOREIGN && ANEMONE.v) {
     const e =
-      Math.hypot(x - ANEMONE.p[0] - ANEMONE.u[0] * 4, y - ANEMONE.p[1] - ANEMONE.u[1] * 4, z - ANEMONE.p[2] - ANEMONE.u[2] * 4) -
+      Math.hypot(
+        x - ANEMONE.p[0] - ANEMONE.u[0] * 4,
+        y - ANEMONE.p[1] - ANEMONE.u[1] * 4,
+        z - ANEMONE.p[2] - ANEMONE.u[2] * 4,
+      ) -
       ANEMONE.r * ANEMONE.v * 1.25;
     if (e < d) d = e;
   }
@@ -90,7 +97,12 @@ const today = () => {
       keepalive: true,
     }).catch(() => {}),
   saveState = () => {
-    if (PREVIEW || (typeof timelineBrowsing == 'function' && timelineBrowsing()) || (typeof FILM_RUNNING != 'undefined' && FILM_RUNNING)) return;
+    if (
+      PREVIEW ||
+      (typeof timelineBrowsing == 'function' && timelineBrowsing()) ||
+      (typeof FILM_RUNNING != 'undefined' && FILM_RUNNING)
+    )
+      return;
     localStorage.setItem('utes', JSON.stringify(ST));
     if (HOME_SERVICE) sendState();
   };
@@ -102,9 +114,21 @@ if (HOME_SERVICE) {
 if (!H.has('days')) {
   DAYS = ST.days - (ST.day == today() ? 1 : 0);
   DAYS = Math.max(0, DAYS);
-  growth();
-  COLLISION_FIELD = GET_COLLISION_FIELD();
-} // what was added today shows only on the next opening
+  ecoCoralGrowth();
+} // what was added today is seen only the next time the reef is opened
+// the real age of the saved reef; the Age slider and the sped-up time change DAYS only on the screen and must not get into the saved data
+const reefDay = () => (PREVIEW ? DAYS : Math.min(DAYS, ST.days));
+// Moves the age of the reef on the screen forward (sped-up time, the Move buttons). Corals grow, new inhabitants swim in.
+let ageRemainder = 0;
+function reefGrowsOlder(days) {
+  ageRemainder += days;
+  const d = Math.floor(ageRemainder + 1e-9);
+  if (d < 1) return;
+  ageRemainder -= d;
+  const before = DAYS;
+  DAYS = Math.min(TIMELINE_MAX_DAY, DAYS + d);
+  if (DAYS != before) timelineGrew(before, DAYS);
+}
 const INTRO0 = H.has('intro') || (!PREVIEW && ST.first);
 let INTRO = INTRO0;
 // ---- fish
@@ -198,7 +222,7 @@ const freeSpace = (c, m) => {
     bo = -99;
   for (let i = 0; i < 120; i++) {
     const p = i ? [c[0] + (rn() - 0.5) * 50, c[1] + (rn() - 0.5) * 24, c[2] + (rn() - 0.5) * 30] : c,
-      o = Math.min(m, clearance(...p)) - Math.hypot(...p.map((v, k) => v - c[k])) * 0.05;
+      o = Math.min(m, clearance(...p)) - dist(p, c) * 0.05;
     if (o > bo) {
       bo = o;
       b = p;
@@ -223,7 +247,8 @@ function settling() {
   if (n >= 300) pr('blueTang', { bandRange: [-90, 6], k: 0.85, rate: 6.4, p: [-36, -50, 6] });
   if (n >= 160) pr('clownfish', { atHome: 1, k: 0.42 + 0.3 * ss(160, 260, n), rate: 5 });
   if (n >= 420) pr('clownfish', { atHome: 1, k: 0.4 + 0.3 * ss(420, 520, n), rate: 5.2 }); // the young slowly grow up
-  if (n >= 18 && STATIONS) pr('cleaner', { cleaned: 1, rate: 5, bandRange: [-40, 10], p: STATIONS.p.map((v, i) => v + STATIONS.n[i] * 6) });
+  if (n >= 18 && STATIONS)
+    pr('cleaner', { cleaned: 1, rate: 5, bandRange: [-40, 10], p: STATIONS.p.map((v, i) => v + STATIONS.n[i] * 6) });
   for (const F of FISH)
     if (F.atHome) {
       F.p = [ANEMONE.p[0] + rn() * 4 - 2, ANEMONE.p[1] + 9 + rn() * 3, ANEMONE.p[2] + 4];
@@ -344,7 +369,7 @@ gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0);
 gl.enableVertexAttribArray(1);
 gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16);
 gl.bindVertexArray(null);
-const pBod = prog(
+const pPoint = prog(
   HL +
     `layout(location=0)in vec4 a;
 layout(location=1)in vec4 b;
@@ -494,8 +519,7 @@ function viewReach(dt) {
 }
 // ---- animals outside the shot: on a phone they live only once in SAVING.farStep steps, but with the time added up, so they manage everything the same.
 // Only the position of the animal and the camera decides. Whoever does something with another fish, food or the finger always lives fully
-const farAway = (a, b, m) =>
-    Math.abs(a[0] - b[0]) >= m || Math.abs(a[1] - b[1]) >= m || Math.abs(a[2] - b[2]) >= m, // certainly further than m: cheaper than computing the distance
+const farAway = (a, b, m) => Math.abs(a[0] - b[0]) >= m || Math.abs(a[1] - b[1]) >= m || Math.abs(a[2] - b[2]) >= m, // certainly further than m: cheaper than computing the distance
   offScreen = (p, r) => {
     const m = VP,
       w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15],
@@ -602,7 +626,10 @@ function lifeStep(dt) {
   ecoTick(dt);
   hostStep(dt);
   STORM +=
-    (Math.max(ss(0.12, 1, Math.max(0, WEATHER.wind - 14) / 45 + WEATHER.rain / 6), typeof disturbanceStorm == 'function' ? disturbanceStorm() : 0) -
+    (Math.max(
+      ss(0.12, 1, Math.max(0, WEATHER.wind - 14) / 45 + WEATHER.rain / 6),
+      typeof disturbanceStorm == 'function' ? disturbanceStorm() : 0,
+    ) -
       STORM) *
     (1 - Math.exp(-dt * 0.4));
   if (!(typeof FILM_RUNNING != 'undefined' && FILM_RUNNING)) viewReach(dt);
@@ -641,13 +668,15 @@ function lifeDraw(s) {
   const MANTA_F = HOST && HOST.who == 'manta' && HOST.track ? HOST : null; // in the film it swims among fish too, in the game always far behind them
   if (HOST && HOST.who == 'manta' && !MANTA_F) fishLayer(s, [HOST]);
   const TURTLE = HOST && HOST.who == 'turtle' ? HOST : null,
-    distToEye = (F) => Math.hypot(...F.p.map((v, i) => v - EYE[i]));
+    distToEye = (F) => dist(F.p, EYE);
   let turtle = TURTLE;
   // a fish in the moray's mouth is drawn with it into one canvas, otherwise the jaws and throat would never cover it
   const morsel = HUNT && HUNT.D.eel && HUNT.K.caught && !HUNT.K.eaten ? HUNT.K : null;
   const schoolLines = [];
   for (const h of SCHOOLS) {
-    const v = h.F.slice(0, Math.round(h.F.length * SETTINGS.fishes)).filter((F) => !F.outside && F !== morsel && Math.abs(F.p[1] - EYE[1]) < 34);
+    const v = h.F.slice(0, Math.round(h.F.length * SETTINGS.fishes)).filter(
+      (F) => !F.outside && F !== morsel && Math.abs(F.p[1] - EYE[1]) < 34,
+    );
     v.sort((a, b) => a.p[0] - b.p[0]);
     for (let i = 0; i < v.length; i += 7) schoolLines.push(v.slice(i, i + 7));
   }
@@ -661,7 +690,7 @@ function lifeDraw(s) {
           D = [],
           V = [];
         for (const F of FISH.filter((F, i) => F.host || i < shownCount()))
-          if (!F.outside && F !== morsel) (sf && Math.hypot(...F.p.map((v, i) => v - sf.p[i])) < sf.rr + F.len ? D : V).push(F);
+          if (!F.outside && F !== morsel) (sf && dist(F.p, sf.p) < sf.rr + F.len ? D : V).push(F);
         return [...V.map((F) => [F]), ...(sf ? [[sf, ...D]] : [])];
       })(),
     ]
@@ -706,7 +735,10 @@ function lifeDraw(s) {
   const CURRENT = currentAt(EYE, T, 1.2),
     bh = surfaceDamp(EYE[1]);
   for (
-    let iq = 0, nq = Math.round(SNOW.length * Math.min(1, (SETTINGS.particles / 2) * (0.45 + 1.35 * ECO.p + 0.9 * ECO.turbidity)));
+    let iq = 0,
+      nq = Math.round(
+        SNOW.length * Math.min(1, (SETTINGS.particles / 2) * (0.45 + 1.35 * ECO.p + 0.9 * ECO.turbidity)),
+      );
     iq < nq;
     iq++
   ) {
@@ -731,7 +763,7 @@ function lifeDraw(s) {
     gl.viewport(0, 0, W, Hh);
     gl.bindBuffer(gl.ARRAY_BUFFER, BLOOD_VB);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, BD.subarray(0, nb * 8));
-    identityOf(pBod);
+    identityOf(pPoint);
     un({ ...s, uRes: [W, Hh] });
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -772,15 +804,12 @@ addEventListener('pointerdown', (e) => {
   dr = {
     x: e.clientX,
     y: e.clientY,
-    a: whereTo.cx,
     b: whereTo.cy,
     m: 0,
-    px: e.clientX,
     py: e.clientY,
     t: performance.now(),
     from: e.timeStamp,
     lt: performance.now(),
-    vx: 0,
     vy: 0,
     target: findUnderFinger(e.clientX, e.clientY),
   };
@@ -798,16 +827,13 @@ addEventListener('pointermove', (e) => {
     x = e.clientX - dr.x,
     y = e.clientY - dr.y,
     d = Math.max(4, n - dr.lt);
-  dr.vx = dr.vx * 0.6 + (0.4 * (e.clientX - dr.px)) / d;
   dr.vy = dr.vy * 0.6 + (0.4 * (e.clientY - dr.py)) / d;
-  dr.px = e.clientX;
   dr.py = e.clientY;
   dr.lt = n;
   dr.m = Math.max(dr.m, Math.hypot(x, y));
   if (dr.calls) return;
   if (dr.m > 12) {
-    const xx = Math.sign(x) * Math.max(0, Math.abs(x) - Math.max(20, Math.abs(y) * 0.4));
-    whereTo.cx = clampTo(-1, 1, dr.a - (xx / PL.w) * 2.2);
+    // the free camera turns sideways (src/free-camera.js), this one only moves up and down
     whereTo.cy = clampTo(BOTTOM, TOP, dr.b + (y / PL.h) * 2 * TGY * 74);
   }
 });
@@ -820,14 +846,8 @@ const release = (e) => {
     // with a stuck frame the release comes before the timer, so the real length of the touch decides about a hold
     if (e.timeStamp - dr.from >= HOLD_MS) pressHeld(dr.target);
     else tapCorner(dr.x, dr.y) || feed(dr.x, dr.y);
-  }
-  else if (performance.now() - dr.lt < 70)
-    settleRefs = [
-      Math.abs(dr.vx) < Math.abs(dr.vy) * 0.7 ? 0 : clampTo(-3, 3, ((-dr.vx * 1000) / PL.w) * 2.2),
-      clampTo(-150, 150, ((dr.vy * 1000) / PL.h) * 2 * TGY * 74),
-    ];
-  whereTo.cx = clampTo(-1, 1, whereTo.cx + settleRefs[0] / 2.6);
-  settleRefs[0] = 0;
+  } else if (performance.now() - dr.lt < 70)
+    settleRefs = [0, clampTo(-150, 150, ((dr.vy * 1000) / PL.h) * 2 * TGY * 74)];
   dr = null;
 };
 addEventListener('pointerup', release);
@@ -846,6 +866,7 @@ addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('keydown', (e) => {
   if (typeof FILM_RUNNING != 'undefined' && FILM_RUNNING) return;
   inputOf();
+  if (e.ctrlKey || e.metaKey || e.altKey) return; // browser shortcuts (Ctrl+F, Alt+←) belong to the browser
   if (e.key == 'f')
     document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
   if (e.key == 'm') soundToggle();
@@ -940,7 +961,14 @@ const measureDisplay = () => MODE.kind + (PL.vw >= 600 ? '-large' : '-small'),
 if (!H.has('scale')) measureStart();
 // nobody is touching the picture and nothing is being prepared: the saving mode slows down the frames so that the phone does not heat up. A measurement (?perf) would be distorted by it
 const MEASURING = new URLSearchParams(location.search).has('perf'),
-  inactive = (n) => SAVING.calmFps && !MEASURING && !dr && !motionActive && !workNow && !wanted && n - lastInputT > SAVING.calmAfter * 1000;
+  inactive = (n) =>
+    SAVING.calmFps &&
+    !MEASURING &&
+    !dr &&
+    !motionActive &&
+    !workNow &&
+    !wanted &&
+    n - lastInputT > SAVING.calmAfter * 1000;
 let idle = false;
 const watchIt = (d) => {
   calculate(d);

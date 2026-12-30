@@ -102,20 +102,11 @@ function turtleMatrix(m) {
 }
 function hostStep(dt) {
   if (!HOST && T > hostWhen && !motionActive) {
-    hostWhen = 1e9;
-    soundEffect(hostWho);
+    const toLog = hostRecord;
+    hostStart(hostWho);
+    hostRecord = toLog; // a planned visit is written into the saved data only when the visitor is really seen
     ecoEvent('visitor', hostWho, '', [0, EYE[1], 0], 0.8);
-    HOST = {
-      manta: true,
-      who: hostWho,
-      t: H.has('host') ? +H.get('host') : 0,
-      y: EYE[1] + (hostWho == 'turtle' ? -2 : 13),
-      fl: 0,
-      MF: new Float32Array(16),
-      rr: hostWho == 'turtle' ? 29 : 62,
-      p: [0, 0, 0],
-      r: 0,
-    };
+    if (H.has('host')) HOST.t = +H.get('host');
   }
   if (!HOST) return;
   const m = HOST;

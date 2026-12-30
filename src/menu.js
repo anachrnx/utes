@@ -17,93 +17,84 @@ const DRAWINGS = {
 const MARKERS = Object.fromEntries(
   Object.entries({
     more: '<circle cx="12" cy="7" r="3.250"/><path d="M2.500 15c1.600 0 1.600 1.250 3.170 1.250S7.250 15 8.830 15s1.590 1.250 3.170 1.250S13.580 15 15.170 15s1.580 1.250 3.160 1.250S19.920 15 21.500 15M5.670 20c1.580 0 1.580 1 3.160 1S10.420 20 12 20s1.580 1 3.170 1 1.580-1 3.160-1"/>',
-    fish: '<path d="M2.750 8.250c1.500 2.500 1.500 5 0 7.500 3 0 4.250-1.250 5.500-2.500 2 2.750 4.500 4 7.250 4 2.750 0 4.750-2.250 6-5.250-1.250-3-3.250-5.250-6-5.250-2.750 0-5.250 1.250-7.250 4-1.250-1.250-2.500-2.500-5.500-2.500z"/><path d="M17 10.750v.010"/>',
-    coral:
-      '<path d="M12 21.500V13M12 17c-3.500 0-5.250-1.500-5.250-5V8.500M6.750 12C4.500 12 3.500 11 3.500 9M12 15c3.500 0 5.250-1.500 5.250-5V6M17.250 11c2.250 0 3.250-1 3.250-3M12 13c-1.500-1.500-1.750-3-1.750-5V4M10.250 8c2 0 3-1 3-3M7.500 21.500h9"/>',
+    reef: '<path d="M12 21.500V13M12 17c-3.500 0-5.250-1.500-5.250-5V8.500M6.750 12C4.500 12 3.500 11 3.500 9M12 15c3.500 0 5.250-1.500 5.250-5V6M17.250 11c2.250 0 3.250-1 3.250-3M12 13c-1.500-1.500-1.750-3-1.750-5V4M10.250 8c2 0 3-1 3-3M7.500 21.500h9"/>',
+    coral: '<path d="M2.750 12.500h4l2.750-7 4.500 13.500 2.750-6.500h4.500"/>',
     atlas:
-      '<path d="M12 6.500C10 4.750 7 4.250 3 4.500v13.250c4-.25 7 .25 9 2 2-1.750 5-2.250 9-2V4.500c-4-.25-7 .25-9 2zM12 6.500v13.250"/>',
-    picture:
+      '<path d="M2.750 8.250c1.500 2.500 1.500 5 0 7.500 3 0 4.250-1.250 5.500-2.500 2 2.750 4.500 4 7.250 4 2.750 0 4.750-2.250 6-5.250-1.250-3-3.250-5.250-6-5.250-2.750 0-5.250 1.250-7.250 4-1.250-1.250-2.500-2.500-5.500-2.500z"/><path d="M17 10.750v.010"/>',
+    prefs:
       '<path d="M3 7.500h9.500M18 7.500h3M3 16.500h3M11.500 16.500H21"/><circle cx="15.250" cy="7.500" r="2.750"/><circle cx="8.750" cy="16.500" r="2.750"/>',
     menu: '<path d="M4.5 7h15M4.5 12h15M4.5 17h15"/>',
+    lab: '<path d="M9.500 3h5M10.500 3v6.250L5 18.500A1.700 1.700 0 0 0 6.500 21h11a1.700 1.700 0 0 0 1.500-2.500L13.500 9.250V3M7.750 14.500h8.500"/>',
+    research: '<path d="M4 4v14.500A1.500 1.500 0 0 0 5.500 20H20M7.500 15.500l3.500-4.500 3 2.500 5-6.500"/>',
+    film: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',
+    back: '<path d="m14.500 6-6 6 6 6"/>',
     downward: '<path d="m6 9.500 6 6 6-6"/>',
   }).map(([k, d]) => [k, `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`]),
 );
-// a choice of several options: a light background glides under the chosen one
+// ---- building blocks: a card is a lighter board, a row has the name on the left and the control on the right
+// a choice of several options: a light background floats under the chosen one
 const pick = (id, n, m, v) =>
     `<div class="vy" id="${id}" role="radiogroup" aria-label="${n}" style="--n:${m.length}">${m.map(([h, t]) => `<label><input type="radio" name="${id}" value="${h}"${h === v ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>`,
-  row = (n, x) => `<div class="ra"><span>${n}</span>${x}</div>`,
+  row = (n, x, sl) => `<div class="ra${sl ? ' sl' : ''}"><span>${n}</span>${x}</div>`,
   dragSlider = (id, o, n, a, b, s) =>
     `<label class="ra ta"><span>${n}</span><input type="range" id="${id}" min="${a}" max="${b}" step="${s}"><output id="${o}" for="${id}"></output></label>`,
-  thingRow = (id, k, n, p) =>
-    `<button type="button" id="${id}" aria-label="${p}">${drawingAtlas(k).replace('<svg ', '<svg aria-hidden="true" ')}<span>${n}</span></button>`;
-// fish that can be called; their descriptions are in the atlas
-const FISH_MENU = [
-  'yellowTang',
-  'blueTang',
-  'clownfish',
-  'butterflyfish',
-  'coralButterfly',
-  'powderTang',
-  'parrotfish',
+  switchRow = (id, n, is) =>
+    `<label class="ra pp"><span>${n}</span><input type="checkbox" role="switch" id="${id}"${is ? ' checked' : ''}><i></i></label>`,
+  link = (s, n) => `<button type="button" class="ra link" data-s="${s}"><span>${n}</span>${MARKERS.back}</button>`,
+  tile = (id, k, n, p) =>
+    `<button type="button" class="tile" id="${id}" aria-label="${p}">${drawingAtlas(k).replace('<svg ', '<svg aria-hidden="true" ')}<span>${n}</span></button>`;
+// species in the Health tab: the drawing, the name and which abundance of the ecosystem belongs to them
+const WHO_IS_HERE = [
+  ['chromis', 'chromis'],
+  ['anthias', 'anthias'],
+  ['flashlight', 'deep'],
+  ['blueTang', 'grazers'],
+  ['grouper', 'grouper'],
+  ['lionfish', 'lionfish'],
+  ['jack', 'trevally'],
+  ['moray', 'moray'],
 ];
-const MENU_HTML =
-  () => `<button type="button" id="pb" aria-label="${tx('menu.open')}" aria-expanded="false" aria-controls="pt">${MARKERS.menu}<span>${tx('menu.button')}</span></button>
-<section id="pt" role="dialog" tabindex="-1" aria-label="${tx('menu.dialog')}" data-s="more">
-<div id="ob"><svg id="ob_k" aria-hidden="true"></svg><input type="range" id="p_time" min="0" max="23.75" step=".25" aria-label="${tx('menu.timeOfDay')}"></div>
-<header><div id="earTabs"></div><div class="na"><b id="na_h"></b><span id="na_p"></span></div><button type="button" id="p_now" hidden>${tx('menu.now')}</button><button type="button" id="p_back" data-s="more" hidden>${tx('menu.back')}</button><button type="button" id="p_hide" aria-label="${tx('menu.close')}">${MARKERS.downward}</button></header>
-<div id="p_mode_bar"></div>
-<div class="ob">
-<div id="s_more" role="tabpanel" aria-labelledby="z_more"><div class="ra"><span id="p_version">${tx('page.version', { version: ABOUT_APP.version })}</span><div class="dv">${ABOUT_APP.pages.map((s) => `<button type="button" data-s="${s.k}" aria-label="${tx(`page.${s.k}.title`)}">${tx(`page.${s.k}.button`)}</button>`).join('')}</div></div>${row(
+const TABS = ['more', 'atlas', 'coral', 'settings', ...(DEV ? ['lab'] : [])];
+const SEA_HTML = () => `<div id="p_mode_bar"></div>
+<div class="card">${row(
+  tx('weather.label'),
+  pick(
+    'p_weather',
     tx('weather.label'),
-    pick(
-      'p_weather',
-      tx('weather.label'),
-      [
-        ['', tx('weather.today')],
-        ['0', tx('weather.clear')],
-        ['1', tx('weather.clouds')],
-        ['2', tx('weather.storm')],
-      ],
-      '',
-    ),
-  )}${row(
+    [
+      ['', tx('weather.today')],
+      ['0', tx('weather.clear')],
+      ['1', tx('weather.clouds')],
+      ['2', tx('weather.storm')],
+    ],
+    '',
+  ),
+)}${row(
+  tx('moon.label'),
+  pick(
+    'p_moon',
     tx('moon.label'),
-    pick(
-      'p_moon',
-      tx('moon.label'),
-      [
-        ['', tx('moon.today')],
-        ['1', tx('moon.full')],
-        ['0', tx('moon.new')],
-      ],
-      '',
-    ),
-  )}${dragSlider('p_sound', 'o_sound', tx('sound.effects'), 0, 100, 5)}${dragSlider('p_music', 'o_music', tx('sound.music'), 0, 100, 5)}${row(
-    tx('sound.narrator'),
-    pick(
-      'p_voice',
-      tx('sound.narrator'),
-      [
-        ['0', tx('sound.narrator.off')],
-        ['1', tx('sound.narrator.on')],
-      ],
-      '1',
-    ),
-  )}${row(
-    tx('language.label'),
-    pick(
-      'p_lang',
-      tx('language.label'),
-      [
-        ['cs', '<span lang="cs">Čeština</span>'],
-        ['en', '<span lang="en">English</span>'],
-      ],
-      LANG,
-    ),
-  )}</div>
-<div id="s_fish" role="tabpanel" aria-labelledby="z_fish" hidden><div class="ho two">${thingRow('p_turtle', 'turtle', tx('species.turtle.short'), tx('summon.one', { name: tx('species.turtle') }))}${thingRow('p_manta', 'manta', tx('species.manta.short'), tx('summon.one', { name: tx('species.manta') }))}</div><h3>${tx('summon.fish')}</h3><div class="ho fishRow">${FISH_MENU.map((k) => thingRow('p_f_' + k, k, tx('fish.' + k), tx('summon.one', { name: tx('species.' + k) }))).join('')}${thingRow('p_cleaner', 'cleaner', tx('summon.cleaner'), tx('summon.cleaner.aria'))}</div><h3>${tx('summon.hunters')}</h3><div class="pr ct">${thingRow('p_d_groupers', 'grouper', tx('hunt.groupers'), tx('hunt.groupers.aria'))}${thingRow('p_d_lionfishes', 'lionfish', tx('hunt.lionfishes'), tx('hunt.lionfishes.aria'))}${thingRow('p_d_jacks', 'jack', tx('hunt.jacks'), tx('hunt.jacks.aria'))}${thingRow('p_d_morays', 'moray', tx('hunt.morays'), tx('hunt.morays.aria'))}</div><h3>${tx('summon.events')}</h3><div class="pr">${thingRow('p_cloud', 'cloud', tx('event.cloud'), tx('event.cloud.aria'))}${thingRow('p_starfish', 'starfish', tx('event.star'), tx('event.star.aria'))}${thingRow('p_bottle', 'bottle', tx('event.bottle'), tx('event.bottle.aria'))}${thingRow('p_net', 'net', tx('event.net'), tx('event.net.aria'))}${thingRow('p_silt', 'silt', tx('event.silt'), tx('event.silt.aria'))}</div>${rareMenuHtml()}<h3>${tx('summon.behaviour')}</h3><div class="dv two"><button type="button" id="p_nibble">${tx('behaviour.nibble')}</button><button type="button" id="p_swimThrough">${tx('behaviour.swimBehind')}</button><button type="button" id="p_scratch">${tx('behaviour.scratch')}</button><button type="button" id="p_cover">${tx('behaviour.shelter')}</button><button type="button" id="p_collide">${tx('behaviour.bump')}</button></div></div>
-<div id="s_atlas" role="tabpanel" aria-labelledby="z_atlas" hidden>${ATLAS_HTML()}</div>
-<div id="s_coral" role="tabpanel" aria-labelledby="z_coral" hidden>${dragSlider('p_day', 'o_day', tx('age.label'), 0, 800, 1)}<div id="ek"></div><h3>${tx('reef.who')}</h3><div id="en" class="ekm"></div>${row(
+    [
+      ['', tx('moon.today')],
+      ['1', tx('moon.full')],
+      ['0', tx('moon.new')],
+    ],
+    '',
+  ),
+)}</div>
+<h3>${tx('summon.events')}</h3><div class="mr ct">${tile('p_cloud', 'cloud', tx('event.cloud'), tx('event.cloud.aria'))}${tile('p_bottle', 'bottle', tx('event.bottle'), tx('event.bottle.aria'))}${tile('p_net', 'net', tx('event.net'), tx('event.net.aria'))}${tile('p_silt', 'silt', tx('event.silt'), tx('event.silt.aria'))}</div>`;
+const STATE_HTML = () => {
+  const gauge = (i, n) =>
+    `<div class="mi"><span>${n}</span><output id="oe${i}"></output><i><b id="e${i}"></b></i></div>`;
+  return `<h3>${tx('eco.group.life')}</h3><div class="card gauges two">${gauge(0, tx('eco.corals'))}${gauge(1, tx('eco.anemone'))}${gauge(2, tx('eco.fish'))}${gauge(3, tx('eco.fed'))}</div>
+<h3>${tx('eco.group.water')}</h3><div class="card gauges">${gauge(4, tx('eco.plankton'))}${gauge(5, tx('eco.nutrients'))}${gauge(6, tx('eco.algae'))}</div>
+<h3>${tx('eco.group.harm')}</h3><div class="card gauges harmful">${gauge(7, tx('eco.murk'))}${gauge(8, tx('eco.silt'))}${gauge(9, tx('eco.neglect'))}</div>
+<h3>${tx('reef.who')}</h3><div class="mr ct who">${WHO_IS_HERE.map(
+    ([k, n], i) =>
+      `<div class="tile">${drawingAtlas(k).replace('<svg ', '<svg aria-hidden="true" ')}<span>${tx('count.' + n)}</span><strong id="n${i}"></strong><i><b id="m${i}"></b></i></div>`,
+  ).join('')}</div>
+<button type="button" class="tl" id="p_charts">${MARKERS.research}${tx('reef.charts')}</button>
+<h3>${tx('time.title')}</h3><div class="card">${dragSlider('p_day', 'o_day', tx('age.label'), 0, 800, 1)}${row(
     tx('time.label'),
     pick(
       'p_rate',
@@ -115,42 +106,40 @@ const MENU_HTML =
       ],
       '1',
     ),
-  )}
-<h3>${tx('forward.title')}</h3><div class="ra"><span>${tx('forward.care')}</span><div class="dv"><button type="button" id="p_care" aria-label="${tx('forward.weekCare')}">${tx('forward.week')}</button><button type="button" id="p_moon1" aria-label="${tx('forward.monthCare')}">${tx('forward.month')}</button></div></div><div class="ra"><span>${tx('forward.noCare')}</span><div class="dv"><button type="button" id="p_without" aria-label="${tx('forward.weekNoCare')}">${tx('forward.week')}</button><button type="button" id="p_moon0" aria-label="${tx('forward.monthNoCare')}">${tx('forward.month')}</button></div></div></div>
-${ABOUT_APP.pages.map((s) => `<div id="s_${s.k}" class="reads" role="region" aria-label="${tx(`page.${s.k}.title`)}" hidden>${(LANG == 'en' && s.en) || s.html}</div>`).join('')}<div id="s_picture" role="tabpanel" aria-labelledby="z_picture" hidden><h3>${tx('quality.label')}</h3>${pick(
-    'p_saving',
+    1,
+  )}</div>
+<h3>${tx('forward.title')}</h3><div class="card"><div class="ra sk"><span>${tx('forward.care')}</span><div class="dv"><button type="button" class="tl" id="p_care" aria-label="${tx('forward.weekCare')}">${tx('forward.week')}</button><button type="button" class="tl" id="p_moon1" aria-label="${tx('forward.monthCare')}">${tx('forward.month')}</button></div></div><div class="ra sk"><span>${tx('forward.noCare')}</span><div class="dv"><button type="button" class="tl" id="p_neglect" aria-label="${tx('forward.weekNoCare')}">${tx('forward.week')}</button><button type="button" class="tl" id="p_moon0" aria-label="${tx('forward.monthNoCare')}">${tx('forward.month')}</button></div></div></div>`;
+};
+const SETTINGS_HTML =
+  () => `<h3>${tx('settings.sound')}</h3><div class="card">${dragSlider('p_sound', 'o_sound', tx('sound.effects'), 0, 100, 5)}${dragSlider('p_music', 'o_music', tx('sound.music'), 0, 100, 5)}${switchRow('p_voice', tx('sound.narrator'), true)}</div>
+<h3>${tx('settings.picture')}</h3><div class="card">${row(
     tx('quality.label'),
+    pick(
+      'p_saving',
+      tx('quality.label'),
+      [
+        ['', tx('quality.auto')],
+        ['1', tx('quality.saving')],
+        ['0', tx('quality.full')],
+      ],
+      '',
+    ),
+    1,
+  )}${switchRow('p_blood', tx('picture.blood'))}${link('picture', tx('picture.details'))}</div>
+<h3>${tx('language.label')}</h3><div class="card uz">${pick(
+    'p_lang',
+    tx('language.label'),
     [
-      ['', tx('quality.auto')],
-      ['1', tx('quality.saving')],
-      ['0', tx('quality.full')],
+      ['cs', '<span lang="cs">Čeština</span>'],
+      ['en', '<span lang="en">English</span>'],
     ],
-    '',
-  )}<div id="pr"></div>${row(
-    tx('picture.blood'),
-    pick(
-      'p_blood',
-      tx('picture.blood.aria'),
-      [
-        ['0', tx('picture.blood.off')],
-        ['1', tx('picture.blood.on')],
-      ],
-      '0',
-    ),
-  )}${row(
-    tx('picture.fpsCap'),
-    pick(
-      'pf',
-      tx('picture.fpsCap'),
-      [
-        ['0', tx('picture.fpsNone')],
-        ['120', '120'],
-        ['60', '60'],
-        ['30', '30'],
-      ],
-      '0',
-    ),
-  )}${row(
+    LANG,
+  )}</div>
+<h3>${tx('settings.about')}</h3><div class="card">${ABOUT_APP.pages.map((s) => link(s.k, tx(`page.${s.k}.title`))).join('')}</div>
+<div class="foot"><button type="button" class="tl" id="pz">${tx('picture.reset')}</button><small>${tx('picture.credit')}</small></div>`;
+// details of the picture have their own screen, because Picture quality is usually enough
+const PICTURE_HTML = () =>
+  `<div class="card">${row(
     tx('picture.resolution'),
     pick(
       'pm',
@@ -164,28 +153,53 @@ ${ABOUT_APP.pages.map((s) => `<div id="s_${s.k}" class="reads" role="region" ari
       ],
       '0',
     ),
-  )}
-<div class="dv"><button type="button" id="pz">${tx('picture.reset')}</button></div><small>${tx('picture.credit')}</small></div>
+    1,
+  )}${row(
+    tx('picture.fpsCap'),
+    pick(
+      'pf',
+      tx('picture.fpsCap'),
+      [
+        ['0', tx('picture.fpsNone')],
+        ['120', '120'],
+        ['60', '60'],
+        ['30', '30'],
+      ],
+      '0',
+    ),
+    1,
+  )}</div><h3>${tx('picture.effects')}</h3><div class="card thickness" id="pr"></div>`;
+const MENU_HTML =
+  () => `<button type="button" id="pb" aria-label="${tx('menu.open')}" aria-expanded="false" aria-controls="pt">${MARKERS.menu}<span>${tx('menu.button')}</span></button>
+<section id="pt" role="dialog" tabindex="-1" aria-label="${tx('menu.dialog')}" data-s="more">
+<div id="ob"><svg id="ob_k" aria-hidden="true"></svg><input type="range" id="p_time" min="0" max="23.75" step=".25" aria-label="${tx('menu.timeOfDay')}"></div>
+<header><div id="earTabs"></div><button type="button" class="round" id="p_back" data-s="settings" aria-label="${tx('menu.back')}" hidden>${MARKERS.back}</button><div class="na"><b id="na_h"></b><span id="na_p"></span></div><button type="button" id="p_now" hidden>${tx('menu.now')}</button><button type="button" class="round" id="p_hide" aria-label="${tx('menu.close')}">${MARKERS.downward}</button></header>
+${pick(
+  'p_group',
+  tx('atlas.groups'),
+  ATLAS_GROUPS.map(([k]) => [k, tx('atlas.tab.' + k)]),
+  ATLAS_GROUPS[0][0],
+)}
+<div class="ob">
+<div id="s_more" role="tabpanel" aria-labelledby="z_more">${SEA_HTML()}</div>
+<div id="s_atlas" role="tabpanel" aria-labelledby="z_atlas" hidden>${ATLAS_HTML()}</div>
+<div id="s_coral" role="tabpanel" aria-labelledby="z_coral" hidden>${STATE_HTML()}</div>
+<div id="s_settings" role="tabpanel" aria-labelledby="z_settings" hidden>${SETTINGS_HTML()}</div>
+${ABOUT_APP.pages.map((s) => `<div id="s_${s.k}" class="page" role="region" aria-label="${tx(`page.${s.k}.title`)}" hidden>${(LANG == 'en' && s.en) || s.html}</div>`).join('')}
+<div id="s_picture" role="region" aria-label="${tx('picture.title')}" hidden>${PICTURE_HTML()}</div>
+${DEV ? `<div id="s_lab" role="tabpanel" aria-labelledby="z_lab" hidden>${DEV_HTML()}</div>` : ''}
 </div>
-<nav role="tablist" aria-label="${tx('menu.sections')}">${[
-    ['more', tx('tab.sea')],
-    ['fish', tx('tab.summon')],
-    ['atlas', tx('tab.atlas')],
-    ['coral', tx('tab.reef')],
-    ['picture', tx('tab.picture')],
-  ]
-    .map(
-      ([k, n], i) =>
-        `<button type="button" role="tab" id="z_${k}" aria-controls="s_${k}" aria-selected="${!i}" tabindex="${i ? -1 : 0}">${MARKERS[k]}<span>${n}</span></button>`,
-    )
-    .join('')}</nav></section>`;
-const MENU_CSS = `#pn{--foam:#eef8fa;--mutedText:rgba(226,243,247,.78);--yellow:#ffd23f;--plate:rgba(214,240,247,.12);--calm:cubic-bezier(.22,.9,.24,1);position:fixed;inset:0;z-index:9;pointer-events:none;color:var(--foam);font:15px/20px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+<nav role="tablist" aria-label="${tx('menu.sections')}" style="--n:${TABS.length}">${TABS.map(
+    (k, i) =>
+      `<button type="button" role="tab" id="z_${k}" aria-controls="s_${k}" aria-selected="${!i}" tabindex="${i ? -1 : 0}"><i>${MARKERS[k]}</i><span>${tx('tab.' + k)}</span></button>`,
+  ).join('')}</nav></section>`;
+const MENU_CSS = `#pn{--foam:#eef8fa;--mutedText:rgba(226,243,247,.76);--yellow:#ffd23f;--ink:#07344a;--plate:rgba(214,240,247,.13);--card:rgba(214,240,247,.075);--line:rgba(214,240,247,.1);--good:#8fe0d2;--bad:#ff9a62;--calm:cubic-bezier(.22,.9,.24,1);position:fixed;inset:0;z-index:9;pointer-events:none;color:var(--foam);font:15px/20px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 #pn[hidden],#pn [hidden]{display:none!important}#pn *{box-sizing:border-box}
-#pn button,#pn input{font:inherit;color:inherit;margin:0;touch-action:manipulation}#pn button{border:0;background:none;padding:0;cursor:pointer}#pn svg{display:block}
-#pn nav svg,#p_hide svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-#pn :focus-visible,#pn .vy input:focus-visible+span{outline:2px solid var(--yellow);outline-offset:2px}
+#pn button,#pn input,#pn select{font:inherit;color:inherit;margin:0;touch-action:manipulation}#pn button{border:0;background:none;padding:0;cursor:pointer}#pn svg{display:block}
+#pn :is(nav,.round,.tl,.link) svg,#p_mode svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#pn :focus-visible,#pn .vy input:focus-visible+span,#pn .pp input:focus-visible+i,#pn .chip input:focus-visible+span{outline:2px solid var(--yellow);outline-offset:2px}
 #pn #pt:focus{outline:none}
-/* menu button: always visible, its position and look depend on the device (data-device from viewport.js) */
+/* menu button: always visible, its place and look follow the device (data-device from viewport.js) */
 #pn #pb{position:absolute;left:max(20px,env(safe-area-inset-left));bottom:max(20px,env(safe-area-inset-bottom));display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;padding:0 14px 0 11px;border-radius:999px;pointer-events:auto;color:rgba(244,251,255,.96);font-size:13.5px;line-height:1;font-weight:500;letter-spacing:-.005em;transition:transform .35s var(--calm),opacity .25s,visibility .35s,background-color .18s,box-shadow .18s,border-color .18s}
 #pn #pb svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #pn[data-z="1"]:not([data-gone]) #pb{transition:transform .35s var(--calm),opacity .25s,background-color .18s,box-shadow .18s,border-color .18s}
@@ -201,10 +215,10 @@ const MENU_CSS = `#pn{--foam:#eef8fa;--mutedText:rgba(226,243,247,.78);--yellow:
 [data-device=iphone] #pn #pb{left:auto;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:44px;height:44px;padding:0;border-radius:50%}
 [data-device=iphone] #pn #pb span,[data-device=duo] #pn #pb span,[data-device=android] #pn #pb span{display:none}
 [data-device=iphone] #pn #pb svg{width:20px;height:20px}
-/* outer display of the iPhone Duo: the button is in the right strip between the Safari controls, 12 points above the group with plus and tabs. It is not derived from the upper buttons, those move down when "forward" is added. src/panel.js handles a tap by coordinates. The glass colours are measured on Safari buttons over different backgrounds, and like them they follow the light and dark mode of the system, not the picture */
+/* outer display of the iPhone Duo: the button is in the right strip between the controls of Safari, 12 points above the group of plus and panels. It is not derived from the upper buttons, those move down when “forward” is added. src/panel.js handles taps there by coordinates. The colours of the glass are measured on the buttons of Safari on various backgrounds and like them follow the light and dark mode of the system, not the picture */
 [data-device=duo] #pn #pb{left:calc(var(--w) - 72px);top:calc(var(--h) - 196px);bottom:auto;width:48px;height:48px;padding:0;border-radius:50%;color:#000;background:rgba(248,248,248,.53);-webkit-backdrop-filter:blur(10px) saturate(1.85);backdrop-filter:blur(10px) saturate(1.85);box-shadow:inset 0 1px 1px rgba(255,255,255,.3),inset 0 -1px 1px rgba(255,255,255,.3),0 0 0 .5px rgba(0,18,32,.5),0 2px 10px rgba(0,0,0,.08)}
 [data-device=duo] #pn #pb svg{width:26px;height:26px;stroke-width:1.75}
-/* the sheet does not cover it, so it stays visible with the menu open and a second tap closes it */
+/* the board does not cover it, so it stays visible with the menu open and a second tap closes it */
 [data-device=duo] #pn[data-z="0"] #pb{opacity:1;visibility:visible;transform:none}
 [data-device=duo] #pn[data-z] #pb[data-press]{transform:scale(1.12)}
 @media(prefers-color-scheme:dark){[data-device=duo] #pn #pb{color:#fff;background:rgba(78,78,78,.41);-webkit-backdrop-filter:blur(10px) brightness(1.38) saturate(1.4);backdrop-filter:blur(10px) brightness(1.38) saturate(1.4);box-shadow:inset 0 1px 1px rgba(255,255,255,.14),inset 0 -1px 1px rgba(255,255,255,.14),0 0 0 .5px rgba(0,18,32,.5),0 2px 10px rgba(0,0,0,.08)}}
@@ -224,47 +238,69 @@ const MENU_CSS = `#pn{--foam:#eef8fa;--mutedText:rgba(226,243,247,.78);--yellow:
 [data-device=linux] #pn #pb{font-family:Cantarell,"Noto Sans",Ubuntu,system-ui,sans-serif;border-radius:10px;font-size:14px;background:rgba(12,44,60,.78);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(220,242,248,.22);box-shadow:0 2px 8px rgba(0,10,18,.3)}
 [data-device=linux] #pn #pb svg{width:16px;height:16px;stroke-width:1.85;stroke-linecap:round}
 [data-device=linux] #pn #pb:active{transform:scale(.97);background:rgba(18,56,76,.88)}
-/* sheet */
-#pt{position:absolute;left:max(24px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));width:384px;max-height:calc(100% - 48px);display:flex;flex-direction:column;overflow:hidden;border-radius:28px;pointer-events:auto;background:var(--water,rgba(9,56,76,.78));-webkit-backdrop-filter:blur(22px) saturate(1.35);backdrop-filter:blur(22px) saturate(1.35);box-shadow:0 18px 50px rgba(1,16,28,.38);transform-origin:28px calc(100% - 28px);transition:transform .42s var(--calm),opacity .22s,background-color .8s,visibility .42s}
-#pt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(214,242,248,.16),inset 0 1px 0 rgba(240,252,255,.28)}
+/* board */
+#pt{position:absolute;left:max(24px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));width:384px;max-height:calc(100% - 48px);display:flex;flex-direction:column;overflow:hidden;border-radius:30px;pointer-events:auto;background:var(--water,rgba(9,56,76,.86));-webkit-backdrop-filter:blur(26px) saturate(1.4);backdrop-filter:blur(26px) saturate(1.4);box-shadow:0 18px 50px rgba(1,16,28,.38);transform-origin:28px calc(100% - 28px);transition:transform .42s var(--calm),opacity .22s,background-color .8s,visibility .42s}
+#pt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(214,242,248,.14),inset 0 1px 0 rgba(240,252,255,.26)}
+/* the bars of the lab and of measuring otherwise lie above everything, they must not cover an open menu */
+:root:has(#pn[data-z="0"]) :is(#lab-c,#lab-m,#perf-m,#pipelines-m){z-index:8}
 #pn[data-z="1"] #pt{opacity:0;visibility:hidden;transform:translateY(28px) scale(.94)}
 #pn[data-z="0"] #pt{transition:transform .42s var(--calm),opacity .22s,background-color .8s}#pn #pt.pulls{transition:none}
-/* the header lies over the picture of the sky, on the other tabs it stands alone */
-#pn .na{align-content:start}#pn header{position:relative;flex:none;display:flex;align-items:flex-start;justify-content:space-between;height:72px;padding:16px 8px 0 20px}#pn .na{display:grid;min-width:0}#na_h{font-size:22px;line-height:28px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.01em}#na_p{font-size:13px;line-height:18px;color:var(--mutedText);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#p_hide{flex:none;margin-top:-6px!important;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}#p_hide:active{background:var(--plate)!important}#earTabs{display:none}#pn #p_now,#pn #p_back{flex:none;height:36px;margin:-2px 4px 0 auto;padding:0 14px;border-radius:18px;font-size:13px;font-weight:600;background:rgba(6,40,58,.5);position:relative}#p_now::after,#p_back::after{content:"";position:absolute;inset:-4px 0}
-#ob{position:absolute;inset:0 0 auto;height:184px;cursor:grab;touch-action:none;overflow:hidden;border-radius:28px 28px 0 0}#ob:active{cursor:grabbing}#ob_k{position:absolute;inset:0;width:100%;height:100%;-webkit-mask:linear-gradient(#000 80%,transparent);mask:linear-gradient(#000 80%,transparent)}#p_time{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}#ob:has(:focus-visible)::after{content:"";position:absolute;inset:4px;border-radius:24px 24px 8px 8px;border:2px solid var(--yellow);pointer-events:none}
-#pt[data-s=more] header{height:184px;pointer-events:none}#pt[data-s=more] :is(#p_hide,#p_now,#earTabs){pointer-events:auto}#pt:not([data-s=more]) #p_now{display:none}#pt[data-s=more] #na_h{font-size:34px;line-height:38px;font-weight:600}#pt[data-s=more] #na_p{color:var(--foam)}#pt[data-s=more] .na{grid-auto-flow:column;align-items:baseline;gap:10px}#pt:not([data-s=more]) #ob{display:none}
-#pn .ob{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;padding:12px 20px 16px;-webkit-mask:linear-gradient(#000 calc(100% - var(--k,16px)),transparent);mask:linear-gradient(#000 calc(100% - var(--k,16px)),transparent)}#pn .ob.farther{--k:56px}#pn .ob::-webkit-scrollbar{display:none}#pt:not([data-s=more]) .ob{padding-top:4px}
-/* rows */
-#pn .ra{display:grid;grid-template-columns:72px minmax(0,1fr);column-gap:12px;align-items:center;min-height:52px}#pn .ta{grid-template-columns:72px minmax(0,1fr) 44px}#pn output{text-align:right;font-variant-numeric:tabular-nums;color:var(--mutedText);white-space:nowrap}
-#pn .vy{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));height:44px;padding:4px;border-radius:22px;background:var(--plate)}#pn .vy::before{content:"";position:absolute;left:4px;top:4px;bottom:4px;width:calc((100% - 8px)/var(--n));border-radius:18px;background:var(--foam);transform:translateX(calc(var(--i,0)*100%));transition:transform .32s var(--calm)}
-#pn .vy label{position:relative;display:block;cursor:pointer}#pn .vy input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}#pn .vy span{display:grid;place-items:center;height:36px;border-radius:18px;font-size:13px;white-space:nowrap;transition:color .2s}#pn .vy input:checked+span{color:#07344a;font-weight:600}
-#pn .dv{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}#pn .dv button{height:44px;border-radius:22px;background:var(--plate);transition:background .15s,transform .2s var(--calm)}#pn .dv button:active{transform:scale(.97)}
-/* sliders: the surface with a bubble */
-#pn .ta input{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:none;cursor:pointer;touch-action:pan-y;border-radius:22px}#pn .ta input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--yellow) var(--f,0%),rgba(214,240,247,.24) var(--f,0%))}#pn .ta input::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--yellow) var(--f,0%),rgba(214,240,247,.24) var(--f,0%))}
+/* header: on Sea it lies over the picture of the sky, elsewhere it stands alone */
+#pn header{position:relative;flex:none;display:flex;align-items:flex-start;gap:4px;height:72px;padding:16px 10px 0 20px}#pn header>:not(#earTabs){position:relative}
+#pn .na{display:grid;align-content:start;flex:1;min-width:0}#na_h{font-size:22px;line-height:28px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.012em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#na_p{font-size:13px;line-height:18px;color:var(--mutedText);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pn .round{flex:none;display:grid;place-items:center;width:44px;height:44px;margin-top:-4px;border-radius:50%}#pn .round::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--plate);transition:background .15s}#pn .round svg{position:relative;width:20px;height:20px;stroke-width:2.1}#pn .round:active::before{background:rgba(214,240,247,.28)}#p_back{margin-left:-12px!important}#p_back+.na{padding-left:4px}
+#earTabs{display:none}#pn #p_now{flex:none;height:34px;margin:1px 2px 0 0;padding:0 14px;border-radius:17px;font-size:13px;font-weight:650;background:var(--yellow);color:var(--ink)}#p_now::after{content:"";position:absolute;inset:-5px 0}
+#ob{position:absolute;inset:0 0 auto;height:184px;cursor:grab;touch-action:none;overflow:hidden;border-radius:30px 30px 0 0}#ob:active{cursor:grabbing}#ob_k{position:absolute;inset:0;width:100%;height:100%;-webkit-mask:linear-gradient(#000 80%,transparent);mask:linear-gradient(#000 80%,transparent)}#p_time{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}#ob:has(:focus-visible)::after{content:"";position:absolute;inset:4px;border-radius:26px 26px 8px 8px;border:2px solid var(--yellow);pointer-events:none}
+#pt[data-s=more] header{height:184px;pointer-events:none}#pt[data-s=more] header>:is(button,#earTabs){pointer-events:auto}#pt:not([data-s=more]) :is(#p_now,#ob){display:none}#pt[data-s=more] #na_h{font-size:36px;line-height:40px;letter-spacing:-.02em}#pt[data-s=more] #na_p{font-size:14px;color:var(--foam)}#pt[data-s=more] .round::before{background:rgba(6,40,58,.34)}
+#pn .ob{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;padding:4px 16px 20px;-webkit-mask:linear-gradient(#000 calc(100% - var(--k,16px)),transparent);mask:linear-gradient(#000 calc(100% - var(--k,16px)),transparent)}#pn .ob.farther{--k:48px}#pn .ob::-webkit-scrollbar{display:none}
+#pn h3{margin:20px 4px 8px;font-size:13px;line-height:18px;font-weight:600;color:var(--mutedText)}#pn .ob>div>h3:first-child,#pn .group>h3:first-child{margin-top:4px}
+/* card and its rows */
+#pn .card{padding:0 14px;border-radius:22px;background:var(--card)}#pn .card+.card{margin-top:10px}#pn .card.uz{padding:4px}#pn .card.uz .vy{background:none}
+#pn .ra{position:relative;display:grid;grid-template-columns:68px minmax(0,1fr);column-gap:12px;align-items:center;min-height:56px;width:100%;text-align:left}#pn .card>.ra+.ra::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:var(--line)}
+#pn .ta{grid-template-columns:68px minmax(0,1fr) 44px}#pn .thickness .ta{grid-template-columns:112px minmax(0,1fr) 50px;min-height:50px}#pn output{text-align:right;font-variant-numeric:tabular-nums;color:var(--mutedText);white-space:nowrap}
+#pn .ra.sl{grid-template-columns:minmax(0,1fr);row-gap:8px;padding:12px 0 14px}#pn .ra.sk{grid-template-columns:72px minmax(0,1fr)}
+#pn .vy{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));height:42px;padding:3px;border-radius:21px;background:var(--plate)}#pn .vy::before{content:"";position:absolute;left:3px;top:3px;bottom:3px;width:calc((100% - 6px)/var(--n));border-radius:18px;background:var(--foam);box-shadow:0 1px 4px rgba(1,18,30,.25);transform:translateX(calc(var(--i,0)*100%));transition:transform .32s var(--calm)}
+#pn .vy label{position:relative;display:block;cursor:pointer}#pn .vy input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}#pn .vy label>span{display:grid;place-items:center;height:36px;border-radius:18px;font-size:13px;white-space:nowrap;transition:color .2s}#pn .vy input:checked+span{color:var(--ink);font-weight:650}
+/* the groups have lists of different length; a board of the same height keeps the switch under the finger */
+#pt[data-s=atlas]{height:100%}#pn #pt[data-s=atlas] .ob{flex:1 1 auto}#pn #p_group{flex:none;margin:0 16px 10px}#pt:not([data-s=atlas]) #p_group{display:none}
+/* switch */
+#pn .pp{grid-template-columns:minmax(0,1fr) 50px;cursor:pointer}#pn .pp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}#pn .pp i{position:relative;width:50px;height:30px;border-radius:15px;background:rgba(214,240,247,.2);transition:background .2s}#pn .pp i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(1,18,30,.35);transition:transform .28s var(--calm)}#pn .pp input:checked+i{background:var(--yellow)}#pn .pp input:checked+i::after{transform:translateX(20px)}#pn .pp:has(:disabled),#pn .vb:has(:disabled){opacity:.45}
+/* link to another screen and buttons */
+#pn .link{display:grid;grid-template-columns:minmax(0,1fr) 18px;cursor:pointer}#pn .link svg{width:18px;height:18px;stroke-width:2.1;opacity:.55;transform:scaleX(-1);transition:transform .2s var(--calm)}#pn .link:active span{opacity:.6}
+#pn .tl{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:42px;padding:6px 14px;border-radius:21px;font-size:14px;font-weight:600;background:var(--plate);transition:background .15s,transform .2s var(--calm)}#pn .tl svg{width:20px;height:20px}#pn .tl:active{transform:scale(.97)}#pn .tl.hl{margin:2px 0 14px;background:var(--yellow);color:var(--ink)}#pn .tl.bad{color:#ffc2a1}#p_charts{margin-top:10px!important}
+#pn .dv{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}#pn .card>.dv{padding:2px 0 14px}
+#pn .foot{margin-top:20px}#pn small{display:block;margin:14px 8px 0;font-size:12px;line-height:16px;color:var(--mutedText);text-align:center;text-wrap:balance}
+/* sliders: the water surface with a bubble */
+#pn .ta input{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:none;cursor:pointer;touch-action:pan-y;border-radius:22px}#pn .ta input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--yellow) var(--f,0%),rgba(214,240,247,.22) var(--f,0%))}#pn .ta input::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--yellow) var(--f,0%),rgba(214,240,247,.22) var(--f,0%))}
 #pn .ta input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border:0;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 14%,rgba(255,255,255,0) 30%),radial-gradient(circle,#d9eff4 55%,#fff 100%);box-shadow:0 2px 8px rgba(1,18,30,.4);transition:transform .2s var(--calm)}#pn .ta input::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 14%,rgba(255,255,255,0) 30%),radial-gradient(circle,#d9eff4 55%,#fff 100%);box-shadow:0 2px 8px rgba(1,18,30,.4)}#pn .ta input:active::-webkit-slider-thumb{transform:scale(1.2)}
-/* version and screens about the reef */
-#p_version{font-size:13px;font-weight:600;white-space:nowrap}#s_more .dv button{font-size:13px}#pn .dv.two{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}#pn .dv.two>:last-child:nth-child(odd){grid-column:1/-1}#pn .reads{font-size:14px;line-height:20px;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}#pn .reads h4{margin:16px 0 4px;font-size:15px;line-height:20px}#pn .reads h4:first-child{margin-top:0}#pn .reads p,#pn .reads ul{margin:6px 0}#pn .reads ul{padding-left:18px}
-/* outer display of the Duo: the canvas is larger than the page window, the menu stays in the window */
+/* mode: three tiles, the chosen one is light */
+#p_mode{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 10px}#p_mode label{position:relative;display:block;cursor:pointer}#p_mode input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}#p_mode label>span{display:grid;justify-items:center;align-content:start;gap:1px;height:100%;min-height:98px;padding:12px 6px 10px;border-radius:22px;background:var(--card);text-align:center;transition:background .25s,color .25s,transform .2s var(--calm)}#p_mode svg{margin-bottom:5px}#p_mode b{font-size:15px;line-height:20px;font-weight:650}#p_mode i{font-style:normal;font-size:12px;line-height:15px;color:var(--mutedText);text-wrap:balance}#p_mode input:checked+span{background:var(--foam);color:var(--ink)}#p_mode input:checked+span i{color:rgba(7,52,74,.74)}#p_mode label:active>span{transform:scale(.97)}#p_mode input:focus-visible+span{outline:2px solid var(--yellow);outline-offset:2px}
+/* tile with a drawing: events and who lives here */
+#pn .mr{display:grid;gap:8px}#pn .ct{grid-template-columns:repeat(4,minmax(0,1fr))}#pn .tile{position:relative;display:grid;justify-items:center;align-content:center;gap:6px;min-height:88px;padding:8px 2px;border-radius:20px;background:linear-gradient(rgba(160,224,238,.2),rgba(160,224,238,.07));font-size:13px;line-height:16px;text-align:center;overflow:hidden}#pn .tile svg{width:40px;height:40px;transition:transform .5s var(--calm)}#pn .tile.swim svg{transform:translateY(-8px) scale(1.14)}#pn button.tile:active svg{transform:scale(.92)}
+#pn .who .tile{gap:2px;min-height:98px;padding:8px 6px 14px;font-size:12px;line-height:15px}#pn .who svg{width:52px;height:36px}#pn .who span{color:var(--mutedText);white-space:nowrap}#pn .who strong{font-size:16px;line-height:18px;font-weight:700;font-variant-numeric:tabular-nums}#pn .who .missing{opacity:.5}
+#pn .who .tile>i,#pn .mi i{display:block;height:4px;border-radius:2px;background:rgba(214,240,247,.18);overflow:hidden}#pn .who .tile>i{position:absolute;left:12px;right:12px;bottom:8px;height:3px}#pn .who b,#pn .mi b{display:block;height:100%;border-radius:2px;background:var(--good);transform-origin:0 50%;transition:transform .5s var(--calm)}#pn .who .tile:nth-child(n+5) b{background:var(--bad)}
+/* gauges of the ecosystem */
+#pn .gauges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px;padding:13px 14px 15px}#pn .gauges.two{grid-template-columns:repeat(2,minmax(0,1fr))}#pn .mi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 4px;font-size:13px;line-height:18px}#pn .mi span{white-space:nowrap}#pn .mi output{font-size:12px}#pn .mi i{grid-column:1/-1}#pn .harmful b{background:var(--bad)}
+/* creatures: a row with a drawing, the state and a button, a description after a tap */
+#pn .tv{position:relative;border-radius:22px;transition:background .2s}#pn .tv:has([open]){margin:4px 0;background:var(--card)}#pn summary{display:grid;grid-template-columns:72px minmax(0,1fr);column-gap:12px;align-items:center;min-height:68px;padding:6px 8px 6px 6px;border-radius:22px;list-style:none;cursor:pointer;touch-action:manipulation}#pn .tv:has(.summon) summary{padding-right:104px}#pn summary::-webkit-details-marker{display:none}
+#pn .frame{display:grid;place-items:center;width:72px;height:56px;border-radius:17px;background:linear-gradient(rgba(160,224,238,.24),rgba(160,224,238,.08));overflow:hidden}#pn .frame svg{width:60px;height:40px;transition:transform .5s var(--calm)}#pn .swim .frame svg{transform:translateX(90px);transition:transform .38s cubic-bezier(.5,0,.9,.5)}
+#pn summary>span:last-child{display:grid;gap:1px;min-width:0}#pn summary b{font-weight:650;line-height:19px}#pn summary em{position:relative;padding-left:13px;font-style:normal;font-size:13px;line-height:17px;color:var(--mutedText)}#pn summary em::before{content:"";position:absolute;left:1px;top:5px;width:7px;height:7px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(226,243,247,.5)}#pn summary em.je{color:var(--good)}#pn summary em.je::before{background:var(--good);box-shadow:none}
+#pn .summon{position:absolute;right:10px;top:16px;height:36px;min-width:84px;padding:0 13px;border-radius:18px;background:var(--plate);color:var(--yellow);font-size:13px;font-weight:650;transition:background .15s,transform .2s var(--calm),color .2s}#pn .summon::after{content:"";position:absolute;inset:-6px 0}#pn .summon:active{transform:scale(.95)}#pn .swim .summon{background:var(--yellow);color:var(--ink)}
+#pn details>div{padding:2px 16px 16px}#pn details p{margin:6px 0 12px;font-size:14px;line-height:20px;user-select:text;-webkit-user-select:text}#pn .lat{display:block;font-size:13px;line-height:18px;font-style:italic;color:var(--mutedText)}#pn len{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;font-size:13px;line-height:18px}#pn dt{color:var(--mutedText)}#pn dd{margin:0}
+/* labels */
+#pn .chips{display:flex;flex-wrap:wrap;gap:8px}#pn .chip{position:relative;display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:19px;background:var(--plate);font-size:13px;font-weight:500;cursor:pointer;transition:background .15s,transform .2s var(--calm)}#pn .chip:active{transform:scale(.96)}#pn .chip input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}#pn .chip:has(:checked){background:var(--foam);color:var(--ink);font-weight:650}#pn .chip span{border-radius:8px}
+/* Lab */
+#pn .vb{grid-template-columns:72px minmax(0,1fr)}#pn select{-webkit-appearance:none;appearance:none;width:100%;height:42px;padding:0 36px 0 14px;border:0;border-radius:21px;background:linear-gradient(45deg,#0000 calc(50% - .9px),currentColor calc(50% - .9px) calc(50% + .9px),#0000 calc(50% + .9px)) right 21px center/6px 6px no-repeat,linear-gradient(-45deg,#0000 calc(50% - .9px),currentColor calc(50% - .9px) calc(50% + .9px),#0000 calc(50% + .9px)) right 15px center/6px 6px no-repeat,var(--plate);font-size:16px;text-overflow:ellipsis;cursor:pointer}#pn select option{color:#07344a;background:#eef8fa}
+#pn .machine{padding:14px}#pn .machine len{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;margin-bottom:14px}#pn .machine len div{min-width:0}#pn .machine dt{font-size:12px;line-height:15px}#pn .machine dd{font-size:14px;line-height:19px;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+/* news, licence and terms */
+#pn .page{padding:0 4px;font-size:14px;line-height:21px;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}#pn .page h4{margin:20px 0 4px;font-size:16px;line-height:21px}#pn .page h4:first-child{margin-top:0}#pn .page p,#pn .page ul{margin:6px 0}#pn .page ul{padding-left:18px}
+/* outer display of the Duo: the canvas is larger than the window of the page, the menu stays in the window */
 .duo #pn{position:absolute;inset:0 auto auto 0;width:var(--vw);height:var(--vh)}
-/* guests and events */
-#pn .ho{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#pn .ho button,#pn .pr button{display:grid;justify-items:center;align-content:center;font-size:13px;line-height:18px}#pn .ho button{height:112px;gap:8px;border-radius:20px;background:linear-gradient(rgba(160,224,238,.24),rgba(160,224,238,.08));overflow:hidden;font-size:15px;line-height:20px}#pn .ho svg{width:80px;height:50px}#pn .ho svg,#pn .pr svg{transition:transform .5s var(--calm)}
-#pn #s_coral h3{margin-bottom:0}#pn h3{margin:16px 0 8px;font-size:13px;line-height:18px;font-weight:400;color:var(--mutedText)}#pn .pr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 -8px 4px}#pn .pr button{height:76px;gap:6px;border-radius:16px}#pn .pr svg{width:36px;height:36px}
-#pn .ho button:active svg,#pn .pr button:active svg{transform:scale(.92)}#pn .ho .swim svg{transform:translateX(120px);transition:transform .38s cubic-bezier(.5,0,.9,.5)}#pn .pr .swim svg{transform:translateY(-10px) scale(1.12);transition:transform .3s var(--calm)}
-#pn .ho.two{grid-template-columns:repeat(2,minmax(0,1fr))}#pn .ho.fishRow{grid-template-columns:repeat(4,minmax(0,1fr))}#pn .ho.fishRow button{height:104px;gap:4px;padding:0 4px;align-content:start;padding-top:10px;font-size:13px;line-height:16px;border-radius:16px}#pn .ho.fishRow svg{width:72px;height:45px;max-width:100%}
-/* atlas: a row with a drawing, a description after a click */
-#pn details{border-radius:16px}#pn summary{display:grid;grid-template-columns:56px minmax(0,1fr) auto;column-gap:12px;align-items:center;min-height:56px;padding:4px 0;border-radius:16px;list-style:none;cursor:pointer;touch-action:manipulation}#pn summary::-webkit-details-marker{display:none}#pn summary svg{width:56px;height:40px}#pn summary span{display:grid;min-width:0}#pn summary b{font-weight:600}#pn summary i{font-size:13px;line-height:18px;color:var(--mutedText)}#pn summary em{max-width:76px;font-style:normal;font-size:12px;line-height:16px;text-align:right;color:var(--mutedText)}#pn summary em.is{color:#8fe0d2}
-#pn details[open]{margin:4px -12px;padding:0 12px 12px;background:var(--plate)}#pn details p{margin:4px 0 8px;font-size:14px;line-height:20px}#pn dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0 0 4px;font-size:13px;line-height:18px}#pn dt{color:var(--mutedText)}#pn dd{margin:0}#pn details .dv{margin-top:12px}#pn #s_atlas h3:first-child{margin-top:0}
-/* state of the reef */
-#pn .ct{grid-template-columns:repeat(4,minmax(0,1fr))}#en b{background:#ffd23f}#en .dr b{background:#ff8a5c}
-#ek,#en{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px;padding:8px 0 12px;font-size:13px;line-height:18px}#ek div,#en div{display:grid;gap:4px}#ek i,#en i{display:block;height:4px;border-radius:2px;background:rgba(214,240,247,.18);overflow:hidden}#ek b,#en b{display:block;height:100%;border-radius:2px;background:#8fe0d2;transform-origin:0 50%;transition:transform .5s var(--calm)}#ek .bad b{background:#ff9a62}
-#pn small{display:block;margin:12px 0 4px;font-size:12px;line-height:16px;color:var(--mutedText);text-align:center;text-wrap:balance}
-#s_picture .ta,#s_picture .ra{min-height:48px}#s_picture .ta{grid-template-columns:116px minmax(0,1fr) 48px}#s_picture .dv{margin-top:8px}
-/* the tabs stay at the bottom under the thumb, the sheet grows upwards */
-#pn nav{position:relative;flex:none;margin-top:auto;display:grid;grid-template-columns:repeat(5,1fr);padding:0 12px 8px}#pn nav button{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;height:56px;border-radius:18px;font-size:12px;line-height:16px;color:var(--mutedText);transition:color .2s}#pn nav button[aria-selected=true]{color:var(--yellow)}
-@media(hover:hover){#pn .dv button:hover,#p_hide:hover{background:rgba(214,240,247,.2)!important}#pn .ho button:hover svg{transform:translateX(4px) scale(1.06)}#pn .pr button:hover,#pn details:not([open]) summary:hover{background:var(--plate)}#pn .pr button:hover svg{transform:translateY(-3px)}#pn nav button:hover{color:var(--foam)}#pn nav button[aria-selected=true]:hover{color:var(--yellow)}:is([data-device=mac],[data-device=ipad],[data-device=iphone]) #pn #pb:hover{background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.1) 52%,rgba(255,255,255,.15)),rgba(12,48,68,.52)}:is([data-device=android],[data-device=android-large]) #pn #pb:hover{background:rgba(24,84,110,.92)}[data-device=win] #pn #pb:hover{background:rgba(24,56,74,.82);border-top-color:rgba(255,255,255,.32)}[data-device=linux] #pn #pb:hover{background:rgba(20,60,80,.86);border-color:rgba(220,242,248,.32)}}
+/* the tabs stay at the bottom under the thumb, the board grows upwards */
+#pn nav{position:relative;flex:none;margin-top:auto;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));padding:4px 10px 8px}#pn nav::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:var(--line)}#pn nav button{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;height:56px;border-radius:18px;font-size:12px;line-height:15px;font-weight:500;color:var(--mutedText);transition:color .2s}#pn nav i{display:grid;place-items:center;width:54px;height:30px;border-radius:15px;transition:background .25s,transform .3s var(--calm)}#pn nav button[aria-selected=true]{color:var(--foam);font-weight:650}#pn nav button[aria-selected=true] i{background:var(--yellow);color:var(--ink)}#pn nav button:active i{transform:scale(.92)}
+@media(hover:hover){#pn .tl:hover,#pn .chip:hover,#pn .summon:hover{background:rgba(214,240,247,.21)}#pn .tl.hl:hover{background:#ffe06e}#pn .chip:has(:checked):hover{background:#fff}#pn .round:hover::before{background:rgba(214,240,247,.22)}#p_mode label:hover input:not(:checked)+span{background:rgba(214,240,247,.13)}#pn button.tile:hover svg{transform:translateY(-3px) scale(1.05)}#pn summary:hover .frame svg{transform:translateX(3px) scale(1.06)}#pn .swim:hover .frame svg{transform:translateX(90px)}#pn .link:hover svg{transform:scaleX(-1) translateX(-3px);opacity:.9}#pn nav button:hover{color:var(--foam)}#pn nav button:not([aria-selected=true]):hover i{background:var(--plate)}:is([data-device=mac],[data-device=ipad],[data-device=iphone]) #pn #pb:hover{background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.1) 52%,rgba(255,255,255,.15)),rgba(12,48,68,.52)}:is([data-device=android],[data-device=android-large]) #pn #pb:hover{background:rgba(24,84,110,.92)}[data-device=win] #pn #pb:hover{background:rgba(24,56,74,.82);border-top-color:rgba(255,255,255,.32)}[data-device=linux] #pn #pb:hover{background:rgba(20,60,80,.86);border-color:rgba(220,242,248,.32)}}
 @media(pointer:coarse){:is([data-device=mac],[data-device=win],[data-device=linux]) #pn #pb{height:42px;padding:0 16px 0 13px}}
-/* a side panel in landscape (unfolded Duo, tablet, a computer that is large enough) and a sheet from the bottom (portrait, phone, small window); viewport.js decides through data-layout */
+/* side panel in landscape (unfolded Duo, tablet, a large enough computer) and a board from the bottom (portrait, phone, small window); viewport.js decides through data-layout */
 [data-layout=side] #pt{left:auto;right:0;top:0;bottom:0;width:var(--panel-w,384px);max-width:50vw;max-height:none;border-radius:0;transform-origin:100% 50%;padding-right:env(safe-area-inset-right)}
 [data-layout=side] #pt::after{box-shadow:inset 1px 0 0 rgba(214,242,248,.18)}
 [data-layout=side] #pn[data-z="1"] #pt{transform:translateX(100%);opacity:0;visibility:hidden}
@@ -279,11 +315,11 @@ const MENU_CSS = `#pn{--foam:#eef8fa;--mutedText:rgba(226,243,247,.78);--yellow:
 [data-layout=bottom]:is([data-device=mac],[data-device=win],[data-device=linux]) #pn #pb{left:12px;bottom:12px}
 [data-layout=bottom] #earTabs{display:block;position:absolute;z-index:1;top:0;left:25%;right:25%;height:44px;touch-action:none;cursor:grab}
 [data-layout=bottom] #earTabs::before{content:"";position:absolute;top:8px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:rgba(238,248,250,.5)}
-[data-layout=bottom] #pn header{padding-top:20px}
-[data-layout=bottom] #pt:not([data-s=more]) header{height:76px}
-@media(max-width:359px){#pn .ra:not(.ta){grid-template-columns:minmax(0,1fr);padding:4px 0}#pn .ob{padding-left:12px;padding-right:12px}#pn header{padding-left:12px}#pn .vy span,#pn .pr button{font-size:12px}#pn .ho svg{width:68px;height:42px}#pn .ho.fishRow button{padding-left:0;padding-right:0}}
-@media(max-height:480px){[data-layout=bottom] #pt{bottom:max(8px,env(safe-area-inset-bottom));max-height:calc(100% - 16px)}:is([data-device=ipad],[data-device=android-large],[data-device=mac],[data-device=win],[data-device=linux]) #pn #pb{bottom:max(12px,env(safe-area-inset-bottom))}#ob,#pt[data-s=more] header{height:136px}#pn .ra{min-height:48px}#pn nav button{height:52px}#pn nav{padding-bottom:4px}}
-@media(prefers-reduced-motion:reduce){#pn *,#pn *::before,#pt{transition-duration:.01s!important}#pn[data-gone] #pb{transform:none}}
+[data-layout=bottom] #pn header{padding-top:22px}
+[data-layout=bottom] #pt:not([data-s=more]) header{height:80px}
+@media(max-width:359px){#pn .ob{padding-left:12px;padding-right:12px}#pn #p_group{margin:0 12px 8px}#pn header{padding-left:16px}#pn .card{padding-left:12px;padding-right:12px}#pn .card.uz{padding:4px}#pn .ra:not(.ta,.pp,.link,.vb,.sk){grid-template-columns:minmax(0,1fr);row-gap:6px;padding:10px 0 12px}#pn .vy label>span{font-size:11.5px}#na_h{font-size:18px}#pn .gauges{grid-template-columns:repeat(2,minmax(0,1fr))}#p_mode i{font-size:11px}#pn .gauges{column-gap:12px}#pn .mi{font-size:12px}#pn .who .tile{font-size:11px;padding-left:2px;padding-right:2px}#pn summary{grid-template-columns:60px minmax(0,1fr);column-gap:10px}#pn .frame{width:60px}#pn .frame svg{width:52px}#pn nav button{font-size:11px}#pn nav i{width:46px}#pn .thickness .ta{grid-template-columns:92px minmax(0,1fr) 50px;column-gap:8px}}
+@media(max-height:480px){[data-layout=bottom] #pt{bottom:max(8px,env(safe-area-inset-bottom));max-height:calc(100% - 16px)}:is([data-device=ipad],[data-device=android-large],[data-device=mac],[data-device=win],[data-device=linux]) #pn #pb{bottom:max(12px,env(safe-area-inset-bottom))}#ob,#pt[data-s=more] header{height:136px}#pn nav button{height:52px}#pn nav{padding-bottom:4px}}
+@media(prefers-reduced-motion:reduce){#pn *,#pn *::before,#pn *::after,#pt{transition-duration:.01s!important}#pn[data-gone] #pb{transform:none}}
 @media(prefers-reduced-transparency:reduce){#pt{background:#0a3a50;-webkit-backdrop-filter:none;backdrop-filter:none}#pn #pb{background:#0a3a50;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid rgba(226,248,252,.45)}[data-device=duo] #pn #pb{background:#e4e6e0;-webkit-backdrop-filter:none;backdrop-filter:none}}@media(prefers-reduced-transparency:reduce) and (prefers-color-scheme:dark){[data-device=duo] #pn #pb{background:#26343c}}`;
 // ---- sky above the surface: the curve is the real height of the sun on that day including the prolonged winter evening, below the surface is night
 const SKY_ART = {
@@ -380,6 +416,7 @@ function skyDraw(svg, clock, t0, o) {
 ${above ? `<circle cx="${x}" cy="${y}" r="38" fill="url(#g_z)" opacity="${1 - 0.7 * m}"/>` : ''}${o.clouds > 0.5 ? mr(0.2, 0.49, 0.9, 0.7 * (0.4 + 0.6 * sv)) + mr(0.63, 0.44, 0.7, 0.6 * (0.4 + 0.6 * sv)) + mr(0.86, 0.52, 1, 0.85 * (0.4 + 0.6 * sv)) : ''}${o.rain > 0.5 ? [0.13, 0.2, 0.27, 0.57, 0.65, 0.8, 0.9].map((p, i) => `<path d="M${p * W} ${V * (0.53 + (i % 3) * 0.03)}l-4 14" stroke="#dff0f4" stroke-width="1.500" stroke-linecap="round" opacity=".7"/>`).join('') : ''}
 <path d="${v1}V${V}H0z" fill="url(#g_v)"/>${!above ? '' : [9, 16, 12, 22, 15].map((q, i) => `<path d="M${(x - q / 2 + [0, 3, -4, 1, -2][i]).toFixed(1)} ${hl + 8 + i * 8}h${q}" stroke="#ffe9a0" stroke-width="2" stroke-linecap="round" opacity="${(0.75 * (1 - m) * (1 - i * 0.17)).toFixed(2)}"/>`).join('')}<path d="${v1}" fill="none" stroke="#f1fbfc" stroke-opacity="${0.35 + 0.35 * sv}" stroke-width="1.500"/>
 <path d="${k}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.500" stroke-dasharray="1 5" stroke-linecap="round"/>
+<path d="M${x - 24} ${y - 5}l-5 5 5 5M${x + 24} ${y - 5}l5 5-5 5" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 ${above ? `<circle cx="${x}" cy="${y}" r="13" fill="${rgb(mixColor('#ffd23f', '#d9d3b4', m))}"/><circle cx="${x}" cy="${y}" r="13" fill="none" stroke="#fff3c4" stroke-width="2"/>` : `<circle cx="${x}" cy="${y}" r="26" fill="url(#g_z)" opacity=".6"/><g transform="translate(${x} ${y}) scale(${ro} 1)"><circle r="12" fill="#2b4a60" stroke="#a9c6d3" stroke-width="1"/><path d="M0-12A12 12 0 0 1 0 12A${(Math.abs(1 - 2 * mf) * 12).toFixed(1)} 12 0 0 ${mf > 0.5 ? 1 : 0} 0-12z" fill="#eaf5f7"/></g>`}`;
   return tone;
 }

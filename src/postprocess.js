@@ -232,6 +232,7 @@ vec3 surface(vec3 d,float t){
 }
 `;
 // the reef is put together from two pictures, the row below the camera (a) and above it (b); uPr = where between them the camera is
+// uBack = 1: b is a backup, it shows only where a does not reach (the whole reef from far away under the picture of the free camera)
 const FIN_T = `in vec2 q;
 out vec4 o;
 uniform sampler2D uZ0,uZ1,uDepth,uMk,uPa;
@@ -241,17 +242,17 @@ uniform float uKA,uSi,uMr;
 uniform sampler2D uW0,uW1,uHa,uHb,uGa,uGb,uMl,uDet;
 uniform mat4 uVPa,uVPb;
 uniform vec3 uOa,uOb;
-uniform float uPr,uAl;
+uniform float uPr,uAl,uZa;
 float li(float z){
   return 35200./(2208.-(z*2.-1.)*2192.);
 }
-// the nearest depth within r pixels: at the edge of a near thing the colour holds a piece of it too and an outline would stay on the background. It is taken only when there is nothing better
+// the nearest depth within r pixels: at the edge of a near object the colour holds a bit of it too and an outline of it would stay on the background. It is taken only when there is nothing better
 float nearest(sampler2D h,vec2 a,float r){
   vec2 t=r/vec2(textureSize(h,0)),y=vec2(t.x,-t.y);
   return min(textureLod(h,a,0.).r,min(min(textureLod(h,a+t,0.).r,textureLod(h,a-t,0.).r),min(textureLod(h,a+y,0.).r,textureLod(h,a-y,0.).r)));
 }
-// where point p is in the stored picture and whether it could be seen from there. Up close the picture matches the view whatever the depth is (algae are not in it), hence l
-vec3 whereTo(mat4 m,sampler2D h,vec3 p,float l){
+// where the point p is in the saved picture and whether it could be seen from there. From close up the picture matches the view whatever the depth is (algae are not in it), hence l
+vec3 at(mat4 m,sampler2D h,vec3 p,float l){
   vec4 k=m*vec4(p,1.);
   vec2 a=k.xy/k.w*.5+.5;
   float r=pow(max(1.,k.w/70.),1.6),e=(k.w-li(textureLod(h,a,0.).r))/r*l,j=(k.w-li(nearest(h,a,1.5)))/r*l;
@@ -289,18 +290,20 @@ void main(){
     c=water(v)*(1.-wa-wb)+texture(uZ0,a.xy).rgb*wa+texture(uW0,e.xy).rgb*wb;
     s=vec4(0.);
   } else{
-    vec3 a=whereTo(uVPa,uHa,p,min(distance(uEye,uOa)/8.,1.)),e=whereTo(uVPb,uHb,p,min(distance(uEye,uOb)/8.,1.));
-    // ra, rb: at the place of one picture there must be no trace of the other, because that is where it is exchanged for the next one
-    float ra=smoothstep(0.,.12,1.-uPr),rb=smoothstep(0.,.12,uPr),k=smoothstep(0.,1.,uPr);
-    du=ripple(mix(texture(uMk,a.xy).r,texture(uMl,e.xy).r,k));
+    vec3 a=at(uVPa,uHa,p,min(distance(uEye,uOa)/8.,1.)),e=at(uVPb,uHb,p,min(distance(uEye,uOb)/8.,1.));
+    // ra, rb: in the place of one picture there must be no trace of the other, because that is where it is exchanged for the next one
+    float ra=smoothstep(0.,.12,1.-uPr),rb=max(uZa,smoothstep(0.,.12,uPr)),k=smoothstep(0.,1.,uPr);
+    // kz: where a does not reach, the backup decides about the colour of the surroundings
+    vec2 am=clamp(a.xy,.03,.97),em=clamp(e.xy,.03,.97);
+    float kz=max(k,uZa*smoothstep(0.,.03,length(am-a.xy)));
+    du=ripple(mix(texture(uMk,a.xy).r,texture(uMl,e.xy).r,kz));
     float wa=a.z*(1.-k+.004*ra),wb=e.z*(k+.004*rb),w=wa+wb,f=smoothstep(.0008,.004,w);
     wa/=max(w,1e-6);
     wb/=max(w,1e-6);
     s=(texture(uZ1,a.xy-du)*wa+texture(uW1,e.xy-du)*wb)*f;
-    vec2 am=clamp(a.xy,.03,.97),em=clamp(e.xy,.03,.97);
-    float offEdge=smoothstep(.0,.06,mix(length(am-a.xy),length(em-e.xy),k)),
+    float outward=smoothstep(.0,.06,mix(length(am-a.xy),length(em-e.xy),kz)),
       dt=texture(uDet,(p.xy+p.zz*.6)*.035).g*.65+texture(uDet,(p.yx-p.zz*.4)*.11).g*.35;
-    c=f>.999?vec3(0.):mix(fog(vec3(.085,.075,.07)*(uUpColor*.42+uHorizon*1.6+uSl*.012)*(.3+1.4*dt)*ut(p.y),p),mix(texture(uGa,am).rgb,texture(uGb,em).rgb,k)*(.35+1.3*dt),.10+.80*offEdge);
+    c=f>.999?vec3(0.):mix(fog(vec3(.085,.075,.07)*(uUpColor*.42+uHorizon*1.6+uSl*.012)*(.3+1.4*dt)*ut(p.y),p),mix(texture(uGa,am).rgb,texture(uGb,em).rgb,kz)*(.35+1.3*dt),.10+.80*outward);
     if(f<.999){
       vec4 g=vec4(0.);
       float asp=float(textureSize(uZ0,0).y)/float(textureSize(uZ0,0).x),

@@ -19,7 +19,8 @@ checkScripts(FILM_SCRIPTS);
 
 // Film narration: an error in the files stops the build, a subtitle without a recording only warns (issue #110)
 const NARRATION = JSON.parse(fs.readFileSync(path.join(NARRATION_DIR, 'narration.json'), 'utf8'));
-for (const v of checkNarration(NARRATION, FILM_SCRIPTS)) if (import.meta.main) console.warn('warning, film narration: ' + v);
+for (const v of checkNarration(NARRATION, FILM_SCRIPTS))
+  if (import.meta.main) console.warn('warning, film narration: ' + v);
 
 // The files are joined into one function and share names, so the order matters.
 export const SOURCES = [
@@ -74,6 +75,7 @@ export const SOURCES = [
   'coral-spawning',
   'atlas',
   'layout',
+  'dev-menu',
   'menu',
   'panel',
   'lenses',
@@ -170,7 +172,16 @@ const STYLE =
 // files: what the page should load (src/loader.js), images: attributes for <img>; on the web the image is filled in by the loader
 // raw: data arrive exactly as they lie in data/ (npm run dev and tests/live-reef.mjs), there is nothing to unpack
 // narration: address of the list of narrator recordings (src/narrator.js), the single file has none and stays silent
-export function page({ files, imageAttrs = () => '', web, narration = null, head = '', layouts, isRaw = false, scripts = FILM_SCRIPTS }) {
+export function page({
+  files,
+  imageAttrs = () => '',
+  web,
+  narration = null,
+  head = '',
+  layouts,
+  isRaw = false,
+  scripts = FILM_SCRIPTS,
+}) {
   const images = Object.keys(IMAGES)
     .map((id) => `<img id="${id}"${imageAttrs(id)}>`)
     .join('');
@@ -189,6 +200,7 @@ const FILM_SCRIPTS=${JSON.stringify(scripts).replace(/</g, '\\x3c')};
 const DATA={places:${fs.readFileSync('data/' + SITES_FILE, 'utf8').trim()}};
 ${isRaw ? 'const unpack=async(u)=>u;' : UNPACK_SOURCE}
 const LAB_SHOTS=${JSON.stringify(shots)};
+const PRESETS=${JSON.stringify(web ? null : PRESETS.addresses)}; // the Lab tab, on the web it is in WEB
 const LAYOUTS=${JSON.stringify(layouts)};
 const loadMeshes=async()=>{
   const meshOf=async k=>unpack(await DOWNLOADED[k],LAYOUTS[k]),

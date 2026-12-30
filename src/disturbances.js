@@ -253,7 +253,8 @@ const DISTURBANCE_KINDS = {
       v.huntPredators = e01((v.huntPredators || 0) + u);
     },
     instantT(power) {
-      for (const k of ['groupers', 'lionfishes', 'morays', 'jacks']) ECO.n[k] = e01(ECO.n[k] * (1 - 0.45 * power), 0.08, 1.6);
+      for (const k of ['groupers', 'lionfishes', 'morays', 'jacks'])
+        ECO.n[k] = e01(ECO.n[k] * (1 - 0.45 * power), 0.08, 1.6);
       ecoT = 0;
     },
   },
@@ -474,8 +475,12 @@ function disturbanceSanitizeLog(q) {
 
 function disturbanceLoad(o) {
   if (!o || typeof o != 'object') return { bleach: 0, disturbances: [], disturbanceLog: [] };
-  const knock = Array.isArray(o.disturbances) ? o.disturbances.map(disturbanceSanitizeRecord).filter(Boolean).slice(-DISTURBANCE_MAX_ACTIVE) : [],
-    disturbanceLog = Array.isArray(o.disturbanceLog) ? o.disturbanceLog.map(disturbanceSanitizeLog).filter(Boolean).slice(-DISTURBANCE_MAX_LOG) : [];
+  const knock = Array.isArray(o.disturbances)
+      ? o.disturbances.map(disturbanceSanitizeRecord).filter(Boolean).slice(-DISTURBANCE_MAX_ACTIVE)
+      : [],
+    disturbanceLog = Array.isArray(o.disturbanceLog)
+      ? o.disturbanceLog.map(disturbanceSanitizeLog).filter(Boolean).slice(-DISTURBANCE_MAX_LOG)
+      : [];
   return { bleach: e01(+o.bleach || 0), disturbances: knock, disturbanceLog };
 }
 
@@ -745,7 +750,7 @@ function disturbanceReset() {
   disturbanceRefreshUi();
 }
 
-// ---------- user interface: attaches to #research-panel (#56), otherwise to the Call tab (#s_fish)
+// ---------- user interface: attaches to #research-panel (#56), otherwise to the Health tab (#s_coral)
 let disturbanceUi = null,
   disturbanceWaits = null,
   disturbanceCompareOpen = false,
@@ -921,7 +926,9 @@ function disturbanceRefreshUi() {
       '|' +
       log.length +
       '|' +
-      (disturbanceCompareOpen ? '1:' + (DISTURBANCE_BASELINE ? DISTURBANCE_BASELINE.elapsed.toFixed(1) : '0') + ':' + ECO.k.toFixed(2) : '0');
+      (disturbanceCompareOpen
+        ? '1:' + (DISTURBANCE_BASELINE ? DISTURBANCE_BASELINE.elapsed.toFixed(1) : '0') + ':' + ECO.k.toFixed(2)
+        : '0');
   if (key == disturbanceLastKey) return;
   disturbanceLastKey = key;
   for (const b of disturbanceUi.querySelectorAll('button[data-disturbances]')) {
@@ -981,7 +988,7 @@ function disturbanceRefreshUi() {
     .join('')}</div>`;
 }
 
-// Attaches the disturbance controls to #research-panel (#56); when it is missing, adds them to the end of the Call tab (#s_fish).
+// Attaches the disturbance controls to #research-panel (#56); when it is missing, adds them to the end of the Health tab (#s_coral).
 // When #research-panel shows up later, the controls move into it by themselves.
 function disturbanceAttachUi() {
   if (typeof document == 'undefined' || !document.body) return;
@@ -992,7 +999,7 @@ function disturbanceAttachUi() {
     document.head.append(st);
   }
   if (!disturbanceUi) disturbanceUi = disturbanceBuildUi();
-  const target = document.getElementById('research-panel') || document.getElementById('s_fish');
+  const target = document.getElementById('research-panel') || document.getElementById('s_coral');
   if (target && disturbanceUi.parentElement !== target) target.append(disturbanceUi);
   disturbanceRefreshUi();
   if (!disturbanceObserver && typeof MutationObserver != 'undefined' && !document.getElementById('research-panel')) {
@@ -1018,7 +1025,8 @@ if (typeof H != 'undefined' && H.has('disturbance')) {
       disturbanceLaunch(type, s);
       if (H.has('disturbanceDays')) {
         const dn = Math.min(30, Math.max(0, +H.get('disturbanceDays') || 0));
-        for (let i = 0; i < dn; i++) ecoStep(ECO, { sv: 0.8, storminess: 0, clownfish: DAYS >= 6, year: seasonal() }, 1);
+        for (let i = 0; i < dn; i++)
+          ecoStep(ECO, { sv: 0.8, storminess: 0, clownfish: DAYS >= 6, year: seasonal() }, 1);
         ecoT = 0;
         ECO_VIEW = ecoSnapshot();
         if (typeof submitDraw == 'function' && typeof Ld != 'undefined') submitDraw(Ld, 0.5);

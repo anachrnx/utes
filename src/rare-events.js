@@ -14,27 +14,21 @@ const RARE_TEXTS = {
     events: {
       spawning: {
         title: 'Tření korálů',
-        short: 'Tření korálů',
         subheading: 'všechny korály naráz po úplňku',
-        aria: 'Tření korálů, spustit',
         when: 'Klidná noc koncem jara, těsně po úplňku, když jsou korály zdravé',
         description:
           'Jednou za rok, za teplé noci těsně po úplňku, vypustí všechny korály naráz tisíce růžových vajíček. Stoupají k hladině, jako by sněžilo vzhůru, a kolem se sbíhají hejna drobných ryb.',
       },
       glow: {
         title: 'Svítící noc',
-        short: 'Svítící noc',
         subheading: 'plankton, který světélkuje',
-        aria: 'Svítící noc, spustit',
         when: 'Tmavá noc kolem novu v klidné vodě bohaté na plankton',
         description:
           'Za tmavých nocí bez měsíce je ve vodě plno obrněnek, drobného planktonu, který světélkuje. Rychlá ryba za sebou nechá slabou modrou stopu, která hned pohasne.',
       },
       whale: {
         title: 'Zpěv velryby',
-        short: 'Zpěv velryby',
         subheading: 'keporkak daleko na moři',
-        aria: 'Zpěv velryby, spustit',
         when: 'Čistá a klidná voda v době tahu, od podzimu do jara',
         description:
           'Daleko od útesu táhne otevřeným mořem keporkak. Vidět ho není, ale jeho hluboký táhlý zpěv se vodou nese celé kilometry.',
@@ -53,27 +47,21 @@ const RARE_TEXTS = {
     events: {
       spawning: {
         title: 'Coral spawning',
-        short: 'Coral spawning',
         subheading: 'all corals at once after a full moon',
-        aria: 'Coral spawning, start',
         when: 'A calm late-spring night just after a full moon when corals are healthy',
         description:
           'Once a year, on a warm night just after the full moon, all the corals release thousands of pink egg bundles at once. They rise to the surface like snow falling upwards, and shoals of small fish gather around them.',
       },
       glow: {
         title: 'Glowing night',
-        short: 'Glowing night',
         subheading: 'plankton that glows',
-        aria: 'Glowing night, start',
         when: 'A dark night around the new moon in calm, plankton-rich water',
         description:
           'On dark, moonless nights the water fills with dinoflagellates, tiny plankton that glow. A fast fish leaves a faint blue trail that fades at once.',
       },
       whale: {
         title: 'Whale song',
-        short: 'Whale song',
         subheading: 'a humpback far out at sea',
-        aria: 'Whale song, start',
         when: 'Clear, calm water during the migration season, from autumn to spring',
         description:
           "Far beyond the reef, a humpback whale is crossing the open sea. You can't see it, but its long, low song carries for kilometres through the water.",
@@ -214,7 +202,13 @@ function rareLoadState() {
 rareLoadState();
 
 function rareWriteLog(k, point) {
-  const recording = { k, day: DAYS, date: today(), t: +NOW(), point: point ? point.map((x) => +x.toFixed(1)) : null };
+  const recording = {
+    k,
+    day: reefDay(),
+    date: today(),
+    t: +NOW(),
+    point: point ? point.map((x) => +x.toFixed(1)) : null,
+  };
   RARE_DIARY.push(recording);
   if (RARE_DIARY.length > 60) RARE_DIARY.shift();
   if (typeof ecoEvent == 'function') ecoEvent('rarity', k, '', point || [0, EYE ? EYE[1] : 0, 0], 1);
@@ -222,7 +216,7 @@ function rareWriteLog(k, point) {
 
 function rareWriteSeen(k) {
   const day = dayNumber();
-  if (!RARE_SEEN[k]) RARE_SEEN[k] = { date: today(), day: DAYS };
+  if (!RARE_SEEN[k]) RARE_SEEN[k] = { date: today(), day: reefDay() };
   if (PREVIEW) return;
   if (!ST.rare || typeof ST.rare != 'object') ST.rare = { last: {}, lastAny: -1e9, first: {} };
   if (!ST.rare.last || typeof ST.rare.last != 'object') ST.rare.last = {};
@@ -405,7 +399,20 @@ function glowWarmup() {
       py = EYE[1] - 20 + rn() * 40,
       pz = -12 + rn() * 38;
     if (clearance(px, py, pz) > 1)
-      glowAdd(px, py, pz, (rn() - 0.5) * 0.6, 0.2 + (rn() - 0.5) * 0.4, 0, 0.25 + rn() * 0.2, 0.08 + rn() * 0.14, 2.4 + rn() * 1.6, 0.06, 0.95, 1.85);
+      glowAdd(
+        px,
+        py,
+        pz,
+        (rn() - 0.5) * 0.6,
+        0.2 + (rn() - 0.5) * 0.4,
+        0,
+        0.25 + rn() * 0.2,
+        0.08 + rn() * 0.14,
+        2.4 + rn() * 1.6,
+        0.06,
+        0.95,
+        1.85,
+      );
   }
 }
 
@@ -557,7 +564,8 @@ function rareStep(dt) {
         // During spawning small plankton-eating fish enjoy the eggs
         for (let j = 0; j < SCHOOLS.length; j++) {
           const S = SCHOOLS[j].F;
-          for (let i = 0; i < S.length; i++) if (!S[i].outside && !S[i].sleeps) needReduce(S[i], 'hunger', 0.025 * dt * V.power);
+          for (let i = 0; i < S.length; i++)
+            if (!S[i].outside && !S[i].sleeps) needReduce(S[i], 'hunger', 0.025 * dt * V.power);
         }
       }
     }
@@ -691,7 +699,12 @@ function rareSoundStep(dt) {
     // Sparkling glassy glints, clearer when fish move
     const isLiving = 0.55 + 0.9 * glowRush,
       f = rareRange(1150, 2600);
-    mTone(HU.ef, t, f, rareRange(0.012, 0.03) * s * isLiving, { nb: 0.006, len: rareRange(0.35, 0.85), pan: rareRange(-0.85, 0.85), to: f * 1.04 });
+    mTone(HU.ef, t, f, rareRange(0.012, 0.03) * s * isLiving, {
+      nb: 0.006,
+      len: rareRange(0.35, 0.85),
+      pan: rareRange(-0.85, 0.85),
+      to: f * 1.04,
+    });
     if (rareNoise() < 0.28) mNoise(t, 1800, 3200, 2.6, 0.018 * s * isLiving, 0.15, 0.9, rareRange(-0.7, 0.7));
     V.soundT = rareRange(0.28, 0.9) / isLiving;
   }
@@ -743,29 +756,21 @@ function rareAtlasShow() {
   }
 }
 
-function rareMenuHtml() {
-  const T_ = rareT();
-  return `<h3>${T_.section}</h3><div class="pr" style="grid-template-columns:repeat(3,minmax(0,1fr))">${RARE_KEYS.map((k) => {
-    const u = T_.events[k];
-    return thingRow('p_v_' + k, 'v_' + k, u.short, u.aria);
-  }).join('')}</div>`;
-}
-
-function rarePanelConnect(summon, { timeAt, age, pickSet, $ }) {
+function rarePanelConnect(summon, { timeAt, age, syncPick, $ }) {
   summon('p_v_spawning', () => {
     if (DAYS < 10) {
       $('p_day').value = 60;
       age();
     }
     if ((L.night || 0) < 0.55) {
-      pickSet('p_moon', '1');
+      syncPick('p_moon', '1');
       timeAt(23.5);
     }
     rareLaunch('spawning', true, false);
   });
   summon('p_v_glow', () => {
     if ((L.night || 0) < 0.55) {
-      pickSet('p_moon', '0');
+      syncPick('p_moon', '0');
       timeAt(23.5);
     }
     rareLaunch('glow', true, false);

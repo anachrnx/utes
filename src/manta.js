@@ -324,7 +324,7 @@ function mantaSwim(m, dt) {
   m.r = (m.r || 0) + (banking - (m.r || 0)) * (1 - Math.exp(-dt * 1.1));
   m.f = m.f ? norm(m.f.map((v, i) => v + (f[i] - v) * (1 - Math.exp(-dt * 1.6)))) : f;
   m.p = p;
-  m.ry = (Math.hypot(...a.map((v, i) => v - b[i])) / 0.04) * (m.track ? 1 / (m.period || 34) : 0.03); // how fast it swims
+  m.ry = (dist(a, b) / 0.04) * (m.track ? 1 / (m.period || 34) : 0.03); // how fast it swims
   mantaMatrix(m);
   return false;
 }

@@ -67,13 +67,133 @@ const engine = () => {
 };
 
 // sin, exp and the like are rounded as in the browser with #seed= (src/random.js), otherwise the same seed would give another story there
-const MATH = Object.create(null, Object.getOwnPropertyDescriptors(Math));
-for (const f of ['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'exp', 'expm1', 'log', 'log2', 'log10', 'pow', 'hypot', 'cbrt', 'sinh', 'cosh', 'tanh']) {
-  const original = Math[f];
-  MATH[f] = (a, b, ...c) => Math.fround(b === undefined ? original(a) : original(a, b, ...c));
+// It is a plain object and the functions have a fixed number of arguments on purpose: on a dictionary one (Object.create(null, …)) and with ...c the life of the reef takes a third longer.
+const MATH = {};
+for (const k of Object.getOwnPropertyNames(Math)) MATH[k] = Math[k];
+for (const f of [
+  'sin',
+  'cos',
+  'tan',
+  'asin',
+  'acos',
+  'atan',
+  'exp',
+  'expm1',
+  'log',
+  'log2',
+  'log10',
+  'cbrt',
+  'sinh',
+  'cosh',
+  'tanh',
+])
+  MATH[f] = new Function('original', 'fround', 'return (a) => fround(original(a))')(Math[f], Math.fround); // each separately so that V8 inlines it
+for (const f of ['atan2', 'pow'])
+  MATH[f] = new Function('original', 'fround', 'return (a, b) => fround(original(a, b))')(Math[f], Math.fround);
+{
+  // hypot from V8 creates an array for every call. Here is the same computation (scale by the largest member, Kahan sum) without it;
+  // if another version of Node computed it differently, a sample shows it and the original stays
+  const { hypot, fround, abs, sqrt } = Math,
+    tri = (a, b, c) => {
+      a = abs(a);
+      b = abs(b);
+      c = abs(c);
+      const m = a > b ? (a > c ? a : c) : b > c ? b : c;
+      if (!(m > 0 && m < Infinity)) return hypot(a, b, c);
+      a /= m;
+      b /= m;
+      c /= m;
+      const s = a * a,
+        x = b * b,
+        t = s + x;
+      return sqrt(t + (c * c - (t - s - x))) * m;
+    },
+    two = (a, b) => {
+      a = abs(a);
+      b = abs(b);
+      const m = a > b ? a : b;
+      if (!(m > 0 && m < Infinity)) return hypot(a, b);
+      a /= m;
+      b /= m;
+      return sqrt(a * a + b * b) * m;
+    };
+  let equally = true;
+  for (let i = 1, n = 7; i < 3000 && equally; i++) {
+    const r = () => ((n = (n * 16807) % 2147483647) / 2147483647 - 0.5) * 10 ** ((i % 9) - 4),
+      [a, b, c] = [r(), r(), i % 3 ? r() : 0];
+    equally = tri(a, b, c) === hypot(a, b, c) && two(a, b) === hypot(a, b);
+  }
+  MATH.hypot = function (a, b, c) {
+    const n = arguments.length;
+    if (equally && n == 3) return fround(tri(a, b, c));
+    if (equally && n == 2) return fround(two(a, b));
+    return fround(hypot(...arguments));
+  };
 }
+// Controls: controls: [width, height] gives the reef a display, real event listeners and a clock that only the inserted code moves.
+// SEND(type, {...}) sends an event the same way as a browser, CLOCK.step(ms) moves the time and the timers.
+const controlsFor = ([w, h]) => {
+  let t = 1000,
+    timers = [];
+  const listeners = {},
+    window = {
+      innerWidth: w,
+      innerHeight: h,
+      screen: { width: w, height: h },
+      Node: class {},
+      performance: { now: () => t },
+      addEventListener: (type, f, o) => (listeners[type] ||= []).push([f, o === true || !!(o && o.capture)]),
+      CLOCK: {
+        turnedOn: false, // loading the reef does not depend on time, timers run in it right away
+        now: () => t,
+        step: (ms) => {
+          t += ms;
+          for (const c of timers.filter((c) => c.t <= t)) if (timers.includes(c)) (window.clearTimeout(c), c.f());
+        },
+      },
+      setTimeout: (f, ms = 0) => {
+        const c = { f, t: t + ms };
+        if (window.CLOCK.turnedOn) timers.push(c);
+        else setImmediate(f);
+        return c;
+      },
+      clearTimeout: (c) => (timers = timers.filter((x) => x !== c)),
+      SEND: (type, e) => {
+        let stopped = false;
+        const u = {
+          type,
+          target: null,
+          isPrimary: true,
+          pointerId: 1,
+          pointerType: 'touch',
+          timeStamp: t,
+          deltaX: 0,
+          deltaY: 0,
+          deltaMode: 0,
+          ctrlKey: false,
+          shiftKey: false,
+          movementX: 0,
+          movementY: 0,
+          preventDefault() {},
+          stopPropagation() {},
+          stopImmediatePropagation: () => (stopped = true),
+          ...e,
+        };
+        for (const [f] of [...(listeners[type] || [])].sort((a, b) => b[1] - a[1])) if (!stopped) f(u);
+      },
+    };
+  return window;
+};
+// One function instead of vm: the globals are its parameters and the code runs as fast as in a browser. All the state of the reef appears only when it is called,
+// so the same one can be used for another reef with the same inserted code (another seed, another address): V8 has it warmed up and the reef starts much sooner.
+let compiled = null;
+const compile = (globals, code) => {
+  const key = globals + '\n' + code;
+  if (compiled?.key != key) compiled = { key, f: new Function(...globals, code) };
+  return compiled.f;
+};
 // the address is the part after #, the code is put at the end of the reef and sees everything inside; what it assigns to window.OUT_DIR is returned
-export async function launchReef(address, code, { seed = 1, html = HTML, window: extra = {} } = {}) {
+export async function launchReef(address, code, { seed = 1, html = HTML, controls = null, window: extra = {} } = {}) {
   const source = html ? null : await (fromSources ||= loadSources()),
     s = html ? fs.readFileSync(html, 'utf8') : source.html,
     scriptTags = [...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]),
@@ -92,7 +212,7 @@ export async function launchReef(address, code, { seed = 1, html = HTML, window:
       return D0;
     }
   };
-  const math = Object.create(null, Object.getOwnPropertyDescriptors(MATH));
+  const math = { ...MATH };
   math.random = () => (randomNumber = (randomNumber * 16807) % 2147483647) / 2147483647;
   const g = engine(),
     canvas = () =>
@@ -119,7 +239,13 @@ export async function launchReef(address, code, { seed = 1, html = HTML, window:
     devicePixelRatio: 1,
     screen: { width: 960, height: 600 },
     navigator: { userAgent: 'node', maxTouchPoints: 0, language: 'cs' },
-    location: { hash: '#' + address, search: '?webgl' + (process.env.SAVING ? '&saving=' + process.env.SAVING : ''), protocol: 'file:', href: 'file:///utes', reload() {} },
+    location: {
+      hash: '#' + address,
+      search: '?webgl' + (process.env.SAVING ? '&saving=' + process.env.SAVING : ''),
+      protocol: 'file:',
+      href: 'file:///utes',
+      reload() {},
+    },
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     matchMedia: () => ({ matches: false, addEventListener() {} }),
@@ -138,6 +264,7 @@ export async function launchReef(address, code, { seed = 1, html = HTML, window:
     DONE: finished,
     // the reef may overwrite its data (#lab=), hence a copy
     RAW_FILES: source && Object.fromEntries(Object.entries(source.raw).map(([n, u]) => [n, new Uint8Array(u)])),
+    ...(controls && controlsFor(controls)),
     ...extra,
     document: mock({
       images: [],
@@ -149,35 +276,69 @@ export async function launchReef(address, code, { seed = 1, html = HTML, window:
     }),
   };
   window.window = window.self = window;
-  // one function instead of vm: the globals are its parameters and the code runs as fast as in a browser
-  new Function(...Object.keys(window), scriptTags.join('\n'))(...Object.values(window));
+  compile(Object.keys(window), scriptTags.join('\n'))(...Object.values(window));
   await wait;
   return window.OUT_DIR;
 }
 
 // the same in its own thread: reefs do not depend on each other, so several run at once.
 // scripts/test.mjs says how many in LIVE_REEF_WORKERS, so that threads do not multiply with the number of parallel tests; a test alone may have four
+// A thread does not end after a reef and takes another one, preferably with the same code (see compile). Idle ones do not hold the test at the end.
 const AT_ONCE = Math.max(1, +process.env.LIVE_REEF_WORKERS || Math.min(4, os.availableParallelism() - 1)),
-  queueList = [];
-let runningCount = 0;
+  queueList = [],
+  threads = [];
 const next = () => {
-  if (runningCount >= AT_ONCE || !queueList.length) return;
-  const { taskOf, ok, ne } = queueList.shift();
-  runningCount++;
-  let finished = false;
-  const w = new Worker(new URL(import.meta.url), { workerData: { reef: taskOf } });
-  w.once('message', (v) => ((finished = true), ok(v), w.terminate()));
-  w.once('error', ne);
-  w.once('exit', () => {
-    if (!finished) ne(Error('the reef ended without a result'));
-    runningCount--;
+  while (queueList.length) {
+    let v = threads.find((v) => !v.task && queueList.some((u) => u.task[1] == v.code)) || threads.find((v) => !v.task);
+    if (!v) {
+      if (threads.length >= AT_ONCE) return;
+      threads.push((v = newThread()));
+    }
+    const i = Math.max(
+      0,
+      queueList.findIndex((u) => u.task[1] == v.code),
+    );
+    [v.task] = queueList.splice(i, 1);
+    v.code = v.task.task[1];
+    v.w.ref();
+    v.w.postMessage(v.task.task);
+  }
+};
+const newThread = () => {
+  const v = { w: new Worker(new URL(import.meta.url), { workerData: { reef: true } }) },
+    end = (how, what) => {
+      const u = v.task;
+      v.task = null;
+      v.w.unref();
+      u?.[how](what);
+    },
+    gone = (e) => {
+      const i = threads.indexOf(v);
+      if (i >= 0) threads.splice(i, 1);
+      end('ne', e);
+      next();
+    };
+  v.w.on('message', ({ out, error }) => {
+    // after an error the reef could have stayed half done, the next one gets a clean thread
+    if (error) return (gone(error), v.w.terminate());
+    end('ok', out);
     next();
   });
+  v.w.on('error', gone);
+  v.w.on('exit', () => gone(Error('the reef ended without a result')));
+  return v;
 };
-export const launchBeside = (...taskOf) =>
+export const launchBeside = (...task) =>
   new Promise((ok, ne) => {
     if (isMainThread) process.chdir(REPO_ROOT); // the build reads files relative to the folder and a thread must not change it
-    queueList.push({ taskOf, ok, ne });
+    queueList.push({ task, ok, ne });
     next();
   });
-if (!isMainThread && workerData?.reef) parentPort.postMessage(await launchReef(...workerData.reef));
+if (!isMainThread && workerData?.reef)
+  parentPort.on('message', async (task) => {
+    try {
+      parentPort.postMessage({ out: await launchReef(...task) });
+    } catch (error) {
+      parentPort.postMessage({ error });
+    }
+  });

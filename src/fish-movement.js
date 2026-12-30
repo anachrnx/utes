@@ -10,26 +10,26 @@ const shouldLeave = (F, h) =>
   F.hero
     ? false
     : F.predatory
-    ? ECO.neglect > 0.5 || ECO.n[PREDATOR_KINDS[F.n].e] < (F.kinds ? 0.75 : 0.35) + (F.leaving ? 0.1 : 0)
-    : F.juvenile
-      ? !!F.gone || ECO.h < 0.5
-      : F.atHome
-        ? ECO.neglect > 0.72
-        : F.cleaned
-          ? ECO.neglect > 0.6
-          : h
-            ? (h.deepColor
-                ? (0.35 + 0.65 * eS(0.1, 0.5, ECO.p)) * (1 - eS(0.5, 1, ECO.neglect))
-                : 0.38 * (1 - eS(0.4, 0.9, ECO.neglect)) + 0.62 * ECO.h) < F.rank
-            : F.host
-              ? T > F.host
-              : FISH.indexOf(F) == 0
-                ? ECO.neglect > 0.85 && ECO.care < 0.1
-                : ECO.n.b < 0.35 + (F.leaving ? 0.1 : 0) || // grazers that were fished out are missing in the picture too, the first tang stays
-                  ECO.h <
-                  0.36 +
-                    (0.52 * FISH.indexOf(F)) / Math.max(1, FISH.filter((G) => !G.predatory && !G.host).length - 1) -
-                    (F.leaving ? 0 : 0.05);
+      ? ECO.neglect > 0.5 || ECO.n[PREDATOR_KINDS[F.n].e] < (F.kinds ? 0.75 : 0.35) + (F.leaving ? 0.1 : 0)
+      : F.juvenile
+        ? !!F.gone || ECO.h < 0.5
+        : F.atHome
+          ? ECO.neglect > 0.72
+          : F.cleaned
+            ? ECO.neglect > 0.6
+            : h
+              ? (h.deepColor
+                  ? (0.35 + 0.65 * eS(0.1, 0.5, ECO.p)) * (1 - eS(0.5, 1, ECO.neglect))
+                  : 0.38 * (1 - eS(0.4, 0.9, ECO.neglect)) + 0.62 * ECO.h) < F.rank
+              : F.host
+                ? T > F.host
+                : FISH.indexOf(F) == 0
+                  ? ECO.neglect > 0.85 && ECO.care < 0.1
+                  : ECO.n.b < 0.35 + (F.leaving ? 0.1 : 0) || // grazers that were fished out are missing in the picture too, the first tang stays
+                    ECO.h <
+                      0.36 +
+                        (0.52 * FISH.indexOf(F)) / Math.max(1, FISH.filter((G) => !G.predatory && !G.host).length - 1) -
+                        (F.leaving ? 0 : 0.05);
 const prepareFish = (F) => {
   if (F.pr !== undefined) return;
   // the film may have turned the fish before it first swam: what it has stays and the rest is filled in
@@ -88,12 +88,40 @@ function swimming(F) {
   ];
   F.OH = [F.oh || 0, F.oo || 0, q.roll, 1.45 * (1 - ss(0.15, 0.6, ak))];
 }
+// The choice of direction runs for every fish at every step and tries up to 17 directions. Where everybody will be in a moment does not
+// depend on the direction being tried, so it is computed once beforehand.
+const CHOICE_T = [0.5, 1.5, 2.8, 4.2],
+  CHOICE_TH = [0.8, 2.2],
+  CHOICE_NEAR = [3, 1.8, 0.8],
+  CHOICE_V = [2.8, 1.2, 0.4],
+  CHOICE_FAR = [0, 0, 0],
+  CHOICE_R = []; // neighbours: [fish, reach, 4× (x, y, z, distance from the eye)]
 function directionChoice(F, g, opt) {
   const v = Math.max(F.v, 2),
     needed = F.len * 0.65 + (opt.tight ? 0.2 : F.atHome ? 2.6 : 1.5);
   let best = -1e9;
   const gy = Math.atan2(g[2], g[0]),
     gp = clampTo(-0.42, 0.42, Math.asin(clampTo(-1, 1, g[1])));
+  const P0 = F.p[0],
+    P1 = F.p[1],
+    P2 = F.p[2],
+    farther = CHOICE_FAR,
+    anemone = ANEMONE.v && !F.atHome && !F.small && !opt.toTask && FISH.some((G) => G.atHome);
+  farther[0] = F.len * 1.05;
+  farther[1] = F.len * 2.1 + v * 0.4;
+  farther[2] = F.len * 3 + v * 1.1;
+  let neighborCount = 0;
+  for (const G of FISH) {
+    if (G === F || G.outside || together(F, G)) continue;
+    const R = (CHOICE_R[neighborCount++] ||= { G, m: 0, x: [0, 0, 0, 0], y: [0, 0, 0, 0], z: [0, 0, 0, 0] });
+    R.G = G;
+    R.m = (F.len + G.len) * 1.15;
+    for (let i = 0; i < 4; i++) {
+      R.x[i] = G.p[0] + G.f[0] * G.v * CHOICE_T[i];
+      R.y[i] = G.p[1] + G.f[1] * G.v * CHOICE_T[i];
+      R.z[i] = G.p[2] + G.f[2] * G.v * CHOICE_T[i];
+    }
+  }
   const tryIt = (y, p) => {
     const cp = Math.cos(p),
       dx = Math.cos(y) * cp,
@@ -104,22 +132,23 @@ function directionChoice(F, g, opt) {
       0.2 * Math.abs(angleOf(y - F.yaw)) -
       0.1 * Math.abs(angleOf(y - F.vy)) -
       (opt.toTask ? 0 : 0.28 * Math.abs(dz));
-    const farther = [F.len * 1.05, F.len * 2.1 + v * 0.4, F.len * 3 + v * 1.1];
     for (let i = 0; i < 3; i++) {
-      const o = clearance(F.p[0] + dx * farther[i], F.p[1] + dy * farther[i], F.p[2] + dz * farther[i]);
-      if (o < needed) s -= (1 - o / needed) * [3, 1.8, 0.8][i];
-      if (o < 0) s -= [2.8, 1.2, 0.4][i];
+      const o = clearance(P0 + dx * farther[i], P1 + dy * farther[i], P2 + dz * farther[i]);
+      if (o < needed) s -= (1 - o / needed) * CHOICE_NEAR[i];
+      if (o < 0) s -= CHOICE_V[i];
     }
-    for (const G of FISH) {
-      if (G === F || G.outside || together(F, G)) continue;
-      const m3 = (F.len + G.len) * 1.15;
-      for (const t of [0.5, 1.5, 2.8, 4.2]) {
-        const x = F.p[0] + dx * v * t,
-          yy = F.p[1] + dy * v * t,
-          z = F.p[2] + dz * v * t,
-          X = G.p[0] + G.f[0] * G.v * t,
-          Y = G.p[1] + G.f[1] * G.v * t,
-          Z = G.p[2] + G.f[2] * G.v * t,
+    for (let j = 0; j < neighborCount; j++) {
+      const R = CHOICE_R[j],
+        G = R.G,
+        m3 = R.m;
+      for (let i = 0; i < 4; i++) {
+        const t = CHOICE_T[i],
+          x = P0 + dx * v * t,
+          yy = P1 + dy * v * t,
+          z = P2 + dz * v * t,
+          X = R.x[i],
+          Y = R.y[i],
+          Z = R.z[i],
           d = Math.abs(x - X) < m3 && Math.abs(z - Z) < m3 ? Math.hypot(x - X, (yy - Y) * 1.25, z - Z) : m3;
         if (d < m3) s -= (1 - d / m3) * Math.max(0.3, 1.9 - t * 0.4);
         const a = EYE[2] - z,
@@ -135,7 +164,7 @@ function directionChoice(F, g, opt) {
     if (!F.small && !opt.invitedFish)
       for (const h of SCHOOLS) {
         if (!h.V || h.deepColor || (h.F[0].outside && h.F.at(-1).outside)) continue;
-        for (const t of [0.8, 2.2]) {
+        for (const t of CHOICE_TH) {
           const X = (F.p[0] + dx * v * t - h.V.p[0] - h.V.f[0] * h.V.v * t) / (h.R[0] + F.len),
             Y = (F.p[1] + dy * v * t - h.V.p[1]) / (h.R[1] + F.len),
             Z = (F.p[2] + dz * v * t - h.V.p[2] - h.V.f[2] * h.V.v * t) / (h.R[2] + F.len),
@@ -153,7 +182,7 @@ function directionChoice(F, g, opt) {
         m = 25 + F.len;
       if (d < m) s -= (1 - d / m) * 2.6;
     }
-    if (ANEMONE.v && !F.atHome && !F.small && !opt.toTask && FISH.some((G) => G.atHome)) {
+    if (anemone) {
       const t = 1.8,
         x = F.p[0] + dx * v * t,
         yy = F.p[1] + dy * v * t,
@@ -205,7 +234,12 @@ function stuckNear(F, o) {
 function stuckPath(F, s) {
   const L = F.len * 1.2 + 3,
     N = 9,
-    G = bodyV(F, F.p, Math.hypot(s[0], s[2]) > 0.3 ? Math.atan2(s[2], s[0]) : F.yaw, clampTo(-0.45, 0.45, Math.asin(clampTo(-1, 1, s[1]))));
+    G = bodyV(
+      F,
+      F.p,
+      Math.hypot(s[0], s[2]) > 0.3 ? Math.atan2(s[2], s[0]) : F.yaw,
+      clampTo(-0.45, 0.45, Math.asin(clampTo(-1, 1, s[1]))),
+    );
   let c = 0;
   for (let i = 1; i <= N; i++) {
     G.p = addScaled(F.p, s, (L * i) / N);
@@ -497,8 +531,7 @@ function newTarget(F) {
           ANEMONE.p[2] + Math.sin(a) * r * 0.7 + 4,
         ];
       let s = -Math.abs(angleOf(Math.atan2(p[2] - F.p[2], p[0] - F.p[0]) - F.yaw)) * 0.5 + rn();
-      for (const G of FISH)
-        if (G !== F && G.atHome && G.target) s += Math.min(1.5, Math.hypot(...p.map((v, k) => v - G.target[k])) / 6);
+      for (const G of FISH) if (G !== F && G.atHome && G.target) s += Math.min(1.5, dist(p, G.target) / 6);
       if (s > bs) {
         bs = s;
         b = p;
@@ -537,7 +570,7 @@ function newTarget(F) {
   y1 = Math.max(y0 + 14, y1 - 26 * STORM);
   if (LURE && !vz && !F.grazing && rn() < 0.55) {
     const p = LURE.p.map((v, i) => v + (rn() - 0.5) * [16, 8, 8][i]);
-    if (clearance(...p) > F.len * 0.9 && Math.hypot(...p.map((v, i) => v - F.p[i])) > F.len * 1.6) {
+    if (clearance(...p) > F.len * 0.9 && dist(p, F.p) > F.len * 1.6) {
       F.target = p;
       F.deadline = 10 + rn() * 6;
       F.retargetT = 0;
@@ -614,7 +647,7 @@ const ringShape = (F, c, i, n, r, dt, rate) => {
   const a = T * 0.24 + (i / n) * 6.283,
     k = [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r * 0.62, c[2] + Math.sin(a + 1) * r * 0.35],
     k2 = [c[0] + Math.cos(a + 0.42) * r, c[1] + Math.sin(a + 0.42) * r * 0.62, c[2] + Math.sin(a + 1.42) * r * 0.35],
-    l = Math.hypot(...k.map((v, j) => v - F.p[j]));
+    l = dist(k, F.p);
   swimTo(F, k2, dt, l > 14 ? rate * 1.9 : clampTo(1.6, rate * 1.4, r * 0.24 + l * 0.35), { toTask: 1 });
 };
 function liveFish(F, dt) {
@@ -637,7 +670,7 @@ function liveFish(F, dt) {
         EYE[1] - 1.8 + Math.sin(T * 0.7) * 0.5,
         clampTo(20, 34, 20 + (cv.width / cv.height) * 9),
       ],
-      l = Math.hypot(...c.map((v, i) => v - F.p[i]));
+      l = dist(c, F.p);
     if (l > 10) swimTo(F, c, dt, 8, { toTask: 1 });
     else hover(F, c, 0.42 + Math.sin(T * 0.4) * 0.22, dt);
     drive(F, dt, 1.6);
@@ -664,9 +697,15 @@ function liveFish(F, dt) {
         else {
           // a guest is often deep between the corals, so it first gets in front of the wall into open water
           const out = F.host && F.p[0] > -45;
-          swimTo(F, out ? [-60, clampTo(-100, 20, F.p[1]), 14] : [-112, clampTo(-100, 20, F.p[1]), -44], dt, F.rate * 1.35, {
-            toTask: 1,
-          });
+          swimTo(
+            F,
+            out ? [-60, clampTo(-100, 20, F.p[1]), 14] : [-112, clampTo(-100, 20, F.p[1]), -44],
+            dt,
+            F.rate * 1.35,
+            {
+              toTask: 1,
+            },
+          );
           drive(F, dt);
         }
       }
@@ -705,7 +744,7 @@ function liveFish(F, dt) {
     F.zr = z;
     F.devours = true;
     const u = F.p.map((v, i) => v + F.f[i] * F.len * 0.92),
-      d = Math.hypot(...u.map((v, i) => v - z.p[i]));
+      d = dist(u, z.p);
     swimTo(F, z.p, dt, clampTo(2.2, F.rate * 1.9, 1.8 + zd * 0.32), { toTask: 1, tight: 1 });
     if (d < 1.7 + 0.5 * F.d.sizeF) {
       z.gone = true;
@@ -721,7 +760,7 @@ function liveFish(F, dt) {
   F.clearWay = CALLER ? F.clearWay : undefined;
   if (liveBehavior(F, dt)) return;
   if (!F.target) newTarget(F);
-  const l = Math.hypot(...F.target.map((v, i) => v - F.p[i]));
+  const l = dist(F.target, F.p);
   F.deadline -= dt;
   if (F.grazing) {
     const u = F.p.map((v, i) => v + F.f[i] * F.len),
@@ -755,7 +794,7 @@ const VISIT = 240,
 function summonFish(n) {
   INTRO = false;
   const V = FISH.filter((F, i) => F.n == n && !F.leaving && !F.outside && (F.host || i < shownCount())),
-    farther = (F) => Math.hypot(...F.p.map((v, i) => v - EYE[i]));
+    farther = (F) => dist(F.p, EYE);
   let F = V.filter(freeSlot).sort((a, b) => farther(a) - farther(b))[0];
   if (!F && V.some(seeEachOther)) return; // it is in the shot and busy at the rock or at the cleaner
   if (!F) FISH.push((F = addFish(n, { host: 1, rate: SPEEDS[n], p: [-200, 0, 0] })));
@@ -803,12 +842,16 @@ function keepShowing(F, dt) {
   showT += dt;
   if (showT > 240) return showDone();
   if (out) {
-    const target = [clampTo(EYE[0] - 14, EYE[0] + 8, k[0]), EYE[1] - 2 + Math.sign(dy) * (10.5 + 1.8 * Math.sin(T * 0.8)), 10],
-      l = Math.hypot(...target.map((v, i) => v - F.p[i]));
+    const target = [
+        clampTo(EYE[0] - 14, EYE[0] + 8, k[0]),
+        EYE[1] - 2 + Math.sign(dy) * (10.5 + 1.8 * Math.sin(T * 0.8)),
+        10,
+      ],
+      l = dist(target, F.p);
     if (l > 9) swimTo(F, target, dt, 7, { toTask: 1 });
     else hover(F, target, Math.cos(F.yaw) > 0 ? 0.1 : 3.04, dt);
   } else {
-    const l = Math.hypot(...k.map((v, i) => v - F.p[i]));
+    const l = dist(k, F.p);
     if (l < 18 && (c.uk = (c.uk || 0) + dt) > 18) return showDone();
     ringShape(F, k, 0, 1, 8, dt, 5);
   }
@@ -882,7 +925,7 @@ function liveSchool(h, dtH) {
     h.w = h.filmTarget;
     h.t = 5;
   }
-  const farther = h.w ? Math.hypot(...h.w.map((v, i) => v - V.p[i])) : 0;
+  const farther = h.w ? dist(h.w, V.p) : 0;
   if (!h.w || h.t < 0 || farther < 9) {
     h.t = 16 + rn() * 10;
     const day = h.deepColor && night < 0.5,
@@ -911,11 +954,11 @@ function liveSchool(h, dtH) {
   }
   let c = h.w,
     ry = h.rate * 0.72 * (1 - 0.5 * night * (h.deepColor ? 0 : 1));
-  if (CALLER && Math.hypot(...CALLER.map((v, i) => v - V.p[i])) < 75) {
+  if (CALLER && dist(CALLER, V.p) < 75) {
     c = [CALLER[0] - 8, CALLER[1] + 12, CALLER[2] - 14];
     ry *= 1.6;
   }
-  swimTo(V, c, dt, Math.hypot(...c.map((v, i) => v - V.p[i])) < 8 ? 1.4 : ry);
+  swimTo(V, c, dt, dist(c, V.p) < 8 ? 1.4 : ry);
   h.c = V.p;
   for (const [i, F] of h.F.entries()) {
     const dt = animalTime(F, i, dtH);
@@ -925,7 +968,14 @@ function liveSchool(h, dtH) {
       undetected = HUNT && HUNT.K === F && HUNT.success,
       withoutGrazing = typeof FILM_RUNNING != 'undefined' && FILM_RUNNING && (h.filmNoSleep || F.filmTarget);
     // film shelter: the fish stands in place side on to the camera and only trembles, it does not go round the rock
-    if (typeof FILM_RUNNING != 'undefined' && FILM_RUNNING && F.filmShelter && F.filmTarget && !F.flee && dist(F.p, F.filmTarget) < 4) {
+    if (
+      typeof FILM_RUNNING != 'undefined' &&
+      FILM_RUNNING &&
+      F.filmShelter &&
+      F.filmTarget &&
+      !F.flee &&
+      dist(F.p, F.filmTarget) < 4
+    ) {
       const c = F.filmShake || 0;
       hover(
         F,
@@ -942,7 +992,8 @@ function liveSchool(h, dtH) {
       short = !pr && !hn && !CALLER && !undetected && !F.filmTarget && coverPlace(h, F);
     F.sleeps =
       (F.sleeps || 0) +
-      ((hn && F.p.reduce((s, v, i) => s + (v - hn[i]) ** 2, 0) < 9 ? 1 : 0) - (F.sleeps || 0)) * (1 - Math.exp(-dt * 0.6));
+      ((hn && F.p.reduce((s, v, i) => s + (v - hn[i]) ** 2, 0) < 9 ? 1 : 0) - (F.sleeps || 0)) *
+        (1 - Math.exp(-dt * 0.6));
     if (pr && F.outside) continue;
     if (!pr) F.outside = false;
     if (pr && F.p[0] < -92) {
@@ -956,7 +1007,7 @@ function liveSchool(h, dtH) {
     if (!short && !alone && F.fz % 1 < 0.45 && (F.satiation || 0) < 0.6 + F.needState.hunger)
       for (const z of FOOD_GRAINS)
         if (!z.gone && (!z.who || z.who.zr !== z)) {
-          const e = Math.hypot(...z.p.map((v, i) => v - F.p[i])) * (1 + ((F.fz * z.r * 37) % 1));
+          const e = dist(z.p, F.p) * (1 + ((F.fz * z.r * 37) % 1));
           if (e < qd) {
             qd = e;
             q = z;
@@ -988,7 +1039,10 @@ function liveSchool(h, dtH) {
         }
       }
     }
-    const s = (h.deepColor ? 1 : 1 - 0.34 * STORM) * (1 - 0.3 * F.needState.fear) * (typeof FILM_RUNNING != 'undefined' && FILM_RUNNING && h.filmSpread ? h.filmSpread : 1),
+    const s =
+        (h.deepColor ? 1 : 1 - 0.34 * STORM) *
+        (1 - 0.3 * F.needState.fear) *
+        (typeof FILM_RUNNING != 'undefined' && FILM_RUNNING && h.filmSpread ? h.filmSpread : 1),
       fc = typeof FILM_RUNNING != 'undefined' && FILM_RUNNING && !F.flee ? F.filmTarget : null,
       t = pr
         ? [-125, V.p[1] + F.of[1], -46]
@@ -1001,20 +1055,24 @@ function liveSchool(h, dtH) {
               ]
             : fc
           : coralSpot
-          ? coralSpot.map((v, i) => v + [2.6, 1.6, 1.4][i] * Math.sin(T * (0.7 + i * 0.23) + F.fz * (i + 2)))
-          : q
-            ? q.p
-            : hn || short
-              ? hn || short
-              : [
-                  V.p[0] + F.of[0] * s + Math.sin(T * 0.31 + F.fz * 3) * 1.5,
-                  V.p[1] + F.of[1] * s + Math.sin(T * 0.43 + F.fz * 5) * 0.9,
-                  V.p[2] + F.of[2] * s + Math.cos(T * 0.27 + F.fz * 2) * 1.5,
-                ];
+            ? coralSpot.map((v, i) => v + [2.6, 1.6, 1.4][i] * Math.sin(T * (0.7 + i * 0.23) + F.fz * (i + 2)))
+            : q
+              ? q.p
+              : hn || short
+                ? hn || short
+                : [
+                    V.p[0] + F.of[0] * s + Math.sin(T * 0.31 + F.fz * 3) * 1.5,
+                    V.p[1] + F.of[1] * s + Math.sin(T * 0.43 + F.fz * 5) * 0.9,
+                    V.p[2] + F.of[2] * s + Math.cos(T * 0.27 + F.fz * 2) * 1.5,
+                  ];
     F.cv = F.cv || [0, 0, 0];
     if (F.slip) stuckRetreat(F, dt);
     const neglect = 0.55 + 0.5 * (F.fz % 1),
-      w = t.map((v, i) => V.f[i] * V.v * (q || hn || short || coralSpot || fc ? 0 : 1) + (v - F.p[i]) * (fc ? (F.filmShelter ? 3.2 : 1.6) : short ? 2.4 : q ? 1.1 : 0.42));
+      w = t.map(
+        (v, i) =>
+          V.f[i] * V.v * (q || hn || short || coralSpot || fc ? 0 : 1) +
+          (v - F.p[i]) * (fc ? (F.filmShelter ? 3.2 : 1.6) : short ? 2.4 : q ? 1.1 : 0.42),
+      );
     const o = hn || short ? 9 : clearance(...F.p);
     if (!hn && !short) F.fromFrom = o;
     if (!F.slip && !hn && !short && !F.flee) stuckMove(F, dt, F.rate, stuckNear(F, o));
@@ -1053,7 +1111,8 @@ function liveSchool(h, dtH) {
           tz = az * F.obS;
           tl = 1;
         }
-        for (let i = 0; i < 3; i++) w[i] = ((i == 0 ? tx : i == 1 ? ty : tz) / tl) * wl * 0.85 + (g[i] / gl) * wl * (0.2 + 0.9 * kk);
+        for (let i = 0; i < 3; i++)
+          w[i] = ((i == 0 ? tx : i == 1 ? ty : tz) / tl) * wl * 0.85 + (g[i] / gl) * wl * (0.2 + 0.9 * kk);
       }
     }
     for (const G of FISH) {
@@ -1123,7 +1182,9 @@ function liveSchool(h, dtH) {
       whereTo = fc ? F.f : V.f, // the school does not turn a fish led by the film, even when it swims slowly
       // a trapped fish has almost no speed to turn by: it turns its head in the direction of the retreat
       us = F.slip && Math.hypot(F.slip.s[0], F.slip.s[2]) > 0.3 ? F.slip.s : null,
-      hy = us ? Math.atan2(us[2], us[0]) : Math.atan2(F.cv[2] * jd + whereTo[2] * (1 - jd), F.cv[0] * jd + whereTo[0] * (1 - jd)),
+      hy = us
+        ? Math.atan2(us[2], us[0])
+        : Math.atan2(F.cv[2] * jd + whereTo[2] * (1 - jd), F.cv[0] * jd + whereTo[0] * (1 - jd)),
       e = angleOf(hy - F.yaw);
     const rl = vv > 16 ? clampTo(1, 9, vv / 8) : us ? 2 : 1; // in a dash the fish turns in a flash
     F.om += (clampTo(-2 * rl, 2 * rl, e * 2 * rl) - F.om) * (1 - Math.exp(-dt * 3.5 * neglect * rl));

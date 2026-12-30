@@ -351,28 +351,23 @@ const RESEARCH_MAIN = ['k', 'r', 'p', 'h'],
 const RESEARCH_NEEDS = {
   hunger: {
     color: '#ffbe55',
-    icon:
-      '<circle cx="12" cy="12" r="2.2" fill="currentColor"/><circle cx="7.2" cy="9.5" r="1.4" fill="currentColor"/><circle cx="16.5" cy="9.2" r="1.5" fill="currentColor"/><circle cx="9.2" cy="16.2" r="1.4" fill="currentColor"/><circle cx="15.8" cy="15.8" r="1.2" fill="currentColor"/>',
+    icon: '<circle cx="12" cy="12" r="2.2" fill="currentColor"/><circle cx="7.2" cy="9.5" r="1.4" fill="currentColor"/><circle cx="16.5" cy="9.2" r="1.5" fill="currentColor"/><circle cx="9.2" cy="16.2" r="1.4" fill="currentColor"/><circle cx="15.8" cy="15.8" r="1.2" fill="currentColor"/>',
   },
   fear: {
     color: '#ff7364',
-    icon:
-      '<path d="M12 4.5 20 18.5H4z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 9.5v4.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.3" r="1.1" fill="currentColor"/>',
+    icon: '<path d="M12 4.5 20 18.5H4z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 9.5v4.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.3" r="1.1" fill="currentColor"/>',
   },
   tiredness: {
     color: '#a5b8ff',
-    icon:
-      '<path d="M16.8 14.8A6.5 6.5 0 0 1 9.2 7.2a6.6 6.6 0 1 0 7.6 7.6z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>',
+    icon: '<path d="M16.8 14.8A6.5 6.5 0 0 1 9.2 7.2a6.6 6.6 0 1 0 7.6 7.6z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>',
   },
   parasites: {
     color: '#6fe3c1',
-    icon:
-      '<path d="M12 4.5v3.2M12 16.3v3.2M4.5 12h3.2M16.3 12h3.2M6.8 6.8l2.2 2.2M15 15l2.2 2.2M17.2 6.8 15 9M9 15l-2.2 2.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/>',
+    icon: '<path d="M12 4.5v3.2M12 16.3v3.2M4.5 12h3.2M16.3 12h3.2M6.8 6.8l2.2 2.2M15 15l2.2 2.2M17.2 6.8 15 9M9 15l-2.2 2.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/>',
   },
   loneliness: {
     color: '#7cc8ff',
-    icon:
-      '<path d="M4.5 10c2.2-2.4 5.5-2.6 8-.5-2.5 2.1-5.8 1.9-8-.5zm7.5 4.8c2-2.1 5-2.3 7.5-.4-2.5 1.9-5.5 1.7-7.5-.4z" fill="currentColor"/>',
+    icon: '<path d="M4.5 10c2.2-2.4 5.5-2.6 8-.5-2.5 2.1-5.8 1.9-8-.5zm7.5 4.8c2-2.1 5-2.3 7.5-.4-2.5 1.9-5.5 1.7-7.5-.4z" fill="currentColor"/>',
   },
 };
 
@@ -449,9 +444,7 @@ function researchHistory(key, limit = 60) {
         if (body.length >= 2) {
           const tMin = body[0][0],
             tMax = body[body.length - 1][0];
-          const events = Array.isArray(h.events)
-            ? h.events.filter((x) => x && x[0] >= tMin && x[0] <= tMax)
-            : [];
+          const events = Array.isArray(h.events) ? h.events.filter((x) => x && x[0] >= tMin && x[0] <= tMax) : [];
           return { body, events, source: 'history', unit: 'days' };
         }
       }
@@ -468,27 +461,51 @@ function researchHistory(key, limit = 60) {
   return { body, events: [], source: 'live', unit: 's' };
 }
 
-const RESEARCH_DISTURBANCE_METRIC = { k: 'corals', r: 'algae', p: 'plankton', h: 'fishes', z: 'nutrients', turbidity: 'murk', hl: 'hl', a: '', s: '', neglect: '' };
+const RESEARCH_DISTURBANCE_METRIC = {
+  k: 'corals',
+  r: 'algae',
+  p: 'plankton',
+  h: 'fishes',
+  z: 'nutrients',
+  turbidity: 'murk',
+  hl: 'hl',
+  a: '',
+  s: '',
+  neglect: '',
+};
 
 function researchTargetChange(key, pr) {
   if (!pr) return [null, 0];
   switch (key) {
-    case 'k': return [e01(pr.corals.target), pr.corals.change];
-    case 'r': return [e01(pr.algae.target, 0.06, 0.97), pr.algae.change];
-    case 'p': return [e01(pr.plankton.target), pr.plankton.change];
-    case 'h': return [e01(pr.fishes.target), pr.fishes.change];
-    case 'z': return [e01(pr.nutrients.target), pr.nutrients.change];
-    case 'a': return [e01(pr.anemone.target), pr.anemone.change];
-    case 's': return [e01(pr.satiety.target), pr.satiety.change];
-    case 'turbidity': return [e01(pr.murk.target), pr.murk.change];
-    case 'hl': return [e01(pr.silt.target), pr.silt.change];
-    case 'neglect': return [e01(pr.neglectLevel.target), pr.neglectLevel.change];
+    case 'k':
+      return [e01(pr.corals.target), pr.corals.change];
+    case 'r':
+      return [e01(pr.algae.target, 0.06, 0.97), pr.algae.change];
+    case 'p':
+      return [e01(pr.plankton.target), pr.plankton.change];
+    case 'h':
+      return [e01(pr.fishes.target), pr.fishes.change];
+    case 'z':
+      return [e01(pr.nutrients.target), pr.nutrients.change];
+    case 'a':
+      return [e01(pr.anemone.target), pr.anemone.change];
+    case 's':
+      return [e01(pr.satiety.target), pr.satiety.change];
+    case 'turbidity':
+      return [e01(pr.murk.target), pr.murk.change];
+    case 'hl':
+      return [e01(pr.silt.target), pr.silt.change];
+    case 'neglect':
+      return [e01(pr.neglectLevel.target), pr.neglectLevel.change];
   }
   return [null, 0];
 }
 
 function researchDisturbanceDir(key, e, v, type, causesNowFor) {
-  const causesWithout = typeof ecoCauses == 'function' ? ecoCauses({ ...e, disturbances: (e.disturbances || []).filter((q) => q.type != type) }, v) : null;
+  const causesWithout =
+    typeof ecoCauses == 'function'
+      ? ecoCauses({ ...e, disturbances: (e.disturbances || []).filter((q) => q.type != type) }, v)
+      : null;
   if (!causesWithout || !causesNowFor) return '-';
   const [c0, z0] = researchTargetChange(key, causesNowFor),
     [c1, z1] = researchTargetChange(key, causesWithout);
@@ -503,7 +520,8 @@ function researchExplanation(key) {
   let v = ecoInput();
   if (timeline && typeof timelineInputForDay == 'function') {
     v = timelineInputForDay(timeline.day);
-    if (typeof disturbanceToInput == 'function' && e && Array.isArray(e.disturbances) && e.disturbances.length) v = disturbanceToInput(v, e);
+    if (typeof disturbanceToInput == 'function' && e && Array.isArray(e.disturbances) && e.disturbances.length)
+      v = disturbanceToInput(v, e);
   }
   const R = ecoAlgae(e),
     neglect = e.neglect,
@@ -569,7 +587,13 @@ function researchExplanation(key) {
       nibble /= e.r.length;
       change = growth - nibble;
       const gAverage =
-        0.5 * 0.8075 * (0.5 + 0.5 * v.sv) * (0.35 + 1.1 * e.z) * (1 - 0.4 * e.turbidity) * (1 + 0.18 * (v.year || 0)) * (1 + 1.2 * neglect);
+        0.5 *
+        0.8075 *
+        (0.5 + 0.5 * v.sv) *
+        (0.35 + 1.1 * e.z) *
+        (1 - 0.4 * e.turbidity) *
+        (1 + 0.18 * (v.year || 0)) *
+        (1 + 1.2 * neglect);
       const sAverage = 0.215 * e.h * (0.55 + 0.45 * e.n.b);
       target = e01(gAverage > 1e-4 ? 1 - sAverage / gAverage : 0.06, 0.06, 0.97);
     }
@@ -582,7 +606,8 @@ function researchExplanation(key) {
       causesNowFor && causesNowFor.plankton
         ? e01(causesNowFor.plankton.target)
         : e01(
-            (0.08 + 0.95 * e.z * (0.4 + 0.6 * v.sv) + 0.22 * v.storminess - 0.04 * e.h * (e.n.c + e.n.a)) * (1 + 0.15 * (v.year || 0)) +
+            (0.08 + 0.95 * e.z * (0.4 + 0.6 * v.sv) + 0.22 * v.storminess - 0.04 * e.h * (e.n.c + e.n.a)) *
+              (1 + 0.15 * (v.year || 0)) +
               0.35 * neglect,
           );
     change = 0.6 * (target - e.p);
@@ -591,14 +616,21 @@ function researchExplanation(key) {
     if (neglect > 0.15) add('+', tx.neglectLevel);
     add('-', tx.schools);
   } else if (key == 'h') {
-    const ht = causesNowFor && causesNowFor.fishes ? causesNowFor.fishes.target : (0.3 + 0.7 * eS(0.3, 0.7, 0.35 * e.k + 0.65 * e.s)) * (1 - eS(0.3, 0.9, neglect));
+    const ht =
+      causesNowFor && causesNowFor.fishes
+        ? causesNowFor.fishes.target
+        : (0.3 + 0.7 * eS(0.3, 0.7, 0.35 * e.k + 0.65 * e.s)) * (1 - eS(0.3, 0.9, neglect));
     target = e01(ht);
-    change = causesNowFor && causesNowFor.fishes ? causesNowFor.fishes.change : (target - e.h) * (target > e.h ? 0.55 : 0.2);
+    change =
+      causesNowFor && causesNowFor.fishes ? causesNowFor.fishes.change : (target - e.h) * (target > e.h ? 0.55 : 0.2);
     add(e.k >= 0.6 ? '+' : '-', e.k >= 0.6 ? tx.corals : tx.coralsWeak);
     add(e.s >= 0.45 ? '+' : '-', e.s >= 0.45 ? tx.satiety : tx.hunger);
     if (neglect > 0.2) add('-', tx.neglectLevel);
   } else if (key == 'z') {
-    const inflow = causesNowFor && causesNowFor.nutrients ? causesNowFor.nutrients.refill : 0.07 + 0.03 * e.s + 0.24 * v.storminess,
+    const inflow =
+        causesNowFor && causesNowFor.nutrients
+          ? causesNowFor.nutrients.refill
+          : 0.07 + 0.03 * e.s + 0.24 * v.storminess,
       outflowK = causesNowFor && causesNowFor.nutrients ? causesNowFor.nutrients.outflow : 0.12 + 0.25 * R;
     target = e01(inflow / outflowK);
     change = inflow - e.z * outflowK;
@@ -606,7 +638,10 @@ function researchExplanation(key) {
     if (v.storminess > 0.15) add('+', tx.storm);
     add('-', tx.consumption);
   } else if (key == 'a') {
-    const at = causesNowFor && causesNowFor.anemone ? causesNowFor.anemone.target : 0.3 + 0.7 * (v.clownfish ? 0.4 + 0.6 * e.h : 0.35) * (0.45 + 0.55 * e.k);
+    const at =
+      causesNowFor && causesNowFor.anemone
+        ? causesNowFor.anemone.target
+        : 0.3 + 0.7 * (v.clownfish ? 0.4 + 0.6 * e.h : 0.35) * (0.45 + 0.55 * e.k);
     target = e01(at);
     change = causesNowFor && causesNowFor.anemone ? causesNowFor.anemone.change : 0.35 * (target - e.a);
     add(v.clownfish ? '+' : '-', v.clownfish ? tx.clownfishes : tx.withoutClownfish);
@@ -619,17 +654,39 @@ function researchExplanation(key) {
     if (e.s > target + 0.08) add('+', tx.feeding);
   } else if (key == 'turbidity') {
     target = causesNowFor && causesNowFor.murk ? e01(causesNowFor.murk.target) : e01(v.storminess);
-    change = causesNowFor && causesNowFor.murk ? causesNowFor.murk.change : (target - e.turbidity) * (target > e.turbidity ? 2.5 : 1.1);
+    change =
+      causesNowFor && causesNowFor.murk
+        ? causesNowFor.murk.change
+        : (target - e.turbidity) * (target > e.turbidity ? 2.5 : 1.1);
     if (v.storminess > 0.1) add('+', tx.storm);
     else if (!((v.runoff || 0) > 0.1)) add('-', tx.calm);
   } else if (key == 'hl') {
     const kh = e.kh || 0;
     change = causesNowFor && causesNowFor.silt ? causesNowFor.silt.change : 0.9 * kh * (1 - e.hl) - 0.1 * e.hl;
-    target = causesNowFor && causesNowFor.silt ? e01(causesNowFor.silt.target) : kh > 0.02 ? e01((0.9 * kh) / (0.9 * kh + 0.1)) : 0;
+    target =
+      causesNowFor && causesNowFor.silt
+        ? e01(causesNowFor.silt.target)
+        : kh > 0.02
+          ? e01((0.9 * kh) / (0.9 * kh + 0.1))
+          : 0;
     add(kh > 0.05 || (v.des || 0) > 0.1 ? '+' : '-', kh > 0.05 || (v.des || 0) > 0.1 ? tx.rain : tx.cleaning);
   } else if (key == 'neglect') {
-    change = causesNowFor && causesNowFor.neglectLevel ? causesNowFor.neglectLevel.change : e.care < 0.06 ? 1 / 30 : e.care > 0.2 ? -1 / 6 : 0;
-    target = causesNowFor && causesNowFor.neglectLevel ? e01(causesNowFor.neglectLevel.target) : e.care < 0.06 ? 1 : e.care > 0.2 ? 0 : e.neglect;
+    change =
+      causesNowFor && causesNowFor.neglectLevel
+        ? causesNowFor.neglectLevel.change
+        : e.care < 0.06
+          ? 1 / 30
+          : e.care > 0.2
+            ? -1 / 6
+            : 0;
+    target =
+      causesNowFor && causesNowFor.neglectLevel
+        ? e01(causesNowFor.neglectLevel.target)
+        : e.care < 0.06
+          ? 1
+          : e.care > 0.2
+            ? 0
+            : e.neglect;
     add(e.care > 0.15 ? '-' : '+', e.care > 0.15 ? tx.careLevel : tx.withoutCare);
   }
 
@@ -641,7 +698,13 @@ function researchExplanation(key) {
 
   // Disturbances (#60) are named as a cause and their direction is computed with the same model without the given disturbance
   const disturbanceSize = RESEARCH_DISTURBANCE_METRIC[key] || '';
-  if (disturbanceSize && typeof disturbanceExplanation == 'function' && e && Array.isArray(e.disturbances) && e.disturbances.length) {
+  if (
+    disturbanceSize &&
+    typeof disturbanceExplanation == 'function' &&
+    e &&
+    Array.isArray(e.disturbances) &&
+    e.disturbances.length
+  ) {
     const zv = disturbanceExplanation(e, disturbanceSize);
     for (const p of zv.causes || []) {
       if (!p.active) continue;
@@ -660,12 +723,8 @@ function researchExplanation(key) {
   };
 }
 
-// ---------- styles for the mode switch in the menu and for the whole HUD of the Research mode
-const RESEARCH_CSS = `#p_mode_bar{flex:none;padding:0 20px 8px}#p_mode_bar:empty{display:none}#pt[data-s=more] #p_mode_bar{padding-top:4px}
-#p_mode{height:40px!important}#p_mode span{height:32px!important}
-@media(max-width:359px){#p_mode_bar{padding:0 12px 8px}}
-@media(max-height:480px){#p_mode_bar{padding-bottom:6px}#p_mode{height:36px!important}#p_mode span{height:28px!important}}
-#research,#research-graph{--foam:#f0fafc;--mutedText:rgba(226,244,248,.82);--yellow:#ffd23f;--glass:rgba(4,24,38,.80);--glass2:rgba(5,28,44,.88);--frame:rgba(218,244,250,.24);--calm:cubic-bezier(.22,.9,.24,1);}
+// ---------- styles for the whole HUD of the Research mode
+const RESEARCH_CSS = `#research,#research-graph{--foam:#f0fafc;--mutedText:rgba(226,244,248,.82);--yellow:#ffd23f;--glass:rgba(4,24,38,.80);--glass2:rgba(5,28,44,.88);--frame:rgba(218,244,250,.24);--calm:cubic-bezier(.22,.9,.24,1);}
 #research{position:fixed;inset:0;z-index:8;pointer-events:none;color:var(--foam);font:14px/19px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 [data-layout=side].side-panel #research{right:var(--panel-w,384px)}
 .duo #research{position:absolute;inset:0 auto auto 0;width:var(--vw);height:var(--vh)}
@@ -673,7 +732,7 @@ const RESEARCH_CSS = `#p_mode_bar{flex:none;padding:0 20px 8px}#p_mode_bar:empty
 #research *{box-sizing:border-box}
 #research button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;touch-action:manipulation}
 #research :focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
-/* layer of the marks of animals */
+/* layer of animal marks */
 #research-markers{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .research-mark{position:absolute;left:0;top:0;width:36px;height:36px;will-change:transform,opacity;pointer-events:none;margin-left:-18px;margin-top:-18px}
 .research-mark-circle{position:relative;display:block;width:36px;height:36px;filter:drop-shadow(0 2px 6px rgba(0,8,16,.55))}
@@ -682,7 +741,7 @@ const RESEARCH_CSS = `#p_mode_bar{flex:none;padding:0 20px 8px}#p_mode_bar:empty
 .research-mark-label{position:absolute;top:50%;left:42px;transform:translateY(-50%);display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:rgba(4,24,38,.86);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2);border:1px solid rgba(218,244,250,.28);box-shadow:0 2px 10px rgba(0,10,18,.42);font-size:12px;line-height:15px;font-weight:600;white-space:nowrap;color:#f4fcff;text-shadow:0 1px 2px rgba(0,0,0,.65);font-variant-numeric:tabular-nums}
 .research-mark[data-left="1"] .research-mark-label{left:auto;right:42px}
 .research-mark-label i{font-style:normal;color:rgba(218,244,248,.82);font-weight:500}
-/* upper summary and the slide-out graph */
+/* upper summary and the slide-out chart */
 #research-top{position:absolute;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
 #research-day{max-width:100%;padding:3px 10px;border-radius:999px;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35);border:1px solid var(--frame);box-shadow:0 4px 16px rgba(0,12,24,.34);font-size:11.5px;line-height:15px;font-weight:600;color:var(--foam);text-shadow:0 1px 2px rgba(0,0,0,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 #research-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;max-width:440px;pointer-events:auto}
@@ -694,7 +753,7 @@ const RESEARCH_CSS = `#p_mode_bar{flex:none;padding:0 20px 8px}#p_mode_bar:empty
 #research-summary .research-value{white-space:nowrap}
 #research-summary .research-tr{flex:none;font-size:13px;line-height:1;font-weight:700}
 .research-tr-ok{color:#7be6d4}.research-tr-var{color:#ff9a62}.research-tr-calm{color:rgba(218,244,248,.78)}
-/* graph and explanation */
+/* chart and explanation */
 #research-graph{width:100%;max-width:440px;max-height:calc(100vh - 150px);overflow:auto;scrollbar-width:none;padding:12px 14px 14px;border-radius:20px;background:var(--glass2);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);border:1px solid var(--frame);box-shadow:0 14px 36px rgba(0,10,20,.48),inset 0 1px 0 rgba(240,252,255,.18);pointer-events:auto}
 .duo #research-graph{max-height:calc(var(--vh) - 140px)}
 #research-graph::-webkit-scrollbar{display:none}
@@ -715,23 +774,24 @@ const RESEARCH_CSS = `#p_mode_bar{flex:none;padding:0 20px 8px}#p_mode_bar:empty
 #research-g-reasons{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:12.5px;line-height:17px;color:var(--mutedText)}
 #research-g-reasons li{display:flex;align-items:flex-start;gap:7px}
 #research-g-reasons b{flex:none;width:16px;text-align:center;font-weight:700}
-/* a reserved slot for the timeline (#57); in the wide layout the graph moves to #research-panel (src/layout.js) */
+/* reserved slot for the timeline (#57); in the wide layout the chart moves to #research-panel (src/viewport.js) */
 #research-panel #research-graph{width:100%;max-width:none;max-height:none;overflow:visible}
 #research-panel #research-graph #research-g-close{display:none}
 #research-panel #research-g-svg{height:auto;aspect-ratio:320/112}
-#research-timeline{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:flex-end;pointer-events:none}
-#research-timeline>*{pointer-events:auto}
-:is([data-device=mac],[data-device=ipad],[data-device=android-large],[data-device=win],[data-device=linux]) #research-timeline{left:max(136px,calc(env(safe-area-inset-left) + 128px))}
-:is([data-device=iphone],[data-device=android]) #research-timeline{right:max(84px,calc(env(safe-area-inset-right) + 76px))}
-[data-device=duo] #research-timeline{left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom))}
+#research-axis{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:flex-end;pointer-events:none}
+#research-axis>*{pointer-events:auto}
+:is([data-device=mac],[data-device=ipad],[data-device=android-large],[data-device=win],[data-device=linux]) #research-axis{left:max(136px,calc(env(safe-area-inset-left) + 128px))}
+:is([data-device=iphone],[data-device=android]) #research-axis{right:max(84px,calc(env(safe-area-inset-right) + 76px))}
+[data-device=duo] #research-axis{left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom))}
 @media(hover:hover){#research-summary button:hover{background:rgba(10,44,62,.88)}#research-g-close:hover{background:rgba(218,244,250,.14)}#research-g-choices button:hover:not([aria-pressed=true]){background:rgba(218,244,250,.2)}}
 @media(max-width:359px){#research-summary{gap:4px}#research-summary button{padding:5px 6px}#research-summary .research-ho{font-size:13.5px}}
 @media(max-height:480px){#research-top{top:6px}#research-summary button{min-height:40px;padding:4px 8px}#research-graph{max-height:calc(100vh - 96px)}}
-@media(prefers-reduced-motion:reduce){#research *,#p_mode::before{transition-duration:.01s!important}}
+@media(prefers-reduced-motion:reduce){#research *{transition-duration:.01s!important}}
 @media(prefers-reduced-transparency:reduce){#research-summary button,#research-graph,.research-mark-label{background:#062434;-webkit-backdrop-filter:none;backdrop-filter:none;border-color:rgba(226,248,252,.45)}}`;
 
 // ---------- state of the Research mode and the mode switch
-const RESEARCH_REDUCED_MOTION = typeof matchMedia == 'function' ? matchMedia('(prefers-reduced-motion:reduce)') : { matches: false };
+const RESEARCH_REDUCED_MOTION =
+  typeof matchMedia == 'function' ? matchMedia('(prefers-reduced-motion:reduce)') : { matches: false };
 let researchMode = 'reef',
   researchBeforeFilm = 'reef',
   researchOpened = '',
@@ -1031,7 +1091,10 @@ function researchUpdateMarkers(dt) {
       sl.label.innerHTML = `${needTitle} <i>${percentVal}&nbsp;%</i>`;
       const speciesName = tx.kinds[F.eel ? 'moray' : F.n] || F.n || '',
         stateName = tx.states[F.needState.state] || '';
-      sl.el.setAttribute('aria-label', `${speciesName}: ${needTitle} ${percentVal} %${stateName ? ', ' + stateName : ''}`);
+      sl.el.setAttribute(
+        'aria-label',
+        `${speciesName}: ${needTitle} ${percentVal} %${stateName ? ', ' + stateName : ''}`,
+      );
     }
   }
 }
@@ -1058,7 +1121,8 @@ function researchUpdateSummary() {
     researchDom.day.hidden = !onAxis;
     researchDom.day.textContent = describeDay;
   }
-  if (researchDom.summary) researchDom.summary.setAttribute('aria-label', tx.summaryLabel + (onAxis ? ': ' + describeDay : ''));
+  if (researchDom.summary)
+    researchDom.summary.setAttribute('aria-label', tx.summaryLabel + (onAxis ? ': ' + describeDay : ''));
   for (let i = 0; i < RESEARCH_MAIN.length; i++) {
     const k = RESEARCH_MAIN[i],
       b = researchDom.summaryButtons[k];
@@ -1096,7 +1160,8 @@ function researchDrawGraph(key) {
   researchDom.gTrend.className = researchTrendClass(key, v.trend);
 
   if (researchDom.gOptions && researchDom.gOptions.children)
-    for (const b of researchDom.gOptions.children) b.setAttribute('aria-pressed', b.dataset.k == key ? 'true' : 'false');
+    for (const b of researchDom.gOptions.children)
+      b.setAttribute('aria-pressed', b.dataset.k == key ? 'true' : 'false');
 
   // SVG graph (320 × 112)
   const W = 320,
@@ -1370,27 +1435,28 @@ function researchBuildDom() {
   };
 }
 
-// A switch of three modes at the top of the menu. The film only plays, the mode comes back after it
+// A switch of three modes at the top of the Sea tab (menu.js has its look). The film only plays, the mode comes back after it
 function researchSyncSwitch() {
   if (!researchMenuSwitch) return;
   const inputs = [...researchMenuSwitch.querySelectorAll('input[name=p_mode]')];
-  let idx = inputs.findIndex((x) => x.value == researchMode);
-  if (idx < 0) idx = 0;
   for (let i = 0; i < inputs.length; i++) inputs[i].checked = inputs[i].value == researchMode;
-  researchMenuSwitch.style.setProperty('--i', String(idx));
 }
 
 function researchBuildSwitch() {
   const bar = document.getElementById('p_mode_bar');
   if (!bar) return;
   researchAddStyle();
-  const tx = researchT();
-  bar.innerHTML =
-    `<div class="vy" id="p_mode" role="radiogroup" aria-label="${tx.modeLabel}" style="--n:3">` +
-    `<label data-mode="reef"><input type="radio" name="p_mode" value="reef"><span>${tx.modes.reef}</span></label>` +
-    `<label data-mode="research"><input type="radio" name="p_mode" value="research"><span>${tx.modes.research}</span></label>` +
-    `<label data-mode="film"><input type="radio" name="p_mode" value="film"><span>${tx.modes.film}</span></label>` +
-    `</div>`;
+  const T_ = researchT();
+  bar.innerHTML = `<div id="p_mode" role="radiogroup" aria-label="${T_.modeLabel}">${[
+    ['reef', MARKERS.reef],
+    ['research', MARKERS.research],
+    ['film', MARKERS.film],
+  ]
+    .map(
+      ([k, z]) =>
+        `<label data-mode="${k}"><input type="radio" name="p_mode" value="${k}"><span>${z}<b>${T_.modes[k]}</b><i>${tx('mode.' + k)}</i></span></label>`,
+    )
+    .join('')}</div>`;
   researchMenuSwitch = document.getElementById('p_mode');
   researchMenuSwitch.onchange = () => {
     const selectedInput = researchMenuSwitch.querySelector('input:checked');
@@ -1445,7 +1511,12 @@ function researchApplyMode(r) {
     researchPickT = 0;
   } else if (researchDom) {
     researchCloseGraph(false);
-    if (researchDom.graph && researchDom.top && researchDom.graph.parentNode !== researchDom.top && typeof researchDom.top.append == 'function')
+    if (
+      researchDom.graph &&
+      researchDom.top &&
+      researchDom.graph.parentNode !== researchDom.top &&
+      typeof researchDom.top.append == 'function'
+    )
       researchDom.top.append(researchDom.graph);
     researchDom.root.hidden = true;
     if (typeof sideResearchOff == 'function') sideResearchOff();

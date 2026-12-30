@@ -122,7 +122,7 @@ const drawingAtlas = (k) =>
     : ATLAS_DRAWINGS[k]
       ? `<svg viewBox="0 0 32 32">${ATLAS_DRAWINGS[k]}</svg>`
       : DRAWINGS[k];
-// from: the day from which the creature lives on the reef (null = only visiting), here: it is here right now, atRock: a button in the Call tab
+// from: the day from which the creature lives on the reef (null = only visiting), here: it is here right now, atRock: the button that calls it (handled in panel.js)
 const aliveFish = (n) => () => FISH.some((F) => F.n == n && !F.outside && !F.leaving),
   aliveSchool = (n) => () => SCHOOLS.some((h) => h.j == n && h.F.some((F) => !F.outside)),
   aliveCoral = (kind) => () => CORALS.some((c) => c.kind == kind && c.v),
@@ -221,6 +221,13 @@ const ATLAS = [
         from: 20,
         tu: aliveFish('grouper'),
         summon: 'p_d_groupers',
+      },
+      {
+        k: 'jack',
+        la: 'Caranx melampygus',
+        from: () => PREDATOR_KINDS.jack.from,
+        tu: aliveFish('jack'),
+        summon: 'p_d_jacks',
       },
       {
         k: 'moray',
@@ -370,12 +377,37 @@ const atlasState = (a) => {
 };
 // the group of rare moments has its name directly, the others in the texts
 const a_group = (s) => (TEXTS.cs['atlas.group.' + s] ? tx('atlas.group.' + s) : s);
+// the Life tab: four groups, rare moments belong to the visitors. Every creature is here once, with a description and the button that calls it
+const ATLAS_GROUPS = [
+  ['fish', ['fish']],
+  ['visitors', ['visitors', ...ATLAS.map(([s]) => s).filter((s) => !TEXTS.cs['atlas.group.' + s])]],
+  ['invertebrates', ['invertebrates']],
+  ['corals', ['corals']],
+];
+// what the button does: a predator sets off to hunt, the picture turns to the clownfish, a rare moment begins, the others swim in
+const atlasButton = (a) =>
+  a.vk ? 'start' : a.k == 'clownfish' ? 'show' : a.summon.startsWith('p_d_') ? 'hunt' : 'call';
+const atlasRow = (a) => {
+  const kind = a.n || tx('species.' + a.k),
+    latin = a.radius ? tx('latin.' + a.radius, { name: a.la }) : a.la;
+  return `<div class="tv"><details name="atlas" id="a_${a.k}"><summary><span class="frame">${drawingAtlas(a.k).replace('<svg ', '<svg aria-hidden="true" ')}</span><span><b>${kind}</b><em></em></span></summary><div><span class="lat">${latin}</span><p>${a.t || tx(`atlas.${a.k}.text`)}</p><dl>${a.len || `<dt>${tx('atlas.size')}</dt><dd>${tx(`atlas.${a.k}.size`)}</dd><dt>${tx('atlas.food')}</dt><dd>${tx(`atlas.${a.k}.food`)}</dd>`}</dl></div></details>${a.summon ? `<button type="button" class="summon" id="${a.summon}" aria-label="${tx(`summon.${atlasButton(a)}.aria`, { name: kind })}">${tx('summon.' + atlasButton(a))}</button>` : ''}</div>`;
+};
+// behaviour at the rock: shown by a fish that happens to be near
+const BEHAVIOR_MENU = [
+  ['p_nibble', 'nibble'],
+  ['p_swimThrough', 'swimBehind'],
+  ['p_scratch', 'scratch'],
+  ['p_cover', 'shelter'],
+  ['p_collide', 'bump'],
+];
 const ATLAS_HTML = () =>
-  ATLAS.map(
-    ([group, S]) =>
-      `<h3>${a_group(group)}</h3>${S.map((a) => {
-        const kind = a.n || tx('species.' + a.k),
-          latin = a.radius ? tx('latin.' + a.radius, { name: a.la }) : a.la;
-        return `<details name="atlas" id="a_${a.k}"><summary>${drawingAtlas(a.k).replace('<svg ', '<svg aria-hidden="true" ')}<span><b>${kind}</b><i>${latin}</i></span><em></em></summary><div><p>${a.t || tx(`atlas.${a.k}.text`)}</p><dl>${a.len || `<dt>${tx('atlas.size')}</dt><dd>${tx(`atlas.${a.k}.size`)}</dd><dt>${tx('atlas.food')}</dt><dd>${tx(`atlas.${a.k}.food`)}</dd>`}</dl>${a.summon ? `<div class="dv"><button type="button" data-summon="${a.summon}" aria-label="${tx('summon.one', { name: kind })}">${tx('atlas.summon')}</button></div>` : ''}</div></details>`;
-      }).join('')}`,
+  ATLAS_GROUPS.map(
+    ([k, S], i) =>
+      `<div class="group" id="group_${k}"${i ? ' hidden' : ''}>${ATLAS.filter(([s]) => S.includes(s))
+        .map(([s, T]) => `${S.length > 1 ? `<h3>${a_group(s)}</h3>` : ''}${T.map(atlasRow).join('')}`)
+        .join('')}${
+        k == 'fish'
+          ? `<h3>${tx('summon.behaviour')}</h3><div class="chips">${BEHAVIOR_MENU.map(([id, t]) => `<button type="button" class="chip" id="${id}">${tx('behaviour.' + t)}</button>`).join('')}</div>`
+          : ''
+      }</div>`,
   ).join('');

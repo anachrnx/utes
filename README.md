@@ -6,7 +6,7 @@ A patch of coral sea that lives in your browser. Fish nibble at the corals and h
 
 **[Dive in →](https://utes.mtesar.com/)**
 
-There isn't much to learn. Drag to look along the rock. Tap to feed the fish. Press and hold an animal or coral to open its card.
+There isn't much to learn. Drag up or down to travel along the rock, all the way above the surface, and sideways to turn. Pinch to zoom. Tap to feed the fish. Press and hold an animal or coral to open its card.
 
 ## A reef of your own
 
@@ -18,15 +18,15 @@ No accounts, no ads, no tracking.
 
 ## Menu
 
-The menu button stays on screen and adapts its look and position to the device: bottom-left on desktops, tablets and the inner display of an unfolded phone, bottom-right on phones, and on the iPhone Duo outer display in the right-hand strip among Safari's own buttons, which it matches. At the top of the menu you can switch between **Reef** (clean picture), **Research** (live data, charts and animal need markers right in the picture) and **Film**, which plays a short film and then returns you to where you were. On a computer, `Esc` also opens and closes it. Close it with the arrow, `Esc` or, on a phone, a swipe down.
+The menu button stays on screen and adapts its look and position to the device: bottom-left on desktops, tablets and the inner display of an unfolded phone, bottom-right on phones, and on the iPhone Duo outer display in the right-hand strip among Safari's own buttons, which it matches. On a computer, `Esc` also opens and closes it. Close it with the arrow, `Esc` or, on a phone, a swipe down.
 
 | Tab | What's inside |
 |---|---|
-| Sea | version, news, licence and terms; time of day (you drag the sun), weather, moon, sound and music |
-| Summon | turtle, manta, eight kinds of fish, predators on the hunt, events and how the fish behave around the rock. A fish that doesn't live on the reef comes for a four-minute visit |
-| Atlas | a small encyclopedia: who lives on the reef, how big they are, what they eat, what makes them interesting and whether they are here right now |
-| Reef | age, state of the ecosystem, how many of each species, how fast its time runs, care |
-| Picture | FPS and renderer, resolution, light effects, number of fish, blood during hunts (off), reset to defaults |
+| Sea | what the picture shows right now: time of day (you drag the sun), weather, moon and events: a passing cloud, a drifting bottle, a lost net or silt from the shore. Here you also switch between **Reef** (clean picture), **Research** (live data, charts and animal need markers right in the picture) and **Film**, which plays a short film and then returns you to where you were |
+| Life | every animal and coral in one place: how big it is, what it eats, what makes it interesting, whether it is here right now, and a button that brings it, sends it hunting or shows it. A fish that doesn't live on the reef comes for a four-minute visit |
+| Health | how the reef is doing, how many of each species live on it, how fast its time runs, care |
+| Settings | sound and music, picture, blood during hunts (off), language, reset to defaults, version, news, licence and terms |
+| Lab | only on a developer's computer, on staging and in pull request previews: build and device details to copy, shortcuts to every mood, lab scenes, single shots of the film, replays and debugging tools |
 
 ## Shortcuts to other moods
 
@@ -86,11 +86,19 @@ npm run test:pipelines              # no WebGPU pipeline is created and no draw 
 npm run test:ecosystem              # balance of the species and needs of the animals, a finished build and Node are enough
 ```
 
-All tests need a finished build, and all but the last also [Playwright](https://playwright.dev/) with Chrome.
+Run alone like this, a test needs a finished build, and all but the last also [Playwright](https://playwright.dev/) with Chrome. Usually there is no need to pick them by hand:
+
+```bash
+npm test                 # the tests of what you changed; builds by itself and skips what already passed on the same files
+npm test -- --list       # only says what would run, why and for how long
+npm run test:full        # everything again, before a release
+```
 
 ### Smooth scrolling
 
 The reef is prepared in pieces ahead of the camera. `src/scheduler.js` prepares up to four pieces per frame while the device keeps up and slows down to one piece every two frames when it does not. If the next part is not ready, the camera waits for it.
+
+Turning, zooming and the way above the surface belong to the free camera (`src/free-camera.js`), which takes over in the middle of a gesture. It draws one picture for the place it is heading to and keeps a second one of the whole reef underneath, so it can turn and zoom out without waiting. `tests/navigation.mjs` replays real gestures frame by frame in Node and checks speed, glide and that nothing stops on the way.
 
 Whether the device keeps up is judged against the display's refresh rate, which `src/life.js` estimates from the average of 24 frames. It must not come from the shortest frames: Safari on a 60 Hz iPhone reports uneven times of about 14 and 25 ms, which looks like 71 Hz with every third frame missed. The reef then slows down its preparation and lowers the resolution for no reason. To check a change here, feed the main loop uneven frame times, not only regular ones.
 
@@ -135,7 +143,7 @@ The code is formatted with Prettier (`npx prettier --write src scripts tests`).
 
 ### Versions
 
-The version of the running page, the list of changes, the licence and the terms are on the Sea tab in the menu. History is in [CHANGELOG.md](CHANGELOG.md), versioning rules in [AGENTS.md](AGENTS.md).
+The version of the running page, the list of changes, the licence and the terms are on the Settings tab in the menu. History is in [CHANGELOG.md](CHANGELOG.md), versioning rules in [AGENTS.md](AGENTS.md).
 
 ## Licence
 

@@ -1,4 +1,6 @@
 // Measures how much recording the history costs (#55): node tests/history-cost.mjs
+// It is started by hand when the recording of the history changes: a person reads the numbers and the run takes minutes, so the suite does not start it.
+// In the suite tests/history-same.mjs checks that recording does not change what happens on the reef.
 // It opens its own reef on day 800 with a full history and plays the same steps with and without recording. Saving every minute is included.
 // The run without recording repeats twice: the difference between them is measurement noise, a smaller difference cannot be recognised.
 // At the end it separately measures the moments when the history really works. The processor is slowed down too (CPU=4) to show a weaker phone.
@@ -52,7 +54,11 @@ const run = async (recording, seed) => {
     p.setDefaultTimeout(6e5);
     // COOP and COEP make performance.now accurate to 5 µs
     await p.route('**/*', (r) =>
-      r.request().url() == ADDRESS || r.request().url().startsWith(ADDRESS + '?')
+      r.request().url() == ADDRESS ||
+      r
+        .request()
+        .url()
+        .startsWith(ADDRESS + '?')
         ? r.fulfill({
             contentType: 'text/html',
             body: HTML,
@@ -86,7 +92,15 @@ const run = async (recording, seed) => {
   }
 };
 let wrong = 0;
-const all = { with: [], without: [], sum: [], pair: [], pairNoise: [], ul: { with: [], without: [], sum: [] }, moment: { saving: [], withoutHistory: [], sample: [], event: [] } };
+const all = {
+  with: [],
+  without: [],
+  sum: [],
+  pair: [],
+  pairNoise: [],
+  ul: { with: [], without: [], sum: [] },
+  moment: { saving: [], withoutHistory: [], sample: [], event: [] },
+};
 console.log(`slowing down the processor ${CPU}×, ${MINUTES} min of the game per run; times in ms`);
 for (const s of SEEDS) {
   // the order alternates so that warming up of the computer does not favour one side
@@ -100,21 +114,42 @@ for (const s of SEEDS) {
     all.ul[x].push(...r[x].ul.map((i) => r[x].short[i]));
   }
   // both runs live through the same, so a step can be compared with the same step; the median skips garbage collection
-  all.pair.push(kv(r.with.short.map((t, i) => t - r.without.short[i]), 0.5));
-  all.pairNoise.push(kv(r.sum.short.map((t, i) => t - r.without.short[i]), 0.5));
+  all.pair.push(
+    kv(
+      r.with.short.map((t, i) => t - r.without.short[i]),
+      0.5,
+    ),
+  );
+  all.pairNoise.push(
+    kv(
+      r.sum.short.map((t, i) => t - r.without.short[i]),
+      0.5,
+    ),
+  );
   all.moment.saving.push(...r.with.moment.saving);
   all.moment.withoutHistory.push(...r.without.moment.saving);
   all.moment.sample.push(...r.with.moment.sample);
   all.moment.event.push(...r.with.moment.event);
   if (s == SEEDS[0])
-    console.log(`history: ${r.with.full.v} samples, ${r.with.full.u} events, ${r.with.full.kB.toFixed(0)} kB; saved ${r.with.savedState.toFixed(0)} kB, without it ${r.without.savedState.toFixed(0)} kB`);
-  const row = (x) => `average ${f(pr(r[x].short))} median ${f(kv(r[x].short, 0.5))} p99 ${f(kv(r[x].short, 0.99))} max ${f(kv(r[x].short, 1))}`;
-  console.log(`seed ${s}: with recording ${row('with')} | without ${row('without')} | without, second time ${row('sum')} | events ${r.with.events}, reef ${equally ? 'identical' : 'DIFFERENT'}`);
+    console.log(
+      `history: ${r.with.full.v} samples, ${r.with.full.u} events, ${r.with.full.kB.toFixed(0)} kB; saved ${r.with.savedState.toFixed(0)} kB, without it ${r.without.savedState.toFixed(0)} kB`,
+    );
+  const row = (x) =>
+    `average ${f(pr(r[x].short))} median ${f(kv(r[x].short, 0.5))} p99 ${f(kv(r[x].short, 0.99))} max ${f(kv(r[x].short, 1))}`;
+  console.log(
+    `seed ${s}: with recording ${row('with')} | without ${row('without')} | without, second time ${row('sum')} | events ${r.with.events}, reef ${equally ? 'identical' : 'DIFFERENT'}`,
+  );
 }
 await b.close();
 const stream = (a) => a.map(f).join(' ');
-console.log(`step, average over seeds: with recording ${stream(all.with)} | without ${stream(all.without)} | without, second time ${stream(all.sum)}`);
-console.log(`the same step with recording − without, median over seeds: ${stream(all.pair)}; noise (second without − without): ${stream(all.pairNoise)}`);
-console.log(`a step that saves (${all.ul.with.length}×), median: with recording ${f(kv(all.ul.with, 0.5))} | without ${f(kv(all.ul.without, 0.5))} | without, second time ${f(kv(all.ul.sum, 0.5))}`);
+console.log(
+  `step, average over seeds: with recording ${stream(all.with)} | without ${stream(all.without)} | without, second time ${stream(all.sum)}`,
+);
+console.log(
+  `the same step with recording − without, median over seeds: ${stream(all.pair)}; noise (second without − without): ${stream(all.pairNoise)}`,
+);
+console.log(
+  `a step that saves (${all.ul.with.length}×), median: with recording ${f(kv(all.ul.with, 0.5))} | without ${f(kv(all.ul.without, 0.5))} | without, second time ${f(kv(all.ul.sum, 0.5))}`,
+);
 for (const [k, a] of Object.entries(all.moment)) console.log(`${k}: median ${f(kv(a, 0.5))}, p99 ${f(kv(a, 0.99))}`);
 process.exit(wrong ? 1 : 0);

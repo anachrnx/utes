@@ -2,7 +2,7 @@
 // A part of a scenario name as a parameter runs only that one: node tests/sound.mjs music
 // The iPhone is only imitated: a tap may start sound, a drag may not, and without the "playback" mode the silent mode mutes it.
 import { PREP } from './compare-renderers.mjs';
-import { chromium } from './browser-pool.mjs';
+import { chromium, withoutDrawing, lighten } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
@@ -17,13 +17,10 @@ const srv = http.createServer((q, r) => {
   }
   let t = fs.readFileSync(f);
   if (u == '/')
-    t = t
-      .toString()
-      .replace('BAKE = 4096', 'BAKE=256')
-      .replace(
-        'requestAnimationFrame(mainLoop)})</script>',
-        'window.__sn=()=>FRAME_NO;window.__voice=()=>voiceTarget+","+musicTarget;requestAnimationFrame(mainLoop)})</script>',
-      );
+    t = lighten(t.toString()).replace(
+      'requestAnimationFrame(mainLoop)})</script>',
+      'window.__sn=()=>FRAME_NO;window.__voice=()=>voiceTarget+","+musicTarget;requestAnimationFrame(mainLoop)})</script>',
+    );
   r.setHeader('content-type', f.endsWith('.js') ? 'text/javascript' : 'text/html');
   r.end(t);
 });
@@ -115,6 +112,8 @@ const Z = [
     { iphone: true },
     async (p) => {
       await openMenu(p);
+      await tapAt(p, '#z_settings'); // sound is in Settings
+      await p.waitForTimeout(600);
       await pull(p, id, 0.05, 0.6);
       await hears(p);
       await pull(p, id, 0.6, 0);
@@ -196,17 +195,21 @@ const Z = [
     },
   ],
 ];
+const queueList = Z.filter(([n]) => !process.argv[2] || n.includes(process.argv[2]));
+if (!queueList.length)
+  throw Error(`"${process.argv[2]}” does not match any script, there are: ${Z.map(([n]) => n).join(' | ')}`);
 let bad = 0;
 const b = await chromium.launch({
   args: PREP,
 });
-for (const [kind, o, f] of Z.filter(([n]) => !process.argv[2] || n.includes(process.argv[2]))) {
+for (const [kind, o, f] of queueList) {
   const c = await b.newContext({ viewport: { width: 390, height: 700 }, hasTouch: true, locale: 'cs-CZ' }),
     p = await c.newPage(),
     ch = [];
   p.setDefaultTimeout(30000);
   p.on('pageerror', (e) => ch.push(e.message));
   try {
+    await withoutDrawing(p);
     await p.addInitScript(PREPARE, o);
     await p.goto(`http://localhost:${srv.address().port}/?webgl${o.address || ''}`);
     await p.waitForFunction(() => window.__sn && __sn() > 1, null, { polling: 200 });

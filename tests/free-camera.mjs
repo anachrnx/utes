@@ -10,8 +10,9 @@ if (!S.includes(HOOK)) throw Error('the build has changed');
 const F = Buffer.from(
     S.replace(
       HOOK,
-      `window.__k=()=>{const v=layers().at(-1);return{y:EYE[1],z:EYE[2],d:FREE_DIST||79,picture:v&&v.a.pose?v.a.pose.d:0,overscan:OVERLAP[0]}};` +
-        `window.__original=()=>({waits:standing,remaining:Math.abs(whereTo.cx-whereTo.x)*50+Math.abs(whereTo.cy-whereTo.y)});window.__send=(y)=>{whereTo.cy=y};` + HOOK,
+      `window.__k=()=>{const v=layers().at(-1);return{y:EYE[1],z:EYE[2],d:FREE_DIST||79,picture:v&&v.a.pose?Math.max(v.a.pose.d,v.za?v.b.pose.d:0):0,overscan:OVERLAP[0]}};` +
+        `window.__original=()=>({waits:standing,remaining:Math.abs(whereTo.cx-whereTo.x)*50+Math.abs(whereTo.cy-whereTo.y)});window.__send=(y)=>{whereTo.cy=y};` +
+        HOOK,
     ),
   ),
   srv = http.createServer((q, r) => {
@@ -35,7 +36,8 @@ try {
   await p.waitForFunction(() => window.__k, null, { polling: 200 });
   await p.waitForTimeout(4000);
   const s = await c.newCDPSession(p),
-    T = (type, pts) => s.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) }),
+    T = (type, pts) =>
+      s.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) }),
     K = () => p.evaluate(() => __k()),
     calm = (ms) => p.waitForTimeout(ms),
     pull = async (x0, y0, x1, y1) => {
@@ -60,7 +62,7 @@ try {
       }
       await T('touchEnd', []);
     };
-  // zooming out: the shot never exceeds the finished picture
+  // zooming out: the shot never exceeds the finished picture; under the sharp picture the whole reef is a backup, it counts too
   await p.evaluate(() => {
     window.__l = [];
     const t0 = performance.now(),
@@ -74,7 +76,11 @@ try {
   await calm(4700);
   const l = (await p.evaluate(() => __l)).filter((x) => x.picture > 0),
     best = Math.max(...l.map((x) => (x.d * x.overscan) / x.picture));
-  over('when zooming out the camera does not outrun the drawn picture', l.length > 20 && best <= 1.03, `at most ${best.toFixed(2)}, frames ${l.length}`);
+  over(
+    'when zooming out the camera does not outrun the drawn picture',
+    l.length > 20 && best <= 1.03,
+    `at most ${best.toFixed(2)}, frames ${l.length}`,
+  );
   over('zooming out reaches the whole reef', l.at(-1).d > 200, `${l.at(-1).d.toFixed(0)} cm`);
   // diagonal turning and zooming
   let maxY = -1e9,
@@ -90,7 +96,11 @@ try {
     await fingers(480, 160, 8);
     await calm(450);
   }
-  over('turning and zooming do not throw the camera above the surface', maxY < 60, `at most ${maxY.toFixed(0)} cm, surface 74`);
+  over(
+    'turning and zooming do not throw the camera above the surface',
+    maxY < 60,
+    `at most ${maxY.toFixed(0)} cm, surface 74`,
+  );
   over('the camera does not run away into the distance', maxD < 300, `${maxD.toFixed(0)} cm`);
   // up on purpose and back again
   await fingers(150, 500);
@@ -128,9 +138,15 @@ try {
           await D('touchMove', [[(x -= 22), (y -= 60)]]);
           await q.waitForTimeout(12);
         }
-      await D('touchStart', [[x, y], [x, y + 150]]);
+      await D('touchStart', [
+        [x, y],
+        [x, y + 150],
+      ]);
       for (let n = 1; n <= 8; n++) {
-        await D('touchMove', [[x, y], [x, y + 150 + n * 6]]);
+        await D('touchMove', [
+          [x, y],
+          [x, y + 150 + n * 6],
+        ]);
         await q.waitForTimeout(16);
       }
       await D('touchEnd', []);
@@ -142,7 +158,11 @@ try {
     }),
   );
   for (const r of fromRun)
-    over(`${r.kind}: the game waits for nothing`, !r.waits && r.remaining < 0.1, `waits ${r.waits}, left ${r.remaining.toFixed(1)}`);
+    over(
+      `${r.kind}: the game waits for nothing`,
+      !r.waits && r.remaining < 0.1,
+      `waits ${r.waits}, left ${r.remaining.toFixed(1)}`,
+    );
   over('no errors on the page', !ch.length, ch.slice(0, 2).join(' | '));
 } finally {
   await b.close();

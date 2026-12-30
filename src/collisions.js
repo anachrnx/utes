@@ -146,7 +146,7 @@ const CORAL_FIELDS = {},
 let COLLIDERS = null,
   colliderMatrix = '';
 const refreshColliders = () => {
-  const k = CORALS.length + '/' + DAYS;
+  const k = CORALS.length + '/' + DAYS + '/' + CORAL_LOSS;
   if (COLLIDERS && k == colliderMatrix) return;
   colliderMatrix = k;
   ROCK_FIELD = ROCK_FIELD || fieldFrom(DATA.reef, [-46, -176, -46], [50, 56, 40], 1.5, 2);
@@ -345,7 +345,8 @@ function touchU(F, limbFade) {
   if (sk)
     for (let i = 0; i < K.n; i++) {
       const q = fieldV(ROCK_FIELD, F.p[0] + B[i * 4], F.p[1] + B[i * 4 + 1], F.p[2] + B[i * 4 + 2]);
-      if (q && q[0] - B[i * 4 + 3] - limbFade < REEF_CONTACT.m) takeIt(q[0] - B[i * 4 + 3] - limbFade, i, q[1], q[2], q[3], null);
+      if (q && q[0] - B[i * 4 + 3] - limbFade < REEF_CONTACT.m)
+        takeIt(q[0] - B[i * 4 + 3] - limbFade, i, q[1], q[2], q[3], null);
     }
   for (const C of COLLIDERS) {
     const x = F.p[0] - C.s[0],
@@ -407,7 +408,16 @@ function bodyV(F, p, yaw, pit = 0) {
     z = Math.sin(yaw),
     a = Math.cos(pit),
     b = Math.sin(pit),
-    G = { n: F.n, d: F.d, k: F.k, len: F.len, small: F.small, trialRun: true, p, MF: [-c * a * s, -b * s, -z * a * s, 0, -c * b * s, a * s, -z * b * s] };
+    G = {
+      n: F.n,
+      d: F.d,
+      k: F.k,
+      len: F.len,
+      small: F.small,
+      trialRun: true,
+      p,
+      MF: [-c * a * s, -b * s, -z * a * s, 0, -c * b * s, a * s, -z * b * s],
+    };
   pocket(G);
   return G;
 }
@@ -439,7 +449,9 @@ function pushAway(F, n, j, p) {
   F.oo = clampTo(-1.3, 1.3, (F.oo || 0) + dot(n, s) * Math.min(1, j * 0.09)); // the body bends after a blow
 }
 const speedV = (F, n) =>
-  F.small ? dot(F.cv, n) : F.v * dot(F.f, n) + dot(F.collide, n) + (F.dr ? dot(F.dr, n) : 0) + (F.from ? dot(F.from, n) : 0);
+  F.small
+    ? dot(F.cv, n)
+    : F.v * dot(F.f, n) + dot(F.collide, n) + (F.dr ? dot(F.dr, n) : 0) + (F.from ? dot(F.from, n) : 0);
 // the component that pushes into the obstacle simply disappears: sliding along it stays
 const stopIt = (F, n) => {
   for (const q of [F.dr, F.from]) {
@@ -452,8 +464,7 @@ function spacing(dtTotal) {
   refreshColliders();
   const V = [];
   for (const F of FISH) if (!F.outside && !F.caught && !F.waits && F.stationIndex === undefined) V.push(F);
-  for (const h of SCHOOLS)
-    if (schoolAlive(h)) for (const F of h.F) if (!F.outside && !F.caught && !F.waits) V.push(F);
+  for (const h of SCHOOLS) if (schoolAlive(h)) for (const F of h.F) if (!F.outside && !F.caught && !F.waits) V.push(F);
   for (const F of V) {
     const dt = F.time || dtTotal,
       ut = Math.exp(-dt * 2.3),
@@ -705,7 +716,8 @@ function liveHit(F, dt) {
     F.wants = tr > 0.1 ? 0 : clampTo(-1.4, 1.4, e);
     F.pit += (clampTo(-0.35, 0.35, Q.n[1] * 0.5) - F.pit) * (1 - Math.exp(-dt * 2.5));
     // whoever a lunging predator hits (over 100 cm/s) jumps aside, but does not take over its speed
-    const v = (Q.who ? 4 + Math.min(Q.s, 20) * 0.7 : 1.5 + 4 * ss(0.4, 1.1, t)) * kl * clampTo(0.15, 1, Math.cos(e) + 0.45);
+    const v =
+      (Q.who ? 4 + Math.min(Q.s, 20) * 0.7 : 1.5 + 4 * ss(0.4, 1.1, t)) * kl * clampTo(0.15, 1, Math.cos(e) + 0.45);
     F.v += (v - F.v) * (1 - Math.exp(-dt * (Q.who ? 5 : 2.5)));
     takeShot(F, Q.who || t > 0.6 ? 0.85 : 0.25, dt);
     if (Q.who) {
@@ -844,9 +856,10 @@ function clingTo(u, n) {
     u: norm(addScaled(n, [0, 0.5, 0.1], 1)),
     f: rn() * 6,
     b: u.c.b,
-    day: DAYS + 1,
+    day: reefDay() + 1,
   };
   addCoral(q);
+  ecoEvent('new_coral', q.kind, '', q.p, 0.7);
   growth();
   if (!PREVIEW && !(typeof FILM_RUNNING != 'undefined' && FILM_RUNNING)) {
     (ST.fresh = ST.fresh || []).push(q);
@@ -886,14 +899,14 @@ function fragmentMesh(u8, V, L_, c) {
   const P = [],
     I = [],
     nv = new Map(),
-    B = COLORS[c.kind],
-    b = B
-      ? B[Math.floor(c.b * B.length)]
-      : [
-          [0.3, 0.15, 0.06],
-          [0.45, 0.26, 0.12],
-          [0.5, 0.42, 0.62],
-        ],
+    scan = !c.bar,
+    b =
+      c.bar ||
+      [
+        [0.3, 0.15, 0.06],
+        [0.45, 0.26, 0.12],
+        [0.5, 0.42, 0.62],
+      ].map((q) => q.map((v, j) => v * scanShade(c)[j])),
     point = (i) => {
       if (nv.has(i)) return nv.get(i);
       const o = 20 + i * 20,
@@ -903,7 +916,7 @@ function fragmentMesh(u8, V, L_, c) {
         f = d.getInt8(o + 9) / 127;
       const z = 1 - Math.abs(e) - Math.abs(f);
       if (z < 0) [e, f] = [(1 - Math.abs(f)) * (e < 0 ? -1 : 1), (1 - Math.abs(e)) * (f < 0 ? -1 : 1)];
-      const x = B ? E[0] : 0.4,
+      const x = scan ? 0.4 : E[0],
         y = c.kind == 'coral' ? ss(0.12, 0.85, E[2]) : E[2],
         ba = [0, 1, 2].map((j) => lerp1(lerp1(b[0][j], b[1][j], x), b[2][j], y)),
         r = P.length / 10;

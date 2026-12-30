@@ -106,6 +106,117 @@ const COLORS = {
     ],
   ],
 };
+// The second row of colours: half of the colonies of every species have a richer shade (blue and turquoise branching coral, bright green
+// brain coral…). Which row it is follows from the rest of the number c.b, so a coral keeps its colour for its whole life and changes it only when it is replaced.
+const BLEACHED_COLORS = {
+  branch: [
+    [
+      [0.08, 0.13, 0.32],
+      [0.14, 0.23, 0.5],
+      [0.58, 0.78, 1.0],
+    ],
+    [
+      [0.04, 0.23, 0.19],
+      [0.08, 0.38, 0.31],
+      [0.62, 0.98, 0.76],
+    ],
+    [
+      [0.27, 0.09, 0.36],
+      [0.42, 0.16, 0.53],
+      [0.92, 0.66, 1.0],
+    ],
+  ],
+  brain: [
+    [
+      [0.045, 0.16, 0.05],
+      [0.2, 0.46, 0.11],
+      [0.3, 0.42, 0.14],
+    ],
+    [
+      [0.17, 0.04, 0.03],
+      [0.54, 0.17, 0.07],
+      [0.42, 0.2, 0.1],
+    ],
+    [
+      [0.11, 0.045, 0.18],
+      [0.2, 0.42, 0.25],
+      [0.26, 0.2, 0.32],
+    ],
+  ],
+  plate: [
+    [
+      [0.44, 0.17, 0.03],
+      [0.58, 0.27, 0.05],
+      [0.95, 0.76, 0.42],
+    ],
+    [
+      [0.04, 0.2, 0.19],
+      [0.09, 0.33, 0.31],
+      [0.58, 0.92, 0.84],
+    ],
+    [
+      [0.38, 0.08, 0.2],
+      [0.52, 0.15, 0.3],
+      [0.96, 0.66, 0.82],
+    ],
+  ],
+  sponge: [
+    [
+      [0.58, 0.15, 0.03],
+      [0.74, 0.25, 0.05],
+      [0.84, 0.4, 0.14],
+    ],
+    [
+      [0.15, 0.1, 0.38],
+      [0.25, 0.18, 0.52],
+      [0.42, 0.32, 0.68],
+    ],
+  ],
+  mushroom: [
+    [
+      [0.14, 0.1, 0.05],
+      [0.5, 0.39, 0.18],
+      [0.82, 0.76, 0.5],
+    ],
+    [
+      [0.045, 0.11, 0.08],
+      [0.16, 0.4, 0.26],
+      [0.5, 0.84, 0.6],
+    ],
+    [
+      [0.09, 0.05, 0.13],
+      [0.32, 0.21, 0.46],
+      [0.7, 0.57, 0.86],
+    ],
+  ],
+  fan: [
+    [
+      [0.42, 0.03, 0.12],
+      [0.58, 0.07, 0.21],
+      [0.72, 0.18, 0.35],
+    ],
+    [
+      [0.62, 0.38, 0.03],
+      [0.78, 0.52, 0.08],
+      [0.86, 0.64, 0.2],
+    ],
+    [
+      [0.19, 0.06, 0.4],
+      [0.33, 0.12, 0.56],
+      [0.52, 0.26, 0.72],
+    ],
+  ],
+};
+// colour of one colony: the row by the rest of the number b and a slightly different brightness, so that two next to each other are not the same
+const coralColor = (kind, b) => {
+  const A = COLORS[kind],
+    x = b * A.length,
+    i = Math.min(A.length - 1, Math.floor(x)),
+    z = x - i,
+    q = BLEACHED_COLORS[kind] && z >= 0.5 ? BLEACHED_COLORS[kind][i] : A[i],
+    j = 0.88 + 0.24 * ((z * 7.3) % 1);
+  return [q[0].map((v) => v * j), q[1].map((v) => v * j), q[2]];
+};
 const FLUO = {
     branch: [0.12, 0.75, 0.3],
     brain: [0.1, 1.1, 0.32],
@@ -152,12 +263,27 @@ const TURNOVER = 9,
     c.day = 200 + (((c.i * 29) % n) + m * n) * TURNOVER;
     c.b = (c.b0 + 0.37 * (m + 1)) % 1;
   };
+// How many days of growth a weak reef took from the corals (ECO.loss). A young coral falls behind in growth, a reef that is weak for long also shrinks a little;
+// a healthy reef catches up again.
+// How overgrown the rock is: bare light limestone at the start, over months pink algae cover it and after half a year colourful
+// coats of sponges and corals. A weak reef gets overgrown more slowly. 0.42 is a healthy reef sixty days old.
+const rockAge = () => (1 - Math.exp(-Math.max(0, DAYS) / 110)) * (0.55 + 0.45 * smooth01((ECO_VIEW.k - 0.35) / 0.4));
+let CORAL_LOSS = 0,
+  growthDay = -1; // for which age of the reef the computed sizes are valid
+const CORAL_LOSS_MAX = 40;
 function growth() {
+  growthDay = DAYS;
   for (const c of CORALS) {
     turnover(c);
-    const v = DAYS - c.day;
+    if (c.colorB !== c.b && COLORS[c.kind]) {
+      c.colorB = c.b;
+      c.bar = coralColor(c.kind, c.b);
+    }
+    const age = DAYS - c.day,
+      v = age < 0 ? age : Math.max(age * 0.3, age - CORAL_LOSS);
     c.v = v < 0 ? 0 : c.hl ? 0.7 + 0.3 * smooth01(DAYS / 24) : 0.34 + 0.66 * (1 - Math.exp(-v / 7));
-    if (c.v) c.v *= 1 + 0.26 * (1 - Math.exp(-Math.max(0, v - 25) / 130));
+    if (c.v)
+      c.v *= (1 + 0.26 * (1 - Math.exp(-Math.max(0, v - 25) / 130))) * (1 - 0.14 * (CORAL_LOSS / CORAL_LOSS_MAX) ** 2);
     const k = c.k * c.v,
       y = c.u,
       q = Math.abs(y[1]) < 0.95 ? norm(cross([0, 1, 0], y)) : [1, 0, 0],
@@ -208,7 +334,14 @@ const BK = [
   [0.72, 1.15, 0.75],
   [1.15, 0.78, 1.05],
   [1.1, 0.95, 0.7],
+  // second row: blue, turquoise, purple and orange
+  [0.6, 0.86, 1.4],
+  [0.55, 1.2, 1.12],
+  [1.0, 0.68, 1.42],
+  [1.34, 0.76, 0.5],
 ];
+// a scanned coral has its colour in the image, colonies differ only by the shade that multiplies it
+const scanShade = (c) => (c.hl ? BK[0] : BK[Math.floor(c.b * 4) + ((c.b * 4) % 1 >= 0.5 ? 4 : 0)]);
 const POLY = { brain: [1.25, 0.44], plate: [1.35, 0.34], branch: [1.75, 0.24], fan: [2.0, 0.22] };
 const WHOLE = { k: null, u: null, nc: false };
 const bled = (c) => {
@@ -256,7 +389,7 @@ function corals(s, scar = ECO_VIEW.scar) {
         uSh: 0,
         uHli: coralSilt(c),
         uBle: bled(c),
-        uC1: c.hl ? BK[0] : BK[Math.floor(c.b * 4)],
+        uC1: scanShade(c),
         uPat: c.hl ? 0 : 1,
         ...breaks(c, scar),
       });
@@ -268,8 +401,7 @@ function corals(s, scar = ECO_VIEW.scar) {
         un({ ...s, uDet: T_DET });
         b = 't';
       }
-      const q = COLORS[c.kind],
-        a = q[Math.floor(c.b * q.length)],
+      const a = c.bar,
         t = TV[c.kind];
       un({
         uM: c.M,

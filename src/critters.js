@@ -7,11 +7,20 @@ const REEF_DETAILS = (() => {
   return A;
 })();
 let sD = 77;
-const dn = () => (sD = (sD * 16807) % 2147483647) / 2147483647; // its own randomness: the small inhabitants live in the same place every time
-const aroundA = (p, r, f = () => true) =>
-  REEF_DETAILS.filter(
-    (a) => Math.abs(a.p[1] - p[1]) < r && Math.hypot(a.p[0] - p[0], a.p[1] - p[1], a.p[2] - p[2]) < r && f(a),
-  );
+const dn = () => (sD = (sD * 16807) % 2147483647) / 2147483647; // its own random numbers: small inhabitants live in the same place every time
+// coordinates one after another: the search around an animal goes through thousands of places all the time and the first axis rules out most of them
+const ANCHOR_POINTS = Float32Array.from(REEF_DETAILS.flatMap((a) => a.p)),
+  aroundA = (p, r, f) => {
+    const o = [];
+    for (let i = 0, j = 0; i < REEF_DETAILS.length; i++, j += 3) {
+      const y = ANCHOR_POINTS[j + 1] - p[1];
+      if (y >= r || y <= -r) continue;
+      const x = ANCHOR_POINTS[j] - p[0];
+      if (x >= r || x <= -r) continue;
+      if (Math.hypot(x, y, ANCHOR_POINTS[j + 2] - p[2]) < r && (!f || f(REEF_DETAILS[i]))) o.push(REEF_DETAILS[i]);
+    }
+    return o;
+  };
 // a place the viewer really sees: neither rock nor any coral hides it, not even once it has grown
 const uncovered = (a) => {
   const o = [-4, a.p[1] + 2, 79],
@@ -481,7 +490,7 @@ const WORMS = (() => {
           M = c.M || [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
           k = Math.hypot(M[0], M[1], M[2]) || 1,
           N = [0, 1, 2].map((j) => (M[j] * m[0] + M[4 + j] * m[1] + M[8 + j] * m[2]) / k);
-        if (N[2] < 0.3 || N[1] < -0.25 || w.some((x) => Math.hypot(...x.q.map((v, j) => v - q[j])) < 2.3)) continue;
+        if (N[2] < 0.3 || N[1] < -0.25 || w.some((x) => dist(x.q, q) < 2.3)) continue;
         w.push({ q, m, ot: dn() * 6.28, k: 0.76 + dn() * 0.46, b: CB[(dn() * CB.length) | 0], e: 1, s: 0, f: dn() });
       }
       G.push({ c, w, day: c.day + 5 });
@@ -497,7 +506,7 @@ const WORMS = (() => {
     const w = [];
     for (let i = 0; i < 80 && w.length < 4 && o.length; i++) {
       const a = o[(dn() * o.length) | 0];
-      if (w.some((q) => Math.hypot(...q.p.map((v, j) => v - a.p[j])) < 2.4)) continue;
+      if (w.some((q) => dist(q.p, a.p) < 2.4)) continue;
       w.push({
         p: a.p,
         n: a.n,
@@ -529,7 +538,7 @@ const placeWorm = () => {
     }
     for (const w of g.w) w.M = matD(w.p, norm(w.n.map((v, i) => v + [0, 0.25, 0.35][i])), w.ot, w.k);
     g.p = [0, 1, 2].map((j) => g.w.reduce((a, w) => a + w.p[j], 0) / g.w.length);
-    g.rr = Math.max(...g.w.map((w) => Math.hypot(...w.p.map((v, j) => v - g.p[j])))) + 2;
+    g.rr = Math.max(...g.w.map((w) => dist(w.p, g.p))) + 2;
   }
 };
 const filePath = (a, target, step, n, f = () => true) => {
@@ -540,7 +549,7 @@ const filePath = (a, target, step, n, f = () => true) => {
     let b = null,
       bs = -1e9;
     for (const q of o) {
-      const s = target(q, a) - Math.hypot(...q.p.map((v, j) => v - t.p[j])) * 0.03;
+      const s = target(q, a) - dist(q.p, t.p) * 0.03;
       if (s > bs) {
         bs = s;
         b = q;
@@ -564,9 +573,11 @@ const onTheWay = (C, u) => {
 // an urchin has long spines around it: their whole reach has to stay outside the corals, grown ones too, along its whole path. It is measured to the vertices of the real shapes
 const SPINES = (() => {
   const d0 = DAYS,
+    u0 = CORAL_LOSS,
     M = {},
     O = [];
   DAYS = 199;
+  CORAL_LOSS = 0;
   growth();
   for (const c of CORALS) {
     if (c.hl || c.kind == 'anemone') {
@@ -585,9 +596,10 @@ const SPINES = (() => {
     const m = c.M,
       B = M[c.kind].map((q) => [0, 1, 2].map((j) => m[j] * q[0] + m[4 + j] * q[1] + m[8 + j] * q[2] + m[12 + j])),
       p = [0, 1, 2].map((j) => m[12 + j]);
-    O.push({ p, r: Math.max(...B.map((q) => Math.hypot(...q.map((v, j) => v - p[j])))), B, t: 0 });
+    O.push({ p, r: Math.max(...B.map((q) => dist(q, p))), B, t: 0 });
   }
   DAYS = d0;
+  CORAL_LOSS = u0;
   growth();
   return O;
 })();
@@ -614,11 +626,7 @@ const STATIONS = (() => {
     if (y > -4 || y < -26 || x < -22 || x > 6 || z < -6 || a.n[2] < 0.2 || a.n[1] < 0.2) continue;
     const q = a.p.map((v, i) => v + a.n[i] * 9 + (i == 2 ? 3 : 0)),
       s =
-        a.O +
-        a.n[1] * 0.5 +
-        z * 0.02 +
-        Math.min(8, clearance(...q)) * 0.12 +
-        Math.min(16, Math.hypot(...a.p.map((v, i) => v - ANEMONE.p[i]))) * 0.06;
+        a.O + a.n[1] * 0.5 + z * 0.02 + Math.min(8, clearance(...q)) * 0.12 + Math.min(16, dist(a.p, ANEMONE.p)) * 0.06;
     if (s > bs) {
       bs = s;
       b = a;
@@ -684,8 +692,7 @@ const URCHINS = [
     return {
       C: filePath(
         a,
-        (q, z) =>
-          q.O * 1.2 + q.n[1] * 0.5 + q.n[2] * 0.3 + Math.min(12, Math.hypot(...q.p.map((v, j) => v - z.p[j]))) * 0.09,
+        (q, z) => q.O * 1.2 + q.n[1] * 0.5 + q.n[2] * 0.3 + Math.min(12, dist(q.p, z.p)) * 0.09,
         4.2,
         7,
         free,
@@ -730,11 +737,8 @@ const SHRIMPS = STATIONS
         STATIONS.p,
         17,
         (a) => a.n[1] > 0.25 && a.n[2] > 0.05 && a.O > 0.5 && a.p[2] > -8 && uncovered(a),
-      ).sort(
-        (a, b) =>
-          Math.hypot(...a.p.map((v, i) => v - STATIONS.p[i])) - Math.hypot(...b.p.map((v, i) => v - STATIONS.p[i])),
-      );
-      const b = o[0] && o.find((a) => Math.hypot(...a.p.map((v, i) => v - o[0].p[i])) > 5);
+      ).sort((a, b) => dist(a.p, STATIONS.p) - dist(b.p, STATIONS.p));
+      const b = o[0] && o.find((a) => dist(a.p, o[0].p) > 5);
       return [o[0], b].filter(Boolean);
     })().map((a, i) => ({ a, ot: i * 2.6 + 0.4, k: 0.8 - 0.12 * i, f: i * 3 }))
   : [];
@@ -751,11 +755,11 @@ function crumbsStep(dt) {
     if (g.is && Math.abs(g.p[1] - EYE[1]) < stripVisible(45)) {
       const bl = R_.filter((F) => {
         const m = g.rr + (F.len || 18) + 6;
-        return !farAway(F.p, g.p, m) && Math.hypot(...F.p.map((v, i) => v - g.p[i])) < m;
+        return !farAway(F.p, g.p, m) && dist(F.p, g.p) < m;
       });
       for (const w of g.w) {
         w.s -= dt;
-        let scared = scares && Math.hypot(...scares.map((v, i) => v - w.p[i])) < 13;
+        let scared = scares && dist(scares, w.p) < 13;
         if (!scared)
           for (const F of bl) {
             const d = Math.hypot(...w.p.map((v, i) => v - F.p[i] - F.f[i] * (F.len || 0) * 0.4));
@@ -801,7 +805,7 @@ function crumbsStep(dt) {
       }
       if (b) {
         P.b = b;
-        P.L = Math.hypot(...b.p.map((v, i) => v - P.a.p[i]));
+        P.L = dist(b.p, P.a.p);
         P.t = 0;
         P.sm = norm(
           P.sm.map(
@@ -995,11 +999,7 @@ function behavior(dt) {
   } else if (!film && C && STATIONS && calm && (calmT -= dt) < 0) {
     // next is the one troubled most by parasites; a clean fish has no reason to come
     const k = FISH.filter(
-      (F) =>
-        freeSlot(F) &&
-        !F.shelterSpot &&
-        F.needState.parasites > 0.3 &&
-        Math.hypot(...F.p.map((v, i) => v - STATIONS.p[i])) < 70,
+      (F) => freeSlot(F) && !F.shelterSpot && F.needState.parasites > 0.3 && dist(F.p, STATIONS.p) < 70,
     ).sort((a, b) => b.needState.parasites - a.needState.parasites)[0];
     if (k) {
       k.client = true;
@@ -1024,7 +1024,7 @@ function behavior(dt) {
             (G.n == 'yellowTang' || G.n == 'blueTang') &&
             freeSlot(G) &&
             !G.shelterSpot &&
-            Math.hypot(...G.p.map((v, i) => v - A.p[i])) < 27,
+            dist(G.p, A.p) < 27,
         );
         if (G) {
           CHASE = { A, G, t: 2.4 + rn() * 1.4 };
@@ -1041,7 +1041,7 @@ function liveBehavior(F, dt) {
   if (F.cleaned) return (liveCleaner(F, dt), true);
   if (F.client && CALM) {
     const c = toStation(F),
-      l = Math.hypot(...c.map((v, i) => v - F.p[i]));
+      l = dist(c, F.p);
     if (!CALM.arrived && l > 4) swimTo(F, c, dt, clampTo(2, F.rate * 1.15, 1.5 + l * 0.4), { toTask: 1 });
     else {
       if (!CALM.arrived) {
@@ -1119,14 +1119,8 @@ function shelter(F) {
     const p = a.p.map((v, k) => v + a.n[k] * F.len * 0.62),
       o = clearance(...p);
     if (o < F.len * 0.5 || o > F.len * 0.95) continue;
-    if (ANEMONE.v && Math.hypot(...p.map((v, k) => v - ANEMONE.p[k])) < 13 + F.len) continue;
-    if (
-      FISH.some(
-        (G) =>
-          G !== F && G.shelterSpot && Math.hypot(...p.map((v, k) => v - G.shelterSpot.p[k])) < (F.len + G.len) * 1.4,
-      )
-    )
-      continue;
+    if (ANEMONE.v && dist(p, ANEMONE.p) < 13 + F.len) continue;
+    if (FISH.some((G) => G !== F && G.shelterSpot && dist(p, G.shelterSpot.p) < (F.len + G.len) * 1.4)) continue;
     const cover = [
       [1, 0, 0],
       [-1, 0, 0],
@@ -1135,7 +1129,7 @@ function shelter(F) {
     const s =
       cover * 0.5 -
       a.O * 0.8 -
-      Math.hypot(...p.map((v, k) => v - F.p[k])) * (atNight() ? 0.014 : 0.045) + // by day it hides near the place where it is
+      dist(p, F.p) * (atNight() ? 0.014 : 0.045) + // by day it hides near the place where it is
       (visibleNow &&
       Math.abs(p[1] - EYE[1] + 2) < 13 &&
       Math.abs(p[0] - EYE[0]) < 13 * Math.min(1.6, cv.width / cv.height)
@@ -1224,7 +1218,7 @@ function liveCleaner(F, dt) {
       c = [0, 1, 2].map(
         (i) => G.p[i] + (m[i] * F.cm[0] + m[4 + i] * F.cm[1] + m[8 + i] * F.cm[2] * r * Math.sign(m[10] || 1)) / k,
       ),
-      l = Math.hypot(...c.map((v, i) => v - F.p[i]));
+      l = dist(c, F.p);
     if (l > 2.2) swimTo(F, c, dt, clampTo(3, 11, 2.5 + l * 1.3), { toTask: 1, tight: 1 });
     else hover(F, c, G.yaw + (F.cm[0] > 0 ? 2.7 : 0.4) + Math.sin(T * 5) * 0.12, dt, 5);
   } else {
@@ -1234,7 +1228,7 @@ function liveCleaner(F, dt) {
         dom[1] + 2 + Math.sin(T * 2.5) * 1.3 * z,
         dom[2] + Math.cos(T * 0.42) * 2.5,
       ];
-    swimTo(F, c, dt, clampTo(1.4, 8, Math.hypot(...c.map((v, i) => v - F.p[i])) * 1.1), { toTask: 1, tight: 1 });
+    swimTo(F, c, dt, clampTo(1.4, 8, dist(c, F.p) * 1.1), { toTask: 1, tight: 1 });
   }
   drive(F, dt, 0.6);
 }

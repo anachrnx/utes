@@ -2,7 +2,7 @@
 // The film is only imitated (DIRECTOR.voice) and instead of recordings a 9 kHz tone is sent, where the music does not reach,
 // so it does not matter whether the test browser can play AAC. A part of a scenario name as a parameter runs only that one.
 import { PREP } from './compare-renderers.mjs';
-import { chromium } from './browser-pool.mjs';
+import { chromium, withoutDrawing, lighten, PREP_SW } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
@@ -45,14 +45,11 @@ async function server() {
     }
     let t = u.endsWith('.m4a') ? TONE : fs.readFileSync(f);
     if (u == '/')
-      t = t
-        .toString()
-        .replace('BAKE = 4096', 'BAKE=256')
-        .replace(
-          'requestAnimationFrame(mainLoop)})</script>',
-          'window.__sn=()=>FRAME_NO;window.__vy=NARRATOR;window.__hu=()=>HU?HU.hu.gain.value:0;window.__zv=v=>{soundVolume(v);musicVolume(v)};' +
-            'window.__film=null;window.__play=DIRECTOR.voice;DIRECTOR.voice=()=>window.__film;requestAnimationFrame(mainLoop)})</script>',
-        );
+      t = lighten(t.toString()).replace(
+        'requestAnimationFrame(mainLoop)})</script>',
+        'window.__sn=()=>FRAME_NO;window.__vy=NARRATOR;window.__hu=()=>HU?HU.hu.gain.value:0;window.__zv=v=>{soundVolume(v);musicVolume(v)};' +
+          'window.__film=null;window.__play=DIRECTOR.voice;DIRECTOR.voice=()=>window.__film;requestAnimationFrame(mainLoop)})</script>',
+      );
     r.setHeader('content-type', u.endsWith('.json') ? 'application/json' : 'text/html');
     r.end(t);
   });
@@ -265,8 +262,10 @@ const Z = [
   ],
 ];
 let bad = 0;
-const b = await chromium.launch({ args: PREP }),
-  queueList = Z.filter(([n]) => !process.argv[2] || n.includes(process.argv[2]));
+const queueList = Z.filter(([n]) => !process.argv[2] || n.includes(process.argv[2]));
+if (!queueList.length)
+  throw Error(`"${process.argv[2]}” does not match any script, there are: ${Z.map(([n]) => n).join(' | ')}`);
+const b = await chromium.launch({ args: PREP });
 async function tryIt([kind, prefs, f]) {
   const S = await server(),
     c = await b.newContext({ viewport: { width: 390, height: 700 }, hasTouch: true }),
@@ -275,6 +274,7 @@ async function tryIt([kind, prefs, f]) {
   p.setDefaultTimeout(30000);
   p.on('pageerror', (e) => ch.push(e.message));
   try {
+    await withoutDrawing(p);
     await p.addInitScript(PREPARE, prefs);
     await p.goto(`http://localhost:${S.srv.address().port}/?webgl`);
     await p.waitForFunction(() => window.__sn && __sn() > 1, null, { polling: 200 });
@@ -290,7 +290,8 @@ async function tryIt([kind, prefs, f]) {
   S.srv.close();
 }
 await Promise.all(
-  Array.from({ length: 4 }, async () => {
+  // without a graphics card four pages next to each other do not load in time
+  Array.from({ length: PREP === PREP_SW ? 1 : 4 }, async () => {
     while (queueList.length) await tryIt(queueList.shift());
   }),
 );

@@ -1,6 +1,7 @@
 // ---------- panel: frame counter and basic settings. It exists only when started with the panel, otherwise nothing is written on the screen
 const PANEL = H.has('panel');
-let menuClose = () => {}; // closes the menu from outside, for example when a film starts
+let menuClose = () => {}, // closes the menu from outside, for example when a film starts
+  menuAtlas = () => {}; // opens the menu at the description of a creature
 let weatherS = 0,
   weatherT = 0,
   weatherM = 0,
@@ -107,7 +108,7 @@ if (PANEL) {
       $('pb').setAttribute('aria-expanded', true);
       if (typeof sideMenuState == 'function') sideMenuState(true);
       show();
-      farther();
+      updateMore();
       ((e && e.key) || (e && e.detail === 0) ? $('z_' + tab.dataset.s) || $('p_back') : tab).focus({
         preventScroll: true,
       });
@@ -173,48 +174,76 @@ if (PANEL) {
     });
   // ---- tabs: the sheet stands on the bottom and changes only its height, so the tabs stay under the thumb
   const CONTENT_EL = p.querySelector('.ob'),
-    farther = () =>
+    updateMore = () =>
       CONTENT_EL.classList.toggle(
         'farther',
         CONTENT_EL.scrollHeight - CONTENT_EL.clientHeight - CONTENT_EL.scrollTop > 4,
       );
-  CONTENT_EL.onscroll = farther;
+  CONTENT_EL.onscroll = updateMore;
   const TABS = [...p.querySelectorAll('[role=tab]')],
     REDUCED_MOTION = matchMedia('(prefers-reduced-motion:reduce)');
   let growing = null;
-  const createTex = (k, f) => {
-    if (tab.dataset.s == k) return;
-    const a = tab.offsetHeight;
+  // screens with text and details of the picture open from Settings and the Back button leads where the player came from
+  const PAGES = new Map([
+      ...ABOUT_APP.pages.map((s) => [s.k, tx(`page.${s.k}.title`)]),
+      ['picture', tx('picture.title')],
+    ]),
+    SCROLLED = {}; // where each tab was scrolled to
+  // f: select the tab too (arrows on the keyboard), kb: it came from the keyboard, so the selection frame is visible
+  const openTab = (k, f, kl = false) => {
+    const previous = tab.dataset.s;
+    if (previous == k) return;
+    const a = tab.offsetHeight,
+      isPage = PAGES.has(k);
     if (growing) growing.cancel(); // otherwise the target height would be measured in the middle of the last transition
+    SCROLLED[previous] = CONTENT_EL.scrollTop;
     tab.dataset.s = k;
     for (const z of TABS) {
-      const j = z.id == 'z_' + k;
+      const j = z.id == 'z_' + (isPage ? 'settings' : k);
       z.setAttribute('aria-selected', j);
       z.tabIndex = j ? 0 : -1;
       if (j && f) z.focus();
     }
     for (const x of CONTENT_EL.children) x.hidden = x.id != 's_' + k;
-    const side = PAGES.has(k);
-    if (side) TABS[0].tabIndex = 0;
-    $('p_back').hidden = !side;
-    CONTENT_EL.scrollTop = 0;
+    $('p_back').hidden = !isPage;
+    CONTENT_EL.scrollTop = isPage ? 0 : SCROLLED[k] || 0;
+    // a hidden button would lose the keyboard: it moves to Back and after the return again to the row it left from
+    if (isPage) $('p_back').focus({ preventScroll: true, focusVisible: kl });
+    else if (PAGES.has(previous) && !f && document.activeElement != $('z_' + k))
+      p.querySelector(`.from[data-s="${previous}"]`).focus({ preventScroll: true, focusVisible: kl });
     show();
-    farther();
+    updateMore();
     if (!REDUCED_MOTION.matches && PL.layout != 'side')
       growing = tab.animate([{ height: a + 'px' }, { height: tab.offsetHeight + 'px' }], {
         duration: 320,
         easing: 'cubic-bezier(.22,.9,.24,1)',
       });
   };
-  // version, licence and terms each have their own screen and a Back button
-  for (const b of p.querySelectorAll('button[data-s]')) b.onclick = () => createTex(b.dataset.s);
+  for (const b of p.querySelectorAll('button[data-s]')) b.onclick = (e) => openTab(b.dataset.s, false, !e.detail);
   TABS.forEach((z, i) => {
-    z.onclick = () => createTex(z.id.slice(2));
+    z.onclick = () => openTab(z.id.slice(2));
     z.onkeydown = (e) => {
       const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-      if (d) createTex(TABS[(i + d + TABS.length) % TABS.length].id.slice(2), true);
+      if (d) openTab(TABS[(i + d + TABS.length) % TABS.length].id.slice(2), true);
     };
   });
+  // groups of creatures in the Life tab
+  const group = (k) => {
+    syncPick('p_group', k);
+    for (const [j] of ATLAS_GROUPS) $('group_' + j).hidden = j != k;
+    CONTENT_EL.scrollTop = 0;
+    updateMore();
+  };
+  // link from the creature card: opens the menu right at its description
+  menuAtlas = (k) => {
+    const d = $('a_' + k);
+    if (!d) return;
+    if (!opened()) open();
+    openTab('atlas');
+    group(d.closest('.group').id.slice('group_'.length));
+    d.open = true;
+    d.scrollIntoView({ block: 'center' });
+  };
   // on a phone the sheet can be pulled down by the handle or the header
   const pullStart = (e) => {
       if (PL.layout != 'bottom' || pullState) return;
@@ -256,20 +285,21 @@ if (PANEL) {
   ];
   $('pr').innerHTML = R_.map(([k, n, a, b]) => dragSlider('r_' + k, 'o_' + k, n, a, b, 0.1)).join('');
   const pickPoints = (i) => $(i).querySelector('input:checked').value,
-    pickSet = (i, v) => {
+    syncPick = (i, v) => {
       const q = [...$(i).querySelectorAll('input')],
         k = Math.max(
           0,
-          q.findIndex((x) => +x.value == +v && (x.value === '') == (v === '')),
+          q.findIndex((x) => x.value === String(v) || (x.value !== '' && v !== '' && +x.value == +v)),
         );
       q[k].checked = true;
       $(i).style.setProperty('--i', k);
     },
     pickOn = (i, f) =>
       ($(i).onchange = () => {
-        pickSet(i, pickPoints(i));
+        syncPick(i, pickPoints(i));
         f(pickPoints(i));
       }),
+    closeUpText = (i, f) => ($(i).onchange = () => f(+$(i).checked)),
     na = (i, v) => {
       const e = $(i);
       e.value = v;
@@ -322,55 +352,46 @@ if (PANEL) {
       k = [clockText(t), t.getDate(), WEATHER.clouds, WEATHER.rain, $('ob').clientWidth, $('ob').clientHeight].join();
     if (k == skyS) return;
     skyS = k;
-    tab.style.setProperty('--water', `rgba(${skyDraw($('ob_k'), t.getHours() + t.getMinutes() / 60, t, WEATHER)},.80)`);
+    tab.style.setProperty('--water', `rgba(${skyDraw($('ob_k'), t.getHours() + t.getMinutes() / 60, t, WEATHER)},.86)`);
   };
-  const PAGES = new Map(ABOUT_APP.pages.map((s) => [s.k, tx(`page.${s.k}.title`)]));
+  const VERSION = tx(ABOUT_APP.commit ? 'page.versionBuild' : 'page.version', {
+      version: ABOUT_APP.version,
+      commit: ABOUT_APP.commit,
+    }),
+    // what stands in the header of each tab: the title and the line below it
+    HEADER = {
+      more: () => [
+        clockText(NOW()),
+        posC ? weatherS() : tx('header.sky', { daytime: period(NOW()), weather: weatherS() }),
+      ],
+      atlas: () => [
+        tx('atlas.title'),
+        tx('atlas.count', { n: ATLAS_ALL.length, here: ATLAS_ALL.filter((a) => a.tu()).length }),
+      ],
+      coral: () => [
+        age($('p_day').value),
+        tx(
+          'reef.' +
+            (ECO.neglect > 0.5 ? 'ruined' : ECO.k > 0.7 ? 'healthy' : ECO.k > 0.45 ? 'weakening' : 'struggling'),
+        ),
+      ],
+      prefs: () => [tx('settings.title'), VERSION],
+      picture: () => [
+        PAGES.get('picture'),
+        tx('value.renderInfo', {
+          fps: fpsS ? Math.round(fpsS) : '…',
+          renderer: gl.engine || 'WebGL2',
+          width: cv.width,
+          height: cv.height,
+        }),
+      ],
+      lab: () => [
+        tx('lab.title'),
+        `${ENVIRONMENT} · ${ABOUT_APP.version}${ABOUT_APP.commit ? ' · ' + ABOUT_APP.commit : ''}`,
+      ],
+    };
   const headerPart = () => {
-    const s = tab.dataset.s,
-      t = NOW();
-    const [a, b] =
-      s == 'more'
-        ? [clockText(t), posC ? weatherS() : tx('header.sky', { daytime: period(t), weather: weatherS() })]
-        : s == 'fish'
-          ? [tx('summon.title'), tx('summon.hint')]
-          : s == 'atlas'
-            ? [
-                tx('atlas.title'),
-                tx('atlas.count', { n: ATLAS_ALL.length, here: ATLAS_ALL.filter((a) => a.tu()).length }),
-              ]
-            : s == 'coral'
-              ? [
-                  age($('p_day').value),
-                  tx(
-                    'reef.' +
-                      (ECO.neglect > 0.5
-                        ? 'ruined'
-                        : ECO.k > 0.7
-                          ? 'healthy'
-                          : ECO.k > 0.45
-                            ? 'weakening'
-                            : 'struggling'),
-                  ),
-                ]
-              : PAGES.has(s)
-                ? [
-                    PAGES.get(s),
-                    tx(ABOUT_APP.commit ? 'page.versionBuild' : 'page.version', {
-                      version: ABOUT_APP.version,
-                      commit: ABOUT_APP.commit,
-                    }),
-                  ]
-                : [
-                    fpsS ? tx('value.fps', { n: Math.round(fpsS) }) : tx('picture.title'),
-                    fpsS
-                      ? tx('value.renderInfo', {
-                          renderer: gl.engine || 'WebGL2',
-                          ms: fpsM.toFixed(0),
-                          width: cv.width,
-                          height: cv.height,
-                        })
-                      : '',
-                  ];
+    const [a, b] = (HEADER[tab.dataset.s] || (() => [PAGES.get(tab.dataset.s), VERSION]))();
     $('na_h').textContent = a;
     $('na_p').textContent = b;
   };
@@ -393,11 +414,11 @@ if (PANEL) {
       $('o_sound').textContent = SETTINGS.sound ? tx('value.percent', { n: SETTINGS.sound }) : tx('sound.off');
       na('p_music', SETTINGS.music);
       $('o_music').textContent = SETTINGS.music ? tx('value.percent', { n: SETTINGS.music }) : tx('sound.off');
-      pickSet('p_voice', +SETTINGS.narratorOn ? 1 : 0);
-      pickSet('p_blood', +SETTINGS.blood ? 1 : 0);
-      pickSet('pf', SETTINGS.fps);
-      pickSet('pm', SETTINGS.scale);
-      pickSet('p_saving', SETTINGS.saving);
+      $('p_voice').checked = !!+SETTINGS.narratorOn;
+      $('p_blood').checked = !!+SETTINGS.blood;
+      syncPick('pf', SETTINGS.fps);
+      syncPick('pm', SETTINGS.scale);
+      syncPick('p_saving', SETTINGS.saving);
       const t = NOW();
       $('p_time').value = t.getHours() + t.getMinutes() / 60;
       $('p_time').setAttribute('aria-valuetext', clockText(t));
@@ -408,6 +429,7 @@ if (PANEL) {
       atlasShow();
       skyDome();
       headerPart();
+      if (tab.dataset.s == 'lab') labShow();
     },
     save = () => {
       try {
@@ -415,53 +437,57 @@ if (PANEL) {
       } catch (e) {}
       show();
     };
+  const labShow = DEV ? devConnect($, () => ({ fps: fpsS, ms: fpsM })) : () => {};
+  // gauges of the ecosystem in the order in which they stand in the Health tab (menu.js)
   const EK = [
-    [tx('eco.corals'), (e) => e.k],
-    [tx('eco.anemone'), (e) => e.a],
-    [tx('eco.fish'), (e) => e.h],
-    [tx('eco.fed'), (e) => e.s],
-    [tx('eco.plankton'), (e) => e.p],
-    [tx('eco.nutrients'), (e) => e.z],
-    [tx('eco.algae'), ecoAlgae],
-    [tx('eco.murk'), (e) => e.turbidity, 1],
-    [tx('eco.silt'), (e) => e.hl, 1],
-    [tx('eco.neglect'), (e) => e.neglect, 1],
+    (e) => e.k,
+    (e) => e.a,
+    (e) => e.h,
+    (e) => e.s,
+    (e) => e.p,
+    (e) => e.z,
+    ecoAlgae,
+    (e) => e.turbidity,
+    (e) => e.hl,
+    (e) => e.neglect,
   ];
-  $('ek').innerHTML = EK.map(
-    ([n, , z], i) => `<div${z ? ' class="bad"' : ''}><span>${n}</span><i><b id="e${i}"></b></i></div>`,
-  ).join('');
-  // abundance of species: a mark in the middle of the bar would be the usual state, a full bar is overpopulation. The number is the real count of fish on the reef
+  // abundance of species: about two thirds of the bar is the usual state, a full bar is overpopulation. WHO_IS_HERE in menu.js keeps the order. The number is the real count of fish on the reef
   const schoolLines = (j) => () => (schoolKind(j) ? schoolKind(j).F.filter((F) => !F.gone).length : 0),
     redrawAfter = (j) => () =>
       DAYS < PREDATOR_KINDS[j].from ? 0 : j == 'moray' ? +isHere(j) : FISH.filter((F) => F.n == j && !F.leaving).length,
     EN = [
-      [tx('count.chromis'), 'c', schoolLines('chromis')],
-      [tx('count.anthias'), 'a', schoolLines('anthias')],
-      [tx('count.deep'), 'h', schoolLines('flashlight')],
-      [
-        tx('count.grazers'),
-        'b',
-        () => FISH.filter((F) => !F.predatory && !F.atHome && !F.cleaned && !F.leaving && !F.host).length,
-      ],
-      [tx('count.grouper'), 'groupers', redrawAfter('grouper'), 1],
-      [tx('count.lionfish'), 'lionfishes', redrawAfter('lionfish'), 1],
-      [tx('count.trevally'), 'jacks', redrawAfter('jack'), 1],
-      [tx('count.moray'), 'morays', redrawAfter('moray'), 1],
+      ['c', schoolLines('chromis')],
+      ['a', schoolLines('anthias')],
+      ['h', schoolLines('flashlight')],
+      ['b', () => FISH.filter((F) => !F.predatory && !F.atHome && !F.cleaned && !F.leaving && !F.host).length],
+      ['groupers', redrawAfter('grouper')],
+      ['lionfishes', redrawAfter('lionfish')],
+      ['jacks', redrawAfter('jack')],
+      ['morays', redrawAfter('moray')],
     ];
-  $('en').innerHTML = EN.map(
-    ([n, , , d], i) =>
-      `<div${d ? ' class="dr"' : ''}><span>${n} <span id="n${i}"></span></span><i><b id="m${i}"></b></i></div>`,
-  ).join('');
   const ecoShow = () => {
-    EK.forEach(([, f], i) => ($('e' + i).style.transform = `scaleX(${f(ECO).toFixed(3)})`));
-    EN.forEach(([, k, f], i) => {
-      const p = f();
-      $('n' + i).textContent = p;
-      $('m' + i).style.transform = `scaleX(${p ? clampTo(0, 1, ECO.n[k] / 1.4).toFixed(3) : 0})`;
+    EK.forEach((f, i) => {
+      const v = f(ECO);
+      $('e' + i).style.transform = `scaleX(${clampTo(0, 1, v).toFixed(3)})`;
+      $('oe' + i).textContent = tx('value.percent', { n: Math.round(v * 100) });
+    });
+    EN.forEach(([k, f], i) => {
+      const n = f(),
+        e = $('n' + i);
+      e.textContent = n;
+      e.parentElement.classList.toggle('missing', !n);
+      $('m' + i).style.transform = `scaleX(${n ? clampTo(0, 1, ECO.n[k] / 1.4).toFixed(3) : 0})`;
     });
     if (typeof disturbanceRefreshUi == 'function') disturbanceRefreshUi();
   };
   pickOn('p_rate', (v) => (ecoSpeed = +v));
+  $('p_group').onchange = () => group(pickPoints('p_group'));
+  $('p_charts').onclick = () => {
+    const g = researchOpened || 'k'; // in a narrow window switching the mode hides the chart, but the player has just tapped it
+    close();
+    researchSetMode('research');
+    if (researchOpened != g) researchOpenGraph(g);
+  };
   // the language is saved and the page loads again, texts are put together only while the menu is built
   $('p_lang').style.setProperty('--i', LANG == 'cs' ? 0 : 1);
   $('p_lang').onchange = () => changeLang(pickPoints('p_lang'));
@@ -472,12 +498,15 @@ if (PANEL) {
         for (let k = 0; k < 12; k++) ecoEat();
       }
       ecoStep(ECO, { sv: 0.8, storminess: 0, clownfish: DAYS >= 6, year: seasonal() }, 1);
+      ECO_HIST.t += 1;
+      ecoHistorySample(true);
     }
+    reefGrowsOlder(dn);
     show();
     ecoT = 0;
     newLight(1.5);
   };
-  $('p_without').onclick = () => weekOf(0);
+  $('p_neglect').onclick = () => weekOf(0);
   $('p_care').onclick = () => weekOf(1);
   $('p_moon0').onclick = () => weekOf(0, 30);
   $('p_moon1').onclick = () => weekOf(1, 30);
@@ -491,8 +520,8 @@ if (PANEL) {
     musicVolume(SETTINGS.music);
     save();
   };
-  pickOn('p_voice', (v) => {
-    SETTINGS.narratorOn = +v;
+  closeUpText('p_voice', (v) => {
+    SETTINGS.narratorOn = v;
     NARRATOR.toggle(!!SETTINGS.narratorOn);
     save();
   });
@@ -606,18 +635,20 @@ if (PANEL) {
     $('na_h').textContent = age(e.target.value);
   };
   $('p_day').onchange = ageOf;
-  // calling: the drawing floats away, the sheet closes and clears the view
+  // calling: the drawing swims away and the board closes to clear the view. A panel beside the reef covers nothing, so it stays open
   const summon = (i, f) =>
       ($(i).onclick = (e) => {
-        const b = e.currentTarget;
+        const t = e.currentTarget,
+          b = t.closest('.tv') || t;
         if (b.classList.contains('swim')) return;
         b.classList.add('swim');
         f();
         clearTimeout(pressT);
-        pressT = setTimeout(() => close(), REDUCED_MOTION.matches ? 0 : 280);
-        setTimeout(() => b.classList.remove('swim'), 800);
+        if (PL.layout != 'side') pressT = setTimeout(() => close(), REDUCED_MOTION.matches ? 0 : 280);
+        setTimeout(() => b.classList.remove('swim'), 900);
       }),
     host = (k) => () => {
+      if (HOST && HOST.who == k) return; // it is already swimming here, a second time it would only jump to the start of its way
       HOST = null;
       hostWho = k;
       hostWhen = T;
@@ -639,7 +670,15 @@ if (PANEL) {
       whereTo.cy = clampTo(BOTTOM, TOP, STATIONS.p[1] + 2);
     }
   });
-  for (const k of FISH_MENU)
+  for (const k of [
+    'yellowTang',
+    'blueTang',
+    'clownfish',
+    'butterflyfish',
+    'coralButterfly',
+    'powderTang',
+    'parrotfish',
+  ])
     if (k == 'clownfish')
       summon('p_f_clownfish', () => {
         // the clownfish does not leave the anemone, so the picture turns to it; on a young reef there is no anemone with a clownfish yet
@@ -670,8 +709,7 @@ if (PANEL) {
         whereTo.cy = clampTo(BOTTOM, TOP, D[1] + 2);
       }
     });
-  for (const b of p.querySelectorAll('[data-summon]')) b.onclick = () => $(b.dataset.summon).click();
-  $('s_atlas').addEventListener('toggle', farther, true);
+  $('s_atlas').addEventListener('toggle', updateMore, true);
   summon('p_cloud', () => (cloudFrom = T));
   summon('p_starfish', vec('starfish'));
   summon('p_bottle', vec('bottle'));
@@ -693,15 +731,15 @@ if (PANEL) {
     ['collide', 'collision'],
   ])
     summon('p_' + i, () => rockNow(k));
-  rarePanelConnect(summon, { timeAt, age: ageOf, pickSet, $ });
+  rarePanelConnect(summon, { timeAt, age: ageOf, syncPick, $ });
   for (const [k] of R_)
     $('r_' + k).oninput = (e) => {
       SETTINGS[k] = +e.target.value;
       save();
     };
   $('r_sharpness').onchange = () => submitDraw(Ld, 0.4);
-  pickOn('p_blood', (v) => {
-    SETTINGS.blood = +v;
+  closeUpText('p_blood', (v) => {
+    SETTINGS.blood = v;
     save();
   });
   pickOn('pf', (v) => {
@@ -733,12 +771,15 @@ if (PANEL) {
     TIME_SHIFT = TIME_SHIFT0;
     posC = false;
     WEATHER = { ...WEATHER0 };
-    pickSet('p_moon', '');
-    pickSet('p_weather', '');
-    ECO = ECO0();
-    if (typeof disturbanceReset == 'function') disturbanceReset();
+    syncPick('p_moon', '');
+    syncPick('p_weather', '');
+    // the state of the ecosystem is saved progress on the player's own reef, not a picture setting
+    if (PREVIEW) {
+      ECO = ECO0();
+      if (typeof disturbanceReset == 'function') disturbanceReset();
+    }
     ecoSpeed = 1;
-    pickSet('p_rate', 1);
+    syncPick('p_rate', 1);
     ecoT = 0;
     if (DAYS != DAYS0) {
       $('p_day').value = DAYS0;
@@ -763,7 +804,7 @@ if (PANEL) {
     }
     if (opened()) {
       skyDome();
-      farther();
+      updateMore();
     }
   });
   weatherDraw = (f, m) => {
@@ -774,6 +815,7 @@ if (PANEL) {
     atlasShow();
     skyDome();
     headerPart();
+    if (tab.dataset.s == 'lab') labShow();
   };
   useIt();
   if (typeof disturbanceAttachUi == 'function') disturbanceAttachUi();

@@ -1,5 +1,6 @@
 // Free camera: prepares pictures in the places the camera is heading to and cross-fades them.
-// Until the player touches the new controls, the original camera and schedule from main run unchanged.
+// As long as the player only moves up and down, the original camera and the schedule from scheduler.js run. Turning, zooming and the way above the surface
+// belong to the free camera; it takes over in the middle of a drag, without stopping and with the same inertia.
 {
   const isFilm = () => typeof FILM_RUNNING != 'undefined' && FILM_RUNNING;
   const isDrag = () => typeof TIMELINE != 'undefined' && TIMELINE && TIMELINE.pulls;
@@ -27,47 +28,56 @@
     smooth = (t) => t * t * (3 - 2 * t);
   let POSE = initial(),
     target = copy(POSE),
-    minP = copy(POSE),
     baseD = POSE.d,
     ACTIVE = false,
     active = null,
     front = null,
+    underlay = null, // layers of the original camera until the first picture of its own is finished
+    wholeView = null, // { m, l, scar, ok }: the whole reef from the largest distance, visible where the sharp picture does not reach
     inWork = null,
     blendT = 1,
     blendDuration = 0.12,
-    addFish = null,
-    time = performance.now();
+    nextLight = null,
+    prevTarget = copy(POSE), // the target in the last frame and how fast it moves, to estimate where to draw the picture
+    rate = [0, 0, 0],
+    inertia = { a: 0, y: 0 }, // inertia after lifting the finger: rad/s and cm/s
+    pushBack = 0, // how much the camera is backing off from a creature right now
+    zoomT = -1e9,
+    moves = false,
+    waits = false, // zooming out waits for the picture
+    dtTotal = 0;
   const maxDist = () => Math.max(freeDistMax(Math.tan(angle() / 2)), DEFAULT_Z + 1);
   const clampPose = (p) => {
     p.d = clampTo(FREE_MIN_DIST, maxDist(), p.d);
-    if (p.c[1] < FREE_BOTTOM) p.c[1] = FREE_BOTTOM;
+    p.c[1] = clampTo(FREE_BOTTOM, freeCeiling(p.d, p.e), p.c[1]);
     return freeClampHeight(p);
   };
-  // direct: a picture with its own centre of the shot that no longer moves with the distance
   // The centre moves to the middle of the reef along the whole way to the largest distance, so nothing leaves the picture while zooming in.
   const range = () => maxDist() - baseD,
-    look = (p) => (p.primo ? p : freeLook(p, baseD, FREE_HEIGHT_CEILING, range()));
-  // vertical shift: above the surface it stops with the horizon in the shot, it does not change the tilt of the view
-  // When zoomed out, the centre of the shot stays in the middle of the reef anyway, so the shift weakens with it; otherwise it would
-  // add up unseen and the camera would jump elsewhere after zooming in. Only a drag that started just below the surface may leave the water.
-  const FREE_BELOW_SURFACE = 62,
-    centerRatio = (d) => freeRatio(d, baseD, range()),
-    uLevels = () => target.c[1] > FREE_BELOW_SURFACE - 6;
-  const vertical = (dy, out = true) => {
-    dy *= 1 - centerRatio(target.d);
-    const ceiling = out ? FREE_HEIGHT_CEILING - target.d * Math.sin(target.e) : FREE_BELOW_SURFACE;
-    target.c[1] = dy > 0 ? Math.max(target.c[1], Math.min(ceiling, target.c[1] + dy)) : target.c[1] + dy;
+    look = (p) => freeLook(p, baseD, FREE_HEIGHT_CEILING, range()),
+    centerRatio = (d) => freeRatio(d, baseD, range());
+  // Vertical shift by dy cm on the picture, the same from every distance and without a stop up to above the surface
+  const vertical = (dy) => {
+    const k = centerRatio(target.d),
+      top = freeCeiling(target.d, target.e),
+      v = freeCenterY(target.c[1], k, top),
+      n = clampTo(freeCenterY(FREE_BOTTOM, k, top), Math.max(v, top), v + dy);
+    target.c[1] = freeAimY(n, k, top, target.c[1]);
+    target = clampPose(target);
+    return n != v;
   };
 
-  // does the shot from pose q fit into the picture drawn from pose o? (in the plane of the reef, the picture has an overscan around the window)
-  const covers = (o, q) => {
-    const vo = look(o),
-      vq = look(q),
+  // Does the shot from the pose q fit into pictures drawn from the poses O? (in the plane of the reef, a picture has an overlap around the window)
+  // The pictures of the original camera stand above each other and overlap, so they are counted together.
+  const covers = (O, q) => {
+    const vq = look(q),
       ty = Math.tan(angle() / 2),
-      tx = (ty * cv.width) / cv.height;
+      tx = (ty * cv.width) / cv.height,
+      V = O.map((o) => [look(o).c, o.d]);
     return (
-      Math.abs(vq.c[0] - vo.c[0]) + q.d * tx <= ((o.d * tx) / OVERLAP[0]) * 0.98 &&
-      Math.abs(vq.c[1] - vo.c[1]) + q.d * ty <= ((o.d * ty) / OVERLAP[1]) * 0.98
+      V.every(([c, d]) => Math.abs(vq.c[0] - c[0]) + q.d * tx <= ((d * tx) / OVERLAP[0]) * 0.98) &&
+      vq.c[1] + q.d * ty <= Math.max(...V.map(([c, d]) => c[1] + ((d * ty) / OVERLAP[1]) * 0.98)) &&
+      vq.c[1] - q.d * ty >= Math.min(...V.map(([c, d]) => c[1] - ((d * ty) / OVERLAP[1]) * 0.98))
     );
   };
 
@@ -99,11 +109,15 @@
   };
   // A pinch and the wheel with ctrl aim at the place chosen at the start; if it were searched again on every move, it would run out of the picture,
   // because the shot moves under the fingers meanwhile.
-  const aimAt = (x, y) => ({ d: target.d, c: [...target.c], v: look(target).c, w: placeUnder(x, y) }),
-    farWall = (z, d) => {
-      target.d = clampTo(FREE_MIN_DIST, maxDist(), d);
+  const aimAt = (x, y) => ({ d: target.d, e: target.e, c: [...target.c], v: look(target).c, w: placeUnder(x, y) }),
+    // factor: the change of the distance against the current one. It comes to the rock only within reach, otherwise zooming out would begin without any effect
+    farWall = (z, factor) => {
+      inertia = { a: 0, y: 0 };
+      zoomT = performance.now();
+      target.d = clampTo(FREE_MIN_DIST, maxDist(), free(target) * factor);
       target.c = freeZoomTo(z, target.d, baseD, range());
       target = clampPose(target);
+      if (factor < 1) target.d = free(target);
     };
 
   // distance from the surface of the nearest creature (without allocation)
@@ -176,6 +190,25 @@
     return d;
   };
 
+  // the smallest distance from p.d up from which the eye is not in the rock or in a coral; it is not limited further, so nothing stops the turning
+  const free = (p) => {
+    const going = (d) => obstacle(...eye(look({ ...p, d }))) >= 9,
+      max = maxDist();
+    if (going(p.d)) return p.d;
+    let a = p.d,
+      b = a;
+    while (!going((b = Math.min(max, b * 1.04)))) {
+      if (b >= max) return max;
+      a = b;
+    }
+    for (let i = 0; i < 8; i++) {
+      const m = (a + b) / 2;
+      if (going(m)) b = m;
+      else a = m;
+    }
+    return b;
+  };
+
   const cameraV = (p) => {
     const v = look(p),
       a = cv.width / cv.height,
@@ -229,19 +262,33 @@
     [VP, IVP, EYE, OVERSCAN, SHARP_RANGE, FREE_DIST] = original;
   };
   const submitDrawV = (l, dur) => {
-    addFish = { l: { ...l, S: [...l.S] }, dur: Math.max(0.12, dur || 0.12), scar: ECO_VIEW.scar };
+    nextLight = { l: { ...l, S: [...l.S] }, dur: Math.max(0.12, dur || 0.12), scar: ECO_VIEW.scar };
   };
-  const beginImage = (pose) => {
-      const m = PICTURES.find((o) => o !== active && o !== front);
+  // the place the picture is drawn from; pictures of the original camera recognise it by the eye
+  const pictureView = (m) =>
+      m.EYE && m.EYE[2] == DEFAULT_Z ? freeDefault((m.EYE[0] + 4) / 17, m.EYE[1] - 5.5) : m.pose || copy(POSE),
+    picturesIn = (V) => (V ? V.flatMap((v) => [v.a, v.b]) : []);
+  // a backup in noticeably different light would glow around the picture, such a one is not valid
+  const similar = (l, n) =>
+    ['uSl', 'uUpColor', 'uHorizon', 'uGlow', 'uSig'].every((q) =>
+      l[q].every((v, i) => Math.abs(v - n[q][i]) < 0.2 * (Math.abs(v) + 0.05)),
+    ) && Math.hypot(...l.S.map((v, i) => v - n.S[i])) < 0.2;
+  const backup = () => (wholeView && wholeView.ok ? wholeView.m : null),
+    isFresh = () => wholeView && wholeView.l === NOW_LIGHT && wholeView.scar === SCARS;
+  const beginImage = (pose, isWhole = false) => {
+      const holds = [active, front, wholeView && !isWhole && wholeView.m, ...picturesIn(underlay)],
+        m = PICTURES.find((o) => !holds.includes(o));
       if (!m) return null;
+      if (isWhole && wholeView && wholeView.m === m) wholeView = null;
       m.hot = false;
-      const light = addFish;
+      const light = isWhole ? null : nextLight;
       return {
         l: light ? light.l : NOW_LIGHT,
         scar: light ? light.scar : SCARS,
         light,
         m,
-        pose: { ...copy(pose), primo: pose.primo },
+        whole: isWhole,
+        pose: copy(pose),
         view: null,
         K: TILE_ROWS(2),
         k: 0,
@@ -252,21 +299,35 @@
       return ++p.k >= p.K.length;
     },
     finished = (p) => {
+      p.m.pose = p.pose;
+      if (p.whole) {
+        wholeView = { m: p.m, l: p.l, scar: p.scar, ok: similar(p.l, NOW_LIGHT) };
+        if (!underlay) return;
+        // of the pictures of the original camera the nearer one stays, the backup fills the rest of the window
+        const v = underlay.at(-1);
+        active = v.q < 0.5 ? v.a : v.b;
+        active.pose = pictureView(active);
+        underlay = null;
+        return;
+      }
       front = active;
       active = p.m;
-      active.pose = p.pose;
-      blendT = front ? 0 : 1;
+      blendT = front || underlay ? 0 : 1;
       blendDuration = p.light ? p.light.dur : 0.12;
       if (p.light) {
         NOW_LIGHT = p.l;
         SCARS = p.scar;
-        if (addFish === p.light) addFish = null;
+        if (nextLight === p.light) nextLight = null;
+        if (wholeView) wholeView.ok = similar(wholeView.l, NOW_LIGHT);
       }
     };
-  const sinceStartV = () => {
-    active = front = inWork = null;
+  const discard = () => {
+    active = front = inWork = underlay = wholeView = null;
     blendT = 1;
-    addFish = null;
+    nextLight = null;
+  };
+  const sinceStartV = () => {
+    discard();
     for (const m of PICTURES) m.hot = false;
     NOW_LIGHT = { ...Ld, S: [...Ld.S] };
     SCARS = ECO_VIEW.scar;
@@ -284,92 +345,97 @@
     }
     return false;
   };
-  const doWorkV = () => {
-    const n = performance.now(),
-      dt = Math.min(0.1, (n - time) / 1000);
-    time = n;
+  // Cross-fade of two pictures. A slow fade into new light must not hold up the movement: the next picture would wait up to nine seconds.
+  const crossfade = (dt) => {
+    if (blendT >= 1) return;
+    if (blendDuration > 0.12 && (waits || (active && distinct(active.pose, POSE)))) blendDuration = 0.12;
     blendT = Math.min(1, blendT + dt / blendDuration);
-    if (CROSSFADE) return true;
-    if (blendT < 1) return true;
-    // a close-up picture in progress is useless when zooming out, it starts right from a larger distance
-    if (inWork && !inWork.light && !inWork.out && target.d > POSE.d * 1.15 && inWork.pose.d < Math.min(target.d, POSE.d * 1.5)) inWork = null;
-    if (!inWork && !addFish && active && !distinct(active.pose || POSE, POSE)) return true;
+    if (blendT >= 1) front = underlay = null;
+  };
+  // where the camera will be when the picture is finished
+  const estimate = () => {
+    const q = copy(target);
+    q.d = free(q) + pushBack;
+    q.a = clampTo(-FREE_ANGLE, FREE_ANGLE, q.a + clampTo(-0.3, 0.3, rate[0] * 0.15));
+    q.e += clampTo(-0.08, 0.08, rate[1] * 0.15);
+    q.c[1] += clampTo(-8, 8, rate[2] * 0.15) * (1 - centerRatio(q.d));
+    return clampPose(q);
+  };
+  // one piece of work; false = nothing to do
+  const doWorkV = () => {
+    const out = target.d > POSE.d * 1.02;
+    // When zooming out the whole reef is needed first: until it is there, the camera has nowhere to back off. An unfinished close-up picture is of no use.
+    if (
+      inWork &&
+      !inWork.light &&
+      !inWork.whole &&
+      out &&
+      (!backup() || inWork.pose.d < Math.min(target.d, POSE.d * 1.5))
+    )
+      inWork = null;
     if (!inWork) {
-      const q = copy(POSE),
-        out = target.d > POSE.d * 1.02;
-      if (!addFish) {
-        const k = 0.18 / Math.max(dt, 0.008);
-        q.a += clampTo(-0.12, 0.12, (POSE.a - minP.a) * k);
-        q.e += clampTo(-0.08, 0.08, (POSE.e - minP.e) * k);
-        q.d *= Math.pow(clampTo(0.985, 1.015, POSE.d / minP.d), k);
-        q.c = q.c.map((v, i) => v + clampTo(-6, 6, (POSE.c[i] - minP.c[i]) * k));
-      }
-      // when zooming out, a picture from a larger distance is drawn right away so that the camera has room to back off
-      if (out) {
-        q.d = Math.min(target.d * 1.02, POSE.d * 2.2);
-        q.c = copy(target).c;
-        q.a = target.a;
-        q.e = target.e;
-        // From afar the centre of the shot moves to the middle of the reef. A picture that would not cover even today's shot would not let the camera
-        // further and would be drawn over and over; so its centre moves only as far as it still covers today's shot.
-        if (!covers(q, POSE)) {
-          const v = look(POSE).c,
-            ty = Math.tan(angle() / 2),
-            t = [(ty * cv.width) / cv.height, ty],
-            w = look(q).c;
-          for (const i of [0, 1]) {
-            const r = Math.max(0, ((q.d * t[i]) / OVERLAP[i]) * 0.96 - POSE.d * t[i]);
-            q.c[i] = clampTo(v[i] - r, v[i] + r, w[i]);
-          }
-          q.primo = true;
-        }
-      }
-      inWork = beginImage(q);
-      if (inWork) inWork.out = out;
+      if (out && !nextLight && !backup())
+        inWork = beginImage({ c: [FREE_CENTER_X, WHOLE_CENTER_Y, 0], a: 0, e: FREE_TILT, d: maxDist() }, true);
+      else if (nextLight || !active || distinct(active.pose, POSE))
+        inWork = beginImage(nextLight && !moves ? POSE : estimate());
+      else if (!isFresh())
+        inWork = beginImage({ c: [FREE_CENTER_X, WHOLE_CENTER_Y, 0], a: 0, e: FREE_TILT, d: maxDist() }, true);
+      if (!inWork) return false;
     }
-    if (inWork) {
-      if (!inWork.st) {
-        inWork.st = shadowsStep(inWork.l);
-        return true;
-      }
-      if (chunk(inWork)) {
-        finished(inWork);
-        inWork = null;
-      }
+    if (!inWork.st) {
+      inWork.st = shadowsStep(inWork.l);
+      return true;
     }
+    // a finished picture waits until the two previous ones have cross-faded
+    if (inWork.k < inWork.K.length && !chunk(inWork)) return true;
+    if (!inWork.whole && blendT < 1) return false;
+    finished(inWork);
+    inWork = null;
     return true;
   };
-  const layersV = () =>
-    front && blendT < 1
-      ? [{ a: front, b: active, q: smooth(blendT), al: 1 }]
-      : active
-        ? [{ a: active, b: active, q: 0, al: 1 }]
-        : [];
+  const layersV = () => {
+    const z = backup(),
+      single = (m, al = 1) => ({ a: m, b: z || m, q: 0, al, za: z ? 1 : 0 });
+    if (!active) return underlay || [];
+    if (blendT < 1 && underlay) return [...underlay, single(active, smooth(blendT))];
+    if (blendT < 1 && front)
+      return z && !(covers([front.pose], POSE) && covers([active.pose], POSE))
+        ? [single(front), single(active, smooth(blendT))]
+        : [{ a: front, b: active, q: smooth(blendT), al: 1 }];
+    return [single(active)];
+  };
 
   const activate = () => {
     if (ACTIVE) return;
+    let V = [];
+    try {
+      V = layers0();
+    } catch (e) {}
     ACTIVE = true;
     // the original camera may have moved elsewhere meanwhile (wheel, creature card), the free one starts exactly where it is
     POSE = freeDefault(whereTo.x, whereTo.y);
     target = copy(POSE);
+    prevTarget = copy(POSE);
+    inertia = { a: 0, y: 0 };
+    pushBack = 0;
     SHARP_RANGE = 77;
     FREE_DIST = 0;
-    front = null;
-    inWork = null;
-    addFish = null;
-    blendT = 1;
-    if (!active) {
-      let m = null;
-      try {
-        const ls = layers0();
-        if (ls && ls.length) m = ls[ls.length - 1].a;
-      } catch (e) {}
-      if (!m) m = PICTURES.find((o) => o.hot) || null;
-      if (m) {
-        active = m;
-        m.pose = copy(POSE);
-      }
+    discard();
+    // light that the original schedule was cross-fading or only preparing is finished by the free camera
+    if (CROSSFADE) {
+      ISSUE = CROSSFADE.b;
+      NOW_LIGHT = CROSSFADE.l;
+      CROSSFADE = null;
     }
+    const s = wanted || (workNow && workNow.keys ? workNow : null);
+    if (s) nextLight = { l: s.l, dur: Math.max(0.12, s.dur || 0), scar: ECO_VIEW.scar };
+    wanted = workNow = null;
+    if (V.length) {
+      underlay = V;
+      for (const m of picturesIn(V)) m.pose = pictureView(m);
+      // four pictures between two columns would leave nowhere to draw
+      if (new Set(picturesIn(V)).size > 2) underlay = [{ ...V.at(-1), al: 1 }];
+    } else if ((active = PICTURES.find((o) => o.hot) || null)) active.pose = pictureView(active);
   };
 
   const overlay = document.createElement('div');
@@ -385,6 +451,7 @@
     if (isFilm() || isDrag()) return;
     if (!ACTIVE && !distinct(POSE, initial())) return;
     activate();
+    inertia = { a: 0, y: 0 };
     target = initial();
   };
   overlay.querySelector('button').addEventListener('click', centerOn);
@@ -394,28 +461,41 @@
       e.target !== cv &&
       e.target !== document.body &&
       e.target !== document.documentElement;
-  // As long as the original camera is enough, one finger belongs entirely to it: drag, tap and hold (src/life.js).
-  // The free camera takes over only when a drag continues past the edge of the original one, or when a second finger is added.
+  // As long as the original camera is enough, one finger belongs entirely to it: a drag up and down, a tap and a hold (src/life.js).
+  // The free camera takes over as soon as the drag starts turning, reaches the upper edge of the original camera, or a second finger is added.
   const takeOver = () => {
     if (dr) clearTimeout(dr.c);
     dr = null;
     settleRefs = [0, 0];
     activate();
   };
-  const beyondEdge = (dx, dy, out) =>
-    (out && dy > 0 && Math.abs(dy) >= Math.abs(dx) && whereTo.cy >= TOP && whereTo.y > TOP - 1) ||
-    (Math.abs(dx) > Math.abs(dy) && whereTo.cx * -dx > 0 && Math.abs(whereTo.cx) >= 1 && Math.abs(whereTo.x) > 0.96);
+  const fingerShift = (dy) => (dy / Math.max(1, PL.h)) * 2 * TGY * target.d,
+    // the original camera would want to go higher than it may: the free one goes on from the same place and nothing of the drag is lost
+    continueUp = (y) => {
+      const from = whereTo.y;
+      takeOver();
+      vertical(y - from);
+    };
   let wheelT = 0, // a wheel drag ends with a short pause
-    wheelOut = false,
     wheelLocked = null, // where zooming with the wheel aims
     pressLocked = null; // and where the fingers do
   let holdSince = 0, // when the touch started and what was under it
     holdTarget = null;
-  let holdPress = 0
+  let holdPress = 0;
   const gesture = (type, e) => {
     if (aboveOverlay(e) || isFilm() || isDrag()) return;
     if (type == 'pointerdown') {
-      const p = [e.clientX, e.clientY, e.clientX, e.clientY, false, ACTIVE ? uLevels() : whereTo.y > TOP - 1, ''];
+      // x0, y0: from where the direction of the drag is recognised; drag: it is no longer a tap; axis: what the drag does, 'x' turns and 'y' moves
+      const p = {
+        x: e.clientX,
+        y: e.clientY,
+        x0: e.clientX,
+        y0: e.clientY,
+        drag: false,
+        axis: '',
+        v: 0,
+        t: performance.now(),
+      };
       fingers.set(e.pointerId, p);
       pressLocked = null;
       clearTimeout(holdPress);
@@ -423,10 +503,14 @@
       holdTarget = null;
       if (fingers.size == 1) {
         if (!ACTIVE) return;
-        const x = (holdTarget = findUnderFinger(p[0], p[1]));
+        // a touch stops the inertia on the spot
+        if (inertia.a) target.a = POSE.a;
+        if (inertia.y) target.c[1] = POSE.c[1];
+        inertia = { a: 0, y: 0 };
+        const x = (holdTarget = findUnderFinger(p.x, p.y));
         holdPress = setTimeout(() => {
-          if (!x || fingers.size != 1 || fingers.get(e.pointerId)?.[4] !== false) return;
-          fingers.get(e.pointerId)[4] = 'card';
+          if (!x || fingers.size != 1 || fingers.get(e.pointerId) !== p || p.drag) return;
+          p.drag = 'card';
           pressHeld(x);
         }, HOLD_MS);
       } else takeOver();
@@ -435,54 +519,66 @@
     }
     const p = fingers.get(e.pointerId);
     if (!p) return;
+    const nowState = performance.now();
     if (type != 'pointermove') {
       fingers.delete(e.pointerId);
       pressLocked = null;
       clearTimeout(holdPress);
+      // a finger left on the glass after a pinch starts a new drag: the direction must not be counted from the movement during zooming
+      for (const q of fingers.values()) Object.assign(q, { x0: q.x, y0: q.y, drag: true, axis: '', v: 0 });
       if (!ACTIVE) return;
-      if (type == 'pointerup' && !p[4] && !fingers.size) {
+      if (type == 'pointerup' && !fingers.size) {
         // holding on open water does nothing; on a creature it gets here only when the release came before the timer
-        if (e.timeStamp - holdSince >= HOLD_MS) pressHeld(holdTarget);
-        else tapCorner(p[2], p[3]) || feed(p[2], p[3]);
+        if (!p.drag) {
+          if (e.timeStamp - holdSince >= HOLD_MS) pressHeld(holdTarget);
+          else tapCorner(p.x0, p.y0) || feed(p.x0, p.y0);
+        } else if (p.axis && nowState - p.t < 70 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          if (p.axis == 'x') inertia.a = clampTo(-2, 2, ((-p.v * 1000) / Math.max(1, PL.w)) * FREE_TURN);
+          else inertia.y = clampTo(-150, 150, fingerShift(p.v * 1000) * (79 / target.d)) * (target.d / 79);
+        }
       }
       e.stopImmediatePropagation();
       return;
     }
-    if (isFilm() || isDrag()) return;
-    const preceding = [...fingers.values()];
-    let old = 0,
-      fresh = 0;
-    if (fingers.size == 2) {
-      const i = preceding.indexOf(p),
-        q = preceding[1 - i];
-      old = Math.max(20, Math.hypot(p[0] - q[0], p[1] - q[1]));
-      fresh = Math.max(20, Math.hypot(e.clientX - q[0], e.clientY - q[1]));
+    let dx = e.clientX - p.x,
+      dy = e.clientY - p.y;
+    const second = fingers.size == 2 ? [...fingers.values()].find((q) => q !== p) : null,
+      spread = () => Math.max(20, Math.hypot(p.x - second.x, p.y - second.y)),
+      old = second ? spread() : 0;
+    let began = false;
+    p.x = e.clientX;
+    p.y = e.clientY;
+    if (fingers.size > 1) p.drag = true;
+    else if (p.drag != 'card' && !p.axis && Math.hypot(p.x - p.x0, p.y - p.y0) > 12) {
+      // one drag does one thing: it either turns or moves
+      p.drag = true;
+      p.axis = Math.abs(p.x - p.x0) > Math.abs(p.y - p.y0) ? 'x' : 'y';
+      began = true;
     }
-    const dx = e.clientX - p[0],
-      dy = e.clientY - p[1];
-    const pull = p[4] || Math.hypot(e.clientX - p[2], e.clientY - p[3]) > 12;
-    // one drag does one thing: it either turns or moves
-    const timeline = p[6] || (pull ? (Math.abs(e.clientX - p[2]) > Math.abs(e.clientY - p[3]) ? 'x' : 'y') : '');
-    fingers.set(e.pointerId, [e.clientX, e.clientY, p[2], p[3], pull || fingers.size > 1, p[5], timeline]);
+    if (p.axis) p.v = p.v * 0.6 + (0.4 * (p.axis == 'x' ? dx : dy)) / Math.max(4, nowState - p.t);
+    // a piece of the drag had passed before the direction was recognised; the reef catches up so that it stays under the finger
+    if (began) [dx, dy] = [p.x - p.x0, p.y - p.y0];
+    p.t = nowState;
     if (!ACTIVE) {
-      if (!dr || dr.calls || !pull || !beyondEdge(e.clientX - p[2], e.clientY - p[3], p[5])) return;
-      takeOver();
-    }
-    if (fingers.size == 2) {
-      if (old !== fresh) {
-        activate();
-        if (!pressLocked) {
-          const [q0, q1] = preceding;
-          pressLocked = aimAt((q0[0] + q1[0]) / 2, (q0[1] + q1[1]) / 2);
-        }
-        farWall(pressLocked, target.d * clampTo(0.7, 1.4, old / fresh));
+      if (!dr || dr.calls || !p.axis) return;
+      if (p.axis == 'x') takeOver();
+      else {
+        const y = dr.b + ((p.y - dr.y) / PL.h) * 2 * TGY * 74;
+        if (y <= TOP) return;
+        continueUp(y);
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        return;
       }
-    } else if (fingers.size == 1 && pull && pull != 'card' && (dx || dy)) {
-      activate();
-      if (timeline == 'x') target.a = clampTo(-Math.PI / 4, Math.PI / 4, target.a - (dx / Math.max(1, PL.w)) * 1.8);
-      else vertical((dy / Math.max(1, PL.h)) * 2 * TGY * target.d, p[5]);
-      target = clampPose(target);
     }
+    if (second) {
+      const fresh = spread();
+      if (old !== fresh) {
+        pressLocked ||= aimAt((p.x + second.x) / 2, (p.y + second.y) / 2);
+        farWall(pressLocked, Math.pow(clampTo(0.7, 1.4, old / fresh), FREE_ZOOM));
+      }
+    } else if (p.axis == 'x') target.a = freeTurn(target.a, dx, PL.w);
+    else if (p.axis == 'y') vertical(fingerShift(dy));
     e.stopImmediatePropagation();
     e.preventDefault();
   };
@@ -492,13 +588,22 @@
     'wheel',
     (e) => {
       if (aboveOverlay(e) || isFilm() || isDrag()) return;
-      // the wheel moves up and down, at the ceiling of the original camera it goes on smoothly above the surface;
-      // a pinch on the touchpad zooms (the browser reports it as ctrl)
-      if (!e.ctrlKey && !ACTIVE && !(e.deltaY < 0 && whereTo.cy >= TOP && whereTo.y > TOP - 0.5)) return;
+      // The wheel moves up and down, at the ceiling of the original camera it goes on smoothly above the surface; two fingers sideways on the touchpad
+      // turn just like a drag on the display. A pinch on the touchpad zooms (the browser reports it as ctrl).
+      const point = e.deltaMode ? 18 : 1,
+        sideways = !e.ctrlKey && Math.abs(e.deltaX || 0) > Math.abs(e.deltaY),
+        stepY = -e.deltaY * 0.045 * point;
+      if (!e.ctrlKey && !sideways && !ACTIVE) {
+        if (whereTo.cy + stepY <= TOP || stepY <= 0) return;
+        continueUp(whereTo.cy + stepY);
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        return;
+      }
       activate();
-      const nowState = performance.now();
-      const isNew = nowState - wheelT > 280;
-      if (isNew) wheelOut = uLevels();
+      inertia = { a: 0, y: 0 };
+      const nowState = performance.now(),
+        isNew = nowState - wheelT > 280;
       wheelT = nowState;
       if (e.ctrlKey) {
         const z = wheelLocked,
@@ -513,12 +618,10 @@
         )
           wheelLocked = { ...aimAt(e.clientX, e.clientY), x: e.clientX, y: e.clientY, out: false };
         wheelLocked.out ||= out;
-        farWall(wheelLocked, target.d * Math.exp(e.deltaY * 0.01));
+        farWall(wheelLocked, Math.exp(clampTo(-1.2, 1.2, e.deltaY * point * 0.01 * FREE_ZOOM)));
         wheelLocked.after = copy(target);
-      } else {
-        vertical(-e.deltaY * 0.045 * (e.deltaMode ? 18 : 1) * Math.max(1, target.d / 79), wheelOut);
-        target = clampPose(target);
-      }
+      } else if (sideways) target.a = freeTurn(target.a, -e.deltaX * point, PL.w);
+      else vertical(stepY * Math.max(1, target.d / 79));
       e.stopImmediatePropagation();
       e.preventDefault();
     },
@@ -529,6 +632,9 @@
     (e) => {
       const c = e.target;
       if (
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
         aboveOverlay(e) ||
         isFilm() ||
         isDrag() ||
@@ -538,13 +644,15 @@
       const stepK = e.shiftKey ? 0.1 : 0.035;
       if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '+', '=', '-'].includes(e.key)) activate();
       let wasUsed = true;
-      if (e.key == 'ArrowLeft') target.a = clampTo(-Math.PI / 4, Math.PI / 4, target.a - stepK);
-      else if (e.key == 'ArrowRight') target.a = clampTo(-Math.PI / 4, Math.PI / 4, target.a + stepK);
+      inertia = { a: 0, y: 0 };
+      if (e.key == 'ArrowLeft') target.a = clampTo(-FREE_ANGLE, FREE_ANGLE, target.a - stepK);
+      else if (e.key == 'ArrowRight') target.a = clampTo(-FREE_ANGLE, FREE_ANGLE, target.a + stepK);
       else if (e.key == 'ArrowUp') target.e = clampTo(-0.35, 0.45, target.e + stepK);
       else if (e.key == 'ArrowDown') target.e = clampTo(-0.35, 0.45, target.e - stepK);
+      else if (!ACTIVE && e.key == 'PageUp' && whereTo.cy + 40 > TOP) continueUp(whereTo.cy + 40);
       else if (ACTIVE && (e.key == 'PageUp' || e.key == 'PageDown')) vertical(e.key == 'PageUp' ? 40 : -40);
-      else if (e.key == '+' || e.key == '=') target.d *= 0.9;
-      else if (e.key == '-') target.d *= 1.1;
+      else if (e.key == '+' || e.key == '=') target.d = free(target) * 0.9;
+      else if (e.key == '-') target.d = free(target) * 1.1;
       else wasUsed = false;
       if (!wasUsed) return;
       target = clampPose(target);
@@ -559,7 +667,6 @@
     if (!ACTIVE) return false;
     target.c[1] = POSE.c[1];
     vertical(dy);
-    target = clampPose(target);
     return true;
   };
 
@@ -569,6 +676,8 @@
       activate();
       POSE = copy(p);
       target = copy(p);
+      prevTarget = copy(p);
+      inertia = { a: 0, y: 0 };
     }
     return ACTIVE && !isFilm() ? copy(POSE) : null;
   };
@@ -587,68 +696,101 @@
   submitDraw = (l, dur) => (ACTIVE && !isFilm() ? submitDrawV(l, dur) : submitDraw0(l, dur));
   sinceStart = () => (ACTIVE && !isFilm() ? sinceStartV() : sinceStart0());
   preparing = () => (ACTIVE && !isFilm() ? preparingV() : preparing0());
-  doWork = () => (ACTIVE && !isFilm() ? doWorkV() : doWork0());
+  // In motion the pictures are prepared just like when moving the original camera: as many pieces per frame as the device can manage.
+  let inSchedule = false;
+  doWork = () => {
+    if (!ACTIVE || isFilm()) return doWork0();
+    if (inSchedule || !moves) return doWorkV();
+    inSchedule = motionActive = true;
+    workInMotion(dtTotal);
+    inSchedule = false;
+    return true;
+  };
   layers = () => (ACTIVE && !isFilm() ? layersV() : layers0());
   step = (dt) => {
     const film = isFilm();
     // the button makes sense only when there is somewhere to go back to
     const hideLabel = film || !ACTIVE || (!distinct(target, initial()) && !distinct(POSE, initial()));
     if (overlay.hidden !== hideLabel) overlay.hidden = hideLabel;
+    // the inertia of the original camera does not end at its upper edge, the free one goes on in it
+    if (!film && !ACTIVE && !dr && settleRefs[1] > 0.8 && whereTo.cy >= TOP) {
+      const v = settleRefs[1];
+      continueUp(whereTo.cy);
+      inertia.y = v;
+    }
     if (film || !ACTIVE) {
       SHARP_RANGE = 77;
       FREE_DIST = 0;
       step0(dt);
       return;
     }
+    const d = (dtTotal = Math.min(0.05, dt)),
+      immediately = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (target.d > maxDist()) target.d = maxDist();
-    minP = copy(POSE);
-    const d = Math.min(0.05, dt),
-      k = 1 - Math.exp(-d * 12);
-    let q = matchMedia('(prefers-reduced-motion: reduce)').matches ? copy(target) : between(POSE, target, k),
-      blocked = false;
-    for (let i = 0; i < 24; i++) {
-      const e = eye(look(q)),
-        ee = e[0],
-        ey = e[1],
-        ez = e[2];
-      if (obstacle(ee, ey, ez) >= 9 && animalDist(ee, ey, ez) >= 4) break;
-      // the place was not found even at the end of the allowed distance: the camera stays where it was
-      if (q.d >= maxDist()) {
-        q = copy(POSE);
-        target = copy(POSE);
-        blocked = false;
-        break;
-      }
-      q.d = Math.min(maxDist(), q.d * 1.06);
-      blocked = true;
+    // the same inertia as the original camera has (src/life.js)
+    if (inertia.a) {
+      const a = clampTo(-FREE_ANGLE, FREE_ANGLE, target.a + inertia.a * d);
+      inertia.a = Math.abs(inertia.a) < 0.01 || a == target.a ? 0 : inertia.a * Math.exp(-d * 2.6);
+      target.a = a;
     }
-    if (blocked && q.d > target.d) {
-      target = copy(target);
-      target.d = q.d;
+    if (inertia.y)
+      inertia.y = vertical(inertia.y * d) && Math.abs(inertia.y) > 0.8 ? inertia.y * Math.exp(-d * 2.6) : 0;
+    if (d > 0.001)
+      rate = [target.a - prevTarget.a, target.e - prevTarget.e, target.c[1] - prevTarget.c[1]].map((v, i) =>
+        v || Math.abs(rate[i]) > 0.02 ? rate[i] * 0.5 + (0.5 * v) / d : 0,
+      );
+    prevTarget = copy(target);
+    // The rock and a creature only push the camera away, the player's distance does not change: as soon as there is room, the camera comes back. It does not affect turning.
+    const k = 1 - Math.exp(-d * (fingers.size || performance.now() - zoomT < 400 ? 18 : 9)),
+      t = copy(target),
+      o = eye(look(POSE)),
+      zv = animalDist(...o);
+    pushBack += (Math.max(0, pushBack + clampTo(-6, 6, 4 - zv)) - pushBack) * (1 - Math.exp(-d * 5));
+    if (pushBack < 0.05) pushBack = 0;
+    t.d = Math.min(maxDist(), free(target) + pushBack);
+    let q = immediately ? copy(t) : between(POSE, t, k);
+    // From far away a large piece of the aimed height matches a small piece of the picture and the other way round, so what is seen has to move evenly
+    if (!immediately && centerRatio(t.d) && Math.abs(t.d - POSE.d) < 0.5) {
+      const y = look(POSE).c[1],
+        dayFraction = centerRatio(q.d),
+        top = freeCeiling(q.d, q.e);
+      q.c[1] = freeAimY(y + (look(t).c[1] - y) * k, dayFraction, top, t.c[1]);
     }
-    if (!distinct(q, target)) q = copy(target);
+    q.d = free(q);
+    if (!distinct(q, t) || !distinct(look(q), look(t))) q = t;
     // it may back off only as far as the finished picture reaches; otherwise undrawn places would gape around it
-    // during a cross-fade the previous picture is visible too, so that one decides
-    const ready = front && blendT < 1 && front.pose ? front : active;
-    if (q.d > POSE.d && ready && ready.pose && !covers(ready.pose, q)) {
-      let a = 0,
-        b = 1;
-      for (let i = 0; i < 7; i++) {
-        const t = (a + b) / 2;
-        if (covers(ready.pose, between(POSE, q, t))) a = t;
-        else b = t;
+    waits = false;
+    if (q.d > POSE.d && !backup()) {
+      const O = underlay ? picturesIn(underlay) : [front || active].filter(Boolean),
+        P = O.map((m) => m.pose),
+        whole = q.d;
+      if (P.length && !covers(P, q)) {
+        let a = 0,
+          b = 1;
+        const na = (x) => (q.d = POSE.d * Math.pow(whole / POSE.d, x));
+        for (let i = 0; i < 7; i++) {
+          na((a + b) / 2);
+          if (covers(P, q)) a = (a + b) / 2;
+          else b = (a + b) / 2;
+        }
+        na(a);
+        waits = true;
       }
-      q = between(POSE, q, a);
     }
-    motionActive = distinct(q, POSE);
+    moves = distinct(q, POSE) || waits;
     POSE = q;
+    crossfade(d);
     // The original camera cannot be seen now and would never reach its target, the pictures of the free camera do not count for it.
     // The game would keep waiting for them and draw at least three parts of the reef in every frame even when the device cannot keep up. So it is at its target right away.
     settleRefs = [0, 0];
     whereTo.x = whereTo.cx = COLUMNS.reduce((a, b) => (Math.abs(b - whereTo.cx) < Math.abs(a - whereTo.cx) ? b : a));
     whereTo.y = whereTo.cy;
-    standing = false;
+    // When the picture is too far from the camera, it lacks the sides of corals that the camera newly sees. Then, as with the original camera,
+    // it is better to skip a frame and draw the picture sooner.
+    const O = active ? [active.pose] : underlay ? picturesIn(underlay).map((m) => m.pose) : [];
+    standing = waits || (moves && O.length > 0 && (Math.abs(O[0].a - POSE.a) > 0.08 || !covers(O, POSE)));
     step0(dt);
-    motionActive = distinct(POSE, target) || Boolean(inWork) || blendT < 1;
+    standing = false;
+    motionActive = moves || distinct(POSE, t) || Boolean(inWork) || blendT < 1;
   };
 }

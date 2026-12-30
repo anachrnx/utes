@@ -7,8 +7,8 @@ const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/'),
   readSaved = (f) => fs.readFileSync(SRC + f, 'utf8'),
   lifeOf = readSaved('life.js'),
   from = lifeOf.indexOf('// ---- smoothness:'),
-  needState = lifeOf.indexOf('// ---- main loop');
-if (from < 0 || needState < from) throw Error('src/life.js has changed: the smoothness watch is missing');
+  until = lifeOf.indexOf('// ---- main loop');
+if (from < 0 || until < from) throw Error('src/life.js has changed: the smoothness watch is missing');
 const open = ({ phone = true, choice = '', url = '', width = 669, storedMemory = {} } = {}) => {
   if (choice) storedMemory['utes-panel'] = JSON.stringify({ saving: choice });
   const localStorage = {
@@ -25,7 +25,7 @@ const open = ({ phone = true, choice = '', url = '', width = 669, storedMemory =
     const IS_ANDROID=false,IS_IPAD=false,devicePixelRatio=3,SKINS_LATER=[],H=new Map(),calculate=()=>{},
     document={hidden:false},clampTo=(a,b,x)=>Math.max(a,Math.min(b,x));
     ${readSaved('saving-mode.js')};
-    ${lifeOf.slice(from, needState)};
+    ${lifeOf.slice(from, until)};
     return {watchIt,PL,moves:(x)=>(motionActive=x),state:()=>({mode:MODE.kind,resolutionLevel:measuredIdx,scale:RES_SCALE,SAVING,degrees:MODE.S})}`,
   )(localStorage, phone, { search: url }, { vw: width });
 };

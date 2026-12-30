@@ -175,7 +175,9 @@ function soundStep(dt) {
   AU.farther -= dt;
   // in suspended sound the crackling would pile up and be heard all at once after waking
   if (AU.farther < 0 && voiceTarget && a.state == 'running' && (!EYE || EYE[1] < 74.5)) {
-    AU.farther = 0.03 + soundNoise() * (0.16 + 0.5 * h);
+    // a healthy and overgrown reef crackles densely, a young or neglected one is heard more quietly and less often
+    const live = clampTo(0, 1, 0.25 + 0.75 * clampTo(0, 1, rockAge() / 0.42)) * clampTo(0.35, 1, ECO_VIEW.k / 0.75);
+    AU.farther = (0.03 + soundNoise() * (0.16 + 0.5 * h)) * (1 + 3 * (1 - live));
     const b = a.createBufferSource(),
       B = a.createBuffer(1, (a.sampleRate * 0.012) | 0, a.sampleRate),
       d = B.getChannelData(0);
@@ -183,7 +185,7 @@ function soundStep(dt) {
     b.buffer = B;
     const x = a.createGain(),
       p = a.createStereoPanner();
-    x.gain.value = (0.02 + soundNoise() ** 5 * 0.22) * (1 - 0.55 * h);
+    x.gain.value = (0.02 + soundNoise() ** 5 * 0.22) * (1 - 0.55 * h) * (0.6 + 0.4 * live);
     p.pan.value = soundNoise() * 1.6 - 0.8;
     b.connect(x).connect(p).connect(g);
     b.start();

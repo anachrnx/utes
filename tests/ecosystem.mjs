@@ -17,6 +17,7 @@ const open = (ST, PREVIEW = false) =>
     'PREVIEW',
     `let DAYS=ST.days,STORM=0,TROUBLE=null;const NOW=()=>new Date(2026,11,27),WEATHER={clouds:0,rain:0},H=new Map(),saveState=()=>{},
     addEventListener=()=>{},document={addEventListener(){}};
+    let CORAL_LOSS=0,growthDay=DAYS,COLLISION_FIELD=[];const CORAL_LOSS_MAX=40,growth=()=>{growthDay=DAYS},GET_COLLISION_FIELD=()=>[];
     ${src};
     ${srcDisturbances};
     return {ecoHistory,ecoEvent,ecoCauses,ecoHistorySample,history:ECO_HIST,ECO0,ecoStep,ecoLoad,ecoSave,ecoInput,ecoAlgae,eco:()=>ECO,DISTURBANCE_ORDER,disturbanceAdd,disturbanceExplanation,disturbanceCompareState,disturbanceComparison,disturbanceLaunch,disturbanceTimelineMarkers}`,
@@ -24,9 +25,10 @@ const open = (ST, PREVIEW = false) =>
 const V = { sv: 0.8, storminess: 0, clownfish: true, day: 200 },
   PREDATORS = ['groupers', 'lionfishes', 'morays', 'jacks'],
   PREY = ['c', 'a', 'h', 'b'];
-const { ECO0, ecoStep, ecoAlgae, DISTURBANCE_ORDER, disturbanceAdd, disturbanceExplanation, disturbanceCompareState } = open({
-  days: 200,
-});
+const { ECO0, ecoStep, ecoAlgae, DISTURBANCE_ORDER, disturbanceAdd, disturbanceExplanation, disturbanceCompareState } =
+  open({
+    days: 200,
+  });
 let errorCount = 0;
 const over = (kind, ok, what) => {
   console.log(`${ok ? 'ok   ' : 'ERROR'} ${kind}${what ? ': ' + what : ''}`);
@@ -122,12 +124,17 @@ const without = (e, days, v = V, careLevel = true, f = () => {}) => {
   w.ecoLoad();
   over('the abundance of species is saved', Math.abs(w.eco().n.c - 0.5) < 0.05, sand(w.eco().n));
   ST.eco.n = { c: 'x', a: 99, groupers: null };
-  ST.eco.disturbances = [{ type: 'nonsense', power: 5 }, { type: 'warming', power: 'x', t: -2, duration: 999 }];
+  ST.eco.disturbances = [
+    { type: 'nonsense', power: 5 },
+    { type: 'warming', power: 'x', t: -2, duration: 999 },
+  ];
   const q = open(ST);
   q.ecoLoad();
   over(
     'a damaged record does not matter',
-    Object.values(q.eco().n).every((x) => x >= 0.08 && x <= 1.6) && q.eco().disturbances.length == 1 && q.eco().disturbances[0].power <= 1,
+    Object.values(q.eco().n).every((x) => x >= 0.08 && x <= 1.6) &&
+      q.eco().disturbances.length == 1 &&
+      q.eco().disturbances[0].power <= 1,
     sand(q.eco().n),
   );
 }
@@ -188,11 +195,7 @@ const without = (e, days, v = V, careLevel = true, f = () => {}) => {
   {
     const b = basis(6),
       e = launch('starfish', 6);
-    over(
-      'starfish: weakens corals',
-      e.k < b.k - 0.06,
-      `k ${e.k.toFixed(2)} vs ${b.k.toFixed(2)}`,
-    );
+    over('starfish: weakens corals', e.k < b.k - 0.06, `k ${e.k.toFixed(2)} vs ${b.k.toFixed(2)}`);
   }
   {
     const b = basis(6),
@@ -300,17 +303,40 @@ const without = (e, days, v = V, careLevel = true, f = () => {}) => {
   }
   u.ecoEvent('hunt', 'moray', 'yellowTang', [1, 2, 3], 0.9);
   u.ecoEvent('visitor', 'turtle', '', null, 0.8);
-  const all = u.ecoHistory(0, 800), moray = u.ecoHistory(0, 800, 'moray');
-  over('a history of 800 days stays under 200 kB', JSON.stringify(u.history).length < 200000, `${u.history.v.length} samples, ${JSON.stringify(u.history).length} characters`);
-  over('events and values can be read by time and by creature', all.events.length == 2 && moray.events.length == 1 && moray.events[0][1] == 'hunt' && moray.species.samples.length == all.samples.length);
-  const e = u.eco(), a = u.ecoCauses(e, V), originally = a.plankton.nutrients;
+  const all = u.ecoHistory(0, 800),
+    moray = u.ecoHistory(0, 800, 'moray');
+  over(
+    'a history of 800 days stays under 200 kB',
+    JSON.stringify(u.history).length < 200000,
+    `${u.history.v.length} samples, ${JSON.stringify(u.history).length} characters`,
+  );
+  over(
+    'events and values can be read by time and by creature',
+    all.events.length == 2 &&
+      moray.events.length == 1 &&
+      moray.events[0][1] == 'hunt' &&
+      moray.species.samples.length == all.samples.length,
+  );
+  const e = u.eco(),
+    a = u.ecoCauses(e, V),
+    originally = a.plankton.nutrients;
   e.z = 0.2;
   const b = u.ecoCauses(e, V);
-  over('the cause of plankton is recomputed by nutrients', b.plankton.nutrients != originally, `${originally.toFixed(3)} → ${b.plankton.nutrients.toFixed(3)}`);
+  over(
+    'the cause of plankton is recomputed by nutrients',
+    b.plankton.nutrients != originally,
+    `${originally.toFixed(3)} → ${b.plankton.nutrients.toFixed(3)}`,
+  );
   // the explanation has to point where the corals really go
-  const z = u.eco(), k0 = z.k, target = u.ecoCauses(z, V).corals.target;
+  const z = u.eco(),
+    k0 = z.k,
+    target = u.ecoCauses(z, V).corals.target;
   u.ecoStep(z, V, 0.05);
-  over('the target of corals in the explanation matches the real development', target > 0.3 && Math.sign(z.k - k0) == Math.sign(target - k0), `target ${target.toFixed(2)}, ${k0.toFixed(3)} → ${z.k.toFixed(3)}`);
+  over(
+    'the target of corals in the explanation matches the real development',
+    target > 0.3 && Math.sign(z.k - k0) == Math.sign(target - k0),
+    `target ${target.toFixed(2)}, ${k0.toFixed(3)} → ${z.k.toFixed(3)}`,
+  );
   const ST = { days: 40, eco: ECO0(), ecoHistory: { t: 'bad', v: [{ nope: true }], u: 'bad' } };
   const damaged = open(ST);
   damaged.ecoLoad();
@@ -346,7 +372,8 @@ const DAY60 = 'state=0&days=60',
   // comparing needs takes more seeds: with three seeds (9 fish) it came out as 29 s against 32 s by chance in the quiet mode, although the average of 60 fish is 30 s against 53 s
   SEEDS_HUNGER = Array.from({ length: 20 }, (_, i) => i + 1),
   // shelter and sleep: three seeds give only 9 and 6 fish and the result jumped around the threshold (4 of 6), with 24 seeds it is 42 of 48
-  SEEDS_COVER = Array.from({ length: 12 }, (_, i) => i + 1),
+  // about 84% of fish hide (48 seeds, 144 fish); of 36 fish it was by chance as few as 25, so the sample is doubled and the limit is the same
+  SEEDS_COVER = Array.from({ length: 24 }, (_, i) => i + 1),
   average = (a) => a.reduce((x, y) => x + y, 0) / a.length;
 cast(async (over, live) => {
   const o = await live(`step(5);const wrong=[],kinds=new Set();
@@ -382,14 +409,14 @@ cast(async (over, live) => {
   over(
     'a hungry fish goes for food earlier than a full one',
     average(h) < average(s) * 0.8,
-    `${average(h).toFixed(0)} s against ${average(s).toFixed(0)} s (${h.length} ryb)`,
+    `${average(h).toFixed(0)} s against ${average(s).toFixed(0)} s (${h.length} fish)`,
   );
 });
 cast(async (over, live) => {
   let n = 0,
     cover = 0,
     immediately = 0,
-    needState = 0;
+    after = 0;
   for (const o of await Promise.all(
     SEEDS_COVER.map((k) =>
       live(
@@ -397,7 +424,7 @@ cast(async (over, live) => {
       for(const F of R){setNeeds(F,{hunger:1,tiredness:1,parasites:1});frighten(F,1)}
       const immediately=R.filter((F)=>needsOf(F).state=='flee'&&needsOf(F).reason=='predator').length,v=new Set();
       step(40,()=>{for(const F of R)if(F.shelterSpot&&F.shelterSpot.arrived&&F.needState.state=='cover')v.add(F)});
-      step(60);window.OUT_DIR={n:R.length,immediately,cover:v.size,needState:R.filter((F)=>F.needState.wants=='fear').length}`,
+      step(60);window.OUT_DIR={n:R.length,immediately,cover:v.size,after:R.filter((F)=>F.needState.wants=='fear').length}`,
         k,
       ),
     ),
@@ -405,11 +432,11 @@ cast(async (over, live) => {
     n += o.n;
     cover += o.cover;
     immediately += o.immediately;
-    needState += o.needState;
+    after += o.after;
   }
   over('danger overrides everything else right away', immediately == n, `${immediately} of ${n}`);
   over('a frightened fish hides', cover >= n * 0.7, `${cover} of ${n}`);
-  over('the fear goes away again', !needState, `afraid ${needState}`);
+  over('the fear goes away again', !after, `afraid ${after}`);
 });
 cast(async (over, live) => {
   let n = 0,
@@ -430,7 +457,11 @@ cast(async (over, live) => {
     sleeps += o.sleeps;
     fresh += o.fresh;
   }
-  over('a tired fish falls asleep even by day, a rested one does not', sleeps >= n * 0.7 && !fresh, `${sleeps} of ${n}`);
+  over(
+    'a tired fish falls asleep even by day, a rested one does not',
+    sleeps >= n * 0.7 && !fresh,
+    `${sleeps} of ${n}`,
+  );
 });
 cast(async (over, live) => {
   const o = await live(
@@ -446,7 +477,8 @@ cast(async (over, live) => {
   );
 });
 cast(async (over, live) => {
-  const o = await live(`const ch=(h)=>{const D=FISH.find((F)=>F.n=='grouper');setNeeds(D,{hunger:h});return huntAppetite(D)};
+  const o =
+    await live(`const ch=(h)=>{const D=FISH.find((F)=>F.n=='grouper');setNeeds(D,{hunger:h});return huntAppetite(D)};
     step(3);const v=[ch(0.1),ch(0.5),ch(1)],n0=everyone().length;let minimum=1;
     step(300,(i)=>{for(const F of everyone()){F.needState.hunger=F.needState.parasites=1;minimum=Math.min(minimum,weakness(F))}});
     window.OUT_DIR={v,n0,n:everyone().length,minimum,counts:Object.values(ECO.n)}`);
@@ -479,7 +511,11 @@ cast(async (over, live) => {
   );
   const p = (k) => average(V.map((o) => o[k]));
   over('there are about as many hunts as before', p('hunt') >= 7 && p('hunt') <= 28, V.map((o) => o.hunt).join(', '));
-  over('there is about as much cleaning as before', p('cleaned') >= 8 && p('cleaned') <= 32, V.map((o) => o.cleaned).join(', '));
+  over(
+    'there is about as much cleaning as before',
+    p('cleaned') >= 8 && p('cleaned') <= 32,
+    V.map((o) => o.cleaned).join(', '),
+  );
   over(
     'the states do not jump back and forth',
     p('jump') < 0.05,

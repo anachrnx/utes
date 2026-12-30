@@ -1,4 +1,5 @@
-// Checks that a hard cut in the film never shows an unfinished picture: node tests/film-hard-cut.mjs [portrait|landscape]
+// Checks that a hard cut in the film never shows an unfinished picture: node tests/film-hard-cut.mjs [portrait|landscape] [--part=1/4] [--case=webgpu] [--names]
+// Eight independent cases: two windows × two scripts × two engines; options see tests/cases.mjs.
 // It runs the pilot on both engines (WebGL2 and WebGPU), takes the first frame after every cut,
 // then freezes the film (time stands, the camera stays), lets everything being drawn finish and takes the same pose again.
 // The first frame has to match the settled one. It stands on a frozen clock like compare-renderers.mjs.
@@ -9,12 +10,13 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { PREP, MODE, BEGIN, page } from './compare-renderers.mjs';
+import { runCases } from './cases.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)),
   OUT_DIR = process.env.OUT_DIR || HERE + '/output';
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 // Windows: the Duo in portrait (outer display) and landscape. The framing differs, hence both.
-const WINDOWS = { 'portrait': [382, 580], 'landscape': [951, 537] };
+const WINDOWS = { portrait: [382, 580], landscape: [951, 537] };
 // Limit: the share of 16×16 px blocks with a difference of averages over 8/255. Live animals (spines of the urchin in shot p24) are still
 // settling after a cut and make about 1.7%; a missing background picture makes tens of percent (test: with preparing the shot switched off it was 61%).
 const BOUND = { blocks: 0.025, check: 3 }; // the same limit as when comparing the engines
@@ -25,8 +27,22 @@ const RUN = async ({ settling, script }) => {
   const state = () => DIRECTOR.state();
   const orig = HTMLCanvasElement.prototype.toDataURL;
   const cv = document.getElementById('c');
+  // The last frame of the previous shot: every frame is copied to one of two canvases (the other one holds the one before it) and it is read
+  // only when a cut comes. Encoding an image for it 60× a second cost more than the drawing itself.
+  const copy = [0, 1].map(() =>
+    Object.assign(document.createElement('canvas'), { width: cv.width, height: cv.height }).getContext('2d'),
+  );
+  let current = 0;
+  const copyFrame = () => {
+    current ^= 1;
+    const x = copy[current];
+    if (x.canvas.width != cv.width || x.canvas.height != cv.height)
+      Object.assign(x.canvas, { width: cv.width, height: cv.height });
+    x.globalCompositeOperation = 'copy';
+    x.drawImage(cv, 0, 0);
+  };
+  window.__state = () => ''; // nobody compares the state of life here, so it is not put together
   let last = null,
-    preceding = null,
     forces = false,
     change = null,
     curtain = null;
@@ -37,12 +53,13 @@ const RUN = async ({ settling, script }) => {
     const fresh = last !== null && z !== null && z !== last;
     if (z !== null) last = z;
     if (!fresh && !forces) {
-      preceding = orig.call(this, 'image/jpeg', 0.6);
+      copyFrame();
       return '';
     }
     const data = orig.apply(this, a);
-    if (fresh) change = { shot: z, time: state().totalT, curtain, picture: state().imageReady, data, preceding };
-    if (!forces) preceding = orig.call(this, 'image/jpeg', 0.6);
+    if (fresh)
+      change = { shot: z, time: state().totalT, curtain, picture: state().imageReady, data, preceding: copy[current] };
+    if (!forces) copyFrame();
     return data;
   };
   const evaluated = DIRECTOR.cameraAdapter.evaluate;
@@ -123,7 +140,7 @@ const RUN = async ({ settling, script }) => {
     cd.getContext('2d').putImageData(difference, 0, 0);
     const n = a.length / 4;
     // sensitivity check: the last frame of the previous shot has to differ clearly from the settled new one
-    const c = await N(info.preceding);
+    const c = info.preceding.getImageData(0, 0, width, cv.height).data;
     let check = 0;
     for (let p = 0; p < c.length; p += 4)
       check += (Math.abs(c[p] - b[p]) + Math.abs(c[p + 1] - b[p + 1]) + Math.abs(c[p + 2] - b[p + 2])) / 3;
@@ -146,30 +163,41 @@ const RUN = async ({ settling, script }) => {
   return { recordings, frameCount, completed: state().completed, engine: __engine };
 };
 
-async function run(engine, port, windowEl, script) {
-  const b = await chromium.launch({ args: PREP }),
+const browser = () => (browser.b ||= chromium.launch({ args: PREP })); // one for the whole run, every case has its own window
+async function run(engine, port, windowSize, script) {
+  const p = await (
+      await browser()
+    ).newPage({ viewport: { width: windowSize[0], height: windowSize[1] }, deviceScaleFactor: 1 }),
     errors = [];
   try {
-    const p = await b.newPage({ viewport: { width: windowEl[0], height: windowEl[1] }, deviceScaleFactor: 1 });
     p.setDefaultTimeout(6e5);
     p.on('console', (m) => {
       const t = m.text();
       if (m.type() == 'error' && !/404/.test(t)) errors.push(t.slice(0, 300));
     });
-    p.on('pageerror', (e) => errors.push(e.message));
+    // with an error the case cannot pass any more, so it does not wait for the loading of a page that got stuck on it
+    const crashed = new Promise((_, ne) => p.on('pageerror', (e) => (errors.push(e.message), ne(e))));
+    crashed.catch(() => {});
     await p.addInitScript(BEGIN);
-    await p.goto(`http://localhost:${port}/?${engine == 'webgl' ? 'webgl&' : ''}${MODE}#days=60&scale=1`);
-    await p.waitForFunction(() => window.__wait && __wait() && window.__state, null, { polling: 100 });
+    await p.goto(
+      `http://localhost:${port}/?${engine == 'webgl' ? 'webgl&' : ''}${MODE}#days=60&scale=${process.env.LIGHT ? '.3' : '1'}`,
+    );
+    await Promise.race([
+      crashed,
+      p.waitForFunction(() => window.__wait && __wait() && window.__state, null, { polling: 100 }),
+    ]);
     const v = await p.evaluate(RUN, { settling: SETTLE, script });
     return { ...v, errors };
   } finally {
-    await b.close();
+    await p.close();
   }
 }
 
 // Two scripts: the pilot as it is, and the pilot where every transition is a hard cut (also those that are a cross-fade in the film).
 // The second one tests cuts to all places of the pilot, also distant ones where the picture of the reef may not be ready in advance.
-const pilot = JSON.parse(fs.readFileSync(HERE + '/../data/film-scripts.json', 'utf8')).scripts.find((s) => s.id == 'pilot');
+const pilot = JSON.parse(fs.readFileSync(HERE + '/../data/film-scripts.json', 'utf8')).scripts.find(
+  (s) => s.id == 'pilot',
+);
 const SCRIPTS = {
   pilot,
   'pilot-all-cuts': {
@@ -181,10 +209,14 @@ const SCRIPTS = {
     })),
   },
 };
-const pick = process.argv[2];
-const names = pick ? [pick] : Object.keys(WINDOWS);
+// about how many seconds a case takes; after every cut it waits for settling, and where there are cuts everywhere it is longer
+const S = { pilot: 22, 'pilot-all-cuts': 30 };
+const pick = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const names = pick.length ? pick : Object.keys(WINDOWS);
 if (names.some((j) => !WINDOWS[j])) {
-  console.error('Usage: node tests/film-hard-cut.mjs [' + Object.keys(WINDOWS).join('|') + ']');
+  console.error(
+    'Usage: node tests/film-hard-cut.mjs [' + Object.keys(WINDOWS).join('|') + '] [--part=1/4] [--case=name] [--names]',
+  );
   process.exit(2);
 }
 const F = Buffer.from(page()),
@@ -199,51 +231,56 @@ const F = Buffer.from(page()),
   });
 await new Promise((r) => srv.listen(0, r));
 const port = srv.address().port;
-let wrong = 0;
-for (const kind of names) {
-  for (const [sj, script] of Object.entries(SCRIPTS)) for (const engine of ['webgl', 'webgpu']) {
-    const label = `${kind} ${sj} ${engine}`;
-    try {
-      const v = await run(engine, port, WINDOWS[kind], script);
-      const hard = v.recordings.filter((z) => !(z.curtain > 0.02)); // a cut without a cross-fade: the first frame is visible right away
-      const skins = hard.filter((z) => z.blocks >= BOUND.blocks);
-      // without this check the test would pass even on an empty picture: the previous shot has to differ noticeably from the settled one
-      const sensitive = Math.max(0, ...hard.map((z) => z.check)) > BOUND.check;
-      const ok =
-        v.completed &&
-        !v.errors.length &&
-        v.engine == (engine == 'webgl' ? 'WebGL2' : 'WebGPU') &&
-        hard.length > 0 &&
-        skins.length == 0 &&
-        sensitive;
-      if (!ok) wrong++;
-      for (const z of v.recordings) {
-        const basis = `${OUT_DIR}/film-cut-${kind}-${sj}-${engine}-${String(Math.round(z.time * 10)).padStart(4, '0')}`;
-        if (skins.includes(z)) {
-          fs.writeFileSync(basis + '-first.png', Buffer.from(z.photoFirst.split(',')[1], 'base64'));
-          fs.writeFileSync(basis + '-settled.png', Buffer.from(z.photoSettled.split(',')[1], 'base64'));
-          fs.writeFileSync(basis + '-difference.png', Buffer.from(z.photoDiff.split(',')[1], 'base64'));
-        }
-        delete z.photoFirst;
-        delete z.photoSettled;
-        delete z.photoDiff;
-      }
-      fs.writeFileSync(`${OUT_DIR}/film-cut-${kind}-${sj}-${engine}.json`, JSON.stringify(v, null, 1));
-      console.log(
-        ok ? 'OK   ' : 'ERROR',
-        label.padEnd(34),
-        `cuts ${v.recordings.length} (without a cross-fade ${hard.length}), worst blocks over 8: ${(Math.max(0, ...hard.map((z) => z.blocks)) * 100).toFixed(2)} % (pixels ${(Math.max(0, ...hard.map((z) => z.over8)) * 100).toFixed(2)} %)`,
-        `sensitivity ${Math.max(0, ...hard.map((z) => z.check)).toFixed(1)}/255`,
-        v.completed ? '' : 'the pilot did not finish',
-        v.errors.slice(0, 3).join(' | '),
-      );
-      for (const z of skins)
-        console.log(`       cut at ${z.time.toFixed(1)} s, shot ${z.shot}: blocks above 8: ${(z.blocks * 100).toFixed(2)} %, pixels ${(z.over8 * 100).toFixed(3)} %, max ${z.max}`);
-    } catch (e) {
-      wrong++;
-      console.log('ERROR', label, e.message.slice(0, 400));
+const checkOne = async (kind, sj, engine, over) => {
+  const v = await run(engine, port, WINDOWS[kind], SCRIPTS[sj]);
+  const hard = v.recordings.filter((z) => !(z.curtain > 0.02)); // a cut without a cross-fade: the first frame is visible right away
+  const torn = hard.filter((z) => z.blocks >= BOUND.blocks);
+  const worst = (k) => Math.max(0, ...hard.map((z) => z[k]));
+  for (const z of v.recordings) {
+    const basis = `${OUT_DIR}/film-cut-${kind}-${sj}-${engine}-${String(Math.round(z.time * 10)).padStart(4, '0')}`;
+    if (torn.includes(z)) {
+      fs.writeFileSync(basis + '-first.png', Buffer.from(z.photoFirst.split(',')[1], 'base64'));
+      fs.writeFileSync(basis + '-settled.png', Buffer.from(z.photoSettled.split(',')[1], 'base64'));
+      fs.writeFileSync(basis + '-difference.png', Buffer.from(z.photoDiff.split(',')[1], 'base64'));
+      z.pictures = `${path.relative(process.cwd(), basis)}-{first,settled,difference}.png`;
     }
+    delete z.photoFirst;
+    delete z.photoSettled;
+    delete z.photoDiff;
   }
-}
+  fs.writeFileSync(`${OUT_DIR}/film-cut-${kind}-${sj}-${engine}.json`, JSON.stringify(v, null, 1));
+  over('the pilot finished', v.completed, `${v.frameCount} frames`);
+  over('page without errors', !v.errors.length, v.errors.slice(0, 3).join(' | '));
+  over('the right renderer draws', v.engine == (engine == 'webgl' ? 'WebGL2' : 'WebGPU'), v.engine);
+  over(
+    'the first frame after a cut is finished',
+    hard.length > 0 && !torn.length,
+    `cuts ${v.recordings.length} (without a cross-fade ${hard.length}), worst blocks over 8: ${(worst('blocks') * 100).toFixed(2)} % (pixels ${(worst('over8') * 100).toFixed(2)} %)` +
+      torn
+        .map(
+          (z) =>
+            `\n       cut at ${z.time.toFixed(1)} s, shot ${z.shot}: blocks above 8: ${(z.blocks * 100).toFixed(2)} %, pixels ${(z.over8 * 100).toFixed(3)} %, max ${z.max}, ${z.pictures}`,
+        )
+        .join(''),
+  );
+  // without this check the test would pass even on an empty picture: the previous shot has to differ noticeably from the settled one
+  over(
+    'the shots differ from each other (sensitivity)',
+    worst('check') > BOUND.check,
+    `${worst('check').toFixed(1)}/255`,
+  );
+};
+const wrong = await runCases(
+  names.flatMap((kind) =>
+    Object.keys(SCRIPTS).flatMap((sj) =>
+      ['webgl', 'webgpu'].map((engine) => ({
+        kind: `${kind}/${sj}/${engine}`,
+        s: S[sj],
+        run: (over) => checkOne(kind, sj, engine, over),
+      })),
+    ),
+  ),
+);
+await (await browser.b)?.close();
 srv.close();
 process.exit(wrong ? 1 : 0);

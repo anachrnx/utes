@@ -100,7 +100,7 @@ function anemoneDraw(s) {
     a = COLORS.anemone[0],
     t = TV.anemone,
     K = new Float32Array(16);
-  FISH.filter((F) => Math.hypot(...F.p.map((v, i) => v - ANEMONE_BODY.p[i])) < 13 * k + F.len)
+  FISH.filter((F) => dist(F.p, ANEMONE_BODY.p) < 13 * k + F.len)
     .slice(0, 4)
     .forEach((F, i) => K.set([...F.p, F.len * 0.62], i * 4));
   identityOf(pAnemone);

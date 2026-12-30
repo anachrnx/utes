@@ -229,7 +229,7 @@ over('the reef is never narrower than half of the display', halfOk, halfFail);
   const p = createEnvironment({ ua: UA_MAC, sw: 1440, sh: 900, iw: 1440, ih: 900 });
   p.e.classList.add('side-panel');
   p.measureWindow();
-  over('desktop 1440×900 bok', p.PL.layout === 'side' && p.PL.panelW === 384 && p.PL.w === 1056);
+  over('desktop 1440×900 side', p.PL.layout === 'side' && p.PL.panelW === 384 && p.PL.w === 1056);
   p.setTo({ sw: 1440, sh: 900, iw: 641, ih: 520 });
   over('desktop 641×520 side has the reef ≥ 50 %', p.PL.layout === 'side' && p.PL.panelW === 320 && p.PL.w === 321);
   p.setTo({ sw: 1440, sh: 900, iw: 639, ih: 520 });

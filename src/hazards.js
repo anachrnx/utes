@@ -521,11 +521,7 @@ function troubleNew(type, saved) {
     if (!c) return;
     const q = onCorals(c, [-0.15, 0.2, 0.9]);
     TROUBLE = { type: 'starfish', c: c.i, target: q.p, os: q.n, rr: 6.2, k: 2.15, image: 0 };
-    const o = aroundA(
-      c.p,
-      c.r * c.v + 13,
-      (a) => a.n[2] > 0.1 && a.O > 0.4 && Math.hypot(...a.p.map((v, i) => v - c.p[i])) > c.r * c.v + 2,
-    );
+    const o = aroundA(c.p, c.r * c.v + 13, (a) => a.n[2] > 0.1 && a.O > 0.4 && dist(a.p, c.p) > c.r * c.v + 2);
     TROUBLE.from = o.length ? o[(rn() * o.length) | 0] : { p: q.p, n: q.n };
   }
   Object.assign(TROUBLE, { st: saved ? 'lie' : 'fall', t: 0, ot: rn() * 6, p: [...TROUBLE.target] });
@@ -540,7 +536,10 @@ function troublePosition(dt) {
       const u = smooth01(N.t / 16);
       N.p = lerp(N.from.p, N.target, u);
       N.n = blendDir(N.from.n, N.os, u);
-      if (N.t > 16) N.st = 'lie';
+      if (N.t > 16) {
+        N.st = 'lie';
+        ecoEvent('starfish', 'starfish', '', N.target, 0.6);
+      }
     } else if (N.st == 'lie') {
       N.p = N.target;
       N.n = N.os;
@@ -592,7 +591,11 @@ function troublePosition(dt) {
   } else if (N.st == 'gone') {
     N.vy = Math.min(9, (N.vy || 0) + dt * (N.type == 'bottle' ? 3.4 : 2.0));
     N.p = [N.p[0] + Math.sin(N.t * 1.1) * dt * 1.5 - dt * 0.6, N.p[1] + N.vy * dt, N.p[2] + dt * (N.t < 2 ? 3 : 0.4)];
-    N.n = blendDir(N.os, N.type == 'bottle' ? norm([Math.sin(N.t * 1.3) * 0.35, 1, 0.2]) : [0, 1, 0], smooth01(N.t / 3));
+    N.n = blendDir(
+      N.os,
+      N.type == 'bottle' ? norm([Math.sin(N.t * 1.3) * 0.35, 1, 0.2]) : [0, 1, 0],
+      smooth01(N.t / 3),
+    );
     N.zv = Math.min(1, N.t / 3.5);
     if (rn() < dt * 9)
       (soundEffect('bubble', N.p),
@@ -747,7 +750,7 @@ function blowAway(c) {
 function troubleGone() {
   const N = TROUBLE;
   if (!N) return;
-  ecoEvent(N.type == 'starfish' ? 'new_coral' : 'litter_removed', 'human', N.type, N.target, 0.75);
+  ecoEvent(N.type == 'starfish' ? 'starfish_gone' : 'litter_removed', 'human', N.type, N.target, 0.75);
   N.st = 'gone';
   N.t = 0;
   soundEffect('puff', N.target);
@@ -796,12 +799,8 @@ function newCoral(N) {
     o = aroundA(
       p,
       9,
-      (a) =>
-        a.n[2] > 0 &&
-        a.O > 0.5 &&
-        CORALS.every((c) => Math.hypot(...a.p.map((v, i) => v - c.p[i])) > c.r * 1.1 + 3) &&
-        uncovered(a),
-    ).sort((a, b) => Math.hypot(...a.p.map((v, i) => v - p[i])) - Math.hypot(...b.p.map((v, i) => v - p[i])));
+      (a) => a.n[2] > 0 && a.O > 0.5 && CORALS.every((c) => dist(a.p, c.p) > c.r * 1.1 + 3) && uncovered(a),
+    ).sort((a, b) => dist(a.p, p) - dist(b.p, p));
   if (!o.length) return;
   const a = o[0],
     q = {
@@ -810,9 +809,10 @@ function newCoral(N) {
       u: norm(a.n.map((v, i) => v + [0, 0.5, 0.1][i])),
       f: rn() * 6,
       b: rn(),
-      day: DAYS + 1,
+      day: reefDay() + 1,
     };
   addCoral(q);
+  ecoEvent('new_coral', q.kind, '', q.p, 0.7);
   growth();
   if (!PREVIEW && !(typeof FILM_RUNNING != 'undefined' && FILM_RUNNING)) {
     (ST.fresh = ST.fresh || []).push(q);
@@ -821,7 +821,18 @@ function newCoral(N) {
 }
 // ---- when something happens: at most once in two to three weeks and only when somebody is watching
 function troubleSchedule() {
-  if (PREVIEW || (typeof FILM_RUNNING != 'undefined' && FILM_RUNNING) || troubleLoad || TROUBLE || DAYS < 8 || INTRO || SHOWCASE || HOST || RARE) return;
+  if (
+    PREVIEW ||
+    (typeof FILM_RUNNING != 'undefined' && FILM_RUNNING) ||
+    troubleLoad ||
+    TROUBLE ||
+    DAYS < 8 ||
+    INTRO ||
+    SHOWCASE ||
+    HOST ||
+    RARE
+  )
+    return;
   const n = dayNumber();
   if (!ST.trouble || ST.trouble.day > n + 40) {
     ST.trouble = { day: n + 5 + Math.floor(rn() * 8) };
@@ -830,7 +841,8 @@ function troubleSchedule() {
   }
   if (n < ST.trouble.day - (STORM > 0.6 ? 5 : 0)) return;
   const r = rn(),
-    type = atNight() && DAYS >= 20 && r < 0.6 ? 'starfish' : DAYS >= 30 && r > 0.85 ? 'net' : atNight() ? null : 'bottle';
+    type =
+      atNight() && DAYS >= 20 && r < 0.6 ? 'starfish' : DAYS >= 30 && r > 0.85 ? 'net' : atNight() ? null : 'bottle';
   if (!type) return;
   if (!EYE) camera();
   troubleNew(type);

@@ -1,12 +1,13 @@
 // Checks the creature card in a real browser: long presses on visible creatures, gestures, the diary and names in #game,
 // an old save without the new data, the English page and the placement in the wide layout. node tests/creature-card.mjs (after npm run build)
-// Needs Playwright with Chrome and a built utes-web.html.
-import { chromium } from './browser-pool.mjs';
+// Needs Playwright with Chrome and a built utes-web.html. The single cases (--case=, --part=, --names) are described in tests/cases.mjs
+import { chromium, withoutDrawing, lighten, PREP_SW } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { PREP } from './compare-renderers.mjs';
+import { runCases, chooseCases } from './cases.mjs';
 
 const HTML = path.join(path.dirname(fileURLToPath(import.meta.url)), '../utes-web.html');
 
@@ -144,7 +145,7 @@ window.__cardTest = {
       q: q ? [q[0], q[1]] : null,
       y: q ? q[1] : null,
       cardTop: r.top,
-      kamCy: whereTo.cy,
+      whereToCy: whereTo.cy,
       whereToY: whereTo.y,
       below: BOTTOM,
       top: TOP,
@@ -231,47 +232,21 @@ window.__cardTest = {
 };
 `;
 
-const html = fs
-  .readFileSync(HTML, 'utf8')
-  .replace('BAKE = 4096', 'BAKE = 256')
-  .replace('requestAnimationFrame(mainLoop)})</script>', HELPER + ';requestAnimationFrame(mainLoop)})</script>');
-if (!html.includes('window.__cardTest')) throw Error('the build has changed: the end of the loop is missing');
-const srv = http.createServer((q, r) => {
-  const u = q.url.split('?')[0];
-  if (u == '/state' || u == '/alive') {
-    r.setHeader('content-type', 'application/json');
-    r.end('{}');
-    return;
-  }
-  if (u != '/' && u != '/index.html') {
-    r.statusCode = 404;
-    r.end();
-    return;
-  }
-  r.setHeader('content-type', 'text/html; charset=utf-8');
-  r.end(html);
-});
-await new Promise((r) => srv.listen(0, r));
-const URL_ = `http://localhost:${srv.address().port}`;
-
-let errorCount = 0;
-const over = (kind, ok, what = '') => {
-  console.log(`${ok ? 'ok   ' : 'ERROR'} ${kind}${what === '' ? '' : ': ' + what}`);
-  if (!ok) errorCount++;
-};
+const SHOTS = process.env.CARD_SHOTS; // folder for pictures of the card for a manual check
+let b, URL_;
 const DAY = 'time=2026-12-26T11:30:00&clouds=0';
 const NIGHT = 'time=2027-01-07T23:30:00&clouds=0';
 
-const b = await chromium.launch({ args: PREP });
 const page = async (context, address) => {
   const p = await context.newPage(),
     ch = [];
-  p.setDefaultTimeout(120000);
+  p.setDefaultTimeout(110000);
+  if (PREP === PREP_SW && !SHOTS) await withoutDrawing(p); // on a processor the reef is drawn for minutes
   p.on('pageerror', (e) => ch.push(e.message));
   p.on('console', (m) => {
     if (m.type() == 'error' && !/404/.test(m.text())) ch.push(m.text().slice(0, 300));
   });
-  await p.goto(URL_ + address);
+  await p.goto(URL_ + address + (SHOTS ? '' : '&scale=.2'));
   await p.waitForFunction(() => window.__cardTest && window.__cardTest.targets().length > 0);
   return { p, ch };
 };
@@ -289,7 +264,8 @@ const close = async (p) => {
     return !e || e.hidden;
   });
 };
-const pick = async (p, used = new Set(), animals = true) => {
+// shift: which unused creature it should be; this way pages next to each other do not all try the first one
+const pick = async (p, used = new Set(), animals = true, shift = 0) => {
   const ts = await p.evaluate(() => __cardTest.targets());
   const byRule = (t) => `${t.kind}:${t.id}:${t.n}`;
   let S = ts.filter((t) => (animals ? t.kind == 'animal' : true));
@@ -297,14 +273,83 @@ const pick = async (p, used = new Set(), animals = true) => {
   const big = S.filter((t) => !t.school);
   if (big.length) S = big;
   const free = S.filter((t) => !used.has(byRule(t)));
-  return (free.length ? free : S)[0] || null;
+  const V = free.length ? free : S;
+  return V[shift % V.length] || null;
 };
 
-try {
-  // 1. Long presses, following a creature above the card, names, sentences, bars and a hint of scrolling
-  {
-    const c = await b.newContext({ locale: 'cs-CZ', viewport: { width: 430, height: 620 }, reducedMotion: 'reduce' });
-    const { p, ch } = await page(c, `/?webgl#${DAY}&days=60&panel=1`);
+// writes an event to the creature with the open card and waits until the card shows it
+const writeToDiary = async (p) => {
+  const front = await p.evaluate(() => __cardTest.state().diary.join());
+  await p.evaluate(() => __cardTest.eventForTarget('nibbling'));
+  await p
+    .waitForFunction((x) => __cardTest.state().diary.join() != x, front, { polling: 50, timeout: 10000 })
+    .catch(() => {});
+};
+
+// the i-th of twenty long presses: whether it opened the right card and where the creature is after three seconds of following
+const onePress = async (p, i, used) => {
+  const v = { i, hit: false, where: '' };
+  // the first six from the default place, then in turns a bit lower and higher so that more creatures take turns
+  let t = await pick(p, used, true, i);
+  if (!t || i >= 6) {
+    await p.evaluate((d) => dispatchEvent(new WheelEvent('wheel', { deltaY: d })), i % 2 ? 90 : -90);
+    await p.waitForTimeout(260);
+  }
+  // the world stands still only from the pick until the card opens, following the creature then runs live
+  await p.evaluate(() => __cardTest.stop(true));
+  t = await pick(p, used, true, i);
+  if (!t) {
+    await p.evaluate(() => __cardTest.stop(false));
+    v.failure = `${i}: no visible creature`;
+    return v;
+  }
+  used.add(`${t.kind}:${t.id}:${t.n}`);
+  await long(p, t);
+  const s = await p.evaluate(() => __cardTest.state());
+  await p.evaluate(() => __cardTest.stop(false));
+  v.hit = s.visible && s.id === t.id;
+  v.failure = `${i}: target ${t.kind} ${t.id} to ${t.x},${t.y} -> ${s.visible ? 'card ' + s.id : 'closed'}`;
+  if (s.visible) {
+    v.card = s;
+    await p.waitForTimeout(3000);
+    const f = await p.evaluate(() => __cardTest.follow());
+    // somebody may have hunted the creature meanwhile or it swam away, then there is nothing to follow and it counts as a limit
+    v.where = f && f.above ? 'above' : f && (f.atLimit || f.gone) ? 'limit' : 'elsewhere';
+    v.following = `${i}: ${t.kind} ${t.id} gone=${f && f.gone} y=${f && f.y ? f.y.toFixed(0) : '?'} top=${f ? f.cardTop.toFixed(0) : '?'} cy=${f ? f.whereToCy.toFixed(1) : '?'}`;
+    await close(p);
+  }
+  await p.waitForTimeout(120);
+  return v;
+};
+
+// a case gets open(settings, address, preparation) = a new page in its own context; all are closed after it, even when it fails
+const addCase = (kind, s, body) => ({
+  kind,
+  s,
+  async run(over) {
+    const windows = [];
+    try {
+      await body(over, async (o, address, prepare) => {
+        const c = await b.newContext({
+          locale: 'cs-CZ',
+          viewport: { width: 430, height: 620 },
+          reducedMotion: 'reduce',
+          ...o,
+        });
+        windows.push(c);
+        if (prepare) await c.addInitScript(prepare);
+        return page(c, address);
+      });
+    } finally {
+      for (const c of windows) await c.close();
+    }
+  },
+});
+
+const CASES = [
+  // Long presses, following a creature above the card, names, sentences, bars and a hint of scrolling
+  addCase('twenty long presses', 25, async (over, open) => {
+    const { p, ch } = await open({}, `/?webgl#${DAY}&days=60&panel=1`);
     const names = await p.evaluate(() => __cardTest.namesInfo());
     over(
       'live fish have short names without repeats',
@@ -315,55 +360,43 @@ try {
     over(
       'small creatures and jellyfish have the name of the species on the card',
       Object.entries(smallFish).every(([k, v]) => v && v.key === k && v.name === v.species),
-      Object.entries(smallFish).map(([k, v]) => `${k}: ${v ? v.name : 'missing'}`).join(', '),
+      Object.entries(smallFish)
+        .map(([k, v]) => `${k}: ${v ? v.name : 'missing'}`)
+        .join(', '),
     );
     // on the iPhone Duo the document is larger than the window; without this a pinch in Safari would shrink it and strips would stay around the reef
     const vp = await p.evaluate(() => document.querySelector('meta[name=viewport]').content);
     over('the page cannot be shrunk below its size', /minimum-scale=1(,|$)/.test(vp), vp);
-    let hits = 0,
-      above = 0,
-      limitCount = 0,
-      elsewhere = 0;
-    const used = new Set(),
-      failure = [],
-      following = [];
-    let first = null;
-    for (let i = 0; i < 20; i++) {
-      let t = await pick(p, used, true);
-      if (!t || used.size >= 6) {
-        await p.evaluate((d) => dispatchEvent(new WheelEvent('wheel', { deltaY: d })), i % 2 ? 90 : -90);
-        await p.waitForTimeout(260);
-      }
-      // the world stands still only from the pick until the card opens, following the creature then runs live
-      await p.evaluate(() => __cardTest.stop(true));
-      t = await pick(p, used, true);
-      if (!t) {
-        await p.evaluate(() => __cardTest.stop(false));
-        failure.push(`${i}: no visible creature`);
-        continue;
-      }
-      used.add(`${t.kind}:${t.id}:${t.n}`);
-      await long(p, t);
-      const s = await p.evaluate(() => __cardTest.state());
-      await p.evaluate(() => __cardTest.stop(false));
-      if (s.visible && s.id === t.id) hits++;
-      else failure.push(`${i}: target ${t.kind} ${t.id} to ${t.x},${t.y} -> ${s.visible ? 'card ' + s.id : 'closed'}`);
-      if (s.visible) {
-        if (!first) first = s;
-        await p.waitForTimeout(3000);
-        const f = await p.evaluate(() => __cardTest.follow());
-        if (f && f.above) above++;
-        else if (f && f.atLimit) limitCount++;
-        else if (f && f.gone) limitCount++; // somebody has hunted the creature or it swam away, there is nothing to follow
-        else {
-          elsewhere++;
-          following.push(`${i}: ${t.kind} ${t.id} gone=${f && f.gone} y=${f && f.y ? f.y.toFixed(0) : '?'} top=${f ? f.cardTop.toFixed(0) : '?'} cy=${f ? f.kamCy.toFixed(1) : '?'}`);
-        }
-        await close(p);
-      }
-      await p.waitForTimeout(120);
-    }
-    over('20 long presses open the right card at least 18 times', hits >= 18, `${hits}/20${failure.length ? ', ' + failure.slice(0, 4).join(' | ') : ''}`);
+    // 20 presses on five pages next to each other (without a graphics card only on two, more would not load), counted together. The order, the mixing of creatures and the camera moves are the same as on one
+    const PAGES_COUNT = PREP === PREP_SW ? 2 : 5,
+      PRESSES = 20;
+    const pages = [
+      { p, ch },
+      ...(await Promise.all(Array.from({ length: PAGES_COUNT - 1 }, () => open({}, `/?webgl#${DAY}&days=60&panel=1`)))),
+    ];
+    const presses = await Promise.all(
+      pages.map(async ({ p }, k) => {
+        const used = new Set(),
+          out = [];
+        for (let i = k; i < PRESSES; i += PAGES_COUNT) out.push(await onePress(p, i, used));
+        return out;
+      }),
+    );
+    const V = presses.flat().sort((a, b) => a.i - b.i),
+      howMany = (what) => V.filter((v) => v.where == what).length,
+      hits = V.filter((v) => v.hit).length,
+      above = howMany('above'),
+      limitCount = howMany('limit'),
+      elsewhere = howMany('elsewhere'),
+      failure = V.filter((v) => !v.hit).map((v) => v.failure),
+      following = V.filter((v) => v.where == 'elsewhere').map((v) => v.following),
+      first = V.find((v) => v.card)?.card;
+    over('there were exactly 20 presses', V.length == PRESSES, V.length);
+    over(
+      '20 long presses open the right card at least 18 times',
+      hits >= 18,
+      `${hits}/20${failure.length ? ', ' + failure.slice(0, 4).join(' | ') : ''}`,
+    );
     over(
       '3 s after opening the creature is above the top edge of the card at least 18 times (outside the camera limit)',
       elsewhere === 0 && above >= Math.min(18, 20 - limitCount),
@@ -376,32 +409,46 @@ try {
         first.visible && r.height <= 310.5 && r.left >= -1 && r.right <= 431 && r.top >= -1 && r.bottom <= 621,
         r ? `${Math.round(r.width)}×${Math.round(r.height)} of 430×620` : 'invisible',
       );
-      over('after opening the focus is inside the card', first.inCard && first.active.includes('cc-close'), first.active);
+      over(
+        'after opening the focus is inside the card',
+        first.inCard && first.active.includes('cc-close'),
+        first.active,
+      );
       over('in the bottom layout the card is outside the side panel', first.layout === 'bottom');
       over(
         'the state sentence is complete and the age talks about the reef',
-        /\.$/.test(first.stateText) && !/běžné chování|kvůli/.test(first.stateText) && !/v této záloze/.test(first.age) && (!first.age || /^Na útesu \d+ (den|dny|dní)$/.test(first.age)),
+        /\.$/.test(first.stateText) &&
+          !/běžné chování|kvůli/.test(first.stateText) &&
+          !/v této záloze/.test(first.age) &&
+          (!first.age || /^Na útesu \d+ (den|dny|dní)$/.test(first.age)),
         `${first.stateText} | ${first.age}`,
       );
       over(
         'the need bars are not the default meter, they are 6 px high and have a number',
-        !first.hasMeter && first.bars.length > 0 && first.bars.every((b) => b.h >= 5.5 && b.h <= 6.5 && b.fill.startsWith('scaleX')),
+        !first.hasMeter &&
+          first.bars.length > 0 &&
+          first.bars.every((b) => b.h >= 5.5 && b.h <= 6.5 && b.fill.startsWith('scaleX')),
         `${first.bars.length} bars, height ${first.bars.map((b) => b.h).join('/')}`,
       );
       over(
         'the card hints at scrolling and has a graph, a diary and a link to the Atlas',
-        first.hasChart && first.hasDiary && first.hasAtlas && first.scroll && first.scroll.more === 'true' && first.scroll.sh > first.scroll.ch,
-        first.scroll ? `content ${first.scroll.sh}px, window ${first.scroll.ch}px, fade ${first.scroll.more}` : 'without scrolling',
+        first.hasChart &&
+          first.hasDiary &&
+          first.hasAtlas &&
+          first.scroll &&
+          first.scroll.more === 'true' &&
+          first.scroll.sh > first.scroll.ch,
+        first.scroll
+          ? `content ${first.scroll.sh}px, window ${first.scroll.ch}px, fade ${first.scroll.more}`
+          : 'without scrolling',
       );
     } else over('on a phone the card is at most half of the height and entirely in the window', false, 'no target');
-    over('no page errors during long presses', !ch.length, ch.slice(0, 3).join(' | '));
-    await c.close();
-  }
-
-  // 2. A drag, a tap and a long press are not mixed up; empty water does nothing
-  {
-    const c = await b.newContext({ locale: 'cs-CZ', viewport: { width: 430, height: 620 }, reducedMotion: 'reduce' });
-    const { p, ch } = await page(c, `/?webgl#${DAY}&days=60&panel=1`);
+    const errorsS = pages.flatMap((x) => x.ch);
+    over('no page errors during long presses', !errorsS.length, errorsS.slice(0, 3).join(' | '));
+  }),
+  // A tap, a drag and Enter on the canvas are not confused with a long press
+  addCase('tap, drag and keyboard', 6, async (over, open) => {
+    const { p, ch } = await open({}, `/?webgl#${DAY}&days=60&panel=1`);
     let t = await pick(p, new Set(), true);
     await p.evaluate(() => __cardTest.clearFood());
     const front = await p.evaluate(() => __cardTest.state());
@@ -412,7 +459,11 @@ try {
     await p.mouse.up();
     await p.waitForTimeout(160);
     const afterTaps = await p.evaluate(() => __cardTest.state());
-    over('a tap on a creature does not open the card and feeds', afterTaps.hidden && (afterTaps.grains > front.grains || afterTaps.feeding > front.feeding), `grains ${front.grains}→${afterTaps.grains}, feeding ${front.feeding}→${afterTaps.feeding}`);
+    over(
+      'a tap on a creature does not open the card and feeds',
+      afterTaps.hidden && (afterTaps.grains > front.grains || afterTaps.feeding > front.feeding),
+      `grains ${front.grains}→${afterTaps.grains}, feeding ${front.feeding}→${afterTaps.feeding}`,
+    );
 
     // a drag from a creature moves the camera, does not open the card and does not feed
     t = await pick(p, new Set(), true);
@@ -430,10 +481,44 @@ try {
     const afterDrag = await p.evaluate(() => __cardTest.state());
     over(
       'a drag does not open the card and moves the camera',
-      afterDrag.hidden && Math.abs(afterDrag.at[2] - frontD.at[2]) + Math.abs(afterDrag.at[1] - frontD.at[1]) > 0.01 && afterDrag.feeding === frontD.feeding,
+      afterDrag.hidden &&
+        Math.abs(afterDrag.at[2] - frontD.at[2]) + Math.abs(afterDrag.at[1] - frontD.at[1]) > 0.01 &&
+        afterDrag.feeding === frontD.feeding,
       `card ${afterDrag.hidden ? 'closed' : 'open'}, at ${frontD.at.map((x) => x.toFixed(2)).join(',')} → ${afterDrag.at.map((x) => x.toFixed(2)).join(',')}`,
     );
 
+    // keyboard: Enter in the middle of the picture opens the card and Esc returns the focus to the canvas
+    // another fish may swim in front of the one in the middle, hence up to three attempts
+    let center, afterClick;
+    for (let k = 0; k < 3; k++) {
+      center = await p.evaluate(() => __cardTest.placeFishCenter());
+      await p.waitForTimeout(30);
+      await p.evaluate(() => __cardTest.focusCanvas());
+      await p.keyboard.press('Enter');
+      await p.waitForTimeout(100);
+      afterClick = await p.evaluate(() => __cardTest.state());
+      if (!afterClick.visible || afterClick.id === center.id || k == 2) break;
+      await p.keyboard.press('Escape');
+      await p.waitForTimeout(80);
+    }
+    over(
+      'Enter on the canvas opens the card of the creature in the middle',
+      afterClick.visible && afterClick.id === center.id && afterClick.inCard,
+      `${afterClick.visible ? afterClick.id : 'closed'}, focus ${afterClick.active}`,
+    );
+    await p.keyboard.press('Escape');
+    await p.waitForTimeout(80);
+    const afterEsc = await p.evaluate(() => __cardTest.state());
+    over(
+      'Esc closes the card and returns the focus to the canvas',
+      afterEsc.hidden && afterEsc.active === 'c',
+      `fokus ${afterEsc.active}`,
+    );
+    over('no page errors during gestures', !ch.length, ch.slice(0, 3).join(' | '));
+  }),
+  // A long press on a creature and into open water, in the original and the free camera
+  addCase('long press and empty water', 12, async (over, open) => {
+    const { p, ch } = await open({}, `/?webgl#${DAY}&days=60&panel=1`);
     // a long press on a creature opens its card, on open water it does nothing; not even when the picture freezes while holding
     const presses = async (where) => {
       await p.evaluate(() => __cardTest.stop(true));
@@ -443,7 +528,11 @@ try {
         if (stuck) await p.evaluate(() => __cardTest.jank());
         await long(p, target);
         const afterLong = await p.evaluate(() => __cardTest.state());
-        over(`a long press opens the right card (${how})`, afterLong.visible && afterLong.id === target.id, `${target.kind} ${target.id} → ${afterLong.visible ? afterLong.id : 'closed'}`);
+        over(
+          `a long press opens the right card (${how})`,
+          afterLong.visible && afterLong.id === target.id,
+          `${target.kind} ${target.id} → ${afterLong.visible ? afterLong.id : 'closed'}`,
+        );
         if (afterLong.visible) {
           await p.locator('#creature-card .cc-close').click();
           const afterClose = await p.evaluate(() => __cardTest.state());
@@ -476,34 +565,11 @@ try {
     await presses('free camera');
     await p.locator('#free-camera button').click();
     await p.locator('#free-camera').waitFor({ state: 'hidden' });
-
-    // keyboard: Enter in the middle of the picture opens the card and Esc returns the focus to the canvas
-    // another fish may swim in front of the one in the middle, hence up to three attempts
-    let center, afterClick;
-    for (let k = 0; k < 3; k++) {
-      center = await p.evaluate(() => __cardTest.placeFishCenter());
-      await p.waitForTimeout(30);
-      await p.evaluate(() => __cardTest.focusCanvas());
-      await p.keyboard.press('Enter');
-      await p.waitForTimeout(100);
-      afterClick = await p.evaluate(() => __cardTest.state());
-      if (!afterClick.visible || afterClick.id === center.id || k == 2) break;
-      await p.keyboard.press('Escape');
-      await p.waitForTimeout(80);
-    }
-    over('Enter on the canvas opens the card of the creature in the middle', afterClick.visible && afterClick.id === center.id && afterClick.inCard, `${afterClick.visible ? afterClick.id : 'closed'}, fokus ${afterClick.active}`);
-    await p.keyboard.press('Escape');
-    await p.waitForTimeout(80);
-    const afterEsc = await p.evaluate(() => __cardTest.state());
-    over('Esc closes the card and returns the focus to the canvas', afterEsc.hidden && afterEsc.active === 'c', `fokus ${afterEsc.active}`);
     over('no page errors during gestures', !ch.length, ch.slice(0, 3).join(' | '));
-    await c.close();
-  }
-
-  // 3. A renamed fish in #game has the same name and diary after a reload
-  {
-    const c = await b.newContext({ locale: 'cs-CZ', viewport: { width: 430, height: 620 }, reducedMotion: 'reduce' });
-    const { p, ch } = await page(c, '/?webgl#game');
+  }),
+  // A renamed fish in #game has the same name and diary after a reload
+  addCase('renaming in #game', 7, async (over, open) => {
+    const { p, ch } = await open({}, '/?webgl#game');
     let t = await pick(p, new Set(), true);
     if (!t) throw Error('#game has no visible fish');
     await long(p, t);
@@ -513,31 +579,35 @@ try {
     await p.keyboard.press('Enter');
     await p.waitForTimeout(150);
     // Write a real event to the diary through the usual way of the history
-    await p.evaluate(() => __cardTest.eventForTarget('nibbling'));
-    await p.waitForTimeout(500);
+    await writeToDiary(p);
     const front = await p.evaluate(() => __cardTest.state());
     const diaryBefore = JSON.stringify(front.diary);
-    over('renaming and diary before the reload', opened.visible && front.visible && front.name === isNew && front.diary.length > 0 && !front.diary[0].includes('none'), `${front.name}; ${front.diary.join(' | ')}`);
+    over(
+      'renaming and diary before the reload',
+      opened.visible &&
+        front.visible &&
+        front.name === isNew &&
+        front.diary.length > 0 &&
+        !front.diary[0].includes('none'),
+      `${front.name}; ${front.diary.join(' | ')}`,
+    );
     await close(p);
     await p.reload();
     await p.waitForFunction(() => window.__cardTest && window.__cardTest.targets().length > 0);
     t = await pick(p, new Set(), true);
     if (!t) throw Error('no visible fish after the reload');
     await long(p, t);
-    const needState = await p.evaluate(() => __cardTest.state());
+    const after = await p.evaluate(() => __cardTest.state());
     over(
       'after the reload it has the same name and diary',
-      needState.visible && needState.name === isNew && JSON.stringify(needState.diary) === diaryBefore,
-      `name ${needState.name}; diary ${needState.diary.join(' | ')}`,
+      after.visible && after.name === isNew && JSON.stringify(after.diary) === diaryBefore,
+      `name ${after.name}; diary ${after.diary.join(' | ')}`,
     );
     over('no page errors in #game', !ch.length, ch.slice(0, 3).join(' | '));
-    await c.close();
-  }
-
-  // 4. An old save without the new data loads
-  {
-    const c = await b.newContext({ locale: 'cs-CZ', viewport: { width: 430, height: 620 }, reducedMotion: 'reduce' });
-    await c.addInitScript(() => {
+  }),
+  // An old save without the new data loads
+  addCase('old save', 4, async (over, open) => {
+    const oldSave = () => {
       const d = new Date(),
         day = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
       if (!sessionStorage.getItem('old-save-set')) {
@@ -545,8 +615,8 @@ try {
         localStorage.setItem('utes-panel', JSON.stringify({ sunRays: 0.8, fishes: 0.5 }));
         sessionStorage.setItem('old-save-set', '1');
       }
-    });
-    const { p, ch } = await page(c, '/?webgl#game');
+    };
+    const { p, ch } = await open({}, '/?webgl#game', oldSave);
     const t = await pick(p, new Set(), true);
     if (t) await long(p, t);
     const s = await p.evaluate(() => ({
@@ -555,20 +625,20 @@ try {
     }));
     over(
       'an old save without the new data loads and the card opens',
-      !ch.length && s.state.visible && s.state.name.length > 0 && !/undefined|null/.test(s.state.name) && s.panel.sunRays === 0.8,
+      !ch.length &&
+        s.state.visible &&
+        s.state.name.length > 0 &&
+        !/undefined|null/.test(s.state.name) &&
+        s.panel.sunRays === 0.8,
       ch.length ? ch.slice(0, 2).join(' | ') : `${s.state.name}, panel ${JSON.stringify(s.panel)}`,
     );
-    await c.close();
-  }
-
-  // 5. The English page has no Czech in the card
-  {
-    const c = await b.newContext({ locale: 'en-US', viewport: { width: 430, height: 620 }, reducedMotion: 'reduce' });
-    const { p, ch } = await page(c, `/?webgl#${DAY}&days=60&panel=1`);
+  }),
+  // The English page has no Czech in the card
+  addCase('English card', 5, async (over, open) => {
+    const { p, ch } = await open({ locale: 'en-US' }, `/?webgl#${DAY}&days=60&panel=1`);
     const t = await pick(p, new Set(), true);
     await long(p, t);
-    await p.evaluate(() => __cardTest.eventForTarget('nibbling'));
-    await p.waitForTimeout(550);
+    await writeToDiary(p);
     const texts = await p.evaluate(() => __cardTest.cardTexts());
     const inCzech = (T) => [...new Set(T)].filter((x) => /[áčďéěíňóřšťúůýž]/i.test(x)).map((x) => x.slice(0, 80));
     const keys = (T) => T.filter((x) => /^(card|species|atlas|value)\.[\w.]+$/.test(x));
@@ -579,20 +649,23 @@ try {
     );
     if (texts.includes('Close card')) await close(p);
     // the coral card in English too
-    const coralSpot = (await p.evaluate(() => __cardTest.targets())).find((x) => x.kind == 'coral' || x.kind == 'anemone');
+    const coralSpot = (await p.evaluate(() => __cardTest.targets())).find(
+      (x) => x.kind == 'coral' || x.kind == 'anemone',
+    );
     if (coralSpot) {
       await long(p, coralSpot);
       const t2 = await p.evaluate(() => __cardTest.cardTexts());
-      over('the English coral card has no Czech', !inCzech(t2).length && !keys(t2).length, [...inCzech(t2), ...keys(t2)].slice(0, 3).join(' | '));
+      over(
+        'the English coral card has no Czech',
+        !inCzech(t2).length && !keys(t2).length,
+        [...inCzech(t2), ...keys(t2)].slice(0, 3).join(' | '),
+      );
     }
     over('no page errors in English', !ch.length, ch.slice(0, 3).join(' | '));
-    await c.close();
-  }
-
-  // 6. The wide layout puts the card into #research-panel
-  {
-    const c = await b.newContext({ locale: 'cs-CZ', viewport: { width: 960, height: 600 }, reducedMotion: 'reduce' });
-    const { p, ch } = await page(c, `/?webgl#${DAY}&days=60&panel=1`);
+  }),
+  // The wide layout puts the card into #research-panel
+  addCase('wide layout', 4, async (over, open) => {
+    const { p, ch } = await open({ viewport: { width: 960, height: 600 } }, `/?webgl#${DAY}&days=60&panel=1`);
     const t = await pick(p, new Set(), true);
     await long(p, t);
     const v = await p.evaluate(() => {
@@ -606,33 +679,67 @@ try {
         vh: innerHeight,
       };
     });
-    over('in the wide layout the card is in #research-panel', v.layout === 'side' && v.visible && v.parent === 'research-panel' && v.inPanel, JSON.stringify(v));
+    over(
+      'in the wide layout the card is in #research-panel',
+      v.layout === 'side' && v.visible && v.parent === 'research-panel' && v.inPanel,
+      JSON.stringify(v),
+    );
     over('no page errors in the wide layout', !ch.length, ch.slice(0, 3).join(' | '));
-    await c.close();
-  }
-
-  // Optionally two pictures of the card on a 430×620 phone (day and night) for a manual check
-  if (process.env.CARD_SHOTS) {
-    fs.mkdirSync(process.env.CARD_SHOTS, { recursive: true });
-    for (const [kind, address, species] of [
-      ['card-day', `/?webgl#${DAY}&days=60&panel=1`, 'animal'],
-      ['card-night', `/?webgl#${NIGHT}&days=60&panel=1`, 'animal'],
-      ['card-coral', `/?webgl#${DAY}&days=60&panel=1`, 'coral'],
-    ]) {
-      const c = await b.newContext({ locale: 'cs-CZ', viewport: { width: 430, height: 620 }, reducedMotion: 'reduce' });
-      const { p } = await page(c, address);
-      const t =
-        species == 'coral'
-          ? (await p.evaluate(() => __cardTest.targets())).find((x) => x.kind == 'coral' || x.kind == 'anemone')
-          : await pick(p, new Set(), true);
-      if (t) {
-        await long(p, t);
-        await p.waitForTimeout(350);
-        await p.screenshot({ path: path.join(process.env.CARD_SHOTS, kind + '.png') });
+  }),
+];
+// Optionally pictures of the card on a 430×620 phone (day, night and a coral)
+if (SHOTS)
+  CASES.push(
+    addCase('pictures of the card', 10, async (over, open) => {
+      fs.mkdirSync(SHOTS, { recursive: true });
+      for (const [kind, address, species] of [
+        ['card-day', `/?webgl#${DAY}&days=60&panel=1`, 'animal'],
+        ['card-night', `/?webgl#${NIGHT}&days=60&panel=1`, 'animal'],
+        ['card-coral', `/?webgl#${DAY}&days=60&panel=1`, 'coral'],
+      ]) {
+        const { p } = await open({}, address);
+        const t =
+          species == 'coral'
+            ? (await p.evaluate(() => __cardTest.targets())).find((x) => x.kind == 'coral' || x.kind == 'anemone')
+            : await pick(p, new Set(), true);
+        if (t) {
+          await long(p, t);
+          await p.waitForTimeout(350);
+          await p.screenshot({ path: path.join(SHOTS, kind + '.png') });
+        }
+        over('picture ' + kind, !!t);
       }
-      await c.close();
-    }
+    }),
+  );
+chooseCases(CASES); // --names ends here, without a browser
+
+const wholeScene = fs.readFileSync(HTML, 'utf8'),
+  html = (SHOTS ? wholeScene.replace('BAKE = 4096', 'BAKE = 256') : lighten(wholeScene)).replace(
+    'requestAnimationFrame(mainLoop)})</script>',
+    () => HELPER + ';requestAnimationFrame(mainLoop)})</script>',
+  );
+if (!html.includes('window.__cardTest')) throw Error('the build has changed: the end of the loop is missing');
+const srv = http.createServer((q, r) => {
+  const u = q.url.split('?')[0];
+  if (u == '/state' || u == '/alive') {
+    r.setHeader('content-type', 'application/json');
+    r.end('{}');
+    return;
   }
+  if (u != '/' && u != '/index.html') {
+    r.statusCode = 404;
+    r.end();
+    return;
+  }
+  r.setHeader('content-type', 'text/html; charset=utf-8');
+  r.end(html);
+});
+await new Promise((r) => srv.listen(0, r));
+URL_ = `http://localhost:${srv.address().port}`;
+b = await chromium.launch({ args: PREP });
+let errorCount = 1;
+try {
+  errorCount = await runCases(CASES);
 } finally {
   await b.close();
   srv.close();

@@ -14,7 +14,8 @@ const F = Buffer.from(
       `window.__k=()=>({x:EYE[0],y:EYE[1],d:FREE_DIST||79,calm:!motionActive});` +
         // corals and the place on the screen where the centre of each is; covered ones are not offered
         `window.__corals=()=>CORALS.map((c,i)=>{if(!c.v||c.hl||c.kind=='anemone')return null;const k=c.r*c.v*.4,p=c.p.map((v,j)=>v+c.u[j]*k),q=toImage(p);` +
-        `return q&&{i,kind:c.kind,x:q[0],y:q[1],p,covered:occluders(p,c)}}).filter(Boolean);` + HOOK,
+        `return q&&{i,kind:c.kind,x:q[0],y:q[1],p,covered:occluders(p,c)}}).filter(Boolean);` +
+        HOOK,
     ),
   ),
   srv = http.createServer((q, r) => {
@@ -39,7 +40,8 @@ const page = async ([w, h, withWhat]) => {
   await p.waitForFunction(() => window.__k, null, { polling: 100 });
   await p.waitForTimeout(3000);
   const s = await c.newCDPSession(p),
-    T = (type, pts) => s.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) }),
+    T = (type, pts) =>
+      s.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) }),
     // waits until the camera arrives and the picture is finished
     calm = async () => {
       await p.waitForTimeout(200);
@@ -48,7 +50,10 @@ const page = async ([w, h, withWhat]) => {
     },
     // distances of the fingers one after another; the fingers stay on the glass all the time and their centre in place
     press = async (x, y, ...r) => {
-      const m = (d) => [[x - d / 2, y], [x + d / 2, y]];
+      const m = (d) => [
+        [x - d / 2, y],
+        [x + d / 2, y],
+      ];
       await T('touchStart', [m(r[0])[0]]);
       await T('touchStart', m(r[0]));
       for (let j = 1; j < r.length; j++)
@@ -77,17 +82,28 @@ const page = async ([w, h, withWhat]) => {
     fromCenter = (k) => Math.hypot(k.x - w / 2, k.y - h / 2),
     photo = (n) => PHOTOS && p.screenshot({ path: `${PHOTOS}/${w}_${withWhat}_${n}.jpg`, type: 'jpeg', quality: 80 });
   if (withWhat == 'fingers') {
+    // the spread must not hit the largest distance, a piece of the drag would get lost there
     const startedAt = await p.evaluate(() => __k()),
-      back = await press(w / 2, h / 2, 330, 115, 330);
-    over(`${kind}: zooming out and in with one gesture returns to the start`, Math.abs(back.y - startedAt.y) < 3 && Math.abs(back.d - startedAt.d) < 3,
-      `height ${startedAt.y.toFixed(1)} → ${back.y.toFixed(1)}, distance ${startedAt.d.toFixed(0)} → ${back.d.toFixed(0)}`);
+      back = await press(w / 2, h / 2, 330, 160, 330);
+    over(
+      `${kind}: zooming out and in with one gesture returns to the start`,
+      Math.abs(back.y - startedAt.y) < 3 && Math.abs(back.d - startedAt.d) < 3,
+      `height ${startedAt.y.toFixed(1)} → ${back.y.toFixed(1)}, distance ${startedAt.d.toFixed(0)} → ${back.d.toFixed(0)}`,
+    );
   }
   const wide = await out();
   await photo('wide');
   // corals farthest to the left, right, top and bottom; at the edge there must be room for the fingers, below -119 the camera may not go
-  const visibleNow = (await p.evaluate(() => __corals())).filter((k) => !k.covered && k.p[1] > -119 && k.x > 60 && k.x < w - 60 && k.y > 40 && k.y < h - 40),
+  const visibleNow = (await p.evaluate(() => __corals())).filter(
+      (k) => !k.covered && k.p[1] > -119 && k.x > 60 && k.x < w - 60 && k.y > 40 && k.y < h - 40,
+    ),
     best = (f) => visibleNow.reduce((a, k) => (f(k) > f(a) ? k : a)),
-    targets = { left: best((k) => -k.x), right: best((k) => k.x), top: best((k) => -k.y), below: best((k) => (k.x < w * 0.7 ? k.y : 0)) };
+    targets = {
+      left: best((k) => -k.x),
+      right: best((k) => k.x),
+      top: best((k) => -k.y),
+      below: best((k) => (k.x < w * 0.7 ? k.y : 0)),
+    };
   let first = true;
   for (const [where, { i, kind: species, p: P }] of Object.entries(targets)) {
     const from = first ? wide : await out();
@@ -99,26 +115,38 @@ const page = async ([w, h, withWhat]) => {
     if (withWhat != 'fingers') await p.mouse.move(k.x, k.y);
     for (let n = 0; n < 6 && v.d > 80 && !lost; n++) {
       if (withWhat == 'fingers') {
-        // every further pinch starts where the coral is right now
+        // every further pinch starts where the coral is right now; the distance changes with the power 1.5 of the spread (FREE_ZOOM)
         const r = Math.min(2 * Math.min(k.x, w - k.x) - 8, 330);
-        v = await press(k.x, k.y, r / Math.min(4, v.d / 76), r);
+        v = await press(k.x, k.y, r / Math.min(4, (v.d / 76) ** (1 / 1.5)), r);
       } else v = await wheel(-6, Math.min(10, Math.ceil(Math.log(v.d / 76) / 0.06))); // the mouse does not move meanwhile
       k = await coral(i);
       lost = !k || k.x < 0 || k.x > w || k.y < 0 || k.y > h;
     }
     await photo(where);
-    over(`${kind}: coral ${where} ends in the middle`, !lost && v.d < 90 && fromCenter(k) < 0.08 * Math.min(w, h),
-      `${species} [${P.map((x) => x.toFixed(0))}] ${startedAt.toFixed(0)} → ${k ? fromCenter(k).toFixed(0) : '?'} px from the centre, distance ${from.d.toFixed(0)} → ${v.d.toFixed(0)}${lost ? ', disappeared from the picture' : ''}`);
+    over(
+      `${kind}: coral ${where} ends in the middle`,
+      !lost && v.d < 90 && fromCenter(k) < 0.08 * Math.min(w, h),
+      `${species} [${P.map((x) => x.toFixed(0))}] ${startedAt.toFixed(0)} → ${k ? fromCenter(k).toFixed(0) : '?'} px from the centre, distance ${from.d.toFixed(0)} → ${v.d.toFixed(0)}${lost ? ', disappeared from the picture' : ''}`,
+    );
   }
   const again = await out();
-  over(`${kind}: then the whole reef fits again`, again.d > 200 && ['x', 'y', 'd'].every((o) => Math.abs(again[o] - wide[o]) < 1),
-    `eye ${wide.x.toFixed(1)}, ${wide.y.toFixed(1)} → ${again.x.toFixed(1)}, ${again.y.toFixed(1)}, distance ${again.d.toFixed(0)}`);
+  over(
+    `${kind}: then the whole reef fits again`,
+    again.d > 200 && ['x', 'y', 'd'].every((o) => Math.abs(again[o] - wide[o]) < 1),
+    `eye ${wide.x.toFixed(1)}, ${wide.y.toFixed(1)} → ${again.x.toFixed(1)}, ${again.y.toFixed(1)}, distance ${again.d.toFixed(0)}`,
+  );
   if (ch.length) over(`${kind}: errors on the page`, false, ch[0]);
   await c.close();
 };
 try {
   await Promise.all(
-    (process.env.ONLY ? [JSON.parse(process.env.ONLY)] : [[466, 678, 'fingers'], [466, 678, 'wheel']]).map(page),
+    (process.env.ONLY
+      ? [JSON.parse(process.env.ONLY)]
+      : [
+          [466, 678, 'fingers'],
+          [466, 678, 'wheel'],
+        ]
+    ).map(page),
   );
 } finally {
   await b.close();

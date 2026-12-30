@@ -105,12 +105,12 @@ const over = (kind, ok, what) => {
   over('each of the 10 indicators has a computed trend and an explanation', allOk, `${o.keys.length} indicators`);
   over(
     'the explanation of corals reacts to algae and neglect with a falling trend',
-    o.kBad.trend === 'downward' && o.kBad.reasons.some(([, t]) => t.toLowerCase().includes('algae')),
+    o.kBad.trend === 'downward' && o.kBad.reasons.some(([, t]) => t.toLowerCase().includes('řas')),
     `${o.kBad.trend}: ${o.kBad.reasons.map((d) => d[1]).join(' | ')}`,
   );
   over(
     'the explanation of turbidity reacts to a storm with a rising trend',
-    o.turbidityStorm.trend === 'upward' && o.turbidityStorm.reasons.some(([, t]) => t.toLowerCase().includes('wind')),
+    o.turbidityStorm.trend === 'upward' && o.turbidityStorm.reasons.some(([, t]) => t.toLowerCase().includes('vítr')),
     `${o.turbidityStorm.trend}: ${o.turbidityStorm.reasons.map((d) => d[1]).join(' | ')}`,
   );
   over('texts cs and en have the same sets of keys', o.languagesMatch);
@@ -142,8 +142,8 @@ const over = (kind, ok, what) => {
   );
   over(
     'the history adapter works without #55 (a live ring record)',
-    o.bez55.source === 'live' && o.bez55.body.length >= 3 && Math.abs(o.bez55.body.at(-1)[1] - 0.65) < 1e-4,
-    `${o.bez55.body.length} samples`,
+    o.without55.source === 'live' && o.without55.body.length >= 3 && Math.abs(o.without55.body.at(-1)[1] - 0.65) < 1e-4,
+    `${o.without55.body.length} samples`,
   );
   over(
     'the history adapter reads ecoHistory (#55) and events',
@@ -210,8 +210,8 @@ const over = (kind, ok, what) => {
       window.OUT_DIR = {
         h60, h, hS, hHl, v, dayText, dayTextEn, timelineText,
         ecoK: ECO.k, timelineDay: TIMELINE.day, browsing: TIMELINE.browsing,
-        denCs: RESEARCH_TEXTS.cs.browsedDay(30),
-        denEn: RESEARCH_TEXTS.en.browsedDay(30),
+        dayCs: RESEARCH_TEXTS.cs.browsedDay(30),
+        dayEn: RESEARCH_TEXTS.en.browsedDay(30),
       };
     }`,
   );
@@ -240,10 +240,10 @@ const over = (kind, ok, what) => {
     'the UI says clearly which day is shown (in Czech and English)',
     o.dayText.includes('30') &&
       o.dayTextEn.includes('30') &&
-      o.dayText.includes('day') &&
+      o.dayText.includes('den') &&
       o.dayTextEn.toLowerCase().includes('day') &&
-      o.denCs.includes('30') &&
-      o.denEn.includes('30') &&
+      o.dayCs.includes('30') &&
+      o.dayEn.includes('30') &&
       o.timelineText.includes('30'),
     `${o.dayText} | ${o.dayTextEn}`,
   );

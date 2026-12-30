@@ -183,7 +183,7 @@ const webgpuCore = async (cv) => {
   // ---- commands are put into one list and sent at the end of the frame
   let enc = null,
     band = null,
-    pasK = null,
+    passK = null,
     schedule = false,
     imageNew = false;
   const E = () => {
@@ -200,7 +200,7 @@ const webgpuCore = async (cv) => {
       if (band) {
         band.end();
         band = null;
-        pasK = null;
+        passK = null;
       }
     };
   const UV = 1 << 22,
@@ -539,7 +539,7 @@ const webgpuCore = async (cv) => {
       c0 = q.c.filter(Boolean),
       K = (f ? c0.map((t) => t.id).join('+') : 'window' + PL.wd + 'x' + PL.h) + '/' + (q.d ? q.d.id : '');
     if (!f) imageNew = true;
-    if (band && pasK == K && !c0.some((t) => t.cl) && !(q.d && q.d.cl)) return q;
+    if (band && passK == K && !c0.some((t) => t.cl) && !(q.d && q.d.cl)) return q;
     stripEnding();
     const n = (x) =>
         x ? { view: x.w0, loadOp: x.cl ? 'clear' : 'load', clearValue: x.cl || undefined, storeOp: 'store' } : null,
@@ -557,7 +557,7 @@ const webgpuCore = async (cv) => {
           }
         : {}),
     });
-    pasK = K;
+    passK = K;
     for (const t of c0) t.cl = null;
     if (q.d) q.d.cl = null;
     band.st = {};

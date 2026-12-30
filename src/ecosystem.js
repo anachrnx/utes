@@ -32,41 +32,87 @@ const ECO0 = () => ({
   n: { ...POP0 },
   scar: [],
   bleach: 0,
+  loss: 0,
   disturbances: [],
   disturbanceLog: [],
 });
 // The history uses days of the reef, not processor time. In the recent part it stores four samples a day,
-// in the older part one a day; both rings have fixed limits.
-const ECO_HIST_MAX = 180000,
+// in the older part one a day; both rings have fixed limits: 900 samples of at most 130 characters and 160 events
+// of at most 140 characters, together under 140 kB. The length therefore does not have to be measured by converting the whole history to text.
+const ECO_HIST_SAMPLES = 900,
+  ECO_HIST_EVENTS = 160,
+  ECO_HIST_COMMON_MAX = 60, // this many of them may be taken by grazing, bites and cleaning
+  ECO_HIST_COMMON = 0.4,
   ECO_HIST = { t: 0, v: [], u: [] },
-  ecoValue = (e) => [
-    e.z, e.p, e.k, e.a, e.h, e.turbidity, e.neglect,
-    e.r.reduce((a, b) => a + b, 0) / e.r.length,
-    ...Object.keys(POP0).map((q) => e.n[q] || 0),
-  ].map((x) => +x.toFixed(3));
+  ecoValue = (e) =>
+    [
+      e.z,
+      e.p,
+      e.k,
+      e.a,
+      e.h,
+      e.turbidity,
+      e.neglect,
+      e.r.reduce((a, b) => a + b, 0) / e.r.length,
+      ...Object.keys(POP0).map((q) => e.n[q] || 0),
+    ].map((x) => +x.toFixed(3));
 function ecoHistorySample(force = false) {
   if (!force && ECO_HIST.t - (ECO_HIST.v.at(-1)?.[0] ?? -Infinity) < 0.25 - 1e-6) return;
   ECO_HIST.v.push([+ECO_HIST.t.toFixed(3), ...ecoValue(ECO)]);
   const boundary = ECO_HIST.t - 14;
   ECO_HIST.v = ECO_HIST.v.filter((q) => q[0] >= boundary || q[0] - Math.floor(q[0]) < 0.26);
-  while (ECO_HIST.v.length > 900) ECO_HIST.v.shift();
-  while (JSON.stringify(ECO_HIST).length > ECO_HIST_MAX && ECO_HIST.v.length > 2) ECO_HIST.v.shift();
+  while (ECO_HIST.v.length > ECO_HIST_SAMPLES) ECO_HIST.v.shift();
 }
+// Common things (grazing, a bite, cleaning) are written once a day for the same animal and have only their share of the space in the diary,
+// otherwise they would soon push out a hunt, a visit of the turtle or a new coral.
 function ecoEvent(type, who = '', whom = '', p = null, interest = 0.5) {
+  // what happens in the film or while browsing another day does not belong in the diary of the living reef
+  if (
+    (typeof timelineBrowsing == 'function' && timelineBrowsing()) ||
+    (typeof FILM_RUNNING != 'undefined' && FILM_RUNNING)
+  )
+    return;
   const point = Array.isArray(p) ? p.slice(0, 3).map((x) => +(+x).toFixed(1)) : null;
-  const name = (x) =>
-    typeof creatureRef == 'function' ? creatureRef(x) : String(x?.cardName || x?.n || x || '');
-  ECO_HIST.u.push([+ECO_HIST.t.toFixed(3), String(type).slice(0, 24), String(name(who)).slice(0, 24), String(name(whom)).slice(0, 24), point, +e01(+interest || 0)]);
-  while (ECO_HIST.u.length > 160) ECO_HIST.u.shift();
-  while (JSON.stringify(ECO_HIST).length > ECO_HIST_MAX && ECO_HIST.v.length > 2) ECO_HIST.v.shift();
+  const name = (x) => (typeof creatureRef == 'function' ? creatureRef(x) : String(x?.cardName || x?.n || x || ''));
+  const U = ECO_HIST.u,
+    z = [
+      +ECO_HIST.t.toFixed(3),
+      String(type).slice(0, 24),
+      String(name(who)).slice(0, 24),
+      String(name(whom)).slice(0, 24),
+      point,
+      +e01(+interest || 0),
+    ],
+    isCommon = (u) => u[5] < ECO_HIST_COMMON;
+  if (isCommon(z)) {
+    const day = Math.floor(z[0]);
+    let howMany = 0;
+    for (let i = U.length - 1; i >= 0; i--) {
+      if (!isCommon(U[i])) continue;
+      if (Math.floor(U[i][0]) == day && U[i][1] == z[1] && U[i][2] == z[2] && U[i][3] == z[3]) {
+        U.splice(i, 1);
+        break;
+      }
+      howMany++;
+    }
+    if (howMany >= ECO_HIST_COMMON_MAX) U.splice(U.findIndex(isCommon), 1);
+  }
+  U.push(z);
+  if (U.length > ECO_HIST_EVENTS) {
+    const i = U.findIndex(isCommon);
+    U.splice(Math.max(0, i), 1);
+  }
 }
 function ecoHistory(from = -Infinity, until = Infinity, creature) {
-  const j = (x) => x == null ? '' : String(x?.n || x), t = j(creature);
+  const j = (x) => (x == null ? '' : String(x?.n || x)),
+    t = j(creature);
   const samples = ECO_HIST.v.filter((q) => q[0] >= from && q[0] <= until);
   const species = { grouper: 'groupers', lionfish: 'lionfishes', moray: 'morays', jack: 'jacks' }[t] || t,
     index = ['c', 'a', 'h', 'b', 'groupers', 'lionfishes', 'morays', 'jacks'].indexOf(species);
   return {
-    events: ECO_HIST.u.filter((q) => q[0] >= from && q[0] <= until && (!t || q[2] == t || q[3] == t || q[2] == species || q[3] == species)),
+    events: ECO_HIST.u.filter(
+      (q) => q[0] >= from && q[0] <= until && (!t || q[2] == t || q[3] == t || q[2] == species || q[3] == species),
+    ),
     samples,
     species: index < 0 ? null : { name: t, samples: samples.map((q) => [q[0], q[9 + index]]) },
   };
@@ -75,13 +121,32 @@ function ecoHistory(from = -Infinity, until = Infinity, creature) {
 // The inputs of disturbances (#60) are computed the same way as in ecoStep, so the target and trend match the simulation.
 function ecoCauses(e, v = {}) {
   const basis = v && v._base ? v._base : v || {};
-  let w = { sv: 0.8, storminess: 0, clownfish: true, year: 0, day: typeof DAYS != 'undefined' ? DAYS : 60, live: false, ...basis };
-  if (typeof disturbanceToInput == 'function' && e && Array.isArray(e.disturbances) && e.disturbances.length) w = disturbanceToInput(w, e);
-  const te = e01(w.warmth || 0), lb = e01(w.huntGrazers || 0), sp = e01(w.runoff || 0),
-    hv = e01(w.starfish || 0), si = e01(w.net || 0), la = e01(w.bottle || 0),
-    R = ecoAlgae(e), neglect = e.neglect, RO = w.year || 0,
+  let w = {
+    sv: 0.8,
+    storminess: 0,
+    clownfish: true,
+    year: 0,
+    day: typeof DAYS != 'undefined' ? DAYS : 60,
+    live: false,
+    ...basis,
+  };
+  if (typeof disturbanceToInput == 'function' && e && Array.isArray(e.disturbances) && e.disturbances.length)
+    w = disturbanceToInput(w, e);
+  const te = e01(w.warmth || 0),
+    lb = e01(w.huntGrazers || 0),
+    sp = e01(w.runoff || 0),
+    hv = e01(w.starfish || 0),
+    si = e01(w.net || 0),
+    la = e01(w.bottle || 0),
+    R = ecoAlgae(e),
+    neglect = e.neglect,
+    RO = w.year || 0,
     turbidityTarget = sp > 0 ? e01(Math.max(w.storminess || 0, 0.62 * sp)) : e01(w.storminess || 0),
-    planktonTarget = e01((0.08 + 0.95 * e.z * (0.4 + 0.6 * w.sv) + 0.22 * w.storminess + 0.28 * sp - 0.04 * e.h * (e.n.c + e.n.a)) * (1 + 0.15 * RO) + 0.35 * neglect),
+    planktonTarget = e01(
+      (0.08 + 0.95 * e.z * (0.4 + 0.6 * w.sv) + 0.22 * w.storminess + 0.28 * sp - 0.04 * e.h * (e.n.c + e.n.a)) *
+        (1 + 0.15 * RO) +
+        0.35 * neglect,
+    ),
     coralBase = 0.25 * (1 - 0.5 * neglect),
     coralFactors = {
       light: 0.3 + 0.7 * w.sv,
@@ -100,7 +165,9 @@ function ecoCauses(e, v = {}) {
     },
     coralGrowth = Object.values(coralFactors).reduce((a, b) => a * b, 1),
     coralTarget = coralBase + 0.75 * coralGrowth;
-  const up = (x) => (1.36 * x * x) / (0.36 + x * x), ko = e01(e.k / 0.9, 0.2), pl = e01(0.55 + (0.45 * e.p) / 0.4, 0.5, 1.2),
+  const up = (x) => (1.36 * x * x) / (0.36 + x * x),
+    ko = e01(e.k / 0.9, 0.2),
+    pl = e01(0.55 + (0.45 * e.p) / 0.4, 0.5, 1.2),
     capacity = {
       c: 1.35 * pl * (0.4 + 0.6 * ko) * (1 - 0.6 * neglect),
       a: 1.35 * pl * (0.4 + 0.6 * ko) * (1 - 0.6 * neglect),
@@ -109,7 +176,11 @@ function ecoCauses(e, v = {}) {
     };
   const kinds = {};
   for (const q of PREY) {
-    const P = Object.entries(DIET).filter(([, x]) => (w.day ?? Math.max(DAYS, ST.days)) >= x.from).reduce((a, [j, x]) => a + x[q] * e.n[j], 0) / HUNT_SUM[q], vz = 1 - e.n[q] / capacity[q];
+    const P =
+        Object.entries(DIET)
+          .filter(([, x]) => (w.day ?? Math.max(DAYS, ST.days)) >= x.from)
+          .reduce((a, [j, x]) => a + x[q] * e.n[j], 0) / HUNT_SUM[q],
+      vz = 1 - e.n[q] / capacity[q];
     kinds[q] = {
       growth: 0.12 * e.n[q] * vz + 0.01 * Math.max(0, vz),
       hunt: -0.0337 * P * up(e.n[q]) * (1.5 - 0.5 * ko) * (w.live && q != 'h' ? 0.35 : 1),
@@ -118,14 +189,43 @@ function ecoCauses(e, v = {}) {
     if (w.huntPredators > 0) kinds[q].huntPredators = withoutPredators(e01(w.huntPredators), e.n[q]);
   }
   for (const [j, x] of Object.entries(DIET)) {
-    const ww = PREY.reduce((a, q) => a + x[q], 0), f = (PREY.reduce((a, q) => a + x[q] * up(e.n[q]), 0) / ww) * (0.5 + 0.5 * ko) * (1 - 0.7 * neglect);
-    kinds[j] = { dietOf: 0.05 * e.n[j] * f, balance: -0.05 * e.n[j] * e.n[j], natural_growth: 0.004 * (1 - e.n[j]) * (1 - neglect) };
+    const ww = PREY.reduce((a, q) => a + x[q], 0),
+      f = (PREY.reduce((a, q) => a + x[q] * up(e.n[q]), 0) / ww) * (0.5 + 0.5 * ko) * (1 - 0.7 * neglect);
+    kinds[j] = {
+      dietOf: 0.05 * e.n[j] * f,
+      balance: -0.05 * e.n[j] * e.n[j],
+      natural_growth: 0.004 * (1 - e.n[j]) * (1 - neglect),
+    };
     if (e01(w.huntPredators || 0) > 0) kinds[j].huntPredators = -0.55 * e01(w.huntPredators || 0) * e.n[j];
   }
   if (lb > 0) kinds.b.huntGrazers = -0.65 * lb * e.n.b;
-  const algaeGrowth = e.r.reduce((a, x, i) => a + 0.5 * (1 - 0.035 * i) * (0.5 + 0.5 * w.sv) * (0.35 + 1.1 * e.z) * (1 - 0.4 * e.turbidity) * (1 + 0.18 * RO) * (1 + 1.2 * neglect) * (1 + 0.55 * te + 0.45 * sp) * x * (1 - x), 0) / e.r.length;
-  const algaeGrazing = -e.r.reduce((a, x) => a + x * 0.215 * e.h * (0.55 + 0.45 * e.n.b) * (1 - 0.48 * lb), 0) / e.r.length;
-  const gAverage = 0.5 * 0.8075 * (0.5 + 0.5 * w.sv) * (0.35 + 1.1 * e.z) * (1 - 0.4 * e.turbidity) * (1 + 0.18 * RO) * (1 + 1.2 * neglect) * (1 + 0.55 * te + 0.45 * sp);
+  const algaeGrowth =
+    e.r.reduce(
+      (a, x, i) =>
+        a +
+        0.5 *
+          (1 - 0.035 * i) *
+          (0.5 + 0.5 * w.sv) *
+          (0.35 + 1.1 * e.z) *
+          (1 - 0.4 * e.turbidity) *
+          (1 + 0.18 * RO) *
+          (1 + 1.2 * neglect) *
+          (1 + 0.55 * te + 0.45 * sp) *
+          x *
+          (1 - x),
+      0,
+    ) / e.r.length;
+  const algaeGrazing =
+    -e.r.reduce((a, x) => a + x * 0.215 * e.h * (0.55 + 0.45 * e.n.b) * (1 - 0.48 * lb), 0) / e.r.length;
+  const gAverage =
+    0.5 *
+    0.8075 *
+    (0.5 + 0.5 * w.sv) *
+    (0.35 + 1.1 * e.z) *
+    (1 - 0.4 * e.turbidity) *
+    (1 + 0.18 * RO) *
+    (1 + 1.2 * neglect) *
+    (1 + 0.55 * te + 0.45 * sp);
   const sAverage = 0.215 * e.h * (0.55 + 0.45 * e.n.b) * (1 - 0.48 * lb);
   const satietyTarget = 0.1 + 0.18 * R + 0.08 * e.p,
     hTarget = (0.3 + 0.7 * eS(0.3, 0.7, 0.35 * e.k + 0.65 * e.s)) * (1 - eS(0.3, 0.9, neglect)) * (1 - 0.18 * si),
@@ -143,25 +243,71 @@ function ecoCauses(e, v = {}) {
       target: e01(refill / Math.max(1e-6, outflow)),
       change: refill - e.z * outflow,
     },
-    plankton: { nutrients: 0.95 * e.z * (0.4 + 0.6 * w.sv) * (1 + 0.15 * RO), storm: 0.22 * w.storminess, fishes: -0.04 * e.h * (e.n.c + e.n.a) * (1 + 0.15 * RO), neglectLevel: 0.35 * neglect, runoff: 0.28 * sp, target: planktonTarget, change: 0.6 * (planktonTarget - e.p) },
-    algae: { growth: algaeGrowth, nibbling: algaeGrazing, target: e01(gAverage > 1e-4 ? 1 - sAverage / gAverage : 0.06, 0.06, 0.97), change: algaeGrowth + algaeGrazing },
+    plankton: {
+      nutrients: 0.95 * e.z * (0.4 + 0.6 * w.sv) * (1 + 0.15 * RO),
+      storm: 0.22 * w.storminess,
+      fishes: -0.04 * e.h * (e.n.c + e.n.a) * (1 + 0.15 * RO),
+      neglectLevel: 0.35 * neglect,
+      runoff: 0.28 * sp,
+      target: planktonTarget,
+      change: 0.6 * (planktonTarget - e.p),
+    },
+    algae: {
+      growth: algaeGrowth,
+      nibbling: algaeGrazing,
+      target: e01(gAverage > 1e-4 ? 1 - sAverage / gAverage : 0.06, 0.06, 0.97),
+      change: algaeGrowth + algaeGrazing,
+    },
     corals: {
       target: coralTarget,
       change: (coralTarget - e.k) * (coralTarget > e.k ? 0.24 : 0.13),
       basis: coralBase,
-      ...Object.fromEntries(Object.entries(coralFactors).map(([q, x]) => [q, x ? 0.75 * (x - 1) * coralGrowth / x : 0])),
+      ...Object.fromEntries(
+        Object.entries(coralFactors).map(([q, x]) => [q, x ? (0.75 * (x - 1) * coralGrowth) / x : 0]),
+      ),
     },
-    satiety: { algae_field: 0.18 * R, plankton: 0.08 * e.p, target: satietyTarget, change: 0.22 * (satietyTarget - e.s) },
-    fishes: { corals: 0.35 * e.k, satiety: 0.65 * e.s, barrenness: -eS(0.3, 0.9, neglect), net: -0.18 * si, target: hTarget, change: (hTarget - e.h) * (hTarget > e.h ? 0.55 : 0.2) },
-    anemone: { clownfish: w.clownfish ? 0.4 + 0.6 * e.h : 0.35, corals: 0.45 + 0.55 * e.k, target: aTarget, change: 0.35 * (aTarget - e.a) },
-    murk: { thunderstorm: w.storminess, runoff: sp, target: turbidityTarget, change: (turbidityTarget - e.turbidity) * (turbidityTarget > e.turbidity ? 2.5 : 1.1) },
-    silt: { kh, des, target: kh > 0.02 ? e01((0.9 * kh) / (0.9 * kh + 0.1)) : 0, change: 0.9 * kh * (1 - e.hl) - 0.1 * e.hl },
-    neglectLevel: { careLevel: neglectGrowth, target: e.care < 0.06 ? 1 : e.care > 0.2 ? 0 : e.neglect, change: neglectGrowth },
+    satiety: {
+      algae_field: 0.18 * R,
+      plankton: 0.08 * e.p,
+      target: satietyTarget,
+      change: 0.22 * (satietyTarget - e.s),
+    },
+    fishes: {
+      corals: 0.35 * e.k,
+      satiety: 0.65 * e.s,
+      barrenness: -eS(0.3, 0.9, neglect),
+      net: -0.18 * si,
+      target: hTarget,
+      change: (hTarget - e.h) * (hTarget > e.h ? 0.55 : 0.2),
+    },
+    anemone: {
+      clownfish: w.clownfish ? 0.4 + 0.6 * e.h : 0.35,
+      corals: 0.45 + 0.55 * e.k,
+      target: aTarget,
+      change: 0.35 * (aTarget - e.a),
+    },
+    murk: {
+      thunderstorm: w.storminess,
+      runoff: sp,
+      target: turbidityTarget,
+      change: (turbidityTarget - e.turbidity) * (turbidityTarget > e.turbidity ? 2.5 : 1.1),
+    },
+    silt: {
+      kh,
+      des,
+      target: kh > 0.02 ? e01((0.9 * kh) / (0.9 * kh + 0.1)) : 0,
+      change: 0.9 * kh * (1 - e.hl) - 0.1 * e.hl,
+    },
+    neglectLevel: {
+      careLevel: neglectGrowth,
+      target: e.care < 0.06 ? 1 : e.care > 0.2 ? 0 : e.neglect,
+      change: neglectGrowth,
+    },
     kinds,
   };
 }
 // scars after breaking: [coral, centre of the break 3×, direction 3×, radius, height, freshness 1–0] in the coordinates of the coral
-// neglect level, care how recently somebody took care, silt in the water, silt on the reef; for every coral how cleaned it is, how much a starfish has eaten, how much rubbish shades it
+// loss missed days of coral growth, then the neglect level, how recently somebody took care, silt in the water, silt on the reef; for every coral how cleaned it is, how much a starfish has eaten, how much rubbish shades it
 const ECO_PER_CORAL = ['oc', 'sn', 'st'],
   seasonal = () => Math.cos(((NOW().getMonth() + NOW().getDate() / 30 - 7.5) / 12) * 2 * Math.PI); // 1 the height of summer, -1 winter
 let ECO = ECO0(),
@@ -292,6 +438,8 @@ function ecoStep(e, v, days) {
         (1 - 0.26 * si) *
         (1 - 0.18 * la);
     e.k = k(e.k, kt, kt > e.k ? 0.24 : 0.13);
+    // weak corals do not grow: the missed days add up and a healthy reef slowly catches up
+    e.loss = e01((e.loss || 0) + d * (eS(0.7, 0.42, e.k) - 0.5 * eS(0.72, 0.85, e.k)), 0, CORAL_LOSS_MAX);
     e.s = k(e.s, 0.1 + 0.18 * R + 0.08 * e.p, 0.22);
     const ht = (0.3 + 0.7 * eS(0.3, 0.7, 0.35 * e.k + 0.65 * e.s)) * (1 - eS(0.3, 0.9, neglect)) * (1 - 0.18 * si);
     e.h = k(e.h, ht, ht > e.h ? 0.55 : 0.2);
@@ -367,9 +515,11 @@ const ecoHost = (k) => {
 };
 function ecoLoad() {
   if (PREVIEW) {
+    ECO_HIST.t = DAYS; // the demo reef has its own age, events in the diary must not start with day zero
     if (H.has('neglectDays')) {
       ecoStep(ECO, { sv: 0.8, storminess: 0, clownfish: true }, +H.get('neglectDays'));
       ECO_VIEW = ecoSnapshot();
+      ecoCoralGrowth();
     }
     return;
   }
@@ -379,8 +529,12 @@ function ecoLoad() {
     if (h && Array.isArray(h.v) && Array.isArray(h.u) && h.v.length <= 1000 && h.u.length <= 200) {
       hasHistory = true;
       ECO_HIST.t = isFinite(h.t) ? +h.t : +(ST.days || 0);
-      ECO_HIST.v = h.v.filter((q) => Array.isArray(q) && q.length == 17 && q.every(isFinite)).slice(-900);
-      ECO_HIST.u = h.u.filter((q) => Array.isArray(q) && q.length == 6 && isFinite(q[0]) && typeof q[1] == 'string').slice(-160);
+      ECO_HIST.v = h.v.filter((q) => Array.isArray(q) && q.length == 17 && q.every(isFinite)).slice(-ECO_HIST_SAMPLES);
+      ECO_HIST.u = h.u
+        .filter((q) => Array.isArray(q) && q.length == 6 && isFinite(q[0]) && typeof q[1] == 'string')
+        .filter((q) => !(q[1] == 'hunt' && q[5] > 0.9)) // a successful hunt used to be written twice: as a hunt and as a catch
+        .map((q) => (q[1] == 'new_coral' && q[2] == 'human' ? [q[0], 'starfish_gone', ...q.slice(2)] : q)) // a starfish driven away used to be written as a new coral
+        .slice(-ECO_HIST_EVENTS);
     } else ECO_HIST.t = +(ST.days || 0);
   } catch {
     ECO_HIST.t = +(ST.days || 0);
@@ -397,13 +551,18 @@ function ecoLoad() {
     ECO = {
       ...ECO0(),
       ...o,
-      ...Object.fromEntries(ECO_PER_CORAL.map((q) => [q, Array.isArray(o[q]) ? Array.from(o[q], (x) => e01(+x || 0)) : []])),
+      ...Object.fromEntries(
+        ECO_PER_CORAL.map((q) => [q, Array.isArray(o[q]) ? Array.from(o[q], (x) => e01(+x || 0)) : []]),
+      ),
       ...Object.fromEntries(['neglect', 'kh', 'hl'].map((q) => [q, e01(+o[q] || 0)])),
+      loss: e01(+o.loss || 0, 0, CORAL_LOSS_MAX),
       care: o.care === undefined ? 1 : e01(+o.care || 0),
       r: o.r.map((x) => e01(+x || 0, 0.06, 0.97)),
       n: Object.fromEntries(Object.keys(POP0).map((q) => [q, o.n && isFinite(o.n[q]) ? e01(+o.n[q], 0.08, 1.6) : 1])), // older saved reefs do not know the abundance of species
       sp: (Array.isArray(o.sp) ? o.sp : []).filter((q) => q.length == 4 && q.every(isFinite)).slice(0, 8),
-      ...(typeof disturbanceLoad == 'function' ? disturbanceLoad(o) : { bleach: e01(+o.bleach || 0), disturbances: [], disturbanceLog: [] }),
+      ...(typeof disturbanceLoad == 'function'
+        ? disturbanceLoad(o)
+        : { bleach: e01(+o.bleach || 0), disturbances: [], disturbanceLog: [] }),
     };
     ECO.scar = (Array.isArray(o.scar) ? o.scar : [])
       .filter((q) => Array.isArray(q) && q.length == 10 && q.every(isFinite) && CORALS[q[0]] && q[9] <= 1)
@@ -411,7 +570,8 @@ function ecoLoad() {
     const d = e01((NOW() - (ST.ecoT || 0)) / 864e5, 0, 120);
     if (!hasHistory) ECO_HIST.t = Math.max(0, (ST.days || 0) - d);
     if (ST.ecoT) {
-      const v = { sv: 0.8, storminess: 0, clownfish: ST.days >= 6, year: seasonal() }, whole = Math.floor(d);
+      const v = { sv: 0.8, storminess: 0, clownfish: ST.days >= 6, year: seasonal() },
+        whole = Math.floor(d);
       for (let i = 0; i < whole; i++) {
         ecoStep(ECO, v, 1);
         ECO_HIST.t += 1;
@@ -427,9 +587,23 @@ function ecoLoad() {
   if (!ST.ecoT && !hasHistory) ECO_HIST.t = +(ST.days || 0);
   ECO_HIST.t = Math.max(ECO_HIST.t, +(ST.days || 0));
   ECO_VIEW = ecoSnapshot();
+  CORAL_LOSS = ECO.loss;
+}
+// Recomputes the size of corals when the age of the reef or the number of missed days has changed. Returns whether there is something to redraw.
+function ecoCoralGrowth() {
+  if (DAYS == growthDay && Math.abs(ECO.loss - CORAL_LOSS) < 0.5) return false;
+  CORAL_LOSS = ECO.loss;
+  growth();
+  COLLISION_FIELD = GET_COLLISION_FIELD();
+  return true;
 }
 const ecoSave = () => {
-  if (PREVIEW || (typeof timelineBrowsing == 'function' && timelineBrowsing()) || (typeof FILM_RUNNING != 'undefined' && FILM_RUNNING)) return;
+  if (
+    PREVIEW ||
+    (typeof timelineBrowsing == 'function' && timelineBrowsing()) ||
+    (typeof FILM_RUNNING != 'undefined' && FILM_RUNNING)
+  )
+    return;
   const z = (x) => +x.toFixed(4);
   ST.eco = {
     ...ECO,
@@ -452,6 +626,7 @@ function ecoTick(dt) {
   if (typeof timelineBrowsing == 'function' && timelineBrowsing()) return;
   const days = (dt / 86400) * ecoSpeed;
   ecoStep(ECO, ecoInput(), days);
+  if (ecoSpeed > 1) reefGrowsOlder(days); // the sped-up time applies to the whole reef, not only to the indicators
   ECO_HIST.t += days;
   ecoHistorySample();
   if (STORM > 0.75 && !ecoStormy) ecoEvent('thunderstorm', '', '', null, 0.7);
@@ -476,7 +651,12 @@ function ecoTick(dt) {
     );
   m = Math.max(m, Math.abs(n.hl - ECO_VIEW.hl) * 0.6, Math.abs(n.scar.length - ECO_VIEW.scar.length));
   n.scar.forEach((q, i) => (m = Math.max(m, Math.abs(q[9] - (ECO_VIEW.scar[i] || q)[9]) * 0.35)));
-  const mv = Math.max(m, Math.abs((n.turbidity || 0) - (ECO_VIEW.turbidity || 0)), Math.abs((n.p || 0) - (ECO_VIEW.p || 0)));
+  if (ecoCoralGrowth()) m = 1;
+  const mv = Math.max(
+    m,
+    Math.abs((n.turbidity || 0) - (ECO_VIEW.turbidity || 0)),
+    Math.abs((n.p || 0) - (ECO_VIEW.p || 0)),
+  );
   if (m > 0.03) {
     ECO_VIEW = n;
     ecoT = ecoSpeed > 1 ? 1.2 : 8;

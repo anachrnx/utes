@@ -17,13 +17,25 @@ const REPO_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'),
       try {
         return req(execSync('npm root -g').toString().trim() + '/playwright');
       } catch (e2) {
-        console.error('Playwright is missing: npm install -g playwright, or point NODE_PATH to the node_modules folder that has it');
+        console.error(
+          'Playwright is missing: npm install -g playwright, or point NODE_PATH to the node_modules folder that has it',
+        );
         process.exit(1);
       }
     }
   };
 const { chromium: custom, webkit } = playwright();
 export { webkit };
+// what makes results in a browser differ between computers and after an update (scripts/test-cache.mjs); the browser is not started for it
+export const browserVersions = () =>
+  [custom, webkit]
+    .map((b) => {
+      const f = b.executablePath(),
+        s = fs.existsSync(f) ? fs.statSync(f) : { size: 0, mtimeMs: 0 };
+      return `${f} ${s.size} ${Math.round(s.mtimeMs)}`;
+    })
+    .concat(PREP)
+    .join('\n');
 
 // Drawing by the processor: the same everywhere, but slow.
 export const PREP_SW = [
@@ -40,8 +52,24 @@ export const PREP_SW = [
 // UTES_SOFTWARE=1 forces the processor, outside a Mac it always applies.
 export const PREP =
   process.platform == 'darwin' && !process.env.UTES_SOFTWARE
-    ? ['--enable-unsafe-webgpu', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-gpu-watchdog']
+    ? [
+        '--enable-unsafe-webgpu',
+        '--use-angle=metal',
+        '--enable-gpu',
+        '--ignore-gpu-blocklist',
+        '--disable-gpu-watchdog',
+      ]
     : PREP_SW;
+
+// A page for tests that try the controls and texts, not the picture: small textures shorten the loading
+export const lighten = (html) =>
+  [
+    ['BAKE = 4096', 'BAKE = 256'],
+    ['(D.skin || 1536)', '192'],
+  ].reduce((s, [a, na]) => {
+    if (!s.includes(a)) throw Error('the build has changed: missing ' + a);
+    return s.replace(a, () => na);
+  }, html);
 
 const equally = (a = []) => !a.length || a.join() == PREP.join();
 export const chromium = {
@@ -52,6 +80,13 @@ export const chromium = {
       : custom.launch(o),
   launchServer: (o) => custom.launchServer(o),
 };
+
+// Tests of texts and controls do not need the picture: the whole game runs, only the graphics draw nothing. On a processor it is many times faster.
+export const withoutDrawing = (target) =>
+  target.addInitScript(() => {
+    for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'blitFramebuffer'])
+      WebGL2RenderingContext.prototype[k] = () => {};
+  });
 
 // Displays of the iPhone Duo in Safari (sizes from AGENTS.md): screen stays the same after unfolding, only the page window changes
 const IPHONE =
@@ -70,7 +105,18 @@ export const DUO = {
   innerWidthPx: duo(951, 537),
 };
 
-const TYPES = { html: 'text/html', js: 'text/javascript', json: 'application/json', bin: 'application/octet-stream', jpg: 'image/jpeg', png: 'image/png', svg: 'image/svg+xml', ico: 'image/x-icon', webmanifest: 'application/manifest+json', m4a: 'audio/mp4' };
+const TYPES = {
+  html: 'text/html',
+  js: 'text/javascript',
+  json: 'application/json',
+  bin: 'application/octet-stream',
+  jpg: 'image/jpeg',
+  png: 'image/png',
+  svg: 'image/svg+xml',
+  ico: 'image/x-icon',
+  webmanifest: 'application/manifest+json',
+  m4a: 'audio/mp4',
+};
 // a server over a folder in the repository (web/ by default), only for this computer. port 0 = a free one
 export const server = (folder = 'web', port = 0) =>
   new Promise((ok, ne) => {
@@ -79,10 +125,13 @@ export const server = (folder = 'web', port = 0) =>
       s = http.createServer((q, r) => {
         r.on('close', () => (saw.n++, (saw.lastSeenAt = Date.now())));
         const f = path.join(root, decodeURIComponent(q.url.split(/[?#]/)[0]).replace(/\/$/, '/index.html'));
-        if (!f.startsWith(root + path.sep) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.writeHead(404).end();
+        if (!f.startsWith(root + path.sep) || !fs.existsSync(f) || fs.statSync(f).isDirectory())
+          return r.writeHead(404).end();
         r.writeHead(200, { 'content-type': TYPES[path.extname(f).slice(1)] || 'application/octet-stream' });
         fs.createReadStream(f).pipe(r);
       });
     s.once('error', ne);
-    s.listen(port, '127.0.0.1', () => ok({ url: `http://localhost:${s.address().port}`, saw, close: () => s.closeAllConnections() || s.close() }));
+    s.listen(port, '127.0.0.1', () =>
+      ok({ url: `http://localhost:${s.address().port}`, saw, close: () => s.closeAllConnections() || s.close() }),
+    );
   });

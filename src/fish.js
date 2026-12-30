@@ -1448,6 +1448,7 @@ function species(D) {
     numParam: D.numParam || 0,
     tc: D.tl || [0, 0, 1, 0],
     fanShape: D.fanShape || 0,
+    crescent: D.crescent || 0,
     glassLine: D.glassLine || 0,
   });
   return V;
@@ -1463,10 +1464,10 @@ uniform float uFl,uCF,uStR;
 uniform vec4 uPrs,uBelly;
 uniform vec4 uOh;
 uniform vec4 uTc; // mouth in template points: tip and corner
-uniform vec4 uSk; // bite of the jaws: where on the body (x), how strong, how far the end behind it bends down and to the side
+uniform vec4 uSk; // bite of the jaws: where on the body (x), how strong, how much the end behind it bends down and to the side
 uniform float uHr; // from where forward (x) the body is squeezed in the predator's throat
-uniform vec2 uTv; // opening of the mouth, spreading of the fan-like pectoral fins (0 = ordinary)
-// a transverse wave runs from head to tail; deflection a0+a1.s+a2.s², a small counter-movement at the snout, the largest at the tail. A turn bends the body into an arc
+uniform vec2 uTv; // opening of the mouth, spreading of the fan-like pectoral fins (0 = ordinary, −1 = long crescent-shaped)
+// the transverse wave runs from head to tail; deflection a0+a1.s+a2.s², a small counter-movement at the snout, the largest at the tail. A turn bends the body into an arc
 float zz(float x){
   float q=clamp((8.-x)/18.,0.,1.15),c=max(0.,1.-q/.30),e=x-1.;
   return (.08+1.35*q*q+uOh.z*c*c)*uPl.y*sin(uPl.x+x*.34)+e*e*(e>0.?uOh.x*.017:uOh.y*.021);
@@ -1485,7 +1486,7 @@ void shape(out vec3 p,out vec3 n){
       float vn=clamp(s*(uOh.x+uOh.y)*.6,-1.,1.);
       float fi=.60+.56*sin(fa)*uPl.w*(1.-.75*max(vn,0.))+.10*(1.-uPl.w)+.62*max(vn,0.);
       float a=(t-.5)*(.95+.12*cos(fa));
-      if(uTv.y>0.){ // lionfish: a fan spread to the sides, it only breathes slowly
+      if(uTv.y>0.){ // lionfish: a fan spread to the sides, only breathes slowly
         fi=mix(.34,1.02,uTv.y)+.07*sin(f0);
         a=(t-.5)*mix(1.5,2.75,uTv.y);
       }
@@ -1493,7 +1494,10 @@ void shape(out vec3 p,out vec3 n){
       vec3 d=vec3(-cos(fi),0.,s*sin(fi));
       vec3 up=normalize(vec3(-.16,1.,s*.30*cos(fa)));
       float L=(.62+.20*sin(t*3.14159)+.24*t)*uPrs.w*h;
-      a+=.20*h*h;
+      if(uTv.y<0.){ // trevally: a narrow crescent, the upper rays are the longest and the tip turns down
+        L=(.24+.86*t*t)*uPrs.w*h;
+        a=(t-.5)*.95-.16-.34*h*h*t;
+      } else a+=.20*h*h;
       p=z+(d*cos(a)+up*sin(a)*1.1)*L+up*(t-.5)*.50;
       p.y-=.10*h;
       n=normalize(cross(d,up))*s;
@@ -1514,7 +1518,7 @@ void shape(out vec3 p,out vec3 n){
       .55;
     p.y*=1.-.13*h*uPl.y+.05*h*sin(uCF*.7);
   }
-  // mouth: the lower jaw turns around the corner, the upper one lifts and slides out, the points on the lip line move inwards and form a cavity
+  // mouth: the lower jaw turns around the corner, the upper one lifts and slides out, points on the line of the lips move inwards and a cavity appears
   if(uTv.x>0.&&dr<.5&&aU.x<uTc.z){
     float k=(uTc.z-aU.x)/(uTc.z-uTc.x),ry=aU.y-mix(uTc.w,uTc.y,k);
     float lowerPart=smoothstep(0.,5.,ry),horizon=smoothstep(0.,-5.,ry),st=1.-lowerPart-horizon;
@@ -1531,7 +1535,7 @@ void shape(out vec3 p,out vec3 n){
   float zz0=p.z;
   p=vec3(p.x,p.y,z0)+S*zz0;
   n=normalize(T*n.x+vec3(0.,n.y,0.)+S*n.z);
-  // the flesh dents under the teeth, bulges beside them, and the free end of the body hangs and thrashes
+  // flesh sinks in under the teeth and bulges beside them, and the free end of the body hangs and thrashes
   if(uSk.y>0.){
     float x=p.x-uSk.x,g=exp(-x*x*.55),b=exp(-(x-2.3)*(x-2.3)*.4)+exp(-(x+2.3)*(x+2.3)*.4);
     float sy=1.+uSk.y*(.17*b-.46*g),sz=1.+uSk.y*(.42*g+.10*b);
@@ -1585,7 +1589,7 @@ uniform vec2 uShift,uRes;` +
   SHADOW +
   FILM +
   `
-uniform float uTma,uMal,uGlass;
+uniform float uDark,uMal,uGlass;
 uniform vec4 uTc;
 uniform vec2 uTv;
 uniform vec4 uInd;
@@ -1594,7 +1598,7 @@ vec4 finished(vec3 c,float a){
   vec2 q=(gl_FragCoord.xy+uShift)/uRes;
   vec4 x=texture(uPa,q);
   float d=length(P-uEye);
-  c=fog(c*uTma*ut(P.y),P)+x.rgb*min(d*.0008,1.);
+  c=fog(c*uDark*ut(P.y),P)+x.rgb*min(d*.0008,1.);
   return vec4(film(c,q)*a,a);
 }
 uniform mat4 uVPc;
@@ -1780,7 +1784,7 @@ void main(){
   float limbFade=1.-smoothstep(shortV,shortV+.016,h);
   float hr=smoothstep(.0,.06,h);
   vec3 alb=mix(dr<1.5?vec3(.95,.44,.003):vec3(.84,.56,.006),vec3(.86,.64,.010),smoothstep(.05,.7,h));
-  if(uCleaner==11){ // lionfish: the spines and rays are free, the membrane holds only at the root
+  if(uCleaner==11){ // lionfish: spines and rays are free, the membrane holds only at the root
     float bl=dr<1.5?mix(.34,2.,smoothstep(.70,.76,t)):dr>3.5&&dr<4.5?.52+.10*sin(t*40.):2.;
     if(h>bl-.05*f1&&f1<mix(.52,.80,h))discard;
     shortV+=dr<1.5||dr>3.5?-.16*abs(sin(floor(r+.5)*2.4)):0.;
@@ -1789,6 +1793,7 @@ void main(){
   float farther=smoothstep(.45,1.,t);
   float ne=(dr<2.5)?mix(1.,.72,farther*smoothstep(.05,.7,h)):(dr<3.5?mix(1.,.80,smoothstep(.25,1.,h)):(dr<4.5?.16+.16*(1.-h):.75));
   float al=mix(ne,dr>3.5&&dr<4.5?.70*(1.-h*.35):.99,pap)*limbFade;
+  if(dr>3.5&&dr<4.5&&uCleaner==1)al=mix(mix(.50,.88,smoothstep(.62,.78,h)),.94,pap)*limbFade; // the clownfish has a rich pectoral fin with a black edge
   if(dr>3.5&&dr<4.5&&uCleaner>9&&uCleaner<13)al=mix(uCleaner==12?.55:.86,.99,pap)*limbFade;
   al*=mix(1.,(uCleaner==3?mix(.55,1.,pap):uCleaner==4?mix(.50,1.,pap):uCleaner==0||uCleaner==2?mix(.78,1.,pap):.94),smoothstep(.12,.75,h)*step(dr,3.5));
   al=mix(1.,al,dr<3.5?hr:1.);
@@ -1834,7 +1839,7 @@ void main(){
     dr<4.5?vec3(.90,.62,.03):vec3(.78,.82,.86);
   else if(uCleaner==9)alb=dr<2.5?mix(vec3(.80,.26,.24),vec3(.01,.40,.52),max(smoothstep(.22,.12,h),smoothstep(.72,.82,h))):
     dr<3.5?mix(vec3(.02,.38,.42),vec3(.80,.32,.20),smoothstep(.16,.10,abs(abs(t-.5)-.30))):vec3(.10,.42,.46);
-  else if(uCleaner==10){ // grouper: the blue dots continue on the fins, the edge of the soft fins is blue
+  else if(uCleaner==10){ // grouper: blue dots go on over the fins, the edge of the soft fins is blue
     alb=dr<3.5?mix(vec3(.74,.10,.016),vec3(.40,.030,.012),smoothstep(.2,.95,h)):vec3(.86,.26,.05);
     if(dr<3.5){
       vec2 g=vec2(U.x,U.y)/17.,i0=floor(g);
@@ -1910,7 +1915,7 @@ const uniR = (F) => ({
   uPrs: F.d.prs,
   uBelly: F.d.belly,
   uTc: F.d.tc,
-  uTv: [F.mouth || 0, F.d.fanShape && (F.fan ?? 0.7)],
+  uTv: [F.mouth || 0, F.d.crescent ? -1 : F.d.fanShape && (F.fan ?? 0.7)],
   uGlass: F.d.glassLine,
 });
 window.fishShadow = (S, up) => {
@@ -2016,7 +2021,7 @@ function fishPart(s, visibleNow, x0, y0, w, h) {
         ...uniR(F),
         uCleaner: F.d.numParam,
         uNight: night * (F.d.numParam ? 0.3 + 0.4 * (F.sleeps || 0) : 0.35 + 0.65 * (F.sleeps || 0)),
-        uTma: F.dark || 1,
+        uDark: F.dark || 1,
         uMal: F.small ? 1 : 0,
         uOrgan: organGlows(F),
       })),

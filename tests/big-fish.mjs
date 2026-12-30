@@ -1,10 +1,11 @@
-// A large animal across the whole picture: node tests/big-fish.mjs (after npm run build)
+// A large animal across the whole picture: node tests/big-fish.mjs [--case=grouper] [--part=1/2] [--names] (after npm run build), options see tests/cases.mjs
 // 1) On a fine display the picture is wider than the fish canvas (1700 pixels). Both the grouper and the manta have to be complete, that is the same as on a coarse display.
 // 2) An urchin on the rock behind the grouper must not be drawn over it.
 import { chromium } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
 import { PREP, BEGIN, page } from './compare-renderers.mjs';
+import { runCases } from './cases.mjs';
 
 const FILM = JSON.parse(fs.readFileSync(new URL('../data/film-scripts.json', import.meta.url), 'utf8')).scripts.find(
   (s) => s.id == 'one-day',
@@ -29,16 +30,11 @@ const k = 'requestAnimationFrame(mainLoop)})</script>',
     r.end(r.statusCode == 200 ? html : '');
   });
 await new Promise((r) => srv.listen(0, r));
-let errorCount = 0;
-const over = (kind, ok, what) => {
-  console.log(`${ok ? 'ok   ' : 'ERROR'} ${kind}: ${what}`);
-  if (!ok) errorCount++;
-};
 const b = await chromium.launch({ args: PREP });
 const W = 1120,
   H = 632;
 // both displays go through the same steps, so the fish stand in the same place; the picture is shrunk to 280 × 158 pixels
-async function picture(engine, dpr, { film, time }) {
+async function picture(engine, dpr, { film, time }, over) {
   const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: dpr });
   p.setDefaultTimeout(180000);
   p.on('pageerror', (e) => over('error on the page', false, e.message));
@@ -89,13 +85,10 @@ const diffPercent = (a, c) => {
     if (Math.abs(a[i] - c[i]) + Math.abs(a[i + 1] - c[i + 1]) + Math.abs(a[i + 2] - c[i + 2]) > 110) n++;
   return (n / (a.length / 4)) * 100;
 };
-const tasksList = ['webgl', 'webgpu'].flatMap((j) => [
-  ['grouper', j, shot('cleaners-station', 'z15', 0.8)],
-  ['manta', j, shot('visitor', 'z20', 0.4)],
-]);
-try {
-  for (const [kind, j, z] of tasksList) {
-    const [coarse, fine] = await Promise.all([picture(j, 1, z), picture(j, 2, z)]);
+const addCase = (kind, j, z) => ({
+  kind: `${kind}/${j}`,
+  async run(over) {
+    const [coarse, fine] = await Promise.all([picture(j, 1, z, over), picture(j, 2, z, over)]);
     const r = diffPercent(coarse.s, fine.s);
     over(
       `${kind} (${j}) is complete on a fine display`,
@@ -110,7 +103,16 @@ try {
         `different ${e.toFixed(2)} % of pixels`,
       );
     }
-  }
+  },
+});
+let errorCount = 1;
+try {
+  errorCount = await runCases(
+    ['webgl', 'webgpu'].flatMap((j) => [
+      addCase('grouper', j, shot('cleaners-station', 'z15', 0.8)),
+      addCase('manta', j, shot('visitor', 'z20', 0.4)),
+    ]),
+  );
 } finally {
   await b.close();
   srv.close();

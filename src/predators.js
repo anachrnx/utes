@@ -1,7 +1,14 @@
 // ---------- predators: the grouper lies in wait at the rock, the lionfish sneaks with spread fins, the jack comes from open water and the moray lunges from its hole
 // There is always only one hunt. The predator picks one fish, follows it and attacks; the result depends on whether the prey reacts in time.
 const PREDATOR_KINDS = {
-  grouper: { from: 20, two: 80, e: 'groupers', success: 0.45, appetite: { anthias: 0.8, chromis: 0.2 }, kind: 'Grouper' },
+  grouper: {
+    from: 20,
+    two: 80,
+    e: 'groupers',
+    success: 0.45,
+    appetite: { anthias: 0.8, chromis: 0.2 },
+    kind: 'Grouper',
+  },
   lionfish: {
     from: 16,
     two: 48,
@@ -40,7 +47,8 @@ function populatePredators() {
   if (n >= 34) pr('jack', { bandRange: [-90, 20], rate: 14, outside: true, p: [-100, 0, -40], pt: 60 + rn() * 60 });
   if (n >= 260) pr('lionfish', { bandRange: [-104, -58], rate: 3.2, p: [-20, -80, 10], k: 0.85, kinds: 1 });
   if (n >= 400) pr('grouper', { bandRange: [-96, -44], rate: 4.8, p: [-22, -66, 12], k: 0.82, kinds: 1 });
-  if (n >= 520) pr('jack', { bandRange: [-90, 20], rate: 14, outside: true, k: 0.9, kinds: 1, p: [-104, 4, -44], pt: 60 });
+  if (n >= 520)
+    pr('jack', { bandRange: [-90, 20], rate: 14, outside: true, k: 0.9, kinds: 1, p: [-104, 4, -44], pt: 60 });
   if (n >= 26 && HOLES.length) MORAY = morayNew(0);
   for (const F of FISH)
     if (F.predatory && !F.outside) {
@@ -109,7 +117,13 @@ function populationsStep(dt) {
   const M = FISH.filter((F) => F.juvenile),
     c = DAYS < 12 ? 0 : clampTo(0, 2, Math.round((ECO.n.b - 1) * 7));
   if (c > M.length) {
-    const F = addFish('yellowTang', { juvenile: 1, k: 0.4 + rn() * 0.08, bandRange: [-50, 14], rate: 5.5, p: [-93, -8, -38] });
+    const F = addFish('yellowTang', {
+      juvenile: 1,
+      k: 0.4 + rn() * 0.08,
+      bandRange: [-50, 14],
+      rate: 5.5,
+      p: [-93, -8, -38],
+    });
     FISH.splice(1, 0, F);
   } else if (c < M.length && !huntsNow(M[0])) {
     M[0].gone = 1;
@@ -124,7 +138,8 @@ function spotFor(F) {
     bs = -1e9;
   for (let i = 0; i < 260; i++) {
     const a = REEF_DETAILS[(rn() * REEF_DETAILS.length) | 0];
-    if (a.p[1] < F.bandRange[0] || a.p[1] > F.bandRange[1] || a.p[2] < -20 || a.n[2] < 0 || Math.abs(a.p[0] + 2) > 20) continue;
+    if (a.p[1] < F.bandRange[0] || a.p[1] > F.bandRange[1] || a.p[2] < -20 || a.n[2] < 0 || Math.abs(a.p[0] + 2) > 20)
+      continue;
     const p = addScaled(a.p, a.n, F.len * 0.75),
       o = clearance(...p);
     if (o < F.len * 0.45 || o > F.len * 1.2 || (ANEMONE.v && dist(p, ANEMONE.p) < 15 + F.len)) continue;
@@ -215,7 +230,8 @@ function liveJack(F, dt) {
   drive(F, dt);
 }
 // ---- choosing a predator and prey
-const isHere = (j) => (j == 'moray' ? !!MORAY && ECO.n.morays > 0.3 : FISH.some((F) => F.n == j && !F.leaving && !concealed(F)));
+const isHere = (j) =>
+  j == 'moray' ? !!MORAY && ECO.n.morays > 0.3 : FISH.some((F) => F.n == j && !F.leaving && !concealed(F));
 function pickPredator(who) {
   const night = L.night || 0,
     twilight = night > 0.15 && night < 0.85,
@@ -253,7 +269,8 @@ function pickPrey(D, j) {
     M = FISH.filter((F) => F.juvenile && !F.outside && !F.leaving && dist(F.p, p) < 60);
   if (M.length && j != 'lionfish' && rn() < 0.6) return { K: M[0], h: null };
   const S = SCHOOLS.filter(
-    (h) => h.V && PREDATOR_KINDS[j].appetite[h.j] && dist(h.V.p, p) < 95 && h.F.length > 4 && !(h.cover && !FORCED_HUNT),
+    (h) =>
+      h.V && PREDATOR_KINDS[j].appetite[h.j] && dist(h.V.p, p) < 95 && h.F.length > 4 && !(h.cover && !FORCED_HUNT),
   ).sort((a, b) => (rn() + 0.3) * PREDATOR_KINDS[j].appetite[b.j] - (rn() + 0.3) * PREDATOR_KINDS[j].appetite[a.j]);
   for (const h of S) {
     // rare prey is not worth looking for: a sparse school has peace and can recover
@@ -301,7 +318,8 @@ function huntStart(who, options = null) {
   if (j != 'jack') {
     // the prey stays within sight of the predator, the rest of the school feeds a bit further away
     const o =
-      (options && options.place) || (D.eel ? addScaled(addScaled(HOLES[D.i].p, HOLES[D.i].n, 7), HOLES[D.i].g, 19) : null);
+      (options && options.place) ||
+      (D.eel ? addScaled(addScaled(HOLES[D.i].p, HOLES[D.i].n, 7), HOLES[D.i].g, 19) : null);
     let m = o;
     if (!m) {
       let bs = -1e9;
@@ -339,7 +357,16 @@ function huntStart(who, options = null) {
   }
   if (HUNT.place)
     for (const F of FISH)
-      if (!F.predatory && !F.atHome && !F.cleaned && F.target && dist(F.target, HUNT.place) < 20 && !F.rockAction && !F.client) F.target = null;
+      if (
+        !F.predatory &&
+        !F.atHome &&
+        !F.cleaned &&
+        F.target &&
+        dist(F.target, HUNT.place) < 20 &&
+        !F.rockAction &&
+        !F.client
+      )
+        F.target = null;
   if (!D.eel) D.knock = null;
   k.K.knock = null; // a hunt overrides shaking off after a collision
   k.K.coralSpot = true;
@@ -348,7 +375,8 @@ function huntStart(who, options = null) {
 function huntEnd(za) {
   if (!HUNT) return;
   const { D, K } = HUNT;
-  ecoEvent('hunt', D, K, K.p || D.p, K.eaten ? 0.95 : 0.6);
+  // only a real strike that failed belongs in the diary; eatenK writes the catch and nobody saw an interrupted stalking
+  if (HUNT.strikeWas && !K.eaten) ecoEvent('hunt', D, K, K.p || D.p, 0.6);
   K.coralSpot = false;
   D.headTurn = null;
   D.target = null;
@@ -368,7 +396,16 @@ function startle(h, p, s) {
     if (!h.cover && rn() < 0.6) coverStart(h);
   }
   for (const F of FISH)
-    if (!F.predatory && !F.atHome && !F.cleaned && !F.client && !F.rockAction && !F.outside && dist(F.p, p) < 26 && !huntsNow(F)) {
+    if (
+      !F.predatory &&
+      !F.atHome &&
+      !F.cleaned &&
+      !F.client &&
+      !F.rockAction &&
+      !F.outside &&
+      dist(F.p, p) < 26 &&
+      !huntsNow(F)
+    ) {
       F.target = addScaled(F.p, norm(F.p.map((v, i) => v - p[i])), 30);
       F.deadline = 4;
       F.v = Math.max(F.v, 13);
@@ -393,6 +430,7 @@ function eatK() {
   }
   ecoEvent('capture', D, K, K.p || D.p, 1);
   K.eaten = true;
+  if (typeof creatureDied == 'function') creatureDied(K);
   if (h) {
     h.F = h.F.filter((F) => F !== K);
     ECO.n[POPULATION_KEY[h.j]] = Math.max(0.08, ECO.n[POPULATION_KEY[h.j]] - 1 / h.M);
@@ -620,7 +658,8 @@ function morayLurks(dt) {
   m.calm = 0.4;
   if (!huntAppetite(m)) return false;
   const g = HOLES[m.i].g,
-    close = (F) => !F.outside && !F.gone && !F.hero && dist(F.p, m.hl) < 19 && dot(norm(F.p.map((v, i) => v - m.hl[i])), g) > 0.35;
+    close = (F) =>
+      !F.outside && !F.gone && !F.hero && dist(F.p, m.hl) < 19 && dot(norm(F.p.map((v, i) => v - m.hl[i])), g) > 0.35;
   let K = FISH.find((F) => F.juvenile && !F.leaving && close(F)),
     h = null;
   if (!K)
@@ -632,7 +671,20 @@ function morayLurks(dt) {
       )
         break;
   if (!K) return false;
-  HUNT = { D: m, j: 'moray', K, h, phase: 'stalks', t: 0, success: rn() < PREDATOR_KINDS.moray.success, attempt: 1, lurks: true };
+  HUNT = {
+    D: m,
+    j: 'moray',
+    K,
+    h,
+    phase: 'stalks',
+    t: 0,
+    success: rn() < PREDATOR_KINDS.moray.success,
+    attempt: 1,
+    escapes: null,
+    film: false,
+    strikeWas: false,
+    lurks: true,
+  };
   return true;
 }
 // moray: watches the prey from its hole, shoots out, grips it with its teeth and pulls it inside
@@ -648,7 +700,11 @@ function huntMoray(m, K, dt) {
       m.calm = 1;
       return;
     }
-    if (HUNT.t > (HUNT.lurks ? 0.5 : HUNT.film ? 0.6 : 2) && l < (HUNT.film ? 16 : 12.5) && dot(m.f, d) > (HUNT.film ? 0.4 : 0.55)) {
+    if (
+      HUNT.t > (HUNT.lurks ? 0.5 : HUNT.film ? 0.6 : 2) &&
+      l < (HUNT.film ? 16 : 12.5) &&
+      dot(m.f, d) > (HUNT.film ? 0.4 : 0.55)
+    ) {
       phase('strike');
       m.v = 10;
       strike(m);
@@ -701,9 +757,17 @@ function huntMoray(m, K, dt) {
         morayScales(m, K, 5);
       }
     });
-    m.f = norm(addScaled(addScaled(z.mf, K.side, jerkTurn), [0, 1, 0], 0.1 * Math.sin(t * 13) * Math.exp(-t * 2.2) + 0.09 * open));
+    m.f = norm(
+      addScaled(
+        addScaled(z.mf, K.side, jerkTurn),
+        [0, 1, 0],
+        0.1 * Math.sin(t * 13) * Math.exp(-t * 2.2) + 0.09 * open,
+      ),
+    );
     m.hl = addScaled(addScaled(z.hl, K.side, jerkTurn * 2.2), z.mf, -1.6 * ss(0.1, 1.4, t) - 0.5 * open);
-    m.mu += (lerp1(morayBite(K) * (0.72 - 0.22 * biteAmount), 0.15, z.gulp ** 2) + 0.24 * open - m.mu) * (1 - Math.exp(-dt * 30));
+    m.mu +=
+      (lerp1(morayBite(K) * (0.72 - 0.22 * biteAmount), 0.15, z.gulp ** 2) + 0.24 * open - m.mu) *
+      (1 - Math.exp(-dt * 30));
     if (t > 1.5) phase('back');
   } else if (HUNT.phase == 'back') {
     m.knock += dt * clampTo(2, 18, HUNT.t * 18);

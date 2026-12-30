@@ -38,11 +38,86 @@ const openPlanner = () => {
   const limit = (a, b, x) => Math.max(a, Math.min(b, x));
   const H = new Map();
   const LIGHT_STATES = [
-    { kind: 'noon', night: 0, S: [0, 1, 0], uSl: [1, 1, 1], uUpColor: [1, 1, 1], uHorizon: [1, 1, 1], uDown: [1, 1, 1], uGlow: [1, 1, 1], uSig: [1, 1, 1], uCaustics: 1, uZK: 1, uExp: 1, uSaturation: 1, uWB: [1, 1, 1] },
-    { kind: 'overcast', night: 0, S: [0, 1, 0], uSl: [1, 1, 1], uUpColor: [1, 1, 1], uHorizon: [1, 1, 1], uDown: [1, 1, 1], uGlow: [1, 1, 1], uSig: [1, 1, 1], uCaustics: 1, uZK: 1, uExp: 1, uSaturation: 1, uWB: [1, 1, 1] },
-    { kind: 'sunset', night: 0, S: [0, 1, 0], uSl: [1, 1, 1], uUpColor: [1, 1, 1], uHorizon: [1, 1, 1], uDown: [1, 1, 1], uGlow: [1, 1, 1], uSig: [1, 1, 1], uCaustics: 1, uZK: 1, uExp: 1, uSaturation: 1, uWB: [1, 1, 1] },
-    { kind: 'moon', night: 1, S: [0, 1, 0], uSl: [1, 1, 1], uUpColor: [1, 1, 1], uHorizon: [1, 1, 1], uDown: [1, 1, 1], uGlow: [1, 1, 1], uSig: [1, 1, 1], uCaustics: 1, uZK: 1, uExp: 1, uSaturation: 1, uWB: [1, 1, 1] },
-    { kind: 'new', night: 1, S: [0, 1, 0], uSl: [1, 1, 1], uUpColor: [1, 1, 1], uHorizon: [1, 1, 1], uDown: [1, 1, 1], uGlow: [1, 1, 1], uSig: [1, 1, 1], uCaustics: 1, uZK: 1, uExp: 1, uSaturation: 1, uWB: [1, 1, 1] },
+    {
+      kind: 'noon',
+      night: 0,
+      S: [0, 1, 0],
+      uSl: [1, 1, 1],
+      uUpColor: [1, 1, 1],
+      uHorizon: [1, 1, 1],
+      uDown: [1, 1, 1],
+      uGlow: [1, 1, 1],
+      uSig: [1, 1, 1],
+      uCaustics: 1,
+      uZK: 1,
+      uExp: 1,
+      uSaturation: 1,
+      uWB: [1, 1, 1],
+    },
+    {
+      kind: 'overcast',
+      night: 0,
+      S: [0, 1, 0],
+      uSl: [1, 1, 1],
+      uUpColor: [1, 1, 1],
+      uHorizon: [1, 1, 1],
+      uDown: [1, 1, 1],
+      uGlow: [1, 1, 1],
+      uSig: [1, 1, 1],
+      uCaustics: 1,
+      uZK: 1,
+      uExp: 1,
+      uSaturation: 1,
+      uWB: [1, 1, 1],
+    },
+    {
+      kind: 'sunset',
+      night: 0,
+      S: [0, 1, 0],
+      uSl: [1, 1, 1],
+      uUpColor: [1, 1, 1],
+      uHorizon: [1, 1, 1],
+      uDown: [1, 1, 1],
+      uGlow: [1, 1, 1],
+      uSig: [1, 1, 1],
+      uCaustics: 1,
+      uZK: 1,
+      uExp: 1,
+      uSaturation: 1,
+      uWB: [1, 1, 1],
+    },
+    {
+      kind: 'moon',
+      night: 1,
+      S: [0, 1, 0],
+      uSl: [1, 1, 1],
+      uUpColor: [1, 1, 1],
+      uHorizon: [1, 1, 1],
+      uDown: [1, 1, 1],
+      uGlow: [1, 1, 1],
+      uSig: [1, 1, 1],
+      uCaustics: 1,
+      uZK: 1,
+      uExp: 1,
+      uSaturation: 1,
+      uWB: [1, 1, 1],
+    },
+    {
+      kind: 'new',
+      night: 1,
+      S: [0, 1, 0],
+      uSl: [1, 1, 1],
+      uUpColor: [1, 1, 1],
+      uHorizon: [1, 1, 1],
+      uDown: [1, 1, 1],
+      uGlow: [1, 1, 1],
+      uSig: [1, 1, 1],
+      uCaustics: 1,
+      uZK: 1,
+      uExp: 1,
+      uSaturation: 1,
+      uWB: [1, 1, 1],
+    },
   ];
   // Take only the definition of FILM and HL for a possible check of the whale shader
   const filmMatch = postSrc.match(/const FILM = `[\s\S]*?`;/);
@@ -57,8 +132,8 @@ const openPlanner = () => {
     'LIGHT_STATES',
     'FILM',
     'window',
-    `let DAYS=60,STORM=0,TROUBLE=null,HOST=null,INTRO=false,SHOWCASE=null,SPAWNING=0,T=0,EYE=[0,0,79],L={night:0},Lz=L,Ld=L,Lt=1,DURATION=1,motionActive=false;
-    const LAB_ADDRESS=false,PREVIEW=false,CORALS=[],FISH=[],SCHOOLS=[],SWARMS=[],REEF_SETTINGS={},saveState=()=>{},submitDraw=()=>{},
+    `let DAYS=60,STORM=0,TROUBLE=null,HOST=null,INTRO=false,SHOWCASE=null,SPAWNING=0,T=0,EYE=[0,0,79],L={night:0},Lz=L,Ld=L,Lt=1,DURATION=1,motionActive=false,CORAL_LOSS=0,growthDay=-1,COLLISION_FIELD=[];const CORAL_LOSS_MAX=40,growth=()=>{},GET_COLLISION_FIELD=()=>[];
+    const LAB_ADDRESS=false,PREVIEW=false,CORALS=[],FISH=[],SCHOOLS=[],SWARMS=[],REEF_SETTINGS={},saveState=()=>{},submitDraw=()=>{},reefDay=()=>DAYS,
       numParam=()=>0,rn=()=>0.5,today=()=>'2026-6-1',dayNumber=()=>20600,addEventListener=()=>{},
       document={addEventListener(){},getElementById(){return null}},cv={width:960,height:600},gl=null;
     ${glslCommonSrc.replace(/const VS =[\s\S]*/, '')}
@@ -75,9 +150,12 @@ const openPlanner = () => {
 const M = openPlanner();
 
 // A helper deterministic generator for simulating a year
-const lcg = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
+const lcg = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
-function simulateYear(seed, { ecoState = null, stormWeight = 0.12, turbidityFixed = null, intro = false, hostDays = new Set() } = {}) {
+function simulateYear(
+  seed,
+  { ecoState = null, stormWeight = 0.12, turbidityFixed = null, intro = false, hostDays = new Set() } = {},
+) {
   const rnd = lcg(seed * 9973 + 17),
     e = ecoState ? ecoState() : M.ECO0(),
     storedMemory = { last: {}, lastAny: -1e9 },
@@ -136,7 +214,15 @@ function simulateYear(seed, { ecoState = null, stormWeight = 0.12, turbidityFixe
         // Check that every event is ecologically valid
         if (k == 'spawning') {
           const afterFull = M.daysAfterFullMoon(time);
-          if (!isNight || afterFull < 1 || afterFull > 4 || state.k < 0.55 || storminess >= 0.38 || time.getMonth() < 4 || time.getMonth() > 6)
+          if (
+            !isNight ||
+            afterFull < 1 ||
+            afterFull > 4 ||
+            state.k < 0.55 ||
+            storminess >= 0.38 ||
+            time.getMonth() < 4 ||
+            time.getMonth() > 6
+          )
             badConditions++;
         } else if (k == 'glow') {
           if (!isNight || moonOf.phase >= 0.36 || state.p < 0.35 || storminess >= 0.42) badConditions++;
@@ -163,7 +249,10 @@ const rangeText = (k) => `${Math.min(...years.map((r) => r.counts[k]))}–${Math
 over(
   'coral spawning once a year after the full moon (365 days × 5)',
   years.every((r) => r.counts.spawning === 1),
-  `a year ${rangeText('spawning')} (${years[0].recordings.filter((z) => z.k == 'spawning').map((z) => z.date).join(', ')})`,
+  `a year ${rangeText('spawning')} (${years[0].recordings
+    .filter((z) => z.k == 'spawning')
+    .map((z) => z.date)
+    .join(', ')})`,
 );
 over(
   'the glowing night rarely over the year (365 days × 5)',
@@ -172,7 +261,9 @@ over(
 );
 over(
   'the whale song rarely in the migration season (365 days × 5)',
-  averageOf('whale') >= 2 && averageOf('whale') <= 10 && years.every((r) => r.counts.whale >= 1 && r.counts.whale <= 12),
+  averageOf('whale') >= 2 &&
+    averageOf('whale') <= 10 &&
+    years.every((r) => r.counts.whale >= 1 && r.counts.whale <= 12),
   `average ${averageOf('whale').toFixed(1)}/year (range ${rangeText('whale')})`,
 );
 over(
@@ -187,7 +278,9 @@ over(
 );
 
 // Tests of causes: sick corals, poor plankton, murky stormy water, the intro and a guest
-const sick = simulateYear(1, { ecoState: () => ({ ...M.ECO0(), k: 0.25, p: 0.15, turbidity: 0.1, kh: 0, neglect: 0.6 }) });
+const sick = simulateYear(1, {
+  ecoState: () => ({ ...M.ECO0(), k: 0.25, p: 0.15, turbidity: 0.1, kh: 0, neglect: 0.6 }),
+});
 over(
   'weakened corals do not spawn and poor water does not glow',
   sick.counts.spawning === 0 && sick.counts.glow === 0,
@@ -218,7 +311,7 @@ over(
   // take the shaders from the source: only prog(...) calls with the real shared pieces
   const shaderSpawning = () => {
     const src = read('src/coral-spawning.js'),
-      calling = src.slice(src.indexOf('const pSpawning = prog('), src.indexOf("let spawningReady"));
+      calling = src.slice(src.indexOf('const pSpawning = prog('), src.indexOf('let spawningReady'));
     return new Function(`${glslCommonSrc};${FILM_SRC};let v;const prog=(a,b)=>(v=[a,b]);${calling};return v;`)();
   };
   let okWgsl = true,
@@ -324,12 +417,22 @@ over(
 over('nothing starts on a live reef during the intro', !demoIntro.seen && demoIntro.diary === 0);
 over(
   'the address #spawning starts spawning, draws the eggs, writes to the log and the Atlas',
-  urlSpawning.k == 'spawning' && urlSpawning.spawning > 0.5 && urlSpawning.points > 50 && urlSpawning.log >= 1 && urlSpawning.seen && urlSpawning.atlas,
+  urlSpawning.k == 'spawning' &&
+    urlSpawning.spawning > 0.5 &&
+    urlSpawning.points > 50 &&
+    urlSpawning.log >= 1 &&
+    urlSpawning.seen &&
+    urlSpawning.atlas,
   `SPAWNING=${urlSpawning.spawning.toFixed(2)}, points=${urlSpawning.points}`,
 );
 over(
   'the address #glow starts the glowing night, lights the plankton, writes to the log and the Atlas',
-  urlGlow.k == 'glow' && urlGlow.power > 0.5 && urlGlow.points > 10 && urlGlow.log >= 1 && urlGlow.seen && urlGlow.atlas,
+  urlGlow.k == 'glow' &&
+    urlGlow.power > 0.5 &&
+    urlGlow.points > 10 &&
+    urlGlow.log >= 1 &&
+    urlGlow.seen &&
+    urlGlow.atlas,
   `power=${urlGlow.power.toFixed(2)}, points=${urlGlow.points}`,
 );
 over(

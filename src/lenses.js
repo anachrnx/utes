@@ -187,7 +187,7 @@ const lensOverlayFs =
   HL +
   `in vec2 q;
 out vec4 o;
-uniform sampler2D uDepth,uHa,uHb,uZ0,uW0,uHus,uCoral,uShape;
+uniform sampler2D uDepth,uHa,uHb,uZ0,uW0,uBumps,uCoral,uShape;
 uniform mat4 uIVP,uVPa,uVPb;
 uniform vec4 uRs[3],uPatches[8];
 uniform float uLens,uStrength,uPr,uOs,uCount;
@@ -204,7 +204,7 @@ float lensAlgae(vec3 p){
   return clamp(r*(1.-.92*b),0.,1.);
 }
 float lensCell(ivec2 i){
-  return texelFetch(uHus,clamp(i,ivec2(0),ivec2(${LENS_DENS.w - 1},${LENS_DENS.h - 1})),0).r;
+  return texelFetch(uBumps,clamp(i,ivec2(0),ivec2(${LENS_DENS.w - 1},${LENS_DENS.h - 1})),0).r;
 }
 float lensDens(vec2 p){
   vec2 g=(p-vec2(${LENS_DENS.x}.,${LENS_DENS.y}.))/${LENS_DENS.k}.-.5,i=floor(g),f=g-i;
@@ -352,7 +352,7 @@ function lensLayer(id) {
     uVPb: v ? v.b.VP : VP,
     uPr: v ? v.q : 0,
     uOs: SHARP_RANGE != 77 ? Math.max(SHARP_RANGE, 40) : sharpnessWhole().uOs,
-    uHus: lensTDens,
+    uBumps: lensTDens,
     uCoral: lensTCoral,
     uShape: lensTShape,
     uCount: lensHowMany,

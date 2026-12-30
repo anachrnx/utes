@@ -4,12 +4,13 @@
 // 2) Leaving in the middle of every scene and skipping the film: the player always returns to their reef, the camera where they left it.
 import fs from 'fs';
 import { launchBeside } from './live-reef.mjs';
+import { chooseCases } from './cases.mjs';
 
 const FILM = JSON.parse(fs.readFileSync(new URL('../data/film-scripts.json', import.meta.url), 'utf8')).scripts.find(
   (s) => s.id == 'one-day',
 );
 const LENGTH = FILM.scenes.flatMap((s) => s.shots).reduce((a, z) => a + z.seconds, 0);
-let errorCount = 0;
+let errorCount = 0; // --part=2/5, --case=outer and --names see tests/cases.mjs
 const over = (kind, ok, what = '') => {
   console.log(
     `${ok ? 'ok   ' : 'ERROR'} ${kind}${what === '' ? '' : ': ' + (typeof what == 'string' ? what : JSON.stringify(what))}`,
@@ -67,10 +68,13 @@ const WINDOWS = {
 const window = ([w, h]) => ({ innerWidth: w, innerHeight: h });
 
 const runs = Object.entries(WINDOWS).flatMap(([kind, o]) =>
-  Array.from({ length: +(process.env.RUNS || 10) }, (_, i) =>
-    launchBeside(
-      'state=0&days=60&panel=1',
-      `{${PLAYER}
+  Array.from({ length: +(process.env.RUNS || 10) }, (_, i) => ({
+    kind: `${kind}, run ${i + 1}`,
+    s: 10,
+    run: () =>
+      launchBeside(
+        'state=0&days=60&panel=1',
+        `{${PLAYER}
       DIRECTOR.launch('one-day');
       const visibleNow = {}, title = [];
       let stepCount = 0, eyeEnd = null, cleaner = 1e9, last = '', alive = true;
@@ -95,15 +99,18 @@ const runs = Object.entries(WINDOWS).flatMap(([kind, o]) =>
         swap: st.events.filter((u) => u.type == 'reef_swapped').length,
         order: st.events.filter((u) => u.type == 'scene').map((u) => u.id),
       };}`,
-      { seed: i + 1, window: window(o[i % o.length]) },
-    ).then((v) => ({ ...v, kind })),
-  ),
+        { seed: i + 1, window: window(o[i % o.length]) },
+      ).then((v) => ({ ...v, kind })),
+  })),
 );
 const departures = [0.2, 0.7].flatMap((cast) =>
-  FILM.scenes.map((s) =>
-    launchBeside(
-      'state=0&days=60&panel=1',
-      `{${PLAYER}
+  FILM.scenes.map((s) => ({
+    kind: `leaving the scene ${s.id} v ${cast * 100} %`,
+    s: 1,
+    run: () =>
+      launchBeside(
+        'state=0&days=60&panel=1',
+        `{${PLAYER}
       DIRECTOR.launch('one-day');
       while (DIRECTOR.state().sceneId != '${s.id}') DIRECTOR.skipScene();
       for (let i = 0; i < ${Math.round(
@@ -119,24 +126,33 @@ const departures = [0.2, 0.7].flatMap((cast) =>
       const v = restored();
       for (let i = 0; i < 120; i++) step();
       window.OUT_DIR = { bezel, v };}`,
-      { seed: 3 },
-    ).then((v) => ({ ...v, where: `${s.id} ${cast}` })),
-  ),
+        { seed: 3 },
+      ).then((v) => ({ ...v, where: `${s.id} ${cast}` })),
+  })),
 );
-const day0 = launchBeside(
-  'state=0&days=0&panel=1',
-  `{${PLAYER}
+const day0 = {
+  kind: 'a player without a reef',
+  s: 1,
+  run: () =>
+    launchBeside(
+      'state=0&days=0&panel=1',
+      `{${PLAYER}
   DAYS = ST.days = 0;
   DIRECTOR.launch('one-day');
   while (DIRECTOR.state().sceneId != 'your-reef') DIRECTOR.skipScene();
   let t = '';
   for (let i = 0; i < 60 * 30 && FILM_RUNNING; i++) { step(); t = DIRECTOR.state().subtitle || t; }
   window.OUT_DIR = { t, end: DIRECTOR.state().completed };}`,
-  { seed: 1 },
-);
+      { seed: 1 },
+    ),
+};
 
-const V = await Promise.all(runs);
+const MINE = new Set(chooseCases([...runs, ...departures, day0])),
+  // from the chosen cases; what belongs to another part is not judged here
+  release = (P) => Promise.all(P.filter((p) => MINE.has(p)).map((p) => p.run())),
+  [V, O, D] = await Promise.all([release(runs), release(departures), release([day0])]);
 for (const kind of Object.keys(WINDOWS)) {
+  if (!V.some((v) => v.kind == kind)) continue;
   const B = V.filter((v) => v.kind == kind),
     howMany = (f) => B.filter(f).length,
     ofAll = (what, f, detail = () => '') =>
@@ -183,17 +199,18 @@ for (const kind of Object.keys(WINDOWS)) {
     (v) => JSON.stringify(v.restored),
   );
 }
-const O = await Promise.all(departures),
-  wrong = O.filter((o) => !o.bezel || !good(o.v));
-over(
-  `leaving in the middle of any scene returns the player's reef (${O.length} attempts)`,
-  !wrong.length,
-  wrong.slice(0, 3),
-);
-const d = await day0;
-over(
-  'a player without a reef hears another ending',
-  d.end && !/\d/.test(d.t) && d.t.length > 10,
-  d.t.replace(/\n/g, ' '),
-);
+if (O.length) {
+  const wrong = O.filter((o) => !o.bezel || !good(o.v));
+  over(
+    `leaving in the middle of any scene returns the player's reef (${O.length} attempts)`,
+    !wrong.length,
+    wrong.slice(0, 3),
+  );
+}
+for (const d of D)
+  over(
+    'a player without a reef hears another ending',
+    d.end && !/\d/.test(d.t) && d.t.length > 10,
+    d.t.replace(/\n/g, ' '),
+  );
 process.exit(errorCount ? 1 : 0);

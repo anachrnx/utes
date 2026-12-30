@@ -195,7 +195,8 @@ const TIMELINE_SAMPLE_CACHE = { from: null, until: null, samples: null };
 function timelineSamplesTo(from = 0, until = TIMELINE.day) {
   const a = Math.max(0, Math.floor(+from || 0)),
     b = Math.min(TIMELINE_MAX_DAY, Math.ceil(+until || 0));
-  if (TIMELINE_SAMPLE_CACHE.from === a && TIMELINE_SAMPLE_CACHE.until === b && TIMELINE_SAMPLE_CACHE.samples) return TIMELINE_SAMPLE_CACHE.samples;
+  if (TIMELINE_SAMPLE_CACHE.from === a && TIMELINE_SAMPLE_CACHE.until === b && TIMELINE_SAMPLE_CACHE.samples)
+    return TIMELINE_SAMPLE_CACHE.samples;
   const step = Math.max(1, Math.ceil((b - a) / 80)),
     out = [];
   for (let d = a; d <= b; d += step) {
@@ -238,7 +239,8 @@ const timelineSeed = (day, salt = 0) => {
   return (h % 2147483646) + 1;
 };
 
-const fragmentAxis = (day, from, a, b) => Math.round(a + (b - a) * Math.sqrt(clampTo(0, 1, (day - from) / (TIMELINE_MAX_DAY - from))));
+const timelinePieces = (day, from, a, b) =>
+  Math.round(a + (b - a) * Math.sqrt(clampTo(0, 1, (day - from) / (TIMELINE_MAX_DAY - from))));
 
 // the order in which fish and predators arrive on the reef
 const TIMELINE_FISH_PLAN = [
@@ -246,7 +248,12 @@ const TIMELINE_FISH_PLAN = [
   { id: 'blueTang:0', from: 3, j: 'blueTang', o: () => ({ bandRange: [-78, 18], rate: 6.2, p: [-34, -20, 6] }) },
   { id: 'clownfish:0', from: 6, j: 'clownfish', o: () => ({ atHome: 1, rate: 4.4 }) },
   { id: 'clownfish:1', from: 6, j: 'clownfish', o: () => ({ atHome: 1, k: 0.8, rate: 4.8 }) },
-  { id: 'butterflyfish:0', from: 10, j: 'butterflyfish', o: () => ({ bandRange: [-100, -8], rate: 3.2, p: [-20, -60, 12] }) },
+  {
+    id: 'butterflyfish:0',
+    from: 10,
+    j: 'butterflyfish',
+    o: () => ({ bandRange: [-100, -8], rate: 3.2, p: [-20, -60, 12] }),
+  },
   {
     id: 'lionfish:0',
     from: 16,
@@ -261,7 +268,13 @@ const TIMELINE_FISH_PLAN = [
     research: () => !!STATIONS,
     o: () => ({ cleaned: 1, rate: 5, bandRange: [-40, 10], p: STATIONS.p.map((v, i) => v + STATIONS.n[i] * 6) }),
   },
-  { id: 'grouper:0', from: 20, j: 'grouper', predatory: 1, o: () => ({ predatory: 1, bandRange: [-40, 8], rate: 5, p: [-24, -4, 16] }) },
+  {
+    id: 'grouper:0',
+    from: 20,
+    j: 'grouper',
+    predatory: 1,
+    o: () => ({ predatory: 1, bandRange: [-40, 8], rate: 5, p: [-24, -4, 16] }),
+  },
   {
     id: 'jack:0',
     from: 34,
@@ -277,7 +290,12 @@ const TIMELINE_FISH_PLAN = [
     juvenileK: (d) => 0.42 + 0.3 * ss(160, 260, d),
     o: (d) => ({ atHome: 1, k: 0.42 + 0.3 * ss(160, 260, d), rate: 5 }),
   },
-  { id: 'butterflyfish:1', from: 200, j: 'butterflyfish', o: () => ({ bandRange: [-110, -30], rate: 3.1, k: 0.92, p: [-16, -70, 12] }) },
+  {
+    id: 'butterflyfish:1',
+    from: 200,
+    j: 'butterflyfish',
+    o: () => ({ bandRange: [-110, -30], rate: 3.1, k: 0.92, p: [-16, -70, 12] }),
+  },
   {
     id: 'lionfish:1',
     from: 260,
@@ -285,7 +303,12 @@ const TIMELINE_FISH_PLAN = [
     predatory: 1,
     o: () => ({ predatory: 1, bandRange: [-104, -58], rate: 3.2, p: [-20, -80, 10], k: 0.85, kinds: 1 }),
   },
-  { id: 'blueTang:1', from: 300, j: 'blueTang', o: () => ({ bandRange: [-90, 6], k: 0.85, rate: 6.4, p: [-36, -50, 6] }) },
+  {
+    id: 'blueTang:1',
+    from: 300,
+    j: 'blueTang',
+    o: () => ({ bandRange: [-90, 6], k: 0.85, rate: 6.4, p: [-36, -50, 6] }),
+  },
   {
     id: 'grouper:1',
     from: 400,
@@ -305,7 +328,16 @@ const TIMELINE_FISH_PLAN = [
     from: 520,
     j: 'jack',
     predatory: 1,
-    o: () => ({ predatory: 1, bandRange: [-90, 20], rate: 14, outside: true, k: 0.9, kinds: 1, p: [-104, 4, -44], pt: 60 }),
+    o: () => ({
+      predatory: 1,
+      bandRange: [-90, 20],
+      rate: 14,
+      outside: true,
+      k: 0.9,
+      kinds: 1,
+      p: [-104, 4, -44],
+      pt: 60,
+    }),
   },
 ];
 
@@ -343,7 +375,8 @@ function timelineSpot(F) {
     bs = -1e9;
   for (let i = 0; i < 200; i++) {
     const a = REEF_DETAILS[(rn() * REEF_DETAILS.length) | 0];
-    if (a.p[1] < F.bandRange[0] || a.p[1] > F.bandRange[1] || a.p[2] < -20 || a.n[2] < 0 || Math.abs(a.p[0] + 2) > 20) continue;
+    if (a.p[1] < F.bandRange[0] || a.p[1] > F.bandRange[1] || a.p[2] < -20 || a.n[2] < 0 || Math.abs(a.p[0] + 2) > 20)
+      continue;
     const p = addScaled(a.p, a.n, F.len * 0.75),
       o = clearance(...p);
     if (o < F.len * 0.45 || o > F.len * 1.2 || (ANEMONE && ANEMONE.v && dist(p, ANEMONE.p) < 15 + F.len)) continue;
@@ -394,7 +427,7 @@ function timelineCreateFish(plan, day, arrival) {
 }
 
 function timelineCreateSchool(pl, day, howMany) {
-  const m = fragmentAxis(day, pl.from, pl.a, pl.b),
+  const m = timelinePieces(day, pl.from, pl.a, pl.b),
     o = pl.o();
   o.c = freeSpace(o.c, o.R[1] + 3);
   const h = { j: pl.j, M: m, c: [...o.c], w: null, t: 0, ...o, F: [] };
@@ -484,6 +517,7 @@ function timelineReturn() {
   SHOWCASE = z.show;
   sR = z.sr;
   if (CORALS.length > z.coralLength) CORALS.length = z.coralLength;
+  CORAL_LOSS = ECO.loss;
   growth();
   COLLISION_FIELD = GET_COLLISION_FIELD();
   wormDay = -1;
@@ -526,15 +560,17 @@ function reefToDay(day, choices = {}) {
   if (!TIMELINE.browsing) timelineBackupPresent();
 
   // deterministic look of corals and the ecosystem
-  if (TIMELINE.presentTime && CORALS.length > TIMELINE.presentTime.coralLength) CORALS.length = TIMELINE.presentTime.coralLength;
+  if (TIMELINE.presentTime && CORALS.length > TIMELINE.presentTime.coralLength)
+    CORALS.length = TIMELINE.presentTime.coralLength;
   DAYS = target;
+  ECO = timelineEcoForDay(target);
+  CORAL_LOSS = ECO.loss;
   growth();
   COLLISION_FIELD = GET_COLLISION_FIELD();
   wormDay = -1;
   if (typeof placeWorm == 'function') placeWorm();
   colliderMatrix = '';
 
-  ECO = timelineEcoForDay(target);
   ECO_VIEW = ecoSnapshot();
   SCARS = ECO_VIEW.scar;
   STORM = timelineInputForDay(target).storminess;
@@ -567,7 +603,7 @@ function reefToDay(day, choices = {}) {
         const pl = TIMELINE_SCHOOL_PLAN[i];
         if (target < pl.from) continue;
         sR = timelineSeed(target, 100 + i);
-        const m = fragmentAxis(target, pl.from, pl.a, pl.b),
+        const m = timelinePieces(target, pl.from, pl.a, pl.b),
           howMany = Math.max(3, Math.round(m * ECO.n[pl.e]));
         SCHOOLS.push(timelineCreateSchool(pl, target, howMany));
       }
@@ -591,7 +627,7 @@ function reefToDay(day, choices = {}) {
     for (let i = 0; i < TIMELINE_SCHOOL_PLAN.length; i++) {
       const pl = TIMELINE_SCHOOL_PLAN[i],
         h = SCHOOLS.find((q) => q.j == pl.j);
-      if (h) h.M = fragmentAxis(target, pl.from, pl.a, pl.b);
+      if (h) h.M = timelinePieces(target, pl.from, pl.a, pl.b);
     }
   }
 
@@ -646,7 +682,7 @@ function timelineFillAnimals(day, dt) {
       h = timelineCreateSchool(pl, day, 0);
       SCHOOLS.push(h);
     }
-    h.M = fragmentAxis(day, pl.from, pl.a, pl.b);
+    h.M = timelinePieces(day, pl.from, pl.a, pl.b);
     const target = Math.max(3, Math.round(h.M * ECO.n[pl.e])),
       livingCount = h.F.filter((F) => !F.gone).length;
     if (livingCount < target) {
@@ -674,6 +710,35 @@ function timelineFillAnimals(day, dt) {
   return false;
 }
 
+// Who belongs on the reef between the day before (already here) and the day now (just swimming in). For the sped-up time of the living reef:
+// the fish that are here stay, only new ones are added and schools may grow more.
+function timelineGrew(before, day) {
+  if (H.has('tour') || LAB) return;
+  const fresh = (from) => from > before && from <= day;
+  for (const plan of TIMELINE_FISH_PLAN) {
+    if (fresh(plan.from) && !(plan.research && !plan.research())) FISH.push(timelineCreateFish(plan, day, true));
+    else if (plan.juvenileK && plan.from <= before) {
+      const F = FISH.find((r) => r.timelineId == plan.id) || FISH.filter((r) => r.atHome)[plan.id.split(':')[1]];
+      if (F) {
+        F.k = plan.juvenileK(day);
+        F.len = 6.6 * F.d.sizeF * F.k;
+      }
+    }
+  }
+  if (fresh(26) && !MORAY && HOLES.length) MORAY = morayNew(0);
+  for (const pl of TIMELINE_SCHOOL_PLAN) {
+    if (day < pl.from) continue;
+    const h = SCHOOLS.find((q) => q.j == pl.j);
+    if (h) h.M = timelinePieces(day, pl.from, pl.a, pl.b);
+    else {
+      const n = timelineCreateSchool(pl, day, 3); // the rest of the school swims in one by one in populationStep()
+      for (const F of n.F) F.p = [-93, clampTo(-110, 20, n.c[1]), -40];
+      SCHOOLS.push(n);
+    }
+  }
+  if (typeof creatureAssignAll == 'function') creatureAssignAll();
+}
+
 // ---------- events for the marks on the timeline
 function timelineEvents() {
   const list = [],
@@ -694,9 +759,22 @@ function timelineEvents() {
       daysLength = Math.max(0, +duration || 0),
       end = Math.min(TIMELINE_MAX_DAY, start + daysLength),
       powerPct = Math.round(Math.min(1, Math.max(0, +power || 0)) * 100),
-      daysText = disturbanceT && typeof disturbanceT.daysOf == 'function' ? disturbanceT.daysOf(Math.round(daysLength)) : timelineText('daysOf')(Math.round(daysLength)),
+      daysText =
+        disturbanceT && typeof disturbanceT.daysOf == 'function'
+          ? disturbanceT.daysOf(Math.round(daysLength))
+          : timelineText('daysOf')(Math.round(daysLength)),
       description = timelineText('disturbanceText')(title, Math.round(start), daysText, powerPct);
-    list.push({ day: start, type: 'disturbance', species: type, title, description, source, end, duration: daysLength, power: powerPct });
+    list.push({
+      day: start,
+      type: 'disturbance',
+      species: type,
+      title,
+      description,
+      source,
+      end,
+      duration: daysLength,
+      power: powerPct,
+    });
   };
 
   // disturbances (#60) from the live reef and from the backup before entering the timeline
@@ -704,7 +782,8 @@ function timelineEvents() {
     if (!e) continue;
     if (typeof disturbanceTimelineMarkers == 'function') {
       try {
-        for (const q of disturbanceTimelineMarkers(e)) addDisturbance(q.type, q.start, q.end - q.start, q.power, 'disturbance');
+        for (const q of disturbanceTimelineMarkers(e))
+          addDisturbance(q.type, q.start, q.end - q.start, q.power, 'disturbance');
       } catch (x) {}
     } else if (Array.isArray(e.disturbanceLog)) {
       for (const q of e.disturbanceLog) addDisturbance(q.type, q.start, q.duration, q.power, 'disturbance');
@@ -716,26 +795,19 @@ function timelineEvents() {
   if (h && Array.isArray(h.events)) {
     const shadowMap = {
       hunt: 'hunt',
-      hunted: 'hunt',
+      capture: 'hunt',
       thunderstorm: 'thunderstorm',
-      coral: 'coral',
-      newCoral: 'coral',
-      cleaning: 'cleaning',
-      host: 'host',
-      turtle: 'host',
-      manta: 'host',
-      troublesome: 'troublesome',
+      new_coral: 'coral',
+      visitor: 'host',
+      rarity: 'host',
       starfish: 'troublesome',
-      bottle: 'troublesome',
-      net: 'troublesome',
-      silt: 'troublesome',
-      arrival: 'arrival',
+      litter: 'troublesome',
     };
     for (const u of h.events) {
       const kind = u && u[1];
       if (typeof kind == 'string' && kind.indexOf('disturbance:') === 0) {
         if (u[2] === 'start' || !u[2]) {
-          const species = kind.slice(6),
+          const species = kind.slice('disturbance:'.length),
             d = typeof DISTURBANCE_KINDS != 'undefined' ? DISTURBANCE_KINDS[species] : null;
           addDisturbance(species, u[0], d ? d.duration : 0, u[5] || 0.5, 'history');
         }
@@ -743,9 +815,7 @@ function timelineEvents() {
       }
       const type = shadowMap[kind];
       if (!type) continue;
-      const speciesT = timelineText('kinds'),
-        who = speciesT[u[2]] || u[2] || '';
-      add(u[0], type, who || timelineText('event')[type], 'history');
+      add(u[0], type, timelineEventText(type, u), 'history');
     }
   }
 
@@ -781,10 +851,22 @@ function timelineEvents() {
   return list;
 }
 
+// readable description of a recorded event: the kind of event and whom it concerns, by the name of the animal or the species
+function timelineEventText(type, u) {
+  const what = timelineText('event')[type],
+    who = u[2],
+    rare = typeof rareT == 'function' && u[1] == 'rarity' ? rareT().events[who] : null,
+    title = rare
+      ? rare.title
+      : { bottle: tx('event.bottle'), net: tx('event.net') }[who] ||
+        (creatureHasText('species.' + who) ? creatureSpeciesName(who) : who == 'human' ? '' : who);
+  return title ? `${what} · ${title}` : what;
+}
+
 const timelineState = () => ({
   day: TIMELINE.day,
   drawnDay: TIMELINE.drawnDay,
-  maxDen: TIMELINE_MAX_DAY,
+  maxDay: TIMELINE_MAX_DAY,
   browsing: TIMELINE.browsing,
   isPlaying: TIMELINE.isPlaying,
   speed: TIMELINE.speed,
@@ -880,7 +962,11 @@ function timelineStep(dt) {
   if (difference >= minStep && TIMELINE.redrawT <= 0 && (freeToScreen || difference >= minStep * 2.5)) {
     const stepDay = Math.min(TIMELINE_MAX_DAY, Math.floor(next));
     if (stepDay > TIMELINE.drawnDay) {
-      reefToDay(stepDay, { smoothly: true, keepTime: true, dur: Math.min(0.45, 0.35 / Math.max(1, TIMELINE.speed * 0.35)) });
+      reefToDay(stepDay, {
+        smoothly: true,
+        keepTime: true,
+        dur: Math.min(0.45, 0.35 / Math.max(1, TIMELINE.speed * 0.35)),
+      });
       TIMELINE.redrawT = 0.55 * TIMELINE.adapt;
     }
   } else {
@@ -892,7 +978,8 @@ function timelineStep(dt) {
 // ---------- controls of the timeline in the element #research-timeline (it creates it itself for the address #timeline)
 const TIMELINE_ICONS = {
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.5 18.5 12 7.5 18.5z" fill="currentColor" stroke="none"/></svg>',
-  pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5.5" width="4" height="13" rx="1.4" fill="currentColor" stroke="none"/><rect x="13.5" y="5.5" width="4" height="13" rx="1.4" fill="currentColor" stroke="none"/></svg>',
+  pause:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5.5" width="4" height="13" rx="1.4" fill="currentColor" stroke="none"/><rect x="13.5" y="5.5" width="4" height="13" rx="1.4" fill="currentColor" stroke="none"/></svg>',
 };
 
 const TIMELINE_CSS = `#research-timeline.timeline-standalone{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100vw - 156px));z-index:7;pointer-events:none}
@@ -1120,7 +1207,13 @@ function timelineAttach(target) {
   };
 
   stripe.addEventListener('keydown', (e) => {
-    if (e.key == ' ' && e.target !== ui.play && e.target !== ui.rate && e.target !== ui.now && !(e.target && e.target.classList && e.target.classList.contains('timeline-disturbance'))) {
+    if (
+      e.key == ' ' &&
+      e.target !== ui.play &&
+      e.target !== ui.rate &&
+      e.target !== ui.now &&
+      !(e.target && e.target.classList && e.target.classList.contains('timeline-disturbance'))
+    ) {
       e.preventDefault();
       timelineToggle();
     } else if (e.key == 'PageUp') {
@@ -1153,7 +1246,12 @@ function timelineAttach(target) {
     d.className = 'timeline-standalone';
     document.body.append(d);
     timelineAttach(d);
-  } else if (typeof MutationObserver == 'function' && typeof document != 'undefined' && document.body && document.body.nodeType === 1) {
+  } else if (
+    typeof MutationObserver == 'function' &&
+    typeof document != 'undefined' &&
+    document.body &&
+    document.body.nodeType === 1
+  ) {
     const watcher = new MutationObserver(() => {
       const s = TIMELINE_HOOKS.slot();
       if (s) {

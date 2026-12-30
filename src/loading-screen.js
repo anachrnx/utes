@@ -114,6 +114,7 @@ async function preparePipelinesWebGPU() {
         uDet: T_DET,
         uPr: 0,
         uAl: 1,
+        uZa: 0,
       };
     post(null, W, Hh, pFinal, finU);
     gl.enable(gl.BLEND);
@@ -172,7 +173,7 @@ async function preparePipelinesWebGPU() {
     // particles (snow, feeding, spawning, bubbles)
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, W, Hh);
-    identityOf(pBod);
+    identityOf(pPoint);
     un({ ...s, uRes: [W, Hh] });
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

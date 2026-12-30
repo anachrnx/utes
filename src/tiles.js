@@ -9,6 +9,7 @@ const depthRatio = () => Math.max(0, Math.min(1, -EYE[1] / 112)),
   world = (l) => ({
     uRs: ECO_VIEW.r,
     uPatches: ECO_VIEW.sp,
+    uAge: rockAge(),
     uEye: EYE,
     uS: l.S,
     uSl: l.uSl,
@@ -162,7 +163,11 @@ function segmentPart(m, dx, dy, l, ratio, tl, fa = 0, scar = SCARS) {
 let SHARP_RANGE = 77;
 function finish(m, l, cast = 0) {
   // the free camera focuses by the distance of the target, when zoomed far out the whole reef is sharp
-  const os = { uDepth: m.d, uNF: [NEAR, FAR], ...(SHARP_RANGE && SHARP_RANGE != 77 && EYE[2] <= 85 ? { uOs: SHARP_RANGE, uBlink: 1 } : sharpnessWhole()) };
+  const os = {
+    uDepth: m.d,
+    uNF: [NEAR, FAR],
+    ...(SHARP_RANGE && SHARP_RANGE != 77 && EYE[2] <= 85 ? { uOs: SHARP_RANGE, uBlink: 1 } : sharpnessWhole()),
+  };
   if (cast < 2) post(m.fh1, m.a, m.b, pShrink, { uX: m.s0, uY: m.s1, ...os });
   if (!cast || cast == 2)
     post(m.fh2, m.a, m.b, pBlur, {

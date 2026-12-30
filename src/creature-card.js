@@ -15,15 +15,60 @@ const CREATURE_STATE = {
   cameraY: null,
 };
 const creatureEscape = (s) =>
-  String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  String(s ?? '').replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  );
 // short neutral fish names that work in both Czech and English
 const CREATURE_NAMES = [
-  'Mango', 'Koral', 'Luna', 'Nori', 'Pip', 'Riki', 'Mio', 'Zuri',
-  'Kito', 'Lumo', 'Tiko', 'Piko', 'Rumi', 'Fiki', 'Kiki', 'Lolo',
-  'Momo', 'Dodo', 'Bibo', 'Coco', 'Fifi', 'Gigi', 'Koko', 'Lulu',
-  'Mimi', 'Nana', 'Rara', 'Sasa', 'Toto', 'Vivi', 'Zaza', 'Yoyo',
-  'Aki', 'Emi', 'Ivi', 'Oli', 'Ula', 'Eli', 'Ari', 'Neri',
-  'Sol', 'Mar', 'Tali', 'Suni', 'Riva', 'Moka', 'Lomi', 'Kumi',
+  'Mango',
+  'Koral',
+  'Luna',
+  'Nori',
+  'Pip',
+  'Riki',
+  'Mio',
+  'Zuri',
+  'Kito',
+  'Lumo',
+  'Tiko',
+  'Piko',
+  'Rumi',
+  'Fiki',
+  'Kiki',
+  'Lolo',
+  'Momo',
+  'Dodo',
+  'Bibo',
+  'Coco',
+  'Fifi',
+  'Gigi',
+  'Koko',
+  'Lulu',
+  'Mimi',
+  'Nana',
+  'Rara',
+  'Sasa',
+  'Toto',
+  'Vivi',
+  'Zaza',
+  'Yoyo',
+  'Aki',
+  'Emi',
+  'Ivi',
+  'Oli',
+  'Ula',
+  'Eli',
+  'Ari',
+  'Neri',
+  'Sol',
+  'Mar',
+  'Tali',
+  'Suni',
+  'Riva',
+  'Moka',
+  'Lomi',
+  'Kumi',
 ];
 function creatureHash(s) {
   let h = 0;
@@ -41,15 +86,16 @@ function creatureUsedNames(F) {
   if (typeof HOST != 'undefined' && HOST) add(HOST);
   return used;
 }
-function creaturePickName(F, key) {
+function creaturePickName(F, key, forbidden) {
   const used = creatureUsedNames(F),
     start = creatureHash(key) % CREATURE_NAMES.length;
   for (let i = 0; i < CREATURE_NAMES.length; i++) {
     const n = CREATURE_NAMES[(start + i) % CREATURE_NAMES.length];
-    if (!used.has(n)) return n;
+    if (!used.has(n) && !(forbidden && forbidden.has(n))) return n;
   }
   let j = 2;
-  while (used.has(`${CREATURE_NAMES[start]} ${j}`)) j++;
+  while (used.has(`${CREATURE_NAMES[start]} ${j}`) || (forbidden && forbidden.has(`${CREATURE_NAMES[start]} ${j}`)))
+    j++;
   return `${CREATURE_NAMES[start]} ${j}`;
 }
 function creatureOldName(kind, base, idx) {
@@ -102,7 +148,8 @@ const creatureAtlas = (k) =>
 function creatureStored() {
   if (typeof ST == 'undefined' || !ST || typeof ST != 'object') return null;
   if (!ST.creatures || typeof ST.creatures != 'object') ST.creatures = {};
-  if (!ST.creatures.fishes || typeof ST.creatures.fishes != 'object' || Array.isArray(ST.creatures.fishes)) ST.creatures.fishes = {};
+  if (!ST.creatures.fishes || typeof ST.creatures.fishes != 'object' || Array.isArray(ST.creatures.fishes))
+    ST.creatures.fishes = {};
   return ST.creatures.fishes;
 }
 function creatureRewriteHistory(old, fresh) {
@@ -118,11 +165,24 @@ function creatureRewriteHistory(old, fresh) {
     }
   };
   if (typeof ECO_HIST != 'undefined') rewrite(ECO_HIST.u);
-  if (typeof ST != 'undefined' && ST && ST.ecoHistory && ST.ecoHistory !== ECO_HIST)
-    rewrite(ST.ecoHistory.u);
+  if (typeof ST != 'undefined' && ST && ST.ecoHistory && ST.ecoHistory !== ECO_HIST) rewrite(ST.ecoHistory.u);
+}
+// A fish eaten by a predator takes its name and diary with it. In time another one takes its place in the school and gets a new name,
+// otherwise the diary of a living fish would say that it was caught.
+function creatureDied(F) {
+  const fishes = creatureStored();
+  if (!fishes || !F || !F.cardId) return;
+  const e = fishes[F.cardId];
+  fishes[F.cardId] = { generation: ((e && +e.generation) || 0) + 1 };
+}
+function creatureNamesFromDiary() {
+  const s = new Set();
+  if (typeof ECO_HIST != 'undefined') for (const u of ECO_HIST.u) (s.add(u[2]), s.add(u[3]));
+  return s;
 }
 function creatureAssign(F, hadName) {
   if (!F || typeof F != 'object') return '';
+  if (F.eaten && F.cardName) return F.cardName; // the key may already belong to the fish that came to its place
   if (!F.cardId) {
     let key = '';
     if (F.eel) key = 'moray:' + (Number.isFinite(F.i) ? F.i : 0);
@@ -143,7 +203,7 @@ function creatureAssign(F, hadName) {
   const fishes = creatureStored();
   if (!fishes) return F.cardName || '';
   const base = F.eel ? 'moray' : F.n || (F.who && !F.kind ? F.who : ''),
-    idx = +(String(F.cardId).split(':').pop()) || 0;
+    idx = +String(F.cardId).split(':').pop() || 0;
   const wasKnown =
     hadName !== undefined
       ? !!hadName
@@ -156,10 +216,14 @@ function creatureAssign(F, hadName) {
           !Array.isArray(ST.creatures.fishes)
         );
   let e = fishes[F.cardId];
-  if (!e || typeof e != 'object' || Array.isArray(e)) {
+  if (e && +e.generation > 0 && !e.name) {
+    e.name = creaturePickName(F, F.cardId + '#' + e.generation, creatureNamesFromDiary());
+    e.from = reefDay();
+    e.sinceKnown = true;
+  } else if (!e || typeof e != 'object' || Array.isArray(e)) {
     e = fishes[F.cardId] = { name: creaturePickName(F, F.cardId) };
     if (!PREVIEW && wasKnown) {
-      e.from = DAYS;
+      e.from = reefDay();
       e.sinceKnown = true;
     }
   } else {
@@ -253,6 +317,8 @@ const CREATURE_EVENT_ACTOR = {
   rarity: 'rarity',
   litter: 'litter',
   litter_removed: 'litter_removed',
+  starfish: 'starfish',
+  starfish_gone: 'starfish_gone',
 };
 const CREATURE_EVENT_TARGET = {
   feeding: 'feeding',
@@ -272,6 +338,8 @@ const CREATURE_EVENT_TARGET = {
   rarity: 'rarity',
   litter: 'litter',
   litter_removed: 'litter_removed',
+  starfish: 'starfish',
+  starfish_gone: 'starfish_gone',
 };
 function creatureDiary(x) {
   if (typeof ecoHistory != 'function') return [];
@@ -299,7 +367,8 @@ function creatureDiary(x) {
     if (!key) key = 'other';
     const event = creatureText('card.event.' + key, 'card.event.other');
     const day = Math.max(0, Math.floor(+u[0] || 0));
-    out.push(tx('card.diary.line', { event, day }));
+    const row = tx('card.diary.line', { event, day });
+    if (!out.includes(row)) out.push(row);
   }
   return out;
 }
@@ -358,7 +427,8 @@ function creatureWords(x) {
       editable = !!F.n,
       name = editable || F.eel || (F.who && !F.kind) ? creatureAssign(F) || species : species;
     const savedState = F.cardId ? creatureStored()?.[F.cardId] : null;
-    let from = savedState && savedState.sinceKnown === true && Number.isFinite(+savedState.from) ? +savedState.from : null;
+    let from =
+      savedState && savedState.sinceKnown === true && Number.isFinite(+savedState.from) ? +savedState.from : null;
     if (from === null) from = creatureReefArrival(F, a);
     const age = from !== null && from <= DAYS ? tx('card.age.onReef', { n: Math.max(0, Math.round(DAYS - from)) }) : '';
     return {
@@ -371,15 +441,23 @@ function creatureWords(x) {
       state,
       reason,
       stateLine: stateKey == 'hunted' ? tx('card.caught') : tx('card.doingLine', { state, reason }),
-      needs: Object.entries(P.needs).map(([k, v]) => [
-        creatureText('card.need.' + k, 'card.need.hunger'),
-        v,
-      ]),
+      needs: Object.entries(P.needs).map(([k, v]) => [creatureText('card.need.' + k, 'card.need.hunger'), v]),
       editable,
     };
   }
   const state = tx('card.state.simple');
-  return { a, key, species, latin, name: species || state, age: '', state, stateLine: state, needs: [], editable: false };
+  return {
+    a,
+    key,
+    species,
+    latin,
+    name: species || state,
+    age: '',
+    state,
+    stateLine: state,
+    needs: [],
+    editable: false,
+  };
 }
 function creatureIsGone(x) {
   const F = x?.object;
@@ -396,13 +474,15 @@ function creatureIsGone(x) {
   return false;
 }
 function creatureChart(n) {
-  return Array.from({ length: n }, (_, j) =>
-    `<path d="${CREATURE_STATE.chart
-      .map(
-        (row, i) =>
-          `${i ? 'L' : 'M'}${(i * 300) / Math.max(1, CREATURE_STATE.chart.length - 1)} ${44 - (row[j] || 0) * 40}`,
-      )
-      .join(' ')}"/>`,
+  return Array.from(
+    { length: n },
+    (_, j) =>
+      `<path d="${CREATURE_STATE.chart
+        .map(
+          (row, i) =>
+            `${i ? 'L' : 'M'}${(i * 300) / Math.max(1, CREATURE_STATE.chart.length - 1)} ${44 - (row[j] || 0) * 40}`,
+        )
+        .join(' ')}"/>`,
   ).join('');
 }
 function creatureCreate() {
@@ -422,8 +502,7 @@ function creatureCreate() {
     '<a class="cc-atlas" href="#atlas"></a>' +
     '</div></div>';
   const stop = (ev) => ev.stopPropagation();
-  for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel'])
-    e.addEventListener(ev, stop);
+  for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel']) e.addEventListener(ev, stop);
   e.querySelector('.cc-scroll').addEventListener('scroll', creatureScrollState, { passive: true });
   e.addEventListener('keydown', creatureKeydown);
   e.querySelector('.cc-close').addEventListener('click', creatureClose);
@@ -433,8 +512,7 @@ function creatureCreate() {
     const n = link.dataset.atlas;
     if (!n) return;
     creatureClose();
-    document.getElementById('z_atlas')?.click();
-    setTimeout(() => document.getElementById(`a_${n}`)?.scrollIntoView({ block: 'center' }), 100);
+    menuAtlas(n);
   });
   const h = e.querySelector('.cc-name');
   h.addEventListener('focus', () => {
@@ -556,7 +634,10 @@ function creaturePaint(x) {
       row.querySelector('.cc-need-value').textContent = tx('value.percent', { n: pct });
     });
     const g = chart.querySelector('g');
-    g.innerHTML = CREATURE_STATE.chart.length && CREATURE_STATE.chart[0].length == q.needs.length ? creatureChart(q.needs.length) : '';
+    g.innerHTML =
+      CREATURE_STATE.chart.length && CREATURE_STATE.chart[0].length == q.needs.length
+        ? creatureChart(q.needs.length)
+        : '';
   } else {
     needsBox.hidden = true;
     CREATURE_STATE.needsSig = '';
@@ -686,18 +767,13 @@ function creatureClose() {
     if (wasFocus && document.activeElement && document.activeElement.blur) document.activeElement.blur();
     if (!e.hidden) {
       e.hidden = true;
-      if (
-        CREATURE_STATE.host &&
-        CREATURE_STATE.hostHidden &&
-        CREATURE_STATE.host.childElementCount <= 1
-      )
+      if (CREATURE_STATE.host && CREATURE_STATE.hostHidden && CREATURE_STATE.host.childElementCount <= 1)
         CREATURE_STATE.host.hidden = true;
     }
     const opener = CREATURE_STATE.opener;
     CREATURE_STATE.opener = null;
     if (wasFocus) {
-      if (opener && opener.isConnected && typeof opener.focus == 'function')
-        opener.focus({ preventScroll: true });
+      if (opener && opener.isConnected && typeof opener.focus == 'function') opener.focus({ preventScroll: true });
       else if (typeof cv != 'undefined' && cv && typeof cv.focus == 'function' && !opener)
         document.activeElement?.blur?.();
       else if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -749,7 +825,7 @@ function creatureFollowTick() {
       // by how many pixels the creature should move back into the free area above the card
       deltaPx = q[1] - target,
       ppm = PL.h / Math.max(1, 2 * TGY * (EYE ? EYE[2] : 79));
-    // the camera position is computed from where the camera really is (kam.y), not from the target it has not reached yet,
+    // the camera position is computed from where the camera really is (whereTo.y), not from the target it has not reached yet,
     // so it does not spin up and does not run into the stop
     if (!FREE_PAN || !FREE_PAN(-deltaPx / ppm)) whereTo.cy = clampTo(BOTTOM, TOP, whereTo.y - deltaPx / ppm);
   }

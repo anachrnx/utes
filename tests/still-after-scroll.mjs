@@ -7,7 +7,7 @@ import { PREP, MODE, BEGIN, page } from './compare-renderers.mjs';
 const F = Buffer.from(
     page().replace(
       'window.__engine=',
-      'window.__kam=()=>[motionActive,[...EYE],PICTURES.filter(m=>m.hot).length,!!workNow];window.__engine=',
+      'window.__where=()=>[motionActive,[...EYE],PICTURES.filter(m=>m.hot).length,!!workNow];window.__engine=',
     ),
   ),
   srv = http.createServer((q, r) => {
@@ -28,13 +28,13 @@ async function one(how) {
     await p.goto(
       `http://localhost:${srv.address().port}/?webgl&${MODE}#t=20&state=0&days=60&without=fish0&scale=1&at=0,-40`,
     );
-    await p.waitForFunction(() => window.__wait && __wait() && window.__kam, null, { polling: 100 });
+    await p.waitForFunction(() => window.__wait && __wait() && window.__where, null, { polling: 100 });
     const step = (n) =>
         p.evaluate(async (n) => {
           for (let i = 1; i < n; i++) await __step();
           return (await __step(true))[0];
         }, n),
-      whereTo = () => p.evaluate(() => __kam()),
+      whereTo = () => p.evaluate(() => __where()),
       finger = (t, y) =>
         p.evaluate(
           ([t, y]) => {

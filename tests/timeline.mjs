@@ -415,7 +415,7 @@ const testCount = [
           html,
           dayAfterClick: TIMELINE.day,
           browsingAfterClick: TIMELINE.browsing,
-          klikDen: clicked ? clicked.day : null,
+          clickDay: clicked ? clicked.day : null,
         };
       }`,
       { seed: 6 },
@@ -430,7 +430,7 @@ const testCount = [
           Math.abs(u.duration - 18) < 0.01 &&
           u.power === 75 &&
           u.description.includes('Oteplení vody') &&
-          u.description.includes('100. day') &&
+          u.description.includes('100. den') &&
           u.description.includes('18 dní'),
         JSON.stringify(o.ud),
       ],

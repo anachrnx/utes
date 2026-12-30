@@ -360,7 +360,7 @@ const pRock = prog(
   FSH +
     `uniform sampler2D uDet,uTint;
 uniform int uWhere;
-uniform float uDt;
+uniform float uDt,uAge;
 void main(){
   vec3 n0=normalize(N),v=normalize(uEye-P);
   vec3 w=pow(abs(n0),vec3(5.));
@@ -386,6 +386,8 @@ void main(){
     h3=x3.z*w.x+y3.z*w.y+z3.z*w.z;
   }
   bb=texture(uTint,P.zy/31.)*w.x+texture(uTint,P.xz/31.)*w.y+texture(uTint,P.xy/31.)*w.z;
+  // coats: a second, finer sampling of the same texture, shifted so that the spots do not overlap with the others
+  vec4 bp=texture(uTint,P.zy/11.7+.37)*w.x+texture(uTint,P.xz/11.7+.37)*w.y+texture(uTint,P.xy/11.7+.37)*w.z;
   if(uWhere>0){
     hv=bb.x;
     h2=bb.y;
@@ -395,8 +397,9 @@ void main(){
   float ao=pow(O1,1.25)*mix(.55,1.12,smoothstep(.18,.62,hv))*mix(.75,1.08,smoothstep(.2,.65,h2));
   float upMask=smoothstep(-.1,.75,n0.y);
   float ra=uWhere==0?ras(P):.32;
-  float m1=smoothstep(.40,.62,E.x+(bb.x-.5)*.9),
-    m2=smoothstep(.46,.66,E.y+(bb.y-.5)*.8+(h2-.4)*.5+(ra-.32)*1.05),m3=smoothstep(.70,.80,E.z+(bb.x-.5)*.5);
+  float young=1.-clamp(uAge/.42,0.,1.),old=clamp((uAge-.42)/.50,0.,1.);
+  float m1=smoothstep(.40,.62,E.x+(bb.x-.5)*.9-young*.30+old*.24),
+    m2=smoothstep(.46,.66,E.y+(bb.y-.5)*.8+(h2-.4)*.5+(ra-.32)*1.05-young*.26-old*.05),m3=smoothstep(.70,.80,E.z+(bb.x-.5)*.5);
   vec3 pinkAlgae=mix(vec3(.30,.095,.135),vec3(.50,.26,.29),smoothstep(.3,.8,bb.y+h2*.4)),
     turfColor=mix(vec3(.050,.046,.020),vec3(.15,.125,.055),bb.y),lime=mix(vec3(.20,.165,.115),vec3(.42,.37,.28),h2);
   turfColor=mix(turfColor,turfColor*vec3(.85,1.45,.60),smoothstep(.40,.65,ra));
@@ -405,7 +408,15 @@ void main(){
   alb=mix(alb,mix(vec3(.13,.03,.055),vec3(.23,.07,.11),bb.y),m3*(1.-upMask)*.9);
   float spongeMask=smoothstep(.80,.86,E.w+(bb.y-.5)*.12)*smoothstep(.35,.1,upMask)*step(.55,E.z);
   alb=mix(alb,vec3(.50,.13,.022)*(.6+h2*.8),spongeMask);
-  // without grazing a continuous green film covers the rock; a healthy reef (.32) does not change
+  // colourful coats of sponges, zoanthids and corals: every spot has one colour and a lighter growing edge
+  float pk=bp.x+(bb.y-.5)*.30+(h2-.5)*.06-(.68-.15*old),band=smoothstep(0.,.018,pk)*old*(1.-smoothstep(.44,.62,ra));
+  float vb=.5+.5*sin(P.x*.13+P.y*.19+2.2*sin(P.z*.10+P.y*.06)+bb.x*2.);
+  vec3 pc=mix(vec3(.40,.105,.030),vec3(.40,.27,.045),smoothstep(.20,.24,vb));
+  pc=mix(pc,vec3(.050,.20,.165),smoothstep(.45,.49,vb));
+  pc=mix(pc,vec3(.29,.085,.26),smoothstep(.72,.76,vb));
+  alb=mix(alb,pc*(.55+.75*h2)*(1.+.7*smoothstep(.030,.010,pk)),band*(uWhere==0?.85:.45));
+  alb=mix(alb,vec3(.46,.42,.33)*(.55+.75*h2),young*.42);
+  // without grazing a continuous green coat covers the rock; a healthy reef (.32) does not change
   alb=mix(alb,mix(vec3(.050,.085,.022),vec3(.125,.180,.050),bb.y),smoothstep(.40,.62,ra)*(.45+.40*upMask));
   alb*=mix(.7,1.2,bb.z*.6+hv*.4);
   alb=mix(alb,alb*vec3(.52,.55,.6),smoothstep(.55,.15,hv)*.6);
@@ -413,7 +424,7 @@ void main(){
   ao*=mix(.80,1.05,smoothstep(.15,.5,h3));
   if(uWhere==0){
     float pi=smoothstep(.42,.80,n0.y)*smoothstep(.60,.34,hv+(bb.x-.5)*.55+(O1-.6)*.25)*
-      (1.-.75*smoothstep(.45,.8,ra));
+      (1.-.75*smoothstep(.45,.8,ra))*(1.-.55*old);
     vec3 sand=mix(vec3(.44,.37,.27),vec3(.74,.66,.52),h3)*(.85+.3*step(.62,fract(h3*13.7)));
     alb=mix(alb,sand,pi*.85);
     n=normalize(mix(n,n0,pi*.6));
@@ -425,7 +436,7 @@ void main(){
   vec3 c=alb*surroundings(normalize(B+n*.8))*ao*(1.+.5*alb*(1.-ao)),s=alb*sl*nl;
   float ft=pow(1.-max(dot(n,v),0.),3.);
   c+=turfColor*surroundings(n)*ao*1.6*ft*m2;
-  s+=turfColor*sl*.35*ft*m2; // hairs of algae catch the light at the edge
+  s+=turfColor*sl*.35*ft*m2; // hairs of algae catch light on the edge
   s+=sl*pow(max(dot(n,normalize(v+uS)),0.),22.)*.035*nl;
   outputV(c,s,0.);
 }`,

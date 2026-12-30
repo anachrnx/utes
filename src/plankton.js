@@ -88,7 +88,7 @@ function planktonStep(dt) {
     // a fish that swims through the swarm scatters it
     for (const F of fishRow) {
       if (farAway(r.c, F.p, r.R + 8)) continue;
-      const d = Math.hypot(...r.c.map((v, j) => v - F.p[j]));
+      const d = dist(r.c, F.p);
       if (d < r.R + 8)
         for (const k of r.K) {
           const q = swarmPoint(r, k).map((v, j) => v - F.p[j]),
@@ -154,12 +154,12 @@ function prey(F) {
   let b = null,
     bd = 11;
   SWARMS.forEach((r, i) => {
-    if (!r.c || !swarmVisible(r, i) || Math.hypot(...r.c.map((v, j) => v - F.p[j])) > r.R + 11) return;
+    if (!r.c || !swarmVisible(r, i) || dist(r.c, F.p) > r.R + 11) return;
     for (let n = 0; n < 6; n++) {
       const k = r.K[(rn() * r.K.length) | 0];
       if (k.s > 0) continue;
       const p = swarmPoint(r, k),
-        d = Math.hypot(...p.map((v, j) => v - F.p[j])),
+        d = dist(p, F.p),
         c = dot(norm(p.map((v, j) => v - F.p[j])), F.f);
       if (c > 0.2 && d < bd) {
         bd = d;
@@ -179,7 +179,7 @@ function prey(F) {
 const swarmUpdate = (p) => {
   let b = 0;
   SWARMS.forEach((r, i) => {
-    if (r.c && swarmVisible(r, i)) b = Math.max(b, 1 - Math.hypot(...r.c.map((v, j) => v - p[j])) / 18);
+    if (r.c && swarmVisible(r, i)) b = Math.max(b, 1 - dist(r.c, p) / 18);
   });
   return b;
 };

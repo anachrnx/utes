@@ -57,7 +57,7 @@ function measureCanvas() {
 function renderFrame(dt = 0) {
   measureCanvas();
   ahead();
-  for (let n = SKINS.length; n--; ) {
+  for (let n = SKINS.length; n--;) {
     const f = SKINS.shift();
     if (f() === false) SKINS.push(f);
   }
@@ -140,7 +140,7 @@ function renderFrame(dt = 0) {
   };
   const above = aboveStep(dt);
   if (!X('end'))
-    layers().forEach(({ a, b, q, al }, i) => {
+    layers().forEach(({ a, b, q, al, za = 0 }, i) => {
       if (i) {
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -167,6 +167,7 @@ function renderFrame(dt = 0) {
         uDet: T_DET,
         uPr: q,
         uAl: al,
+        uZa: za,
       });
       gl.disable(gl.BLEND);
     });

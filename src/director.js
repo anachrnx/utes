@@ -37,7 +37,7 @@ const DIRECTOR = (() => {
   // The language is driven by the global LANG from src/texts.js ('cs' or 'en')
   const language = () => (typeof LANG == 'string' && FILM_TEXTS[LANG] ? LANG : 'cs');
   const txt = (k) => (FILM_TEXTS[language()] || FILM_TEXTS.cs)[k];
-  const translateText = (t) => (typeof t == 'string' ? t : t ? t[language()] ?? t.cs ?? '' : '');
+  const translateText = (t) => (typeof t == 'string' ? t : t ? (t[language()] ?? t.cs ?? '') : '');
 
   // ---- musical moods for src/music.js (through FILM_MUSIC)
   const MOODS = {
@@ -72,11 +72,7 @@ const DIRECTOR = (() => {
       sa = Math.cos(p.azimuth),
       ce = Math.cos(p.height),
       se = Math.sin(p.height);
-    return [
-      target[0] + p.distance * ca * ce,
-      target[1] + p.distance * se,
-      target[2] + p.distance * sa * ce,
-    ];
+    return [target[0] + p.distance * ca * ce, target[1] + p.distance * se, target[2] + p.distance * sa * ce];
   }
 
   // Fallback pure function that evaluates a shot until src/film-camera.js (#63) is connected
@@ -156,7 +152,13 @@ const DIRECTOR = (() => {
     curtain: 0,
     fadeColor: 'black',
   };
-  const filmCameraCurves = { smooth: 'smooth', smoother: 'smoother', linear: 'linear', easeOutTail: 'easeOutTail', easeInHead: 'runUp' };
+  const filmCameraCurves = {
+    smooth: 'smooth',
+    smoother: 'smoother',
+    linear: 'linear',
+    easeOutTail: 'easeOutTail',
+    easeInHead: 'runUp',
+  };
 
   function filmCameraEvaluate(shot, u, context) {
     if (typeof filmShot != 'function' || !filmCameraBuf) return null;
@@ -343,9 +345,7 @@ const DIRECTOR = (() => {
     const basePass = ANT(false);
     // Adds a clear white dot at the base of the tail (x ~ 842, y ~ 433 in template points)
     basePass.sizeF = 0.36;
-    basePass.color =
-      basePass.color +
-      `\nc=mix(c,vec3(.96,.97,.99),smoothstep(20.,10.,length(p-vec2(842.,433.)))*.95);`;
+    basePass.color = basePass.color + `\nc=mix(c,vec3(.96,.97,.99),smoothstep(20.,10.,length(p-vec2(842.,433.)))*.95);`;
     DR.anthiasHero = basePass;
     if (typeof TEMPER == 'object') TEMPER.anthiasHero = TEMPER.anthias;
   }
@@ -366,6 +366,7 @@ const DIRECTOR = (() => {
       DAYS,
       ECO: clone(ECO),
       ECO_VIEW: {
+        ...ECO_VIEW,
         r: new Float32Array(ECO_VIEW.r),
         k: ECO_VIEW.k,
         sp: new Float32Array(ECO_VIEW.sp),
@@ -433,6 +434,7 @@ const DIRECTOR = (() => {
     DAYS = s.DAYS;
     ECO = clone(s.ECO);
     ECO_VIEW = {
+      ...s.ECO_VIEW,
       r: new Float32Array(s.ECO_VIEW.r),
       k: s.ECO_VIEW.k,
       sp: new Float32Array(s.ECO_VIEW.sp),
@@ -464,6 +466,7 @@ const DIRECTOR = (() => {
     CALLER = s.CALLER;
     TOUCH = s.TOUCH;
     while (CORALS.length > s.coralLength) CORALS.pop();
+    CORAL_LOSS = ECO.loss;
     growth();
     COLLISION_FIELD = GET_COLLISION_FIELD();
     FISH.length = 0;
@@ -525,7 +528,12 @@ const DIRECTOR = (() => {
       target = [-5.5 + k.x * 2.5, eye[1] - 2.5, 0],
       d = dist(eye, target);
     [EYE, VP, IVP, TGX, TGY] = o;
-    return { target, azimuth: Math.atan2(eye[0] - target[0], eye[2] - target[2]), height: Math.asin(2.5 / d), distance: d };
+    return {
+      target,
+      azimuth: Math.atan2(eye[0] - target[0], eye[2] - target[2]),
+      height: Math.asin(2.5 / d),
+      distance: d,
+    };
   }
 
   function returnReef() {
@@ -629,6 +637,7 @@ const DIRECTOR = (() => {
     FISH.length = 0;
     SCHOOLS.length = 0;
     MORAY = null;
+    CORAL_LOSS = 0;
     growth();
     COLLISION_FIELD = GET_COLLISION_FIELD();
     settling();
@@ -962,7 +971,8 @@ const DIRECTOR = (() => {
   function onRock(p, len) {
     const standAt = [...p],
       r = len * 0.7 + 0.6; // a fish does not come closer to the rock on its own while swimming
-    for (let i = 0; i < 80 && clearance(...standAt) > r; i++) standAt[2] -= Math.max(0.25, (clearance(...standAt) - r) * 0.6);
+    for (let i = 0; i < 80 && clearance(...standAt) > r; i++)
+      standAt[2] -= Math.max(0.25, (clearance(...standAt) - r) * 0.6);
     const point = [...standAt];
     for (let k = 0; k < 6 && clearance(...point) > 0.3; k++) {
       const o = clearance(...point),
@@ -1030,8 +1040,12 @@ const DIRECTOR = (() => {
     placeCamera(pose);
     if (hasFocus && typeof SHARP_RANGE != 'undefined') SHARP_RANGE = activeFocus;
     // The game's grid of pictures is not used in the film (film-picture.js), it is only kept nearby
-    whereTo.x = whereTo.cx = COLUMNS.reduce((a, b) => (Math.abs(b - (EYE[0] + 4) / 17) < Math.abs(a - (EYE[0] + 4) / 17) ? b : a));
-    whereTo.y = whereTo.cy = ROWS.reduce((a, b) => (Math.abs(b - pose.target[1] + 3) < Math.abs(a - pose.target[1] + 3) ? b : a));
+    whereTo.x = whereTo.cx = COLUMNS.reduce((a, b) =>
+      Math.abs(b - (EYE[0] + 4) / 17) < Math.abs(a - (EYE[0] + 4) / 17) ? b : a,
+    );
+    whereTo.y = whereTo.cy = ROWS.reduce((a, b) =>
+      Math.abs(b - pose.target[1] + 3) < Math.abs(a - pose.target[1] + 3) ? b : a,
+    );
   }
   function placeCamera(pose) {
     const a = cv.width / Math.max(1, cv.height),
@@ -1054,7 +1068,13 @@ const DIRECTOR = (() => {
     const sm = norm(EYE.map((v, i) => target[i] - v)),
       right = norm(cross(sm, [0, 1, 0])),
       upward = cross(right, sm),
-      hl = Math.max(12, dot(target.map((v, i) => v - EYE[i]), sm)),
+      hl = Math.max(
+        12,
+        dot(
+          target.map((v, i) => v - EYE[i]),
+          sm,
+        ),
+      ),
       thickness = TGX * hl,
       explanation = TGY * hl,
       reserve = Math.min(5, (F ? F.len : 5) * 0.55) + 1.5;
@@ -1228,7 +1248,12 @@ const DIRECTOR = (() => {
         h.t = 20;
         if (!h.V || dist(h.V.p, a.target) > (a.immediately && atCut ? 1 : 35)) {
           let visible = false;
-          if (!atCut && FILM_RUNNING) for (const F of h.F) if (seesRole(F)) { visible = true; break; }
+          if (!atCut && FILM_RUNNING)
+            for (const F of h.F)
+              if (seesRole(F)) {
+                visible = true;
+                break;
+              }
           if (!visible) {
             h.c = [...a.target];
             if (h.V) {
@@ -1415,13 +1440,22 @@ const DIRECTOR = (() => {
       return !!(F && !F.outside && seeEachOther(F));
     }
     if (q.what == 'hunt_strike') {
-      const f = HUNT && (HUNT.strikeWas || HUNT.phase == 'strike' || HUNT.phase == 'press' || HUNT.phase == 'swallows' || HUNT.phase == 'back');
+      const f =
+        HUNT &&
+        (HUNT.strikeWas ||
+          HUNT.phase == 'strike' ||
+          HUNT.phase == 'press' ||
+          HUNT.phase == 'swallows' ||
+          HUNT.phase == 'back');
       if (!f) return false;
       const p = HUNT.D.eel ? HUNT.D.hl : HUNT.D.p;
       return inImage(p, 0.95);
     }
     if (q.what == 'hunt_done') {
-      return !!(HUNT && (HUNT.phase == 'press' || HUNT.phase == 'swallows' || HUNT.phase == 'back' || HUNT.phase == 'outside'));
+      return !!(
+        HUNT &&
+        (HUNT.phase == 'press' || HUNT.phase == 'swallows' || HUNT.phase == 'back' || HUNT.phase == 'outside')
+      );
     }
     if (q.what == 'host_in_shot') {
       return !!(HOST && HOST.who == q.role && inImage(HOST.p, 0.95));
@@ -1500,10 +1534,7 @@ const DIRECTOR = (() => {
     }
     shotT = 0;
     actionsDone = new Set();
-    waiting =
-      !substitute && shotActive.wait
-        ? { spec: shotActive.wait, waited: 0, fulfilled: false }
-        : null;
+    waiting = !substitute && shotActive.wait ? { spec: shotActive.wait, waited: 0, fulfilled: false } : null;
     if (shotActive.light) applyLight(shotActive.light);
     if (shotActive.music) applyMusic(shotActive.music);
     // First evaluation of the camera before the cast of the shot is placed
@@ -1616,7 +1647,13 @@ const DIRECTOR = (() => {
       shotTime: shotT,
       first: sceneI === 0 && shotI === 0 && shotActive === shotOriginal,
       subject: sub ? followStep(sub.eel ? sub.hl : sub.p, realDt) : null,
-      focusOn: Array.isArray(sharpHighlight) ? sharpHighlight : sharpHighlight ? (sharpHighlight.eel ? sharpHighlight.hl : sharpHighlight.p) : null,
+      focusOn: Array.isArray(sharpHighlight)
+        ? sharpHighlight
+        : sharpHighlight
+          ? sharpHighlight.eel
+            ? sharpHighlight.hl
+            : sharpHighlight.p
+          : null,
       aspect: cv.width / Math.max(1, cv.height),
       reducedMotion: isCalm(),
     });
@@ -1659,11 +1696,11 @@ const DIRECTOR = (() => {
   // ---- film user interface (accessible, keyboard, safe for iPhone Duo, reduced motion)
   const UI_CSS = `#film-ui{position:fixed;inset:0;z-index:9;pointer-events:none;color:#eef8fa;font:15px/21px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;user-select:none}
 html[data-mode=film] body{cursor:default}
-html[data-film-cursorV="0"] body{cursor:none}
-html[data-mode=film] :is(#free-camera,#sideV-hide,#research-panel,#research-timeline,#creature-card){display:none!important}
+html[data-film-cursor="0"] body{cursor:none}
+html[data-mode=film] :is(#free-camera,#side-hide,#research-panel,#research-timeline,#creature-card){display:none!important}
 .duo #film-ui{position:absolute;inset:0 auto auto 0;width:var(--vw);height:var(--vh)}
 #film-curtain{position:absolute;inset:0;background:#020d15;opacity:0;pointer-events:none;transition:opacity .12s linear}
-#film-curtain[data-colorV="whiteV"]{background:#eef7fb}
+#film-curtain[data-color="white"]{background:#eef7fb}
 /* on the Duo the reef is visible under the Safari controls too, outside the page window: the whole canvas has to fade, otherwise a strip would stay lit there */
 .duo :is(#film-curtain,#film-back){position:absolute;inset:0 auto auto 0;width:var(--w);height:var(--h)}
 #film-title{position:absolute;left:max(20px,env(safe-area-inset-left));right:max(20px,env(safe-area-inset-right));bottom:max(82px,calc(env(safe-area-inset-bottom) + 74px));text-align:center;font-size:clamp(16px,2.4vw,22px);line-height:1.38;font-weight:500;text-shadow:0 2px 12px rgba(0,8,16,.92),0 1px 3px rgba(0,0,0,.95);white-space:preEl-line;pointer-events:none}
@@ -1672,20 +1709,20 @@ html[data-mode=film] :is(#free-camera,#sideV-hide,#research-panel,#research-time
 #film-back.gone{opacity:0;animation:none;transition:opacity 1s ease-out}
 @keyframes film-back{from{opacity:0}}
 #film-ovl{position:absolute;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:8px;pointer-events:none}
-#film-title.titleV{bottom:auto;top:26%;font-size:clamp(30px,6.4vw,58px);line-height:1.12;font-weight:600;letter-spacing:.01em;text-shadow:0 2px 26px rgba(20,8,0,.5),0 1px 4px rgba(20,8,0,.45)}
+#film-title.title{bottom:auto;top:26%;font-size:clamp(30px,6.4vw,58px);line-height:1.12;font-weight:600;letter-spacing:.01em;text-shadow:0 2px 26px rgba(20,8,0,.5),0 1px 4px rgba(20,8,0,.45)}
 #film-stripe{transition:opacity .25s linear,visibility 0s}
-#film-ui[data-barV="0"] #film-stripe{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s linear,visibility 0s .4s}
+#film-ui[data-bar="0"] #film-stripe{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s linear,visibility 0s .4s}
 [data-device=duo] #film-title,[data-device=duo] #film-ovl{right:84px}
 #film-stripe{display:inline-flex;align-items:center;gap:6px;padding:4px 6px;border-radius:999px;pointer-events:auto;background:rgba(6,30,44,.72);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:inset 0 0 0 1px rgba(220,245,252,.22),0 8px 24px rgba(0,10,18,.42)}
 #film-stripe button{display:inline-flex;align-items:center;gap:6px;min-width:44px;min-height:44px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:#eef8fa;font:500 14px/1 inherit;cursor:pointer;touch-action:manipulation}
 #film-stripe button:hover{background:rgba(214,240,247,.16)}
 #film-stripe button:active{transform:scale(.96)}
 #film-stripe button:focus-visible{outline:2px solid #ffd23f;outline-offset:2px}
-#film-stripe svgV{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#film-stripe svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #film-scene i{font-style:normal}
 #film-tip{position:absolute;left:50%;bottom:0;transform:translateX(-50%);display:flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:0;border-radius:999px;pointer-events:auto;cursor:pointer;touch-action:manipulation;white-space:nowrap;color:#eef8fa;font:500 15px/1 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif;background:rgba(6,30,44,.72);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:inset 0 0 0 1px rgba(220,245,252,.22),0 8px 24px rgba(0,10,18,.42)}
-#film-tip svgV{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-#film-tip[hidden],#film-ui[data-barV="1"] #film-tip{display:none}
+#film-tip svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#film-tip[hidden],#film-ui[data-bar="1"] #film-tip{display:none}
 #film-scene{padding:0 8px;font-size:12.5px;color:rgba(226,243,247,.78);white-space:nowrap}
 @media(max-width:560px){#film-stripe button span,#film-scene i{display:none}#film-stripe button{padding:0 12px}}
 @media(prefers-reduced-motion:reduce){#film-ui *,#film-curtain,#film-back{transition-duration:.01s!important;animation-duration:.01s!important}}`;
@@ -1693,10 +1730,13 @@ html[data-mode=film] :is(#free-camera,#sideV-hide,#research-panel,#research-time
   const ICON_PATHS = {
     pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>',
     play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg>',
-    farther: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l9 6-9 6z" fill="currentColor"/><path d="M17 6v12"/></svg>',
+    farther:
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l9 6-9 6z" fill="currentColor"/><path d="M17 6v12"/></svg>',
     end: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
-    sound: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></svg>',
-    noiseBump: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
+    sound:
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></svg>',
+    noiseBump:
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
   };
 
   function createUi() {
@@ -1730,8 +1770,7 @@ html[data-mode=film] :is(#free-camera,#sideV-hide,#research-panel,#research-time
     if (bD) bD.onclick = () => skipScene();
     if (bK) bK.onclick = () => goAway();
     el.querySelector('#film-sound').onclick = () => toggleSound();
-    for (const ev of ['pointerdown', 'pointerup', 'wheel'])
-      el.addEventListener(ev, (e) => e.stopPropagation());
+    for (const ev of ['pointerdown', 'pointerup', 'wheel']) el.addEventListener(ev, (e) => e.stopPropagation());
     ui = {
       el,
       curtain: el.querySelector('#film-curtain'),
@@ -1784,7 +1823,11 @@ html[data-mode=film] :is(#free-camera,#sideV-hide,#research-panel,#research-time
     } else showBar();
   }
   addEventListener('click', tapsCount, true);
-  addEventListener('pointermove', (e) => FILM_RUNNING && e.pointerType == 'mouse' && (e.movementX || e.movementY) && showBar(), true);
+  addEventListener(
+    'pointermove',
+    (e) => FILM_RUNNING && e.pointerType == 'mouse' && (e.movementX || e.movementY) && showBar(),
+    true,
+  );
   addEventListener('focusin', (e) => FILM_RUNNING && ui && ui.el.contains(e.target) && showBar());
 
   function removeUi() {
