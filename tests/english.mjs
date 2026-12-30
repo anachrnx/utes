@@ -43,7 +43,7 @@ const cesky = (T) =>
 // klíč, který by se místo textu dostal na obrazovku
 const klice = (T) =>
   T.filter((t) =>
-    /^(menu|atlas|species|picture|diag|perf|summon|page|tab|settings|eco|reef|behaviour|value|dev|lab)\.[\w.]+$/.test(
+    /^(menu|atlas|species|picture|diag|perf|summon|page|tab|settings|eco|reef|behaviour|value|mode|dev|lab)\.[\w.]+$/.test(
       t,
     ),
   );

@@ -7,7 +7,6 @@ const VYZ_TEXTY = {
   cs: {
     rezimLabel: 'Režim zobrazení',
     rezimy: { utes: 'Útes', vyzkum: 'Výzkum', film: 'Film' },
-    rezimyPopis: { utes: 'jen se dívat', vyzkum: 'grafy a zásahy', film: 'jeden den na útesu' },
     souhrnLabel: 'Přehled stavu útesu',
     grafLabel: 'Graf a vysvětlení ukazatele',
     vyberUkazatel: 'Vybrat ukazatel',
@@ -169,7 +168,6 @@ const VYZ_TEXTY = {
   en: {
     rezimLabel: 'Display mode',
     rezimy: { utes: 'Reef', vyzkum: 'Research', film: 'Film' },
-    rezimyPopis: { utes: 'just watch', vyzkum: 'charts and tests', film: 'one day on the reef' },
     souhrnLabel: 'Reef state summary',
     grafLabel: 'Indicator chart and explanation',
     vyberUkazatel: 'Choose indicator',
@@ -1379,15 +1377,15 @@ function vyzPostavPrepinac() {
   const bar = document.getElementById('p_rez_bar');
   if (!bar) return;
   vyzPridejStyl();
-  const tx = vyzT();
-  bar.innerHTML = `<div id="p_rez" role="radiogroup" aria-label="${tx.rezimLabel}">${[
+  const T_ = vyzT();
+  bar.innerHTML = `<div id="p_rez" role="radiogroup" aria-label="${T_.rezimLabel}">${[
     ['utes', ZNACKY.utes],
     ['vyzkum', ZNACKY.vyzkum],
     ['film', ZNACKY.film],
   ]
     .map(
       ([k, z]) =>
-        `<label data-rezim="${k}"><input type="radio" name="p_rez" value="${k}"><span>${z}<b>${tx.rezimy[k]}</b><i>${tx.rezimyPopis[k]}</i></span></label>`,
+        `<label data-rezim="${k}"><input type="radio" name="p_rez" value="${k}"><span>${z}<b>${T_.rezimy[k]}</b><i>${tx('mode.' + k)}</i></span></label>`,
     )
     .join('')}</div>`;
   vyzMenuPrepinac = document.getElementById('p_rez');

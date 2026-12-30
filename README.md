@@ -22,7 +22,7 @@ The menu button stays on screen and adapts its look and position to the device: 
 
 | Tab | What's inside |
 |---|---|
-| Moře (Sea) | what the picture shows right now: time of day (you drag the sun), weather, moon and events such as a cold current or a passing cloud. Here you also switch between **Útes** (Reef, clean picture), **Výzkum** (Research, live data, charts and animal need markers right in the picture) and **Film**, which plays a short film and then returns you to where you were |
+| Moře (Sea) | what the picture shows right now: time of day (you drag the sun), weather, moon and events: a passing cloud, a drifting bottle, a lost net or silt from the shore. Here you also switch between **Útes** (Reef, clean picture), **Výzkum** (Research, live data, charts and animal need markers right in the picture) and **Film**, which plays a short film and then returns you to where you were |
 | Život (Life) | every animal and coral in one place: how big it is, what it eats, what makes it interesting, whether it is here right now, and a button that brings it, sends it hunting or shows it. A fish that doesn't live on the reef comes for a four-minute visit |
 | Stav (Health) | how the reef is doing, how many of each species live on it, how fast its time runs, care |
 | Nastavení (Settings) | sound and music, picture, blood during hunts (off), language, reset to defaults, version, news, licence and terms |
