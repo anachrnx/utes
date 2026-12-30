@@ -501,8 +501,8 @@ over(
   controls.pauseOn &&
     controls.pauseHeld &&
     controls.resumed &&
-    controls.po1 === 1 &&
-    controls.po2 === 2 &&
+    controls.after1 === 1 &&
+    controls.after2 === 2 &&
     controls.afterEnd === false &&
     controls.finishedBySkip,
   JSON.stringify(controls),

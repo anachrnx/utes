@@ -129,7 +129,7 @@ async function preparePipelinesWebGPU() {
         OBSTACLE_BODY(1, point, 2, { M: IDENTITY, f: 0 }),
         OBSTACLE_BODY(4, point, 2, { M: IDENTITY, N: { type: 'starfish', p: point, image: 0 } }),
         OBSTACLE_BODY(5, point, 2, { M: IDENTITY, N: { type: 'bottle', p: point, image: 0 } }),
-        OBSTACLE_BODY(8, point, 2, { M: IDENTITY, u: { net: MESH.starfish } }),
+        OBSTACLE_BODY(8, point, 2, { M: IDENTITY, u: { mesh: MESH.starfish } }),
         {
           eel: { B: new Float32Array(96), N: new Float32Array(96), mu: 0, neighbors: 0, sunUp: 0, de: 0 },
           hole: HOLES[0] || { p: point, n: [0, 0, 1], r: 2, f: 0 },
