@@ -18,7 +18,8 @@ const PROBE_CODE = (recording, seed) => `
   // eight hundred days with care, four samples a day and a full diary of events
   ECO=ECO0();ECO_HIST.t=0;ECO_HIST.v=[];ECO_HIST.u=[];
   for(let i=0;i<3200;i++){ECO.care=1;ECO.s=Math.max(ECO.s,.7);ecoStep(ECO,{sv:.8,storminess:0,clownfish:true,day:i/4},.25);ECO_HIST.t+=.25;ecoHistorySample()}
-  for(let i=0;i<200;i++)ecoEvent('nibbling',FISH[i%FISH.length],'',FISH[i%FISH.length].p,.22);
+  // the diary merges common things (grazing) into one a day for each animal, only the notable ones fill it
+  for(let i=0;i<200;i++)ecoEvent('capture',FISH[i%FISH.length],'',FISH[i%FISH.length].p,.9);
   const full={v:ECO_HIST.v.length,u:ECO_HIST.u.length},startedAt=JSON.stringify(FISH.map(F=>F.p));
   let events=0,sampleCount=0;
   const ud=ecoEvent,vz=ecoHistorySample;
