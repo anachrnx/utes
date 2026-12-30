@@ -1,5 +1,5 @@
 {
- "note": "Namluvení titulků filmu. Soubory vznikly mimo build, viz scripts/narace.mjs a issue #110.",
+ "note": "Recordings of the film subtitles. The files were made outside the build, see scripts/narration.mjs and issue #110.",
  "rows": [
   {
    "id": 0,

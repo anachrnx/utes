@@ -173,7 +173,7 @@ for (const address of ['/?webgl&pipelines', '/?webgl&perf', '/?webgl#game']) {
 // the switch in the menu: by keyboard, the choice survives a reload and the saved settings stay
 {
   const { c, p, ch } = await open('cs-CZ', { width: 390, height: 700 });
-  await p.evaluate(() => localStorage.setItem('utes-panel', '{"scale":".2","fish":0.5}'));
+  await p.evaluate(() => localStorage.setItem('utes-panel', '{"scale":".2","fishes":0.5}'));
   await p.locator('#pb').click();
   await p.waitForTimeout(900);
   await p.locator('#p_lang input[value=cs]').focus();

@@ -399,7 +399,7 @@ const testWholeFilmAndCameraAdapter = launch(`
 // A fallback shot on the player's reef may also stand in the pose "game"
 const testBackupGame = launch(`
   const from = { target: [-6, 0, 10], azimuth: 0, height: 0, distance: 50 },
-    stroke = (id, pose, extra) => ({ id, seconds: 2, camera: { from: pose, do: pose }, ...extra });
+    stroke = (id, pose, extra) => ({ id, seconds: 2, camera: { from: pose, to: pose }, ...extra });
   whereTo.x = whereTo.cx = 0.4;
   whereTo.y = whereTo.cy = -24;
   camera();
@@ -438,7 +438,7 @@ const testIntro = (place) =>
     const s = DIRECTOR.state(), z = s.shotId;
     if (!sun[z]) sun[z] = [...L.S, L.uExp].map((v) => v.toFixed(3)).join();
     if (s.sceneId == 'above-surface') dolly.push([s.totalT, ...DIRECTOR.poseEye(s.pose)]);
-    const who = { z08: 'hero', z11: 'tang', z12: 'parrotfish', z13: 'hero' }[z];
+    const who = { z08: 'hero', z11: 'tang', z12: 'butterflyfish', z13: 'hero' }[z];
     if (who && s.shotT > 1.5) {
       const F = DIRECTOR.role(who), m = (outside[z] = outside[z] || [0, 0]);
       m[1]++;

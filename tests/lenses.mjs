@@ -144,7 +144,7 @@ const z = (t, ok, msg) => {
     const cleaner = CLEANER();
     const client = FISH.find(F => !F.predatory && !F.cleaned && !F.atHome && !F.outside);
     client.client = true;
-    CALM = { F: client, t: 0, do: 12, arrived: true, yaw: 0 };
+    CALM = { F: client, t: 0, to: 12, arrived: true, yaw: 0 };
     const sCalm = gather();
     const hasCalm = sCalm.some(x => x.type === 'cleaning' && x.source === 'CALM' && x.from === cleaner && x.at === client && x.active);
 

@@ -230,7 +230,7 @@ try {
     const webFiles = fs.readdirSync('web', { recursive: true }).map(String);
     over(
       'the recording tool is not a part of the web build',
-      !webHtml.includes('recorder') && !webFiles.some((f) => f.includes('recorder')),
+      !webHtml.includes('record-narration') && !webFiles.some((f) => f.includes('record-narration')),
     );
   }
 

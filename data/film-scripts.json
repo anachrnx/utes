@@ -631,7 +631,7 @@
               "point": [-14, -5, 24]
             },
             {
-              "role": "zobec",
+              "role": "butterflyfish",
               "species": "butterflyfish",
               "point": [-13, -28, 24]
             },
@@ -672,7 +672,7 @@
                 },
                 { "v": 0, "type": "lead", "role": "hero", "target": [-22, -6, 25], "speed": 3 },
                 { "v": 0, "type": "lead", "role": "tang", "target": [-14, -20, 18], "speed": 3 },
-                { "v": 0, "type": "lead", "role": "zobec", "target": [-13, -28, 24], "speed": 3 }
+                { "v": 0, "type": "lead", "role": "butterflyfish", "target": [-13, -28, 24], "speed": 3 }
               ],
               "subtitle": { "cs": "Přes den je útes plný života.", "en": "By day, the reef is full of life." },
               "music": "day"
@@ -717,7 +717,7 @@
                 "transition": "cut"
               },
               "action": [
-                { "v": 0, "type": "position", "role": "zobec", "point": [-46, -40, 10] },
+                { "v": 0, "type": "position", "role": "butterflyfish", "point": [-46, -40, 10] },
                 {
                   "v": 0,
                   "type": "grazing_event",
@@ -742,7 +742,7 @@
               "free": true,
               "cast": [
                 {
-                  "role": "zobec",
+                  "role": "butterflyfish",
                   "species": "butterflyfish",
                   "point": [-17, -31, 27],
                   "direction": [1, 0, 0]
@@ -760,7 +760,7 @@
                 {
                   "v": 0,
                   "type": "grazing_event",
-                  "role": "zobec",
+                  "role": "butterflyfish",
                   "body": [
                     [-6, -31, 25],
                     [-3, -31, 25]
