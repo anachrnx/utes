@@ -193,11 +193,13 @@ const Z = [
     },
   ],
 ];
+const fronta = Z.filter(([n]) => !process.argv[2] || n.includes(process.argv[2]));
+if (!fronta.length) throw Error(`„${process.argv[2]}“ nesedí na žádný scénář, jsou: ${Z.map(([n]) => n).join(' | ')}`);
 let zle = 0;
 const b = await chromium.launch({
   args: PREP,
 });
-for (const [jm, o, f] of Z.filter(([n]) => !process.argv[2] || n.includes(process.argv[2]))) {
+for (const [jm, o, f] of fronta) {
   const c = await b.newContext({ viewport: { width: 390, height: 700 }, hasTouch: true, locale: 'cs-CZ' }),
     p = await c.newPage(),
     ch = [];

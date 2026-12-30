@@ -21,8 +21,8 @@ const VERZE = 1, // zvyšuje se, když se změní, co záznam znamená
   PLATI = 14 * 864e5; // ms; kdyby něco záviselo na datu nebo na tom, co se nepozná, projeví se to nejpozději za dva týdny
 export const STOPA = 'scripts/test-trace.mjs';
 // Sestavení se kontroluje podle obsahu, ne podle zdrojů. Commit v menu je jediné, co se v něm mění i beze změny zdrojů, a žádný test na něm nezávisí.
-const SESTAVENE = /^(utes-web\.html|web(\/.*)?)$/,
-  COMMIT = /"commit":"[0-9a-f]*"/g;
+export const SESTAVENE = /^(utes-web\.html|web(\/.*)?)$/;
+const COMMIT = /"commit":"[0-9a-f]*"/g;
 // vlastní výstupy testů
 const VYSTUP = /^tests\/output(\/|$)/;
 // Programy, které výsledek nezmění: commit do menu, hledání Playwrightu a prohlížeč, jehož verze je v otisku prostředí

@@ -262,8 +262,9 @@ const Z = [
   ],
 ];
 let zle = 0;
-const b = await chromium.launch({ args: PREP }),
-  fronta = Z.filter(([n]) => !process.argv[2] || n.includes(process.argv[2]));
+const fronta = Z.filter(([n]) => !process.argv[2] || n.includes(process.argv[2]));
+if (!fronta.length) throw Error(`„${process.argv[2]}“ nesedí na žádný scénář, jsou: ${Z.map(([n]) => n).join(' | ')}`);
+const b = await chromium.launch({ args: PREP });
 async function zkus([jm, nast, f]) {
   const S = await server(),
     c = await b.newContext({ viewport: { width: 390, height: 700 }, hasTouch: true }),

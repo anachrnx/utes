@@ -7,7 +7,7 @@ import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { pamet, vstupyZeStopy } from '../scripts/test-cache.mjs';
-import { CASTI, castiSouboru, jmena, odhad, POMOCNE, TESTY, ukoly, vterin, zavisle } from '../scripts/test.mjs';
+import { CASTI, castiSouboru, jmena, odhad, POMOCNE, poSestaveni, TESTY, ukoly, vterin, zavisle } from '../scripts/test.mjs';
 import { rozdel, vyberPripady } from './pripady.mjs';
 
 const KORE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -232,4 +232,18 @@ over('selhání se nepamatuje', runner('--only=maly').kod === 1);
   over('když totéž později selže, dřívější úspěch zmizí', byl && !novaPamet().najdi(uk).plati);
 }
 over('neznámá volba je chyba, ne tiché nic', runner('--sekce=life').kod === 1);
+// test bez případů by volbu přešel, nebo by podle ní nevybral nic a prošel naprázdno
+{
+  const v = runner('--only=ctenar', '--jen=hudba');
+  over('--jen u testu bez případů je chyba, ne úspěch naprázdno', v.kod === 1 && /není rozdělený na případy/.test(v.ven), v.ven.trim().slice(0, 80));
+}
+{
+  const P = () => ({ prevzate: [{ jm: 'stranka', vstupy: { 'f|utes-web.html': 'x' } }, { jm: 'zdroje', vstupy: { 'f|src/hra.js': 'x' } }], bezi: [] }),
+    stare = poSestaveni(P(), 'změna v src/fish.js'),
+    cerstve = poSestaveni(P(), null);
+  over(
+    '--list po změně zdrojů neslíbí převzetí testu, který čte sestavenou stránku',
+    stare.bezi.map((u) => u.jm).join() == 'stranka' && /src\/fish/.test(stare.bezi[0].proc) && stare.prevzate.length == 1 && cerstve.prevzate.length == 2,
+  );
+}
 process.exit(chyb ? 1 : 0);

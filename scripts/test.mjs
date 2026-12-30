@@ -19,7 +19,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
-import { otisky, pamet, STOPA } from './test-cache.mjs';
+import { otisky, pamet, SESTAVENE, STOPA } from './test-cache.mjs';
 const KORE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 process.chdir(KORE);
 
@@ -170,6 +170,7 @@ export function ukoly(jm, full, navic = []) {
     delen: n > 1,
   }));
 }
+const maPripady = (jm) => TESTY[jm].druh != 'unit' && fs.existsSync(`tests/${jm}.mjs`) && /from '\.\/pripady\.mjs'/.test(fs.readFileSync(`tests/${jm}.mjs`, 'utf8'));
 const prikaz = (u) => ['node', u.soubor, ...u.args].join(' ');
 
 // Rozvrh: kdo z fronty může hned běžet. Stejně počítá i odhad zbývajícího času, takže odhad odpovídá skutečnosti
@@ -218,9 +219,8 @@ function spust(args, env = {}) {
   });
 }
 
-// Sestaví web/ a utes-web.html, když se od minula změnil některý soubor, ze kterého vznikají, nebo někdo změnil je.
-// Co sestavení čte, se zaznamená stejně jako u testu.
-async function sestav(pam, znovu) {
+// co se sestavuje a proč se to musí udělat znovu (proc), nebo null, když je sestavení čerstvé
+function sestaveni(pam) {
   const kroky = JSON.parse(fs.readFileSync('package.json', 'utf8')).scripts.build.split('&&').map((k) => k.trim().split(/\s+/)),
     ukol = { jm: 'sestavení', soubor: kroky[0][1], args: kroky.flat() },
     vystupy = () => {
@@ -228,10 +228,21 @@ async function sestav(pam, znovu) {
       return [o('f|utes-web.html'), o('d|web|rek'), ...(fs.existsSync('web') ? fs.readdirSync('web', { recursive: true }).sort().map((f) => o('f|' + path.join('web', f))) : [])].join();
     };
   if (kroky.some((k) => k[0] != 'node')) throw Error('skript build v package.json má být node … && node …');
-  if (!znovu) {
-    const { plati } = pam.najdi(ukol);
-    if (plati && plati.vystup === vystupy()) return;
-  }
+  const { plati, proc } = pam.najdi(ukol);
+  return { kroky, ukol, vystupy, proc: plati ? (plati.vystup === vystupy() ? null : 'změnil se sestavený web') : proc };
+}
+// --list nesestavuje: když je sestavení staré, test, který čte stránku, by podle ní vypadal hotový, a přitom po sestavení poběží
+export const poSestaveni = ({ prevzate, bezi }, proc) => {
+  const cte = (u) => proc && Object.keys(u.vstupy || {}).some((k) => SESTAVENE.test(k.split('|')[1]));
+  for (const u of prevzate) if (cte(u)) u.proc = `${proc}, stránka se sestaví znovu`;
+  return { prevzate: prevzate.filter((u) => !cte(u)), bezi: [...bezi, ...prevzate.filter(cte)] };
+};
+
+// Sestaví web/ a utes-web.html, když se od minula změnil některý soubor, ze kterého vznikají, nebo někdo změnil je.
+// Co sestavení čte, se zaznamená stejně jako u testu.
+async function sestav(pam, znovu) {
+  const { kroky, ukol, vystupy, proc } = sestaveni(pam);
+  if (!znovu && !proc) return;
   for (let pokus = 0; ; pokus++) {
     let stopa = '';
     const od = Date.now();
@@ -241,7 +252,7 @@ async function sestav(pam, znovu) {
       stopa += v.stopa;
     }
     const s = (Date.now() - od) / 1000,
-      nejiste = pam.uloz(ukol, stopa, { od, s, navic: { vystup: vystupy() }, smiPsat: /^(utes-web\.html|web(\/.*)?)$/ });
+      nejiste = pam.uloz(ukol, stopa, { od, s, navic: { vystup: vystupy() }, smiPsat: SESTAVENE });
     console.log(`sestaveno za ${vterin(s)}${nejiste ? ` (příště znovu: ${nejiste})` : ''}`);
     // zdroje se změnily pod rukama: stránka by mohla být napůl stará
     if (!/zatímco/.test(nejiste || '') || pokus == 2) return;
@@ -355,6 +366,8 @@ async function main() {
     if (zbyva.length) console.log(`na celou sadu zbývá: ${zbyva.join(', ')} (--long je přidá)`);
   }
   if (pripad && (vyber.length != 1 || !jen)) throw Error('--jen potřebuje právě jeden test v --only');
+  // jiný test by volbu přešel, nebo podle ní nevybral nic a prošel naprázdno
+  if (pripad && !maPripady(vyber[0])) throw Error(`${vyber[0]} není rozdělený na případy (tests/pripady.mjs), --jen v něm nic nevybere; umí to: ${Object.keys(TESTY).filter(maPripady).join(' ')}`);
 
   const jmVykon = vykonZ(hodnota('power') || 'auto', full && !jen),
     P = stupen == 'unit' && !jen ? { rozpocet: Math.max(2, Math.min(8, JADER)), web: 0, utes: 1 } : VYKON[jmVykon],
@@ -375,6 +388,7 @@ async function main() {
     for (const u of vse) {
       const n = cerstve ? { proc: 'vynuceno' } : pam.najdi(u, ot);
       u.proc = n.proc;
+      u.vstupy = n.plati?.vstupy;
       (n.plati ? z.prevzate : z.bezi).push(u);
     }
     podleDelky(z.bezi);
@@ -382,7 +396,8 @@ async function main() {
   };
 
   if (ma('list')) {
-    const { prevzate, bezi } = roztrid();
+    const { prevzate, bezi } = poSestaveni(roztrid(), prohlizec ? sestaveni(pam).proc : null);
+    podleDelky(bezi);
     if (prevzate.length) console.log(`převezme se (${prevzate.length}): ${jmena(prevzate)}`);
     if (bezi.length) console.log(`poběží (${bezi.length}), odhad ${vterin(odhad([], bezi, P))}:`);
     for (const u of bezi) console.log(`  ${u.jm.padEnd(24)} ${vterin(u.ceka).padStart(8)}  ${u.proc}`);
