@@ -15,29 +15,29 @@ const VZAC_TEXTY = {
       treni: {
         nazev: 'Tření korálů',
         kratky: 'Tření korálů',
-        podtitul: 'hromadný výtěr po úplňku',
+        podtitul: 'všechny korály naráz po úplňku',
         aria: 'Tření korálů, spustit',
-        kdy: 'Klidná noc v pozdním jaru, těsně po úplňku, když jsou korály zdravé',
+        kdy: 'Klidná noc koncem jara, těsně po úplňku, když jsou korály zdravé',
         popis:
-          'Jednou za rok, za teplé noci těsně po úplňku, vypustí korály v jediný okamžik tisíce růžových vajíček. Stoupají jako tichý obrácený sníh k hladině a hejna drobných ryb se kolem nich srocují.',
+          'Jednou za rok, za teplé noci těsně po úplňku, vypustí všechny korály naráz tisíce růžových vajíček. Stoupají k hladině, jako by sněžilo vzhůru, a kolem se sbíhají hejna drobných ryb.',
       },
       svit: {
         nazev: 'Svítící noc',
         kratky: 'Svítící noc',
-        podtitul: 'bioluminiscence planktonu',
+        podtitul: 'plankton, který světélkuje',
         aria: 'Svítící noc, spustit',
         kdy: 'Tmavá noc kolem novu v klidné vodě bohaté na plankton',
         popis:
-          'Za tmavých nocí bez měsíce se ve vodě nahromadí světélkující obrněnky. Rychlejší pohyb ryby za sebou nechá slabou modrou stopu, která hned pohasíná.',
+          'Za tmavých nocí bez měsíce je ve vodě plno obrněnek, drobného planktonu, který světélkuje. Rychlá ryba za sebou nechá slabou modrou stopu, která hned pohasne.',
       },
       velryba: {
         nazev: 'Zpěv velryby',
         kratky: 'Zpěv velryby',
         podtitul: 'keporkak daleko na moři',
         aria: 'Zpěv velryby, spustit',
-        kdy: 'Čistá, klidná voda v období tahu (podzim až jaro)',
+        kdy: 'Čistá a klidná voda v době tahu, od podzimu do jara',
         popis:
-          'Daleko za hranou útesu táhne otevřeným mořem keporkak. Uvidět ho není možné, ale přes kilometry vody doléhá jeho hluboký táhlý zpěv.',
+          'Daleko od útesu táhne otevřeným mořem keporkak. Vidět ho není, ale jeho hluboký táhlý zpěv se vodou nese celé kilometry.',
       },
     },
   },
@@ -54,29 +54,29 @@ const VZAC_TEXTY = {
       treni: {
         nazev: 'Coral spawning',
         kratky: 'Coral spawning',
-        podtitul: 'mass broadcast spawn after full moon',
+        podtitul: 'all corals at once after a full moon',
         aria: 'Coral spawning, start',
         kdy: 'A calm late-spring night just after a full moon when corals are healthy',
         popis:
-          'Once a year, on a warm night right after the full moon, corals release thousands of rose-pink gamete bundles together. They rise like silent upside-down snow toward the surface.',
+          'Once a year, on a warm night just after the full moon, all the corals release thousands of pink egg bundles at once. They rise to the surface like snow falling upwards, and shoals of small fish gather around them.',
       },
       svit: {
         nazev: 'Glowing night',
         kratky: 'Glowing night',
-        podtitul: 'bioluminescent plankton bloom',
+        podtitul: 'plankton that glows',
         aria: 'Glowing night, start',
         kdy: 'A dark night around the new moon in calm, plankton-rich water',
         popis:
-          'On moonless nights when plankton thrives, glowing dinoflagellates fill the reef. A fast fish leaves a faint blue trail that soon fades.',
+          'On dark, moonless nights the water fills with dinoflagellates, tiny plankton that glow. A fast fish leaves a faint blue trail that fades at once.',
       },
       velryba: {
         nazev: 'Whale song',
         kratky: 'Whale song',
         podtitul: 'a humpback far out at sea',
         aria: 'Whale song, start',
-        kdy: 'Clear, calm water during migration season (autumn through spring)',
+        kdy: 'Clear, calm water during the migration season, from autumn to spring',
         popis:
-          'Far beyond the reef drop-off, a humpback whale passes through the open ocean. It is too far away to see, but its low song carries across miles of water.',
+          "Far beyond the reef, a humpback whale is crossing the open sea. You can't see it, but its long, low song carries for kilometres through the water.",
       },
     },
   },
