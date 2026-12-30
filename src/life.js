@@ -210,7 +210,7 @@ const volno = (c, m) => {
     bo = -99;
   for (let i = 0; i < 120; i++) {
     const p = i ? [c[0] + (rn() - 0.5) * 50, c[1] + (rn() - 0.5) * 24, c[2] + (rn() - 0.5) * 30] : c,
-      o = Math.min(m, odstup(...p)) - Math.hypot(...p.map((v, k) => v - c[k])) * 0.05;
+      o = Math.min(m, odstup(...p)) - vzdal(p, c) * 0.05;
     if (o > bo) {
       bo = o;
       b = p;
@@ -653,7 +653,7 @@ function zivotKresli(s) {
   const MANTA_F = HOST && HOST.kdo == 'manta' && HOST.draha ? HOST : null; // ve filmu pluje i mezi rybami, ve hře vždy daleko za nimi
   if (HOST && HOST.kdo == 'manta' && !MANTA_F) rybaVrstva(s, [HOST]);
   const ZEL = HOST && HOST.kdo == 'zelva' ? HOST : null,
-    hlo_ = (F) => Math.hypot(...F.p.map((v, i) => v - OKO[i]));
+    hlo_ = (F) => vzdal(F.p, OKO);
   let zelva = ZEL;
   // ryba v tlamě murény se kreslí s ní do jednoho plátna, jinak by ji čelisti a hrdlo nikdy nezakryly
   const sousto = LOV && LOV.D.had && LOV.K.chycen && !LOV.K.snedena ? LOV.K : null;
@@ -673,7 +673,7 @@ function zivotKresli(s) {
           D = [],
           V = [];
         for (const F of RYBY.filter((F, i) => F.host || i < zobrazenych()))
-          if (!F.mimo && F !== sousto) (sf && Math.hypot(...F.p.map((v, i) => v - sf.p[i])) < sf.rr + F.dl ? D : V).push(F);
+          if (!F.mimo && F !== sousto) (sf && vzdal(F.p, sf.p) < sf.rr + F.dl ? D : V).push(F);
         return [...V.map((F) => [F]), ...(sf ? [[sf, ...D]] : [])];
       })(),
     ]

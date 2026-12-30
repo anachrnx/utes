@@ -524,7 +524,7 @@ function neporNova(typ, ulozeny) {
     const o = okolA(
       c.p,
       c.r * c.v + 13,
-      (a) => a.n[2] > 0.1 && a.O > 0.4 && Math.hypot(...a.p.map((v, i) => v - c.p[i])) > c.r * c.v + 2,
+      (a) => a.n[2] > 0.1 && a.O > 0.4 && vzdal(a.p, c.p) > c.r * c.v + 2,
     );
     NEPO.od = o.length ? o[(rn() * o.length) | 0] : { p: q.p, n: q.n };
   }
@@ -802,9 +802,9 @@ function novyKoral(N) {
       (a) =>
         a.n[2] > 0 &&
         a.O > 0.5 &&
-        KOR.every((c) => Math.hypot(...a.p.map((v, i) => v - c.p[i])) > c.r * 1.1 + 3) &&
+        KOR.every((c) => vzdal(a.p, c.p) > c.r * 1.1 + 3) &&
         odkryte(a),
-    ).sort((a, b) => Math.hypot(...a.p.map((v, i) => v - p[i])) - Math.hypot(...b.p.map((v, i) => v - p[i])));
+    ).sort((a, b) => vzdal(a.p, p) - vzdal(b.p, p));
   if (!o.length) return;
   const a = o[0],
     q = {
