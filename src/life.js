@@ -1,6 +1,6 @@
-// ---------- život útesu: chování ryb, gesta, krmení, růst a vzácné chvíle
+// ---------- life of the reef: behaviour of fish, gestures, feeding, growth and rare moments
 const MZ = (() => {
-  const u = b64(DATA.mriz),
+  const u = b64(DATA.grid),
     a = new Int8Array(u.buffer),
     nx = 36,
     ny = 59,
@@ -24,25 +24,25 @@ const MZ = (() => {
     );
   };
 })();
-// odstup od skály i korálů
-const KOUL = () =>
-  KOR.filter((c) => c.v && c.jm != 'sasanka').map((c) =>
+// clearance from rock and corals
+const GET_COLLISION_FIELD = () =>
+  CORALS.filter((c) => c.v && c.kind != 'anemone').map((c) =>
     c.hl
       ? [0, 4.5, 0, 9.5]
-      : [...c.p.map((v, i) => v + c.u[i] * c.k * c.v * (c.jm == 'vejir' ? 9 : 4)), c.r * c.v * (c.jm == 'talir' || c.jm == 'klobouk' ? 1 : 0.9)],
+      : [...c.p.map((v, i) => v + c.u[i] * c.k * c.v * (c.kind == 'fan' ? 9 : 4)), c.r * c.v * (c.kind == 'plate' || c.kind == 'mushroom' ? 1 : 0.9)],
   );
-let KUL = KOUL();
-let CIZI = false; // sasanka je překážka pro všechny kromě klaunů, kteří v ní bydlí
-const odstup = (x, y, z) => {
+let COLLISION_FIELD = GET_COLLISION_FIELD();
+let FOREIGN = false; // the anemone is an obstacle for everyone except the clownfish that live in it
+const clearance = (x, y, z) => {
   let d = MZ(x, y, z);
-  if (CIZI && SAS.v) {
+  if (FOREIGN && ANEMONE.v) {
     const e =
-      Math.hypot(x - SAS.p[0] - SAS.u[0] * 4, y - SAS.p[1] - SAS.u[1] * 4, z - SAS.p[2] - SAS.u[2] * 4) -
-      SAS.r * SAS.v * 1.25;
+      Math.hypot(x - ANEMONE.p[0] - ANEMONE.u[0] * 4, y - ANEMONE.p[1] - ANEMONE.u[1] * 4, z - ANEMONE.p[2] - ANEMONE.u[2] * 4) -
+      ANEMONE.r * ANEMONE.v * 1.25;
     if (e < d) d = e;
   }
-  for (const k of KUL) {
-    // bez odmocniny pozná koule, které blíž než d být nemohou
+  for (const k of COLLISION_FIELD) {
+    // without a square root it recognises balls that cannot be nearer than d
     const m = d + k[3];
     if (Math.abs(x - k[0]) > m || Math.abs(y - k[1]) > m || Math.abs(z - k[2]) > m) continue;
     const e = Math.hypot(x - k[0], (y - k[1]) * 1.15, z - k[2]) - k[3];
@@ -53,20 +53,20 @@ const odstup = (x, y, z) => {
 const grad = (x, y, z) => {
   const e = 1.5;
   return norm([
-    odstup(x + e, y, z) - odstup(x - e, y, z),
-    odstup(x, y + e, z) - odstup(x, y - e, z),
-    odstup(x, y, z + e) - odstup(x, y, z - e),
+    clearance(x + e, y, z) - clearance(x - e, y, z),
+    clearance(x, y + e, z) - clearance(x, y - e, z),
+    clearance(x, y, z + e) - clearance(x, y, z - e),
   ]);
 };
-let sR = SEMENO0; // src/random.js
+let sR = SEED0; // src/random.js
 const rn = () => (sR = (sR * 16807) % 2147483647) / 2147483647,
-  mez = (a, b, x) => Math.max(a, Math.min(b, x));
-// ---- uložený stav
-const NAHLED = H.has('dni') || H.has('t') || H.has('mereni');
-const SLUZBA = location.protocol == 'http:';
-let ST = { dny: 0, den: '', prvni: true };
-if (!NAHLED) {
-  const cti = (s) => {
+  clampTo = (a, b, x) => Math.max(a, Math.min(b, x));
+// ---- saved state
+const PREVIEW = H.has('days') || H.has('t') || H.has('measurement');
+const HOME_SERVICE = location.protocol == 'http:';
+let ST = { days: 0, day: '', first: true };
+if (!PREVIEW) {
+  const readSaved = (s) => {
       try {
         const o = JSON.parse(s || '{}');
         return o && typeof o == 'object' ? o : {};
@@ -74,75 +74,75 @@ if (!NAHLED) {
         return {};
       }
     },
-    a = cti(localStorage.getItem('utes')),
-    b = window.UTES_STAV || {};
-  ST = { ...ST, ...((a.dny || 0) > (b.dny || 0) ? a : { ...a, ...b }) };
-} // platí to, co je dál
-const denTed = () => {
-    const d = TED();
+    a = readSaved(localStorage.getItem('utes')),
+    b = window.UTES_STATE || {};
+  ST = { ...ST, ...((a.days || 0) > (b.days || 0) ? a : { ...a, ...b }) };
+} // the one that is further along counts
+const today = () => {
+    const d = NOW();
     return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
   },
-  posliST = () =>
-    fetch('/stav', {
+  sendState = () =>
+    fetch('/state', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(ST),
       keepalive: true,
     }).catch(() => {}),
-  ulozST = () => {
-    if (NAHLED || (typeof osaProhlizi == 'function' && osaProhlizi()) || (typeof FILM_BEZI != 'undefined' && FILM_BEZI)) return;
+  saveState = () => {
+    if (PREVIEW || (typeof timelineBrowsing == 'function' && timelineBrowsing()) || (typeof FILM_RUNNING != 'undefined' && FILM_RUNNING)) return;
     localStorage.setItem('utes', JSON.stringify(ST));
-    if (SLUZBA) posliST();
+    if (HOME_SERVICE) sendState();
   };
-ekoNacti();
-if (SLUZBA) {
-  if (!NAHLED && ST.dny > ((window.UTES_STAV || {}).dny || 0)) posliST();
-  setInterval(() => fetch('/zije').catch(() => {}), 20000);
+ecoLoad();
+if (HOME_SERVICE) {
+  if (!PREVIEW && ST.days > ((window.UTES_STATE || {}).days || 0)) sendState();
+  setInterval(() => fetch('/alive').catch(() => {}), 20000);
 }
-if (!H.has('dni')) {
-  DNU = ST.dny - (ST.den == denTed() ? 1 : 0);
-  DNU = Math.max(0, DNU);
-  rust();
-  KUL = KOUL();
-} // co dnes přibylo, je vidět až při dalším otevření
-const UVOD0 = H.has('uvod') || (!NAHLED && ST.prvni);
-let UVOD = UVOD0;
-// ---- ryby
-const HOTOVE = {},
-  druhR = (n) => HOTOVE[n] || (HOTOVE[n] = druh(DR[n])),
-  SAS = KOR.find((c) => c.jm == 'sasanka');
-let rybCislo = 0; // pořadí, v jakém ryby vznikly: se stejným semenem má stejná ryba vždy stejné (#sleduj=)
-// Druhy, které na útesu zatím nejsou (vzácní hosté, útes z prvních dnů, film): na WebGPU se jejich roury kůže přeloží
-// už při načítání. Jinak by se překládaly až s příchodem ryby a ta by do té doby nebyla vidět.
+if (!H.has('days')) {
+  DAYS = ST.days - (ST.day == today() ? 1 : 0);
+  DAYS = Math.max(0, DAYS);
+  growth();
+  COLLISION_FIELD = GET_COLLISION_FIELD();
+} // what was added today shows only on the next opening
+const INTRO0 = H.has('intro') || (!PREVIEW && ST.first);
+let INTRO = INTRO0;
+// ---- fish
+const READY = {},
+  speciesReady = (n) => READY[n] || (READY[n] = species(DR[n])),
+  ANEMONE = CORALS.find((c) => c.kind == 'anemone');
+let fishNumber = 0; // the order in which fish were created: with the same seed the same fish always has the same one (#follow=)
+// Species that are not on the reef yet (rare guests, a reef from the first days, the film): on WebGPU their skin pipelines are compiled
+// already during loading. Otherwise they would compile only when the fish arrives and it would not be visible until then.
 {
-  const ukol = () => {};
-  ukol.zaznam = () => {
-    const chybi = Object.keys(DR).filter((n) => !HOTOVE[n]);
-    if (!chybi.length) return;
+  const noTask = () => {};
+  noTask.recording = () => {
+    const missing = Object.keys(DR).filter((n) => !READY[n]);
+    if (!missing.length) return;
     const prof = tex(1, 1, gl.RGBA32F),
-      cile = [gl.RGBA8, gl.SRGB8_ALPHA8].map((f) => tex(1, 1, f)),
-      ramce = cile.map((t) => fbo(t));
+      targets = [gl.RGBA8, gl.SRGB8_ALPHA8].map((f) => tex(1, 1, f)),
+      framesOf = targets.map((t) => fbo(t));
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.CULL_FACE);
     gl.disable(gl.BLEND);
     gl.viewport(0, 0, 1, 1);
-    for (const n of chybi) {
-      jed(kuzePrg(DR[n]));
-      ramce.forEach((f, c) => {
+    for (const n of missing) {
+      identityOf(skinPrg(DR[n]));
+      framesOf.forEach((f, c) => {
         gl.bindFramebuffer(gl.FRAMEBUFFER, f);
         un({ uCo: c, uPr: prof });
-        plocha();
+        patchArea();
       });
     }
-    ramce.forEach((f) => gl.deleteFramebuffer(f));
-    [prof, ...cile].forEach((t) => gl.deleteTexture(t));
+    framesOf.forEach((f) => gl.deleteFramebuffer(f));
+    [prof, ...targets].forEach((t) => gl.deleteTexture(t));
   };
-  KUZE_POZDEJI.push(ukol);
+  SKINS_LATER.push(noTask);
 }
-const nova = (n, o) => {
-  const d = druhR(n),
+const addFish = (n, o) => {
+  const d = speciesReady(n),
     F = {
-      cislo: ++rybCislo,
+      number: ++fishNumber,
       n,
       d,
       k: 1,
@@ -151,27 +151,27 @@ const nova = (n, o) => {
       v: 3,
       fl: rn() * 6,
       cf: rn() * 20,
-      ocas: rn() * 6,
+      tail: rn() * 6,
       ot: 0,
       MF: new Float32Array(16),
-      PLV: [0, 0, 0, 1],
+      SWIM: [0, 0, 0, 1],
       OH: [0, 0, 0.3, 0],
-      cil: null,
-      cekej: 0,
-      rych: 4.6,
-      pasmo: [-40, 26],
-      po: potNove(),
+      target: null,
+      wait: 0,
+      rate: 4.6,
+      bandRange: [-40, 26],
+      needState: needsNew(),
       ...o,
     };
-  F.dl = 6.6 * d.vel * F.k;
+  F.len = 6.6 * d.sizeF * F.k;
   return F;
 };
-const RYBY = [],
-  HEJNA = [];
-// nová rybka v hejnu: dostane své místo kolem vedoucího bodu, dost daleko od ostatních
-const hejnuNova = (h, j) => {
+const FISH = [],
+  SCHOOLS = [];
+// a new fish in the school: it gets its place around the leading point, far enough from the others
+const schoolAdd = (h, j) => {
   const o = h,
-    F = nova(j, { mimo: false, maly: true, hejno: h, k: 0.85 + rn() * 0.3, rych: h.rych });
+    F = addFish(j, { outside: false, small: true, school: h, k: 0.85 + rn() * 0.3, rate: h.rate });
   const a = rn() * 6.283,
     q = Math.cbrt(rn()),
     y = rn() * 2 - 1,
@@ -193,12 +193,12 @@ const hejnuNova = (h, j) => {
   for (let u = 0; u < 20 && MZ(...F.p) < 3; u++) F.p = F.p.map((v, k) => v + (h.c[k] - v) * 0.2);
   return F;
 };
-const volno = (c, m) => {
+const freeSpace = (c, m) => {
   let b = c,
     bo = -99;
   for (let i = 0; i < 120; i++) {
     const p = i ? [c[0] + (rn() - 0.5) * 50, c[1] + (rn() - 0.5) * 24, c[2] + (rn() - 0.5) * 30] : c,
-      o = Math.min(m, odstup(...p)) - Math.hypot(...p.map((v, k) => v - c[k])) * 0.05;
+      o = Math.min(m, clearance(...p)) - Math.hypot(...p.map((v, k) => v - c[k])) * 0.05;
     if (o > bo) {
       bo = o;
       b = p;
@@ -206,138 +206,138 @@ const volno = (c, m) => {
   }
   return b;
 };
-function osazeni() {
-  // útes se zaplňuje celých 800 dní (rozsah posuvníku Stáří): zpočátku ryb přibývá rychleji, pak čím dál pomaleji
-  const n = DNU,
-    kusu = (od, a, b) => Math.round(a + (b - a) * Math.sqrt(mez(0, 1, (n - od) / (800 - od))));
-  const pr = (j, o) => RYBY.push(nova(j, o));
-  pr('zluty', { pasmo: [-46, 26], p: [-26, 6, 12] });
-  if (n >= 3) pr('modry', { pasmo: [-78, 18], rych: 6.2, p: [-34, -20, 6] });
+function settling() {
+  // the reef fills up for the whole 800 days (the range of the Age slider): fish increase faster at first, then more and more slowly
+  const n = DAYS,
+    pieceCount = (from, a, b) => Math.round(a + (b - a) * Math.sqrt(clampTo(0, 1, (n - from) / (800 - from))));
+  const pr = (j, o) => FISH.push(addFish(j, o));
+  pr('yellowTang', { bandRange: [-46, 26], p: [-26, 6, 12] });
+  if (n >= 3) pr('blueTang', { bandRange: [-78, 18], rate: 6.2, p: [-34, -20, 6] });
   if (n >= 6) {
-    pr('klaun', { doma: 1, rych: 4.4 });
-    pr('klaun', { doma: 1, k: 0.8, rych: 4.8 });
+    pr('clownfish', { atHome: 1, rate: 4.4 });
+    pr('clownfish', { atHome: 1, k: 0.8, rate: 4.8 });
   }
-  if (n >= 10) pr('klipka', { pasmo: [-100, -8], rych: 3.2, p: [-20, -60, 12] });
-  if (n >= 120) pr('zluty', { pasmo: [-70, 10], k: 0.86, p: [-30, -34, 10] });
-  if (n >= 200) pr('klipka', { pasmo: [-110, -30], rych: 3.1, k: 0.92, p: [-16, -70, 12] });
-  if (n >= 300) pr('modry', { pasmo: [-90, 6], k: 0.85, rych: 6.4, p: [-36, -50, 6] });
-  if (n >= 160) pr('klaun', { doma: 1, k: 0.42 + 0.3 * ss(160, 260, n), rych: 5 });
-  if (n >= 420) pr('klaun', { doma: 1, k: 0.4 + 0.3 * ss(420, 520, n), rych: 5.2 }); // mláďata pomalu dorůstají
-  if (n >= 18 && STAN) pr('cistic', { cist: 1, rych: 5, pasmo: [-40, 10], p: STAN.p.map((v, i) => v + STAN.n[i] * 6) });
-  for (const F of RYBY)
-    if (F.doma) {
-      F.p = [SAS.p[0] + rn() * 4 - 2, SAS.p[1] + 9 + rn() * 3, SAS.p[2] + 4];
+  if (n >= 10) pr('butterflyfish', { bandRange: [-100, -8], rate: 3.2, p: [-20, -60, 12] });
+  if (n >= 120) pr('yellowTang', { bandRange: [-70, 10], k: 0.86, p: [-30, -34, 10] });
+  if (n >= 200) pr('butterflyfish', { bandRange: [-110, -30], rate: 3.1, k: 0.92, p: [-16, -70, 12] });
+  if (n >= 300) pr('blueTang', { bandRange: [-90, 6], k: 0.85, rate: 6.4, p: [-36, -50, 6] });
+  if (n >= 160) pr('clownfish', { atHome: 1, k: 0.42 + 0.3 * ss(160, 260, n), rate: 5 });
+  if (n >= 420) pr('clownfish', { atHome: 1, k: 0.4 + 0.3 * ss(420, 520, n), rate: 5.2 }); // the young slowly grow up
+  if (n >= 18 && STATIONS) pr('cleaner', { cleaned: 1, rate: 5, bandRange: [-40, 10], p: STATIONS.p.map((v, i) => v + STATIONS.n[i] * 6) });
+  for (const F of FISH)
+    if (F.atHome) {
+      F.p = [ANEMONE.p[0] + rn() * 4 - 2, ANEMONE.p[1] + 9 + rn() * 3, ANEMONE.p[2] + 4];
     }
   const he = (j, m, o) => {
-    o.c = volno(o.c, o.R[1] + 3);
+    o.c = freeSpace(o.c, o.R[1] + 3);
     const h = { j, M: m, c: [...o.c], w: null, t: 0, ...o, F: [] };
-    for (let i = 0; i < Math.round(m * 1.35); i++) h.F.push(hejnuNova(h, j == 'anthias' && !i ? 'anthiasM' : j));
-    for (const F of h.F) F.por = (F.fz * 7.31) % 1;
-    HEJNA.push(h);
+    for (let i = 0; i < Math.round(m * 1.35); i++) h.F.push(schoolAdd(h, j == 'anthias' && !i ? 'anthiasM' : j));
+    for (const F of h.F) F.rank = (F.fz * 7.31) % 1;
+    SCHOOLS.push(h);
   };
   if (n >= 2)
-    he('drobna', kusu(2, 8, 22), {
+    he('chromis', pieceCount(2, 8, 22), {
       c: [-30, 14, -14],
       R: [15, 7, 9],
-      rych: 6.5,
-      pasmo: [-14, 26],
+      rate: 6.5,
+      bandRange: [-14, 26],
     });
   if (n >= 8)
-    he('anthias', kusu(8, 4, 11), {
+    he('anthias', pieceCount(8, 4, 11), {
       c: [-14, -6, 4],
       R: [11, 6, 7],
-      rych: 6,
-      pasmo: [-46, 8],
-      od: 60,
+      rate: 6,
+      bandRange: [-46, 8],
+      from: 60,
     });
   if (n >= 14)
-    he('bleskova', kusu(14, 6, 16), {
+    he('flashlight', pieceCount(14, 6, 16), {
       c: [-10, -104, -6],
       R: [17, 8, 10],
-      rych: 6,
-      pasmo: [-128, -92],
-      hlub: true,
+      rate: 6,
+      bandRange: [-128, -92],
+      deepColor: true,
     });
-  if (dravciHotovo) dravciOsad();
+  if (predatorsReady) populatePredators();
 }
-const ZRNA = [];
-let VOLA = null,
-  DOTEK = null; // zrnka potravy, přivolání
-const naPlose = (sx, sy, z) => {
+const FOOD_GRAINS = [];
+let CALLER = null,
+  TOUCH = null; // grains of food, calling
+const onSurface = (sx, sy, z) => {
   const a = (X, Y, Z) => {
       const m = IVP,
         w = m[3] * X + m[7] * Y + m[11] * Z + m[15];
       return [0, 1, 2].map((i) => (m[i] * X + m[4 + i] * Y + m[8 + i] * Z + m[12 + i]) / w);
     },
     q = a((sx / PL.w) * 2 - 1, 1 - (sy / PL.h) * 2, 0.9),
-    d = norm(q.map((v, i) => v - OKO[i])),
-    t = (z - OKO[2]) / d[2];
-  return OKO.map((v, i) => v + d[i] * t);
+    d = norm(q.map((v, i) => v - EYE[i])),
+    t = (z - EYE[2]) / d[2];
+  return EYE.map((v, i) => v + d[i] * t);
 };
-const predStenou = (sx, sy) => {
+const beforeWall = (sx, sy) => {
   for (let z = 14; z > -44; z -= 2) {
-    const p = naPlose(sx, sy, z);
-    if (odstup(...p) < 5.5) {
-      return naPlose(sx, sy, Math.min(22, z + 4));
+    const p = onSurface(sx, sy, z);
+    if (clearance(...p) < 5.5) {
+      return onSurface(sx, sy, Math.min(22, z + 4));
     }
-    if (z < -6) return naPlose(sx, sy, 4);
+    if (z < -6) return onSurface(sx, sy, 4);
   }
-  return naPlose(sx, sy, 4);
+  return onSurface(sx, sy, 4);
 };
-function krm(sx, sy) {
-  if (neporTuk(sx, sy)) return;
-  const c = predStenou(sx, sy);
-  drobLekni(c);
-  zvukJev('krm', c);
-  ekoUdalost('krmeni', 'clovek', '', c, 0.35);
+function feed(sx, sy) {
+  if (troubleTap(sx, sy)) return;
+  const c = beforeWall(sx, sy);
+  smallLifeStartle(c);
+  soundEffect('feed', c);
+  ecoEvent('feeding', 'human', '', c, 0.35);
   for (let i = 0; i < 9; i++)
-    ZRNA.push({
+    FOOD_GRAINS.push({
       p: [c[0] + (rn() - 0.5) * 13, c[1] + (rn() - 0.5) * 6, c[2] + (rn() - 0.5) * 7],
       t: 0,
       f: rn() * 6.28,
       r: 0.13 + rn() * 0.09,
       v: 2.0 + rn() * 1.3,
     });
-  while (ZRNA.length > 70) {
-    if (!ZRNA[0].pryc) ekoZbytek();
-    ZRNA.shift();
+  while (FOOD_GRAINS.length > 70) {
+    if (!FOOD_GRAINS[0].gone) ecoRest();
+    FOOD_GRAINS.shift();
   }
-  ekoPece(0.3);
-  UVOD = false;
-  if (ST.prvni) {
-    ST.prvni = false;
-    ulozST();
+  ecoCare(0.3);
+  INTRO = false;
+  if (ST.first) {
+    ST.first = false;
+    saveState();
   }
-  if (ST.den != denTed()) {
-    ST.rd = (ST.rd || 0) + (ST.dny < 4 ? 1 : 0.25 + 0.75 * eS(0.4, 0.68, EKO.k));
+  if (ST.day != today()) {
+    ST.rd = (ST.rd || 0) + (ST.days < 4 ? 1 : 0.25 + 0.75 * eS(0.4, 0.68, ECO.k));
     if (ST.rd >= 1 - 1e-6) {
-      ST.dny++;
+      ST.days++;
       ST.rd -= 1;
     }
-    ST.den = denTed();
-    ulozST();
+    ST.day = today();
+    saveState();
   }
 }
-let BOUR = 0; // 0 klid, 1 bouřka: ryby jdou níž, ke skále a drží se u sebe
-function matice(F) {
+let STORM = 0; // 0 calm, 1 storm: fish go lower, to the rock, and keep together
+function matrix(F) {
   const f = F.f,
     s0 = norm(cross(f, [0, 1, 0])),
-    kl = mez(-0.4, 0.4, -F.ot * 0.8) + (F.nak || 0) + (F.kot || 0),
+    kl = clampTo(-0.4, 0.4, -F.ot * 0.8) + (F.lean || 0) + (F.disc || 0),
     u0 = cross(s0, f),
     up = [0, 1, 2].map((k) => u0[k] * Math.cos(kl) + s0[k] * Math.sin(kl)),
     sd = cross(f, up),
-    k = F.d.vel * F.k;
+    k = F.d.sizeF * F.k;
   F.MF.set([...f.map((v) => v * k), 0, ...up.map((v) => v * k), 0, ...sd.map((v) => v * k), 0, ...F.p, 1]);
-  plavani(F);
+  swimming(F);
 }
-// ---- body: potrava, sníh ve vodě, světélka, tření korálů
+// ---- points: food, snow in the water, bioluminescence, coral spawning
 const NB = 4200,
   BD = new Float32Array(NB * 8);
 let nb = 0;
-const B_VA = gl.createVertexArray(),
-  B_VB = gl.createBuffer();
-gl.bindVertexArray(B_VA);
-gl.bindBuffer(gl.ARRAY_BUFFER, B_VB);
+const BLOOD_VA = gl.createVertexArray(),
+  BLOOD_VB = gl.createBuffer();
+gl.bindVertexArray(BLOOD_VA);
+gl.bindBuffer(gl.ARRAY_BUFFER, BLOOD_VB);
 gl.bufferData(gl.ARRAY_BUFFER, BD.byteLength, gl.DYNAMIC_DRAW);
 gl.enableVertexAttribArray(0);
 gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0);
@@ -349,14 +349,14 @@ const pBod = prog(
     `layout(location=0)in vec4 a;
 layout(location=1)in vec4 b;
 uniform mat4 uVP,uVPc;
-uniform vec2 uRoz;
-uniform sampler2D uHl;
+uniform vec2 uRes;
+uniform sampler2D uDepth;
 out vec3 P;
 flat out vec4 K;
 void main(){
   vec4 p=uVP*vec4(a.xyz,1.);
   gl_Position=p;
-  float r=abs(a.w)*uRoz.y/p.w*3.917;
+  float r=abs(a.w)*uRes.y/p.w*3.917;
   gl_PointSize=clamp(r,1.6,160.);
   P=a.xyz;
   K=b;
@@ -365,54 +365,54 @@ void main(){
   if(r<1.6)K.w*=r*r/2.56;
   vec4 c=uVPc*vec4(a.xyz,1.);
   c.xyz=c.xyz/c.w*.5+.5;
-  if(c.z>textureLod(uHl,c.xy,0.).r+2e-5)gl_Position=vec4(2.,2.,2.,1.);
+  if(c.z>textureLod(uDepth,c.xy,0.).r+2e-5)gl_Position=vec4(2.,2.,2.,1.);
 }`,
   HL +
-    VODA +
+    WATER +
     FILM +
     `in vec3 P;
 flat in vec4 K;
 out vec4 o;
-uniform vec2 uRoz;
+uniform vec2 uRes;
 void main(){
   vec2 q=gl_PointCoord*2.-1.;
   float r=length(q);
   if(r>1.)discard;
-  vec2 s=gl_FragCoord.xy/uRoz;
+  vec2 s=gl_FragCoord.xy/uRes;
   if(K.w<0.){
     float g=exp(-r*r*7.)*.55+exp(-r*r*70.);
     o=vec4(K.rgb*g*-K.w*(1.-r),0.);
     return;
   }
-  if(K.w>1.5){ // měkký oblak bez ostrého okraje
+  if(K.w>1.5){ // a soft cloud without a sharp edge
     vec2 w=q+.35*sin(q.yx*3.1+P.xy*5.);
-    float c=.5+.5*sin(w.x*4.3+P.z*7.+2.*sin(w.y*3.7+P.x*3.)); // cáry
+    float c=.5+.5*sin(w.x*4.3+P.z*7.+2.*sin(w.y*3.7+P.x*3.)); // streaks
     float g=(exp(-r*r*2.6)-.074)*1.08*(K.w-2.)*(.35+.75*c*c);
-    o=vec4(film(mlha(K.rgb*(uSl*.35+okoli(vec3(0.,1.,0.)))*ut(P.y),P),s)*g,g);
+    o=vec4(film(fog(K.rgb*(uSl*.35+surroundings(vec3(0.,1.,0.)))*ut(P.y),P),s)*g,g);
     return;
   }
   float z=sqrt(1.-r*r);
   vec3 n=vec3(q.x,-q.y,z);
-  vec3 c=K.rgb*(uSl*max(dot(n,uS)*.7+.3,0.)*.55+okoli(n));
+  vec3 c=K.rgb*(uSl*max(dot(n,uS)*.7+.3,0.)*.55+surroundings(n));
   float a=smoothstep(1.,.72,r)*K.w;
-  o=vec4(film(mlha(c*ut(P.y),P),s)*a,a);
+  o=vec4(film(fog(c*ut(P.y),P),s)*a,a);
 }`,
   'body',
 );
-const bodPridej = (p, r, c, a) => {
-  if (nb >= NB || (p[1] > 73.5 && OKO[1] > 60)) return;
+const addPoint = (p, r, c, a) => {
+  if (nb >= NB || (p[1] > 73.5 && EYE[1] > 60)) return;
   BD.set([p[0], p[1], p[2], r, c[0], c[1], c[2], a], nb * 8);
   nb++;
 };
-const SNIH = Array.from({ length: 460 }, () => [rn(), rn(), rn(), rn()]);
-let TRENI = 0;
-// tření korálů: jediná noc v roce, ta s nejplnějším měsícem kolem přelomu května a června
-const nocTreni = (r) => {
+const SNOW = Array.from({ length: 460 }, () => [rn(), rn(), rn(), rn()]);
+let SPAWNING = 0;
+// coral spawning: a single night of the year, the one with the fullest moon around the turn of May and June
+const spawningNight = (r) => {
   let b = 0,
     bo = -1;
   for (let i = 0; i < 30; i++) {
     const t = new Date(r, 4, 18 + i, 23, 30),
-      f = mesic(t).faze;
+      f = moon(t).phase;
     if (f > bo) {
       bo = f;
       b = t;
@@ -420,35 +420,35 @@ const nocTreni = (r) => {
   }
   return b;
 };
-const jeTreni = () => {
-  if (H.has('treni')) return true;
-  const t = TED();
-  if (DNU < 10 || t.getMonth() < 4 || t.getMonth() > 5) return false;
-  const n = nocTreni(t.getFullYear()),
+const isSpawning = () => {
+  if (H.has('spawning')) return true;
+  const t = NOW();
+  if (DAYS < 10 || t.getMonth() < 4 || t.getMonth() > 5) return false;
+  const n = spawningNight(t.getFullYear()),
     h = (t - n) / 36e5;
   return h > -2 && h < 4.5;
-}; // 21:30 až 4:00
-var UKAZ;
-let ukazT = 0,
-  prazdno = 0;
-function ukazPriprav() {
-  if (NAHLED && !H.has('ukaz')) return;
-  if (ST.videno === undefined) ST.videno = 0;
-  const n = KOR.filter((c) => !c.hl && c.v && c.den <= DNU && c.den > (H.has('ukaz') ? DNU - 1.5 : ST.videno));
-  if (n.length) UKAZ = n.at(-1);
-  else if (!NAHLED && DNU > ST.videno) {
-    ST.videno = DNU;
-    ulozST();
+}; // 21:30 to 4:00
+var SHOWCASE;
+let showT = 0,
+  nothingThere = 0;
+function showPrepare() {
+  if (PREVIEW && !H.has('show')) return;
+  if (ST.seen === undefined) ST.seen = 0;
+  const n = CORALS.filter((c) => !c.hl && c.v && c.day <= DAYS && c.day > (H.has('show') ? DAYS - 1.5 : ST.seen));
+  if (n.length) SHOWCASE = n.at(-1);
+  else if (!PREVIEW && DAYS > ST.seen) {
+    ST.seen = DAYS;
+    saveState();
   }
 }
-function ukazHotovo() {
-  UKAZ = null;
-  if (!NAHLED) {
-    ST.videno = DNU;
-    ulozST();
+function showDone() {
+  SHOWCASE = null;
+  if (!PREVIEW) {
+    ST.seen = DAYS;
+    saveState();
   }
 }
-const vidiSe = (F) => {
+const seeEachOther = (F) => {
   const m = VP,
     c = F.p,
     w = m[3] * c[0] + m[7] * c[1] + m[11] * c[2] + m[15];
@@ -458,45 +458,45 @@ const vidiSe = (F) => {
     Math.abs((m[1] * c[0] + m[5] * c[1] + m[9] * c[2] + m[13]) / w) < 0.9
   );
 };
-function dohled(dt) {
-  if (RYBY.some(vidiSe)) {
-    prazdno = 0;
+function viewReach(dt) {
+  if (FISH.some(seeEachOther)) {
+    nothingThere = 0;
     return;
   }
-  if ((prazdno += dt) < 1.2) return;
-  prazdno = -4;
+  if ((nothingThere += dt) < 1.2) return;
+  nothingThere = -4;
   let b = null,
     bd = 1e9;
-  for (const F of RYBY) {
+  for (const F of FISH) {
     if (
-      F.doma ||
-      F.cist ||
-      F.drav ||
-      F.klient ||
-      F.usk ||
-      F.ukr ||
-      F.odch ||
-      OKO[1] < F.pasmo[0] - 14 ||
-      OKO[1] > F.pasmo[1] + 14
+      F.atHome ||
+      F.cleaned ||
+      F.predatory ||
+      F.client ||
+      F.rockAction ||
+      F.shelterSpot ||
+      F.leaving ||
+      EYE[1] < F.bandRange[0] - 14 ||
+      EYE[1] > F.bandRange[1] + 14
     )
       continue;
-    const d = Math.abs(F.p[1] - OKO[1]) + Math.abs(F.p[0] + 8);
+    const d = Math.abs(F.p[1] - EYE[1]) + Math.abs(F.p[0] + 8);
     if (d < bd) {
       bd = d;
       b = F;
     }
   }
   if (b) {
-    b.vzaber = true;
-    b.stoji = false;
-    novyCil(b);
+    b.framing = true;
+    b.still = false;
+    newTarget(b);
   }
 }
-// ---- zvířata mimo záběr: na telefonu žijí jen jednou za REZ.dalKrok kroků, zato s nasčítaným časem, takže všechno stihnou stejně.
-// Rozhoduje jen poloha zvířete a kamery. Kdo něco dělá s jinou rybou, s jídlem nebo s prstem, žije vždy naplno
-const daleko = (a, b, m) =>
-    Math.abs(a[0] - b[0]) >= m || Math.abs(a[1] - b[1]) >= m || Math.abs(a[2] - b[2]) >= m, // jistě dál než m: levnější než počítat vzdálenost
-  mimoObraz = (p, r) => {
+// ---- animals outside the shot: on a phone they live only once in SAVING.farStep steps, but with the time added up, so they manage everything the same.
+// Only the position of the animal and the camera decides. Whoever does something with another fish, food or the finger always lives fully
+const farAway = (a, b, m) =>
+    Math.abs(a[0] - b[0]) >= m || Math.abs(a[1] - b[1]) >= m || Math.abs(a[2] - b[2]) >= m, // certainly further than m: cheaper than computing the distance
+  offScreen = (p, r) => {
     const m = VP,
       w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15],
       o = r + 4;
@@ -506,166 +506,166 @@ const daleko = (a, b, m) =>
         Math.abs(m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) > w + o / TGY)
     );
   },
-  // stín ryby padá od světla dolů a dozadu na stěnu; projde se po krocích, ať do záběru neskočí
-  mimoZaber = (p, r) => {
-    if (!mimoObraz(p, r)) return false;
-    if (REZ.dalStin && L.S)
+  // the shadow of a fish falls from the light down and back onto the wall; it is walked in steps so that it does not jump into the shot
+  outsideShot = (p, r) => {
+    if (!offScreen(p, r)) return false;
+    if (SAVING.farShadow && L.S)
       for (let t = 10; t <= 100; t += 10)
-        if (!mimoObraz([p[0] - L.S[0] * t, p[1] - L.S[1] * t, p[2] - L.S[2] * t], r + 6)) return false;
+        if (!offScreen([p[0] - L.S[0] * t, p[1] - L.S[1] * t, p[2] - L.S[2] * t], r + 6)) return false;
     return true;
   },
-  zamestnana = (F) =>
-    VOLA ||
-    F.utek ||
-    seBoji(F) ||
-    F.zas ||
-    F.hon ||
-    F.klient ||
-    F.usk ||
+  busyFish = (F) =>
+    CALLER ||
+    F.flee ||
+    isAfraid(F) ||
+    F.knock ||
+    F.chase ||
+    F.client ||
+    F.rockAction ||
     F.zr ||
-    F.kor ||
+    F.coralSpot ||
     F.host ||
-    F.n == 'kranas' ||
-    F.stat !== undefined ||
-    T < F.pozvan ||
-    tedLovi(F) ||
-    (F.cist && KLI) ||
-    (F.hejno && F.hejno.strach) ||
-    (F === RYBY[0] && (UVOD || UKAZ));
-let krokN = 0;
-// kolik času má zvíře v tomhle kroku prožít; 0 = počká a čas se mu přičte příště
-function casZvirete(F, i, dt) {
-  F.dal = REZ.dalKrok > 1 && !zamestnana(F) && mimoZaber(F.p, F.dl);
-  const t = (F.dluh || 0) + dt;
-  F.ceka = F.dal && (krokN + i) % REZ.dalKrok != 0;
-  F.dluh = F.ceka ? t : 0;
-  return (F.cas = F.ceka ? 0 : t);
+    F.n == 'jack' ||
+    F.stationIndex !== undefined ||
+    T < F.invited ||
+    huntsNow(F) ||
+    (F.cleaned && CALM) ||
+    (F.school && F.school.fear) ||
+    (F === FISH[0] && (INTRO || SHOWCASE));
+let stepN = 0;
+// how much time the animal should live through in this step; 0 = it waits and the time is added next time
+function animalTime(F, i, dt) {
+  F.farther = SAVING.farStep > 1 && !busyFish(F) && outsideShot(F.p, F.len);
+  const t = (F.shadowDebt || 0) + dt;
+  F.waits = F.farther && (stepN + i) % SAVING.farStep != 0;
+  F.shadowDebt = F.waits ? t : 0;
+  return (F.time = F.waits ? 0 : t);
 }
-// muréna v díře mimo záběr jen dýchá
-let murDluh = 0;
-function casMureny(dt) {
-  murDluh += dt;
+// the moray in its hole outside the shot only breathes
+let morayDebt = 0;
+function morayTime(dt) {
+  morayDebt += dt;
   if (
-    REZ.dalKrok > 1 &&
-    MUR &&
-    MUR.stav == 'dira' &&
-    !LOV &&
-    krokN % REZ.dalKrok &&
-    mimoZaber(MUR.hl, 25)
+    SAVING.farStep > 1 &&
+    MORAY &&
+    MORAY.state == 'hole' &&
+    !HUNT &&
+    stepN % SAVING.farStep &&
+    outsideShot(MORAY.hl, 25)
   )
     return 0;
-  const t = murDluh;
-  murDluh = 0;
+  const t = morayDebt;
+  morayDebt = 0;
   return t;
 }
-// hejno daleko od kamery stojí. Rozhoduje vůdce i každá rybka: opozdilec u kamery by jinak ztuhl na místě
-const hejnoZije = (h) =>
-  Math.abs(h.c[1] - OKO[1]) < 75 ||
-  !!VOLA ||
-  (typeof FILM_BEZI != 'undefined' && FILM_BEZI) ||
-  h.F.some((F) => !F.mimo && Math.abs(F.p[1] - OKO[1]) < 60);
-function krokZivota(dt) {
-  krokN++;
-  potrebyKrok(dt);
-  chovani(dt);
-  lovKrok(dt);
-  murKrok(casMureny(dt));
-  RYBY.forEach((F, i) => {
-    const t = casZvirete(F, i, dt);
-    if (t) zijRyba(F, t);
+// a school far from the camera stands still. Both the leader and every fish decide: a straggler near the camera would otherwise freeze in place
+const schoolAlive = (h) =>
+  Math.abs(h.c[1] - EYE[1]) < 75 ||
+  !!CALLER ||
+  (typeof FILM_RUNNING != 'undefined' && FILM_RUNNING) ||
+  h.F.some((F) => !F.outside && Math.abs(F.p[1] - EYE[1]) < 60);
+function lifeStep(dt) {
+  stepN++;
+  needsStep(dt);
+  behavior(dt);
+  huntStep(dt);
+  morayStep(morayTime(dt));
+  FISH.forEach((F, i) => {
+    const t = animalTime(F, i, dt);
+    if (t) liveFish(F, t);
   });
-  hosteOdchod();
-  for (const h of HEJNA) if (hejnoZije(h)) zijHejno(h, dt);
-  rozestup(dt);
-  drobKrok(dt);
-  ulomkyKrok(dt);
-  for (let i = ZRNA.length - 1; i >= 0; i--) {
-    const z = ZRNA[i];
+  hostsLeave();
+  for (const h of SCHOOLS) if (schoolAlive(h)) liveSchool(h, dt);
+  spacing(dt);
+  crumbsStep(dt);
+  fragmentsStep(dt);
+  for (let i = FOOD_GRAINS.length - 1; i >= 0; i--) {
+    const z = FOOD_GRAINS[i];
     z.t += dt;
-    if (z.pryc || z.t > 60) {
-      z.pryc ? (ekoSnez(), zvukJev('snez', z.p)) : ekoZbytek();
-      ZRNA.splice(i, 1);
+    if (z.gone || z.t > 60) {
+      z.gone ? (ecoEat(), soundEffect('eat', z.p)) : ecoRest();
+      FOOD_GRAINS.splice(i, 1);
       continue;
     }
     if (MZ(...z.p) > 0.5) {
       z.p[1] -= z.v * dt * Math.min(1, z.t * 1.5 + 0.3);
-      const a = proud(z.p, T),
-        b = proud(z.p, T - dt);
+      const a = currentAt(z.p, T),
+        b = currentAt(z.p, T - dt);
       z.p[0] += (a[0] - b[0]) * 1.8 + Math.sin(T * 1.3 + z.f) * 0.2 * dt;
       z.p[2] += (a[2] - b[2]) * 1.8 + Math.cos(T * 1.1 + z.f) * 0.2 * dt;
     }
   }
-  window.UTES_PROUD = BOUR;
-  planktonKrok(dt);
-  medKrok(dt);
-  neporKrok(dt);
-  ekoTik(dt);
-  hostKrok(dt);
-  BOUR +=
-    (Math.max(ss(0.12, 1, Math.max(0, POC.vitr - 14) / 45 + POC.dest / 6), typeof zasahBoure == 'function' ? zasahBoure() : 0) -
-      BOUR) *
+  window.REEF_CURRENT = STORM;
+  planktonStep(dt);
+  jellyStep(dt);
+  troubleStep(dt);
+  ecoTick(dt);
+  hostStep(dt);
+  STORM +=
+    (Math.max(ss(0.12, 1, Math.max(0, WEATHER.wind - 14) / 45 + WEATHER.rain / 6), typeof disturbanceStorm == 'function' ? disturbanceStorm() : 0) -
+      STORM) *
     (1 - Math.exp(-dt * 0.4));
-  if (!(typeof FILM_BEZI != 'undefined' && FILM_BEZI)) dohled(dt);
-  vzacKrok(dt);
+  if (!(typeof FILM_RUNNING != 'undefined' && FILM_RUNNING)) viewReach(dt);
+  rareStep(dt);
 }
-// první kreslení každé vzácné věci trvá déle, proto se po startu jednou nakreslí neviditelně malá
-let NACV = null,
-  nacvT = 0;
-function nacvik(s) {
-  if (!NACV) NACV = [4, 5, 6, 7, 1, 2, 3, 'manta', 'zelva'];
-  if (!NACV.length || ++nacvT < 8 || nacvT % 3) return;
-  const t = NACV.shift(),
-    p = [OKO[0], OKO[1], 10],
+// the first drawing of every rare thing takes longer, so it is drawn once invisibly small after the start
+let REHEARSAL = null,
+  rehearsalT = 0;
+function rehearse(s) {
+  if (!REHEARSAL) REHEARSAL = [4, 5, 6, 7, 1, 2, 3, 'manta', 'turtle'];
+  if (!REHEARSAL.length || ++rehearsalT < 8 || rehearsalT % 3) return;
+  const t = REHEARSAL.shift(),
+    p = [EYE[0], EYE[1], 10],
     M = matD(p, [0, 1, 0], 0, 1e-4);
   if (typeof t == 'string') {
-    if (t == 'zelva' && HOST) return;
-    const F = { manta: true, kdo: t, p, rr: 0.6, fl: 0, MF: M, t: 0 };
-    if (t == 'zelva') zelPlave(F, 0.01, 0);
-    rybaVrstva(s, [F]);
+    if (t == 'turtle' && HOST) return;
+    const F = { manta: true, who: t, p, rr: 0.6, fl: 0, MF: M, t: 0 };
+    if (t == 'turtle') turtleSwim(F, 0.01, 0);
+    fishLayer(s, [F]);
   } else
-    rybaVrstva(s, [
-      OBD(t, p, 0.6, {
+    fishLayer(s, [
+      OBSTACLE_BODY(t, p, 0.6, {
         M,
         f: 0,
         ...(t == 7
-          ? { l: { e: 1, b: LILC[0] } }
+          ? { l: { e: 1, b: CRINOID_COLORS[0] } }
           : t > 3
-            ? { N: { typ: { 4: 'hvezda', 5: 'lahev', 6: 'sit' }[t], p, obr: 0 } }
+            ? { N: { type: { 4: 'starfish', 5: 'bottle', 6: 'net' }[t], p, image: 0 } }
             : {}),
       }),
     ]);
 }
-function zivotKresli(s) {
-  if (X('ryba0')) return;
-  nacvik(s);
-  const MANTA_F = HOST && HOST.kdo == 'manta' && HOST.draha ? HOST : null; // ve filmu pluje i mezi rybami, ve hře vždy daleko za nimi
-  if (HOST && HOST.kdo == 'manta' && !MANTA_F) rybaVrstva(s, [HOST]);
-  const ZEL = HOST && HOST.kdo == 'zelva' ? HOST : null,
-    hlo_ = (F) => Math.hypot(...F.p.map((v, i) => v - OKO[i]));
-  let zelva = ZEL;
-  // ryba v tlamě murény se kreslí s ní do jednoho plátna, jinak by ji čelisti a hrdlo nikdy nezakryly
-  const sousto = LOV && LOV.D.had && LOV.K.chycen && !LOV.K.snedena ? LOV.K : null;
-  const hej = [];
-  for (const h of HEJNA) {
-    const v = h.F.slice(0, Math.round(h.F.length * NAS.ryby)).filter((F) => !F.mimo && F !== sousto && Math.abs(F.p[1] - OKO[1]) < 34);
+function lifeDraw(s) {
+  if (X('fish0')) return;
+  rehearse(s);
+  const MANTA_F = HOST && HOST.who == 'manta' && HOST.track ? HOST : null; // in the film it swims among fish too, in the game always far behind them
+  if (HOST && HOST.who == 'manta' && !MANTA_F) fishLayer(s, [HOST]);
+  const TURTLE = HOST && HOST.who == 'turtle' ? HOST : null,
+    distToEye = (F) => Math.hypot(...F.p.map((v, i) => v - EYE[i]));
+  let turtle = TURTLE;
+  // a fish in the moray's mouth is drawn with it into one canvas, otherwise the jaws and throat would never cover it
+  const morsel = HUNT && HUNT.D.eel && HUNT.K.caught && !HUNT.K.eaten ? HUNT.K : null;
+  const schoolLines = [];
+  for (const h of SCHOOLS) {
+    const v = h.F.slice(0, Math.round(h.F.length * SETTINGS.fishes)).filter((F) => !F.outside && F !== morsel && Math.abs(F.p[1] - EYE[1]) < 34);
     v.sort((a, b) => a.p[0] - b.p[0]);
-    for (let i = 0; i < v.length; i += 7) hej.push(v.slice(i, i + 7));
+    for (let i = 0; i < v.length; i += 7) schoolLines.push(v.slice(i, i + 7));
   }
   const G = [
       ...(MANTA_F ? [[MANTA_F]] : []),
-      ...hej,
-      ...drobSeznam().map((F) => [F]),
-      ...hadSeznam().map((F) => (sousto && F.had ? [F, sousto] : [F])),
+      ...schoolLines,
+      ...smallLifeList().map((F) => [F]),
+      ...morayList().map((F) => (morsel && F.eel ? [F, morsel] : [F])),
       ...(() => {
-        const sf = sasPriprav(),
+        const sf = anemonePrepare(),
           D = [],
           V = [];
-        for (const F of RYBY.filter((F, i) => F.host || i < zobrazenych()))
-          if (!F.mimo && F !== sousto) (sf && Math.hypot(...F.p.map((v, i) => v - sf.p[i])) < sf.rr + F.dl ? D : V).push(F);
+        for (const F of FISH.filter((F, i) => F.host || i < shownCount()))
+          if (!F.outside && F !== morsel) (sf && Math.hypot(...F.p.map((v, i) => v - sf.p[i])) < sf.rr + F.len ? D : V).push(F);
         return [...V.map((F) => [F]), ...(sf ? [[sf, ...D]] : [])];
       })(),
     ]
-      .map(rybaObal)
+      .map(fishBounds)
       .filter(Boolean),
     pl = (b) => (b[2] - b[0]) * (b[3] - b[1]);
   for (let z = true; z;) {
@@ -675,7 +675,7 @@ function zivotKresli(s) {
         const a = G[i].b,
           c = G[j].b,
           u = [Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[2], c[2]), Math.max(a[3], c[3])];
-        // co se kryje na obraze i do hloubky, musí sdílet plátno, jinak by vzdálenější zvíře vyšlo před bližší. Ostatní jen když se tím ušetří
+        // what overlaps both in the picture and in depth has to share a canvas, otherwise the more distant animal would come out in front of the nearer one. The others only when it saves something
         if (
           (a[0] < c[2] && c[0] < a[2] && a[1] < c[3] && c[1] < a[3] && G[i].z < G[j].y + 5 && G[j].z < G[i].y + 5) ||
           (u[2] - u[0] <= R.rw && u[3] - u[1] <= R.rh && pl(u) < 1.02 * (pl(a) + pl(c)))
@@ -686,113 +686,113 @@ function zivotKresli(s) {
           break;
         }
       }
-  } // překrývající se ryby sdílejí plátno
-  const med = medVrstvy(s);
+  } // overlapping fish share a canvas
+  const jelly = jellyLayers(s);
   for (const g of G.sort((a, b) => b.z - a.z)) {
-    if (zelva && g.z < hlo_(zelva)) {
-      med(hlo_(zelva));
-      rybaVrstva(s, [zelva]);
-      zelva = null;
+    if (turtle && g.z < distToEye(turtle)) {
+      jelly(distToEye(turtle));
+      fishLayer(s, [turtle]);
+      turtle = null;
     }
-    med((g.z + g.y) / 2);
-    rybaVrstva(s, g.sk);
+    jelly((g.z + g.y) / 2);
+    fishLayer(s, g.sk);
   }
-  if (zelva) {
-    med(hlo_(zelva));
-    rybaVrstva(s, [zelva]);
+  if (turtle) {
+    jelly(distToEye(turtle));
+    fishLayer(s, [turtle]);
   }
-  med(0);
+  jelly(0);
   nb = 0;
-  const PRO = proud(OKO, T, 1.2),
-    bh = ut_(OKO[1]);
+  const CURRENT = currentAt(EYE, T, 1.2),
+    bh = surfaceDamp(EYE[1]);
   for (
-    let iq = 0, nq = Math.round(SNIH.length * Math.min(1, (NAS.castice / 2) * (0.45 + 1.35 * EKO.p + 0.9 * EKO.kal)));
+    let iq = 0, nq = Math.round(SNOW.length * Math.min(1, (SETTINGS.particles / 2) * (0.45 + 1.35 * ECO.p + 0.9 * ECO.turbidity)));
     iq < nq;
     iq++
   ) {
-    const q = SNIH[iq];
+    const q = SNOW[iq];
     const w = 90,
       h = 66,
       g = 75,
       m = (a, b) => ((a % b) + b) % b,
-      x = OKO[0] - w / 2 + m(q[0] * w + T * 0.35 * (q[3] - 0.3) + PRO[0] * 2.1 * (0.75 + 0.5 * q[1]) - OKO[0], w),
-      y = OKO[1] - h / 2 + m(q[1] * h - T * (0.25 + 0.4 * q[3]) - OKO[1], h),
+      x = EYE[0] - w / 2 + m(q[0] * w + T * 0.35 * (q[3] - 0.3) + CURRENT[0] * 2.1 * (0.75 + 0.5 * q[1]) - EYE[0], w),
+      y = EYE[1] - h / 2 + m(q[1] * h - T * (0.25 + 0.4 * q[3]) - EYE[1], h),
       z = -30 + q[2] * g;
-    bodPridej([x, y, z], 0.028 + 0.05 * q[3] * q[3], [0.75, 0.8, 0.75], 0.3 + 0.3 * q[3]);
+    addPoint([x, y, z], 0.028 + 0.05 * q[3] * q[3], [0.75, 0.8, 0.75], 0.3 + 0.3 * q[3]);
   }
-  for (const z of ZRNA) bodPridej(z.p, z.r, [0.62, 0.3, 0.1], Math.min(1, z.t * 4) * Math.min(1, (60 - z.t) / 4));
-  vzacBody();
+  for (const z of FOOD_GRAINS) addPoint(z.p, z.r, [0.62, 0.3, 0.1], Math.min(1, z.t * 4) * Math.min(1, (60 - z.t) / 4));
+  rarePoints();
   planktonBody();
   medBody();
-  neporBody();
-  uskalyBody();
+  troublePoints();
+  rockPoints();
   if (nb) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, W, Hh);
-    gl.bindBuffer(gl.ARRAY_BUFFER, B_VB);
+    gl.bindBuffer(gl.ARRAY_BUFFER, BLOOD_VB);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, BD.subarray(0, nb * 8));
-    jed(pBod);
-    un({ ...s, uRoz: [W, Hh] });
+    identityOf(pBod);
+    un({ ...s, uRes: [W, Hh] });
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.disable(gl.DEPTH_TEST);
-    gl.bindVertexArray(B_VA);
+    gl.bindVertexArray(BLOOD_VA);
     gl.drawArrays(gl.POINTS, 0, nb);
     gl.bindVertexArray(null);
     gl.disable(gl.BLEND);
   }
-  treniKresli(s);
+  spawningDraw(s);
 }
-let SVIT = 0;
-const mesNoc = () => {
-  const m = mesic(TED());
-  return m.faze * ss(-3, 18, m.alt) * (1 - 0.6 * POC.mraky);
-}; // kolik měsíčního světla opravdu dopadá
-const ut_ = (y) => Math.exp(1.12 * Math.min(y + 12, 0) * 0.0143);
-// ---- gesta: tažení, klepnutí, podržení
-const PODRZENI = 480; // za kolik ms se z dotyku stane podržení
-const podrzeno = (x) => {
-  if (!x) return; // volná voda
+let GLOW = 0;
+const moonNight = () => {
+  const m = moon(NOW());
+  return m.phase * ss(-3, 18, m.alt) * (1 - 0.6 * WEATHER.clouds);
+}; // how much moonlight really falls
+const surfaceDamp = (y) => Math.exp(1.12 * Math.min(y + 12, 0) * 0.0143);
+// ---- gestures: drag, tap, hold
+const HOLD_MS = 480; // after how many ms a touch becomes a hold
+const pressHeld = (x) => {
+  if (!x) return; // open water
   creatureCardInit();
   creatureOpen(x);
 };
 let dr = null,
-  setr = [0, 0],
-  posVst = performance.now();
-const vstup = () => {
-  posVst = performance.now();
-  if (H.has('sporic') && performance.now() > 1500) window.close();
+  settleRefs = [0, 0],
+  lastInputT = performance.now();
+const inputOf = () => {
+  lastInputT = performance.now();
+  if (H.has('screensaver') && performance.now() > 1500) window.close();
 };
 addEventListener('pointerdown', (e) => {
-  if (e.isPrimary === false || (typeof FILM_BEZI != 'undefined' && FILM_BEZI)) return;
-  vstup();
-  setr = [0, 0];
-  kam.cx = kam.x;
-  kam.cy = kam.y;
+  if (e.isPrimary === false || (typeof FILM_RUNNING != 'undefined' && FILM_RUNNING)) return;
+  inputOf();
+  settleRefs = [0, 0];
+  whereTo.cx = whereTo.x;
+  whereTo.cy = whereTo.y;
   dr = {
     x: e.clientX,
     y: e.clientY,
-    a: kam.cx,
-    b: kam.cy,
+    a: whereTo.cx,
+    b: whereTo.cy,
     m: 0,
     px: e.clientX,
     py: e.clientY,
     t: performance.now(),
-    od: e.timeStamp,
+    from: e.timeStamp,
     lt: performance.now(),
     vx: 0,
     vy: 0,
-    cil: najdiPodPrstem(e.clientX, e.clientY),
+    target: findUnderFinger(e.clientX, e.clientY),
   };
   dr.c = setTimeout(() => {
     if (dr && dr.m <= 12) {
-      dr.vola = true;
-      podrzeno(dr.cil);
+      dr.calls = true;
+      pressHeld(dr.target);
     }
-  }, PODRZENI);
+  }, HOLD_MS);
 });
 addEventListener('pointermove', (e) => {
-  if (H.has('sporic') && Math.hypot(e.movementX, e.movementY) > 3) vstup();
+  if (H.has('screensaver') && Math.hypot(e.movementX, e.movementY) > 3) inputOf();
   if (!dr || e.isPrimary === false) return;
   const n = performance.now(),
     x = e.clientX - dr.x,
@@ -804,298 +804,298 @@ addEventListener('pointermove', (e) => {
   dr.py = e.clientY;
   dr.lt = n;
   dr.m = Math.max(dr.m, Math.hypot(x, y));
-  if (dr.vola) return;
+  if (dr.calls) return;
   if (dr.m > 12) {
     const xx = Math.sign(x) * Math.max(0, Math.abs(x) - Math.max(20, Math.abs(y) * 0.4));
-    kam.cx = mez(-1, 1, dr.a - (xx / PL.w) * 2.2);
-    kam.cy = mez(DOLE, NAHORE, dr.b + (y / PL.h) * 2 * TGY * 74);
+    whereTo.cx = clampTo(-1, 1, dr.a - (xx / PL.w) * 2.2);
+    whereTo.cy = clampTo(BOTTOM, TOP, dr.b + (y / PL.h) * 2 * TGY * 74);
   }
 });
-const pust = (e) => {
+const release = (e) => {
   if (!dr) return;
   clearTimeout(dr.c);
-  if (dr.vola) {
-    // Karta zůstane otevřená; pohyb po otevření ji nesmí změnit na tažení kamery.
+  if (dr.calls) {
+    // The card stays open; a movement after opening must not turn it into a camera drag.
   } else if (dr.m <= 12 && e.type == 'pointerup') {
-    // při zaseknutém snímku předběhne puštění časovač, o podržení proto rozhoduje skutečná doba dotyku
-    if (e.timeStamp - dr.od >= PODRZENI) podrzeno(dr.cil);
-    else tukni(dr.x, dr.y) || krm(dr.x, dr.y);
+    // with a stuck frame the release comes before the timer, so the real length of the touch decides about a hold
+    if (e.timeStamp - dr.from >= HOLD_MS) pressHeld(dr.target);
+    else tapCorner(dr.x, dr.y) || feed(dr.x, dr.y);
   }
   else if (performance.now() - dr.lt < 70)
-    setr = [
-      Math.abs(dr.vx) < Math.abs(dr.vy) * 0.7 ? 0 : mez(-3, 3, ((-dr.vx * 1000) / PL.w) * 2.2),
-      mez(-150, 150, ((dr.vy * 1000) / PL.h) * 2 * TGY * 74),
+    settleRefs = [
+      Math.abs(dr.vx) < Math.abs(dr.vy) * 0.7 ? 0 : clampTo(-3, 3, ((-dr.vx * 1000) / PL.w) * 2.2),
+      clampTo(-150, 150, ((dr.vy * 1000) / PL.h) * 2 * TGY * 74),
     ];
-  kam.cx = mez(-1, 1, kam.cx + setr[0] / 2.6);
-  setr[0] = 0;
+  whereTo.cx = clampTo(-1, 1, whereTo.cx + settleRefs[0] / 2.6);
+  settleRefs[0] = 0;
   dr = null;
 };
-addEventListener('pointerup', pust);
-addEventListener('pointercancel', pust);
+addEventListener('pointerup', release);
+addEventListener('pointercancel', release);
 addEventListener(
   'wheel',
   (e) => {
-    if (typeof FILM_BEZI != 'undefined' && FILM_BEZI) return;
-    vstup();
-    setr = [0, 0];
-    kam.cy = mez(DOLE, NAHORE, kam.cy - e.deltaY * 0.045 * (e.deltaMode ? 18 : 1));
+    if (typeof FILM_RUNNING != 'undefined' && FILM_RUNNING) return;
+    inputOf();
+    settleRefs = [0, 0];
+    whereTo.cy = clampTo(BOTTOM, TOP, whereTo.cy - e.deltaY * 0.045 * (e.deltaMode ? 18 : 1));
   },
   { passive: true },
 );
 addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('keydown', (e) => {
-  if (typeof FILM_BEZI != 'undefined' && FILM_BEZI) return;
-  vstup();
+  if (typeof FILM_RUNNING != 'undefined' && FILM_RUNNING) return;
+  inputOf();
   if (e.key == 'f')
     document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
-  if (e.key == 'm') zvukPrepni();
+  if (e.key == 'm') soundToggle();
   const k = { ArrowDown: -14, ArrowUp: 14, PageDown: -40, PageUp: 40 }[e.key];
-  if (k) kam.cy = mez(DOLE, NAHORE, kam.cy + k);
-  if (e.key == 'ArrowLeft') kam.cx = mez(-1, 1, kam.cx - 0.5);
-  if (e.key == 'ArrowRight') kam.cx = mez(-1, 1, kam.cx + 0.5);
+  if (k) whereTo.cy = clampTo(BOTTOM, TOP, whereTo.cy + k);
+  if (e.key == 'ArrowLeft') whereTo.cx = clampTo(-1, 1, whereTo.cx - 0.5);
+  if (e.key == 'ArrowRight') whereTo.cx = clampTo(-1, 1, whereTo.cx + 0.5);
 });
-// ---- nastavení z příkazu utes: soubor vedle stránky se čte každé dvě vteřiny
-let UTES_NAST = {},
-  FPS = cis('fps', 0),
-  HLAS = 0,
-  HHUD = 0;
-const nactiNast = () => {
-  if (WEB || H.has('t') || H.has('stav') || H.has('mereni')) return;
+// ---- settings from the utes command: a file next to the page is read every two seconds
+let REEF_SETTINGS = {},
+  FPS = numParam('fps', 0),
+  VOLUME = 0,
+  MUSIC_LEVEL = 0;
+const loadSettings = () => {
+  if (WEB || H.has('t') || H.has('state') || H.has('measurement')) return;
   const s = document.createElement('script');
-  s.src = 'nastaveni.js?' + Date.now();
+  s.src = 'settings.js?' + Date.now();
   s.onload = s.onerror = () => {
     s.remove();
     const n = window.UTES;
     if (!n) return;
-    UTES_NAST = n;
-    if (n.misto && (!MISTO_JE || n.misto[0] != MISTO[0] || n.misto[1] != MISTO[1])) {
-      MISTO = n.misto;
-      MISTO_JE = true;
-      pocasi().then(() => noveSvetlo(4));
+    REEF_SETTINGS = n;
+    if (n.place && (!HAS_PLACE || n.place[0] != PLACE[0] || n.place[1] != PLACE[1])) {
+      PLACE = n.place;
+      HAS_PLACE = true;
+      fetchWeather().then(() => newLight(4));
     }
-    FPS = PANEL && +NAS.fps ? +NAS.fps : n.fps || 0;
-    if ((n.zvuk || 0) !== HLAS) {
-      HLAS = n.zvuk || 0;
-      zvukHlas(HLAS);
+    FPS = PANEL && +SETTINGS.fps ? +SETTINGS.fps : n.fps || 0;
+    if ((n.sound || 0) !== VOLUME) {
+      VOLUME = n.sound || 0;
+      soundVolume(VOLUME);
     }
-    if ((n.hudba || 0) !== HHUD) {
-      HHUD = n.hudba || 0;
-      hudbaHlas(HHUD);
+    if ((n.music || 0) !== MUSIC_LEVEL) {
+      MUSIC_LEVEL = n.music || 0;
+      musicVolume(MUSIC_LEVEL);
     }
   };
   document.head.append(s);
 };
-// ---- plynulost: když stroj nestíhá, ubere se z rozlišení vody a pozadí, nikdy z plynulosti
-let merI = 0,
-  merD = '',
-  spatne = 0, // kolik špatných oken přišlo po sobě
-  ustal = 0, // kolik oken po sobě se stupeň neměnil
-  okno = [],
-  klid = 0,
+// ---- smoothness: when the machine cannot keep up, the resolution of the water and background goes down, never the smoothness
+let measuredIdx = 0,
+  measuredKey = '',
+  wrong = 0, // how many bad windows came in a row
+  stable = 0, // for how many windows in a row the step has not changed
+  windowEl = [],
+  calmness = 0,
   hz = 16.7,
-  hzR = [],
-  dobre = 0,
-  cekani = REZIM.cekani,
-  zkous = false; // po půl minutě klidu zkusí o stupeň ostřejší obraz
-// Obnovovací frekvence se bere z průměru, ne z nejkratších snímků: Safari hlásí na 60 Hz střídavě 14 a 25 ms a vyšlo by 71 Hz.
-// Vynechaný snímek průměr jen prodlouží, takže platí nejrychlejší úsek a nejméně 60 Hz
-const USEK = 24,
-  POMALY = 1.6, // kolikrát delší než obnovení displeje je vynechaný snímek; 25 ms na 60 Hz je ještě kolísání
-  prumer = (a) => a.reduce((x, y) => x + y, 0) / a.length;
-// Pro každý režim a displej (Duo má dva, různě velké) se pamatuje stupeň, na kterém se to naposledy ustálilo
-const merDispl = () => REZIM.jm + (PL.vw >= 600 ? '-velky' : '-maly'),
-  merPamet = () => {
+  hzRing = [],
+  good = 0,
+  pendingWait = MODE.waiting,
+  probe = false; // after half a minute of calm it tries a picture one step sharper
+// The refresh rate comes from the average, not from the shortest frames: Safari reports 14 and 25 ms in turns at 60 Hz and it would come out as 71 Hz.
+// A dropped frame only makes the average longer, so the fastest stretch and at least 60 Hz counts
+const SEGMENT = 24,
+  SLOW = 1.6, // how many times longer than a display refresh a dropped frame is; 25 ms at 60 Hz is still jitter
+  average = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+// For every mode and display (the Duo has two of different sizes) it remembers the step on which it last settled
+const measureDisplay = () => MODE.kind + (PL.vw >= 600 ? '-large' : '-small'),
+  measureMemory = () => {
     try {
-      return JSON.parse(localStorage.getItem('utes-ostrost')) || {};
+      return JSON.parse(localStorage.getItem('utes-sharpness')) || {};
     } catch (e) {
       return {};
     }
   },
-  merUloz = () => {
-    const p = merPamet();
-    if (!REZIM.pamatuj || (p[merD] | 0) === merI) return;
+  measureSave = () => {
+    const p = measureMemory();
+    if (!MODE.memorize || (p[measuredKey] | 0) === measuredIdx) return;
     try {
-      localStorage.setItem('utes-ostrost', JSON.stringify({ ...p, [merD]: merI }));
+      localStorage.setItem('utes-sharpness', JSON.stringify({ ...p, [measuredKey]: measuredIdx }));
     } catch (e) {}
   },
-  merZapomen = () => {
+  measureForget = () => {
     try {
-      localStorage.removeItem('utes-ostrost');
+      localStorage.removeItem('utes-sharpness');
     } catch (e) {}
   },
-  merNa = (i) => {
-    merI = i;
-    REZ = REZIM.S[i];
-    MERIT = stupen(i);
+  measureTo = (i) => {
+    measuredIdx = i;
+    SAVING = MODE.S[i];
+    RES_SCALE = resolutionLevel(i);
   },
-  merZacni = (novy = true) => {
-    merD = merDispl();
-    merNa(REZIM.pamatuj ? mez(0, REZIM.S.length - 1, merPamet()[merD] | 0) : 0);
-    if (!novy) return;
-    okno = [];
-    klid = dobre = spatne = ustal = 0;
-    cekani = REZIM.cekani;
-    zkous = false;
+  measureStart = (isNew = true) => {
+    measuredKey = measureDisplay();
+    measureTo(MODE.memorize ? clampTo(0, MODE.S.length - 1, measureMemory()[measuredKey] | 0) : 0);
+    if (!isNew) return;
+    windowEl = [];
+    calmness = good = wrong = stable = 0;
+    pendingWait = MODE.waiting;
+    probe = false;
   };
-if (!H.has('mer')) merZacni();
-// nikdo se obrazu nedotýká a nic se nechystá: úsporný režim zpomalí snímky, aby telefon nehřál. Měření (?vykon) by to zkreslilo
-const MERENI = new URLSearchParams(location.search).has('vykon'),
-  necinny = (n) => REZ.klidFps && !MERENI && !dr && !pohyb && !prace && !chci && n - posVst > REZ.klidPo * 1000;
-let necin = false;
-const hlidej = (d) => {
-  pocitej(d);
+if (!H.has('scale')) measureStart();
+// nobody is touching the picture and nothing is being prepared: the saving mode slows down the frames so that the phone does not heat up. A measurement (?perf) would be distorted by it
+const MEASURING = new URLSearchParams(location.search).has('perf'),
+  inactive = (n) => SAVING.calmFps && !MEASURING && !dr && !motionActive && !workNow && !wanted && n - lastInputT > SAVING.calmAfter * 1000;
+let idle = false;
+const watchIt = (d) => {
+  calculate(d);
   if (document.hidden) return;
-  // rychlejší obrazovka (120/144 Hz) se pozná za pár desetin vteřiny, i při posouvání nebo pevném měřítku
-  hzR.push(d);
-  if (hzR.length >= USEK) {
-    const p = prumer(hzR);
+  // a faster screen (120/144 Hz) is recognised within a few tenths of a second, even while moving or at a fixed scale
+  hzRing.push(d);
+  if (hzRing.length >= SEGMENT) {
+    const p = average(hzRing);
     if (p < hz - 1.5) hz = Math.max(4, p);
-    hzR = [];
+    hzRing = [];
   }
-  if (H.has('mer') || MERPEV) return;
-  if (REZIM.pamatuj && merD != merDispl()) return merZacni();
-  // chystání obrazů snímky zdrží, ale není to důvod ubírat rozlišení
-  if (pohyb || dr || prace || (REZIM.pamatuj && KUZE_POZDEJI.length)) {
-    okno = [];
+  if (H.has('scale') || RESOLUTION_FIXED) return;
+  if (MODE.memorize && measuredKey != measureDisplay()) return measureStart();
+  // preparing pictures delays frames, but that is no reason to lower the resolution
+  if (motionActive || dr || workNow || (MODE.memorize && SKINS_LATER.length)) {
+    windowEl = [];
     return;
   }
-  okno.push(d);
-  if (okno.length < REZ.okno) return;
-  const s = okno,
-    useky = [];
-  okno = [];
-  for (let i = 0; i + USEK <= s.length; i += USEK) useky.push(prumer(s.slice(i, i + USEK)));
-  hz = Math.min(hz < 8 ? hz : 16.7, Math.max(4, Math.min(...useky)));
-  const cilf = necin ? 1000 / REZ.klidFps : FPS ? 1000 / FPS : Math.max(hz, REZ.cil, 1000 / 144),
-    pom = s.filter((x) => x > cilf * POMALY).length;
-  if (klid > 0) {
-    klid--;
+  windowEl.push(d);
+  if (windowEl.length < SAVING.window) return;
+  const s = windowEl,
+    segments = [];
+  windowEl = [];
+  for (let i = 0; i + SEGMENT <= s.length; i += SEGMENT) segments.push(average(s.slice(i, i + SEGMENT)));
+  hz = Math.min(hz < 8 ? hz : 16.7, Math.max(4, Math.min(...segments)));
+  const frameTarget = idle ? 1000 / SAVING.calmFps : FPS ? 1000 / FPS : Math.max(hz, SAVING.target, 1000 / 144),
+    slowed = s.filter((x) => x > frameTarget * SLOW).length;
+  if (calmness > 0) {
+    calmness--;
     return;
   }
-  spatne = pom > REZ.pomalych ? spatne + 1 : 0;
-  if (spatne) ustal = 0;
-  if (spatne >= REZ.vRade && merI < REZIM.S.length - 1) {
-    const o = !zkous && pom > s.length / 2 ? REZ.skok : 1; // když se jen nepovedl pokus o ostřejší obraz, stačí se vrátit
-    if (zkous) cekani = Math.min(1200, cekani * 3);
-    zkous = false;
-    // nové rozlišení znamená nachystat útes znovu, proto se při velkém zpoždění jde o dva stupně naráz
-    merNa(Math.min(REZIM.S.length - 1, merI + o));
-    klid = REZ.vRade > 1 ? 1 : 2;
-    dobre = spatne = ustal = 0;
+  wrong = slowed > SAVING.slowCount ? wrong + 1 : 0;
+  if (wrong) stable = 0;
+  if (wrong >= SAVING.inRow && measuredIdx < MODE.S.length - 1) {
+    const o = !probe && slowed > s.length / 2 ? SAVING.jump : 1; // when only an attempt at a sharper picture failed, going back is enough
+    if (probe) pendingWait = Math.min(1200, pendingWait * 3);
+    probe = false;
+    // a new resolution means preparing the reef again, so with a large delay it goes two steps at once
+    measureTo(Math.min(MODE.S.length - 1, measuredIdx + o));
+    calmness = SAVING.inRow > 1 ? 1 : 2;
+    good = wrong = stable = 0;
   } else {
-    if (necin) return; // zpomalené snímky neříkají, jestli by stroj stíhal ostřejší obraz
-    dobre = pom < 4 ? dobre + 1 : 0;
-    if (!spatne && ++ustal == 6) merUloz();
-    if (zkous && dobre > 12) {
-      zkous = false;
-      cekani = REZIM.cekani;
+    if (idle) return; // slowed-down frames do not tell whether the machine would keep up with a sharper picture
+    good = slowed < 4 ? good + 1 : 0;
+    if (!wrong && ++stable == 6) measureSave();
+    if (probe && good > 12) {
+      probe = false;
+      pendingWait = MODE.waiting;
     }
-    if (merI && dobre >= cekani && !pohyb && !dr) {
-      merNa(merI - 1);
-      klid = 2;
-      dobre = ustal = 0;
-      zkous = true;
+    if (measuredIdx && good >= pendingWait && !motionActive && !dr) {
+      measureTo(measuredIdx - 1);
+      calmness = 2;
+      good = stable = 0;
+      probe = true;
     }
   }
 };
-// ---- hlavní smyčka
-let svT = 0,
-  poT = 0,
-  naT = 0,
+// ---- main loop
+let worldT = 0,
+  needT = 0,
+  atT = 0,
   posK = 0;
-function smycka(n) {
-  requestAnimationFrame(smycka);
-  const ne = !!necinny(n),
-    strop = ne ? Math.min(FPS || 1e3, REZ.klidFps) : FPS;
-  if (strop && n - posK < 1000 / strop - 2.2) return;
-  if (ne != necin) {
-    necin = ne;
-    okno = [];
+function mainLoop(n) {
+  requestAnimationFrame(mainLoop);
+  const ne = !!inactive(n),
+    ceiling = ne ? Math.min(FPS || 1e3, SAVING.calmFps) : FPS;
+  if (ceiling && n - posK < 1000 / ceiling - 2.2) return;
+  if (ne != idle) {
+    idle = ne;
+    windowEl = [];
   }
-  hlidej(n - posK);
+  watchIt(n - posK);
   posK = n;
-  const dt = Math.min(0.05, (n - posl) / 1000 || 0);
-  posl = n;
-  krok(dt);
+  const dt = Math.min(0.05, (n - latest) / 1000 || 0);
+  latest = n;
+  step(dt);
 }
-function krok(dt) {
-  const film = typeof FILM_BEZI != 'undefined' && FILM_BEZI;
-  const casMer = film && typeof filmKrok == 'function' ? filmKrok(dt) : 1;
-  if (film && casMer === 0) {
-    snimek(0);
-    zvukKrok(0);
+function step(dt) {
+  const film = typeof FILM_RUNNING != 'undefined' && FILM_RUNNING;
+  const timeScale = film && typeof filmStep == 'function' ? filmStep(dt) : 1;
+  if (film && timeScale === 0) {
+    renderFrame(0);
+    soundStep(0);
     return;
   }
-  const sdt = dt * casMer;
-  if (!PEV) {
-    T += sdt;
-    TK += sdt * (0.75 + Math.min(1.1, POC.vitr / 38));
+  const scaledDt = dt * timeScale;
+  if (!FIXED_TIME) {
+    T += scaledDt;
+    TK += scaledDt * (0.75 + Math.min(1.1, WEATHER.wind / 38));
   }
-  Lt = Math.min(1, Lt + sdt / DUR);
-  // pod desetinu bodu za snímek setrvačnost končí: poloha by se už neměnila viditelně, jen by se mihotaly hrany
-  if (!film && !dr && (Math.abs(setr[0]) > 0.002 || Math.abs(setr[1]) > 0.8)) {
-    kam.cx = mez(-1, 1, kam.cx + setr[0] * dt);
-    kam.cy = mez(DOLE, NAHORE, kam.cy + setr[1] * dt);
+  Lt = Math.min(1, Lt + scaledDt / DURATION);
+  // under a tenth of a pixel per frame the inertia ends: the position would not change visibly any more, only the edges would shimmer
+  if (!film && !dr && (Math.abs(settleRefs[0]) > 0.002 || Math.abs(settleRefs[1]) > 0.8)) {
+    whereTo.cx = clampTo(-1, 1, whereTo.cx + settleRefs[0] * dt);
+    whereTo.cy = clampTo(BOTTOM, TOP, whereTo.cy + settleRefs[1] * dt);
     const u = Math.exp(-dt * 2.6);
-    setr = [setr[0] * u, setr[1] * u];
+    settleRefs = [settleRefs[0] * u, settleRefs[1] * u];
   }
-  // do strany se kamera po puštění usadí na nejbližší sloupec: tam obraz drží jedna svislá řada a při posouvání nahoru a dolů se nemusí skládat
-  if (!film && !dr && Math.abs(setr[0]) <= 0.002)
-    kam.cx = SLOUPY.reduce((a, b) => (Math.abs(b - kam.cx) < Math.abs(a - kam.cx) ? b : a));
-  if (Math.abs(kam.cx - kam.x) < 0.0008 && OKO) kam.x = kam.cx;
+  // sideways the camera settles on the nearest column after release: there a single vertical row holds the picture and it does not have to be put together while moving up and down
+  if (!film && !dr && Math.abs(settleRefs[0]) <= 0.002)
+    whereTo.cx = COLUMNS.reduce((a, b) => (Math.abs(b - whereTo.cx) < Math.abs(a - whereTo.cx) ? b : a));
+  if (Math.abs(whereTo.cx - whereTo.x) < 0.0008 && EYE) whereTo.x = whereTo.cx;
   const k = 1 - Math.exp(-dt * (dr ? 18 : 9)),
-    dx = kam.cx - kam.x,
-    dy = kam.cy - kam.y;
-  pohyb = !film && Math.abs(dx) + Math.abs(dy) * 0.05 > 0.0008;
-  if (pohyb) {
-    stoji = false;
-    const kx = brzda(SLOUPY, kam.x, dx * k, (x) => smiNa(x, kam.y)),
-      ky = brzda(RADY, kam.y, dy * k, (y) => smiNa(kam.x + kx, y));
-    kam.x += kx;
-    kam.y += ky;
-    kam.vx = kx / Math.max(dt, 0.001);
-    kam.vy = ky / Math.max(dt, 0.001);
-  } else kam.vx = kam.vy = 0;
-  if (OKO) {
-    let r = sdt;
+    dx = whereTo.cx - whereTo.x,
+    dy = whereTo.cy - whereTo.y;
+  motionActive = !film && Math.abs(dx) + Math.abs(dy) * 0.05 > 0.0008;
+  if (motionActive) {
+    standing = false;
+    const kx = brake(COLUMNS, whereTo.x, dx * k, (x) => allowedAt(x, whereTo.y)),
+      ky = brake(ROWS, whereTo.y, dy * k, (y) => allowedAt(whereTo.x + kx, y));
+    whereTo.x += kx;
+    whereTo.y += ky;
+    whereTo.vx = kx / Math.max(dt, 0.001);
+    whereTo.vy = ky / Math.max(dt, 0.001);
+  } else whereTo.vx = whereTo.vy = 0;
+  if (EYE) {
+    let r = scaledDt;
     while (r > 1e-4) {
       const d = Math.min(r, 1 / 60);
-      krokZivota(d);
+      lifeStep(d);
       r -= d;
     }
   }
-  if (!film && !H.has('stav') && NAS.scena === '') {
-    svT -= dt;
-    if (svT < 0) {
-      svT = 20;
-      noveSvetlo(9);
-      SVIT = mesNoc();
-      hostNaplanuj();
-      neporNaplanuj();
-      vzacNaplanuj();
+  if (!film && !H.has('state') && SETTINGS.scene === '') {
+    worldT -= dt;
+    if (worldT < 0) {
+      worldT = 20;
+      newLight(9);
+      GLOW = moonNight();
+      hostSchedule();
+      troubleSchedule();
+      rareSchedule();
     }
-    poT -= dt;
-    if (poT < 0) {
-      poT = 1200;
-      pocasi().then(() => noveSvetlo(12));
+    needT -= dt;
+    if (needT < 0) {
+      needT = 1200;
+      fetchWeather().then(() => newLight(12));
     }
   }
-  naT -= dt;
-  if (naT < 0) {
-    naT = 2;
-    nactiNast();
+  atT -= dt;
+  if (atT < 0) {
+    atT = 2;
+    loadSettings();
   }
-  if (!film && hostKdy > 1e8 && !HOST && H.has('stav') && (H.has('zelva') || H.has('manta'))) hostNaplanuj();
-  if (H.has('stav') && (H.has('vzac') || H.has('treni'))) vzacNaplanuj();
-  osaKrok(dt);
-  snimek(sdt);
-  cockyKrok(dt);
-  if (typeof vyzkumKrok == 'function') vyzkumKrok(dt);
-  zvukKrok(sdt);
+  if (!film && hostWhen > 1e8 && !HOST && H.has('state') && (H.has('turtle') || H.has('manta'))) hostSchedule();
+  if (H.has('state') && (H.has('rare') || H.has('spawning'))) rareSchedule();
+  timelineStep(dt);
+  renderFrame(scaledDt);
+  lensStep(dt);
+  if (typeof researchStep == 'function') researchStep(dt);
+  soundStep(scaledDt);
 }
-if (!H.has('stav')) {
-  Ld = podobaTed();
+if (!H.has('state')) {
+  Ld = looksNow();
   L = { ...Ld };
   Lz = L;
-  SVIT = mesNoc();
+  GLOW = moonNight();
 }

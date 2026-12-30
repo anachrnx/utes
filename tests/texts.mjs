@@ -1,78 +1,78 @@
-// Ověří, že kontrola textů hlídá i místní tabulky *_TEXTY v src/*.js: node tests/texts.mjs
-// Chybějící klíč, prázdný text nebo jiný tvar v angličtině musí shodit sestavení.
+// Checks that the text check watches the local tables *_TEXTS in src/*.js too: node tests/texts.mjs
+// A missing key, an empty text or another shape in English has to fail the build.
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { checkTexts, checkLocalTexts, tabulkyVKodu } from '../scripts/texts.mjs';
+import { checkTexts, checkLocalTexts, tablesInCode } from '../scripts/texts.mjs';
 const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '../src');
-const zdroje = Object.fromEntries(
+const sources = Object.fromEntries(
   fs
     .readdirSync(SRC)
     .filter((f) => f.endsWith('.js'))
     .map((f) => [f, fs.readFileSync(path.join(SRC, f), 'utf8')]),
 );
-let chyb = 0;
-const over = (jm, ok, co = '') => {
-  console.log(`${ok ? 'ok   ' : 'CHYBA'} ${jm}${co ? ': ' + co : ''}`);
-  if (!ok) chyb++;
+let errorCount = 0;
+const over = (kind, ok, what = '') => {
+  console.log(`${ok ? 'ok   ' : 'ERROR'} ${kind}${what ? ': ' + what : ''}`);
+  if (!ok) errorCount++;
 };
-const chyba = (soubory) => {
+const error = (fileList) => {
   try {
-    checkLocalTexts(soubory);
+    checkLocalTexts(fileList);
     return '';
   } catch (e) {
     return e.message;
   }
 };
-const sUprav = (f, co) => ({ ...zdroje, [f]: zdroje[f].replace(co[0], co[1]) });
+const sAdjust = (f, what) => ({ ...sources, [f]: sources[f].replace(what[0], what[1]) });
 try {
   checkTexts();
-  over('texty v src/texts.js jsou v obou jazycích', true);
+  over('the texts in src/texts.js are in both languages', true);
 } catch (e) {
-  over('texty v src/texts.js jsou v obou jazycích', false, e.message);
+  over('the texts in src/texts.js are in both languages', false, e.message);
 }
-const jmena = Object.values(zdroje).flatMap((kod) => tabulkyVKodu(kod).map((t) => t.jmeno));
-const ocekavane = [
-  'VYZ_TEXTY',
-  'OSA_TEXTY',
-  'ZASAHY_TEXTY',
-  'VZAC_TEXTY',
-  'ROZ_TEXTY',
-  'NAD_TEXTY',
-  'COCKY_TEXTY',
-  'FILM_TEXTY',
-  'FILMKAM_TEXTY',
+const names = Object.values(sources).flatMap((code) => tablesInCode(code).map((t) => t.name));
+const expected = [
+  'RESEARCH_TEXTS',
+  'TIMELINE_TEXTS',
+  'DISTURBANCE_TEXTS',
+  'RARE_TEXTS',
+  'LAYOUT_TEXTS',
+  'ABOVE_TEXTS',
+  'LENS_TEXTS',
+  'FILM_TEXTS',
+  'FILMCAM_TEXTS',
 ];
 over(
-  'kontrola najde všech devět místních tabulek',
-  ocekavane.every((j) => jmena.includes(j)),
-  jmena.join(', '),
+  'the check finds all nine local tables',
+  expected.every((j) => names.includes(j)),
+  names.join(', '),
 );
-over('současné místní tabulky projdou', !chyba(zdroje));
+over('the current local tables pass', !error(sources));
 {
-  const m = chyba(
-    sUprav('above-water.js', ["en: { nad: 'Above the surface' },", 'en: {},']),
+  const m = error(
+    sAdjust('above-water.js', ["en: { above: 'Above the surface' },", 'en: {},']),
   );
-  over('chybějící klíč v anglické tabulce shodí kontrolu', m.includes('NAD_TEXTY.en.nad: chybí'), m.split('\n')[1]);
+  over('a missing key in the English table fails the check', m.includes('ABOVE_TEXTS.en.above: missing'), m.split('\n')[1]);
 }
 {
-  const m = chyba(sUprav('disturbances.js', ["kratky: 'Warming',\n", '']));
+  const m = error(sAdjust('disturbances.js', ["short: 'Warming',\n", '']));
   over(
-    'chybějící vnořený klíč shodí kontrolu',
-    m.includes('ZASAHY_TEXTY.en.druhy.otepleni.kratky: chybí'),
+    'a missing nested key fails the check',
+    m.includes('DISTURBANCE_TEXTS.en.kinds.warming.short: missing'),
     m.split('\n')[1],
   );
 }
 {
-  const m = chyba(sUprav('above-water.js', ["nad: 'Above the surface'", "nad: '   '"]));
-  over('prázdný text shodí kontrolu', m.includes('NAD_TEXTY.en.nad: prázdný text'), m.split('\n')[1]);
+  const m = error(sAdjust('above-water.js', ["above: 'Above the surface'", "above: '   '"]));
+  over('an empty text fails the check', m.includes('ABOVE_TEXTS.en.above: empty text'), m.split('\n')[1]);
 }
 {
-  const m = chyba(sUprav('above-water.js', ["nad: 'Above the surface'", "nad: () => 'Above the surface'"]));
-  over('jiný tvar v angličtině shodí kontrolu', m.includes('NAD_TEXTY.en.nad: má být text'), m.split('\n')[1]);
+  const m = error(sAdjust('above-water.js', ["above: 'Above the surface'", "above: () => 'Above the surface'"]));
+  over('another shape in English fails the check', m.includes('ABOVE_TEXTS.en.above: should be a text'), m.split('\n')[1]);
 }
 {
-  const m = chyba({ 'x.js': "const X_TEXTY = { cs: { a: 'Ahoj' } };" });
-  over('chybějící anglický jazyk shodí kontrolu', m.includes('X_TEXTY: chybí jazyk en'), m.split('\n')[1]);
+  const m = error({ 'x.js': "const X_TEXTS = { cs: { a: 'Ahoj' } };" });
+  over('a missing English language fails the check', m.includes('X_TEXTS: missing language en'), m.split('\n')[1]);
 }
-process.exit(chyb ? 1 : 0);
+process.exit(errorCount ? 1 : 0);

@@ -1,4 +1,4 @@
-// načte GLB: pozice, normály, uv, indexy, obrázky
+// loads a GLB: positions, normals, uv, indices, images
 import fs from 'fs';
 export function glb(p) {
   const b = fs.readFileSync(p),

@@ -1,11 +1,11 @@
-// Texty z src/texts.js a místních tabulek *_TEXTY pro sestavení a kontrola, že v každém jazyce je všechno: chybějící překlad shodí sestavení.
+// Texts from src/texts.js and the local *_TEXTS tables for the build, and a check that every language has everything: a missing translation fails the build.
 import fs from 'fs';
 import vm from 'vm';
 
 const SRC = new URL('../src/', import.meta.url);
 const read = (file) => fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 const code = read('src/texts.js');
-export const { TEXTY, zvolJazyk } = vm.runInNewContext(code + ';({ TEXTY, zvolJazyk })', {});
+export const { TEXTS, chooseLang } = vm.runInNewContext(code + ';({ TEXTS, chooseLang })', {});
 
 const forms = (v) => (typeof v == 'string' ? [v] : Object.values(v));
 const values = (v) =>
@@ -19,62 +19,62 @@ const values = (v) =>
     .sort()
     .join();
 
-export function checkTexts(texts = TEXTY) {
+export function checkTexts(texts = TEXTS) {
   const errors = [],
     languages = Object.keys(texts),
     keys = [...new Set(languages.flatMap((l) => Object.keys(texts[l])))];
   for (const k of keys) {
     for (const l of languages) {
       const v = texts[l][k];
-      if (v === undefined || forms(v).some((t) => !t.trim())) errors.push(`${l}: chybí ${k}`);
+      if (v === undefined || forms(v).some((t) => !t.trim())) errors.push(`${l}: missing ${k}`);
       else if (typeof v != 'string') {
         const need = new Intl.PluralRules(l).resolvedOptions().pluralCategories;
-        for (const c of need) if (!v[c]) errors.push(`${l}: ${k} nemá tvar ${c}`);
+        for (const c of need) if (!v[c]) errors.push(`${l}: ${k} has no form ${c}`);
       }
     }
     if (languages.every((l) => texts[l][k] !== undefined))
-      if (new Set(languages.map((l) => values(texts[l][k]))).size > 1) errors.push(`${k}: liší se {hodnoty}`);
+      if (new Set(languages.map((l) => values(texts[l][k]))).size > 1) errors.push(`${k}: different {values}`);
   }
-  // klíče, o které si kód říká: napsané celé a ty, které skládá z id v atlasu
+  // keys the code asks for: those written whole and those built from ids in the atlas
   const used = new Set();
   for (const f of fs.readdirSync(SRC))
     for (const [, k] of read('src/' + f).matchAll(/\btx\(\s*'([\w.]+)'\s*[,)]/g)) used.add(k);
   for (const [, k] of read('src/atlas.js').matchAll(/^ {8}k: '(\w+)'/gm))
     for (const n of [`species.${k}`, `atlas.${k}.text`, `atlas.${k}.size`, `atlas.${k}.food`]) used.add(n);
-  for (const k of used) if (!keys.includes(k)) errors.push('chybí klíč ' + k);
-  if (errors.length) throw Error('texty:\n' + errors.join('\n'));
+  for (const k of used) if (!keys.includes(k)) errors.push('missing key ' + k);
+  if (errors.length) throw Error('texts:\n' + errors.join('\n'));
 }
 
-// konec objektového literálu, který začíná na start (znak {); počítá i závorky v šablonách a řetězcích
-function konecObjektu(kod, start) {
+// the end of an object literal that starts at start (the character {); it also counts brackets in templates and strings
+function objectEnd(code, start) {
   let i = start,
-    hloubka = 0;
-  const retezec = (q) => {
+    depth = 0;
+  const stringLit = (q) => {
       i++;
-      while (i < kod.length) {
-        if (kod[i] == '\\') i += 2;
-        else if (kod[i] == q) return i++;
+      while (i < code.length) {
+        if (code[i] == '\\') i += 2;
+        else if (code[i] == q) return i++;
         else i++;
       }
-      throw Error('chybí konec řetězce');
+      throw Error('missing end of string');
     },
-    sablona = () => {
+    template = () => {
       i++;
-      while (i < kod.length) {
-        if (kod[i] == '\\') i += 2;
-        else if (kod[i] == '`') return i++;
-        else if (kod[i] == '$' && kod[i + 1] == '{') {
+      while (i < code.length) {
+        if (code[i] == '\\') i += 2;
+        else if (code[i] == '`') return i++;
+        else if (code[i] == '$' && code[i + 1] == '{') {
           i += 2;
           let d = 1;
           while (d) {
-            const c = kod[i];
-            if (c === undefined) throw Error('chybí konec šablony');
-            if (c == "'" || c == '"') retezec(c);
-            else if (c == '`') sablona();
-            else if (c == '/' && kod[i + 1] == '/') while (i < kod.length && kod[i] != '\n') i++;
-            else if (c == '/' && kod[i + 1] == '*') {
+            const c = code[i];
+            if (c === undefined) throw Error('missing end of template');
+            if (c == "'" || c == '"') stringLit(c);
+            else if (c == '`') template();
+            else if (c == '/' && code[i + 1] == '/') while (i < code.length && code[i] != '\n') i++;
+            else if (c == '/' && code[i + 1] == '*') {
               i += 2;
-              while (i < kod.length && !(kod[i] == '*' && kod[i + 1] == '/')) i++;
+              while (i < code.length && !(code[i] == '*' && code[i + 1] == '/')) i++;
               i += 2;
             } else {
               if (c == '{') d++;
@@ -84,99 +84,99 @@ function konecObjektu(kod, start) {
           }
         } else i++;
       }
-      throw Error('chybí konec šablony');
+      throw Error('missing end of template');
     };
-  while (i < kod.length) {
-    const c = kod[i];
-    if (c == "'" || c == '"') retezec(c);
-    else if (c == '`') sablona();
-    else if (c == '/' && kod[i + 1] == '/') while (i < kod.length && kod[i] != '\n') i++;
-    else if (c == '/' && kod[i + 1] == '*') {
+  while (i < code.length) {
+    const c = code[i];
+    if (c == "'" || c == '"') stringLit(c);
+    else if (c == '`') template();
+    else if (c == '/' && code[i + 1] == '/') while (i < code.length && code[i] != '\n') i++;
+    else if (c == '/' && code[i + 1] == '*') {
       i += 2;
-      while (i < kod.length && !(kod[i] == '*' && kod[i + 1] == '/')) i++;
+      while (i < code.length && !(code[i] == '*' && code[i + 1] == '/')) i++;
       i += 2;
     } else {
-      if (c == '{') hloubka++;
-      else if (c == '}' && --hloubka == 0) return i + 1;
+      if (c == '{') depth++;
+      else if (c == '}' && --depth == 0) return i + 1;
       i++;
     }
   }
-  throw Error('chybí konec objektu');
+  throw Error('missing end of object');
 }
 
-// najde všechny const/let/var NAME_TEXTY = { ... } v kódu a přečte je bez spuštění zbytku souboru
-export function tabulkyVKodu(kod) {
+// finds every const/let/var NAME_TEXTS = { ... } in the code and reads it without running the rest of the file
+export function tablesInCode(code) {
   const out = [];
-  for (const m of kod.matchAll(/\b(?:const|let|var)\s+(\w+_TEXTY)\s*=\s*\{/g)) {
-    const od = m.index + m[0].length - 1,
-      po = konecObjektu(kod, od);
-    out.push({ jmeno: m[1], tabulka: vm.runInNewContext('(' + kod.slice(od, po) + ')', {}) });
+  for (const m of code.matchAll(/\b(?:const|let|var)\s+(\w+_TEXTS)\s*=\s*\{/g)) {
+    const from = m.index + m[0].length - 1,
+      to = objectEnd(code, from);
+    out.push({ name: m[1], table: vm.runInNewContext('(' + code.slice(from, to) + ')', {}) });
   }
   return out;
 }
 
-const jeObjekt = (v) => v && typeof v == 'object' && !Array.isArray(v),
+const isObject = (v) => v && typeof v == 'object' && !Array.isArray(v),
   placeholder = (s) =>
     [...new Set(s.match(/\{\w+\}/g))].sort().join();
 
-function zkontrolujUzel(u, kde, chyby) {
+function checkNode(u, where, errors) {
   if (typeof u == 'string') {
-    if (!u.trim()) chyby.push(`${kde}: prázdný text`);
+    if (!u.trim()) errors.push(`${where}: empty text`);
   } else if (typeof u == 'function') {
-    if (!u.toString().trim()) chyby.push(`${kde}: prázdná funkce`);
-  } else if (jeObjekt(u)) {
-    if (!Object.keys(u).length) chyby.push(`${kde}: prázdný objekt`);
-    for (const k of Object.keys(u)) zkontrolujUzel(u[k], `${kde}.${k}`, chyby);
-  } else chyby.push(`${kde}: neočekávaná hodnota`);
+    if (!u.toString().trim()) errors.push(`${where}: empty function`);
+  } else if (isObject(u)) {
+    if (!Object.keys(u).length) errors.push(`${where}: empty object`);
+    for (const k of Object.keys(u)) checkNode(u[k], `${where}.${k}`, errors);
+  } else errors.push(`${where}: unexpected value`);
 }
 
-function srovnejUzel(a, b, kde, chyby) {
+function compareNode(a, b, where, errors) {
   if (typeof a == 'string') {
-    if (typeof b != 'string') return void chyby.push(`${kde}: má být text`);
-    if (!b.trim()) chyby.push(`${kde}: prázdný text`);
-    if (placeholder(a) != placeholder(b)) chyby.push(`${kde}: liší se {hodnoty}`);
+    if (typeof b != 'string') return void errors.push(`${where}: should be a text`);
+    if (!b.trim()) errors.push(`${where}: empty text`);
+    if (placeholder(a) != placeholder(b)) errors.push(`${where}: different {values}`);
   } else if (typeof a == 'function') {
-    if (typeof b != 'function') chyby.push(`${kde}: má být funkce`);
-  } else if (jeObjekt(a)) {
-    if (!jeObjekt(b)) return void chyby.push(`${kde}: má být objekt`);
+    if (typeof b != 'function') errors.push(`${where}: should be a function`);
+  } else if (isObject(a)) {
+    if (!isObject(b)) return void errors.push(`${where}: should be an object`);
     const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])];
     for (const k of keys) {
-      if (!(k in b)) chyby.push(`${kde}.${k}: chybí`);
-      else if (!(k in a)) chyby.push(`${kde}.${k}: navíc`);
-      else srovnejUzel(a[k], b[k], `${kde}.${k}`, chyby);
+      if (!(k in b)) errors.push(`${where}.${k}: missing`);
+      else if (!(k in a)) errors.push(`${where}.${k}: extra`);
+      else compareNode(a[k], b[k], `${where}.${k}`, errors);
     }
-  } else if (typeof b != typeof a) chyby.push(`${kde}: jiný typ`);
+  } else if (typeof b != typeof a) errors.push(`${where}: different type`);
 }
 
-export function checkLocalTexts(soubory) {
-  const zdroje =
-      soubory || Object.fromEntries(fs.readdirSync(SRC).filter((f) => f.endsWith('.js')).map((f) => [f, read('src/' + f)])),
+export function checkLocalTexts(fileList) {
+  const sources =
+      fileList || Object.fromEntries(fs.readdirSync(SRC).filter((f) => f.endsWith('.js')).map((f) => [f, read('src/' + f)])),
     errors = [];
-  for (const [f, kod] of Object.entries(zdroje)) {
-    let tabulky;
+  for (const [f, code] of Object.entries(sources)) {
+    let tables;
     try {
-      tabulky = tabulkyVKodu(kod);
+      tables = tablesInCode(code);
     } catch (e) {
       errors.push(`${f}: ${e.message}`);
       continue;
     }
-    for (const { jmeno, tabulka } of tabulky) {
-      if (!jeObjekt(tabulka)) {
-        errors.push(`${jmeno}: není objekt`);
+    for (const { name, table } of tables) {
+      if (!isObject(table)) {
+        errors.push(`${name}: is not an object`);
         continue;
       }
-      for (const l of ['cs', 'en']) if (!jeObjekt(tabulka[l])) errors.push(`${jmeno}: chybí jazyk ${l}`);
-      if (!jeObjekt(tabulka.cs)) continue;
-      zkontrolujUzel(tabulka.cs, `${jmeno}.cs`, errors);
-      for (const l of Object.keys(tabulka)) {
+      for (const l of ['cs', 'en']) if (!isObject(table[l])) errors.push(`${name}: missing language ${l}`);
+      if (!isObject(table.cs)) continue;
+      checkNode(table.cs, `${name}.cs`, errors);
+      for (const l of Object.keys(table)) {
         if (l == 'cs') continue;
-        if (!jeObjekt(tabulka[l])) {
-          if (l != 'en') errors.push(`${jmeno}.${l}: není objekt`);
+        if (!isObject(table[l])) {
+          if (l != 'en') errors.push(`${name}.${l}: is not an object`);
           continue;
         }
-        srovnejUzel(tabulka.cs, tabulka[l], `${jmeno}.${l}`, errors);
+        compareNode(table.cs, table[l], `${name}.${l}`, errors);
       }
     }
   }
-  if (errors.length) throw Error('místní texty:\n' + errors.join('\n'));
+  if (errors.length) throw Error('local texts:\n' + errors.join('\n'));
 }

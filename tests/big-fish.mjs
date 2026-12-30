@@ -1,26 +1,26 @@
-// Velké zvíře přes celý obraz: node tests/big-fish.mjs (po npm run build)
-// 1) Na jemném displeji je obraz širší než plátno ryb (1700 bodů). Kanic i manta musí být celí, tedy stejní jako na hrubém displeji.
-// 2) Ježovka na skále za kanicem se nesmí nakreslit přes něj.
+// A large animal across the whole picture: node tests/big-fish.mjs (after npm run build)
+// 1) On a fine display the picture is wider than the fish canvas (1700 pixels). Both the grouper and the manta have to be complete, that is the same as on a coarse display.
+// 2) An urchin on the rock behind the grouper must not be drawn over it.
 import { chromium } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
-import { PREP, ZAC, stranka } from './compare-renderers.mjs';
+import { PREP, BEGIN, page } from './compare-renderers.mjs';
 
-const FILM = JSON.parse(fs.readFileSync(new URL('../data/film-scripts.json', import.meta.url), 'utf8')).scenare.find(
-  (s) => s.id == 'jeden-den',
+const FILM = JSON.parse(fs.readFileSync(new URL('../data/film-scripts.json', import.meta.url), 'utf8')).scripts.find(
+  (s) => s.id == 'one-day',
 );
-const zaber = (scena, id, dil) => {
-  const s = structuredClone(FILM.sceny.find((x) => x.id == scena));
-  s.zabery = s.zabery.slice(0, s.zabery.findIndex((z) => z.id == id) + 1);
+const shot = (scene, id, drawTile) => {
+  const s = structuredClone(FILM.scenes.find((x) => x.id == scene));
+  s.shots = s.shots.slice(0, s.shots.findIndex((z) => z.id == id) + 1);
   return {
-    film: { ...FILM, sceny: [s] },
-    cas: s.zabery.slice(0, -1).reduce((a, z) => a + z.sekund, 0) + s.zabery.at(-1).sekund * dil,
+    film: { ...FILM, scenes: [s] },
+    time: s.shots.slice(0, -1).reduce((a, z) => a + z.seconds, 0) + s.shots.at(-1).seconds * drawTile,
   };
 };
-const k = 'requestAnimationFrame(smycka)})</script>',
-  html = stranka().replace(
+const k = 'requestAnimationFrame(mainLoop)})</script>',
+  html = page().replace(
     k,
-    `{const _s=snimek;window.__sn=(v)=>{snimek=v?_s:()=>{}};window.__krokuj=(d)=>krok(d);window.__dbg=(c)=>eval(c);}` +
+    `{const _s=renderFrame;window.__sn=(v)=>{renderFrame=v?_s:()=>{}};window.__advance=(d)=>step(d);window.__dbg=(c)=>eval(c);}` +
       k,
   ),
   srv = http.createServer((q, r) => {
@@ -29,39 +29,39 @@ const k = 'requestAnimationFrame(smycka)})</script>',
     r.end(r.statusCode == 200 ? html : '');
   });
 await new Promise((r) => srv.listen(0, r));
-let chyb = 0;
-const over = (jm, ok, co) => {
-  console.log(`${ok ? 'ok   ' : 'CHYBA'} ${jm}: ${co}`);
-  if (!ok) chyb++;
+let errorCount = 0;
+const over = (kind, ok, what) => {
+  console.log(`${ok ? 'ok   ' : 'ERROR'} ${kind}: ${what}`);
+  if (!ok) errorCount++;
 };
 const b = await chromium.launch({ args: PREP });
 const W = 1120,
   H = 632;
-// oba displeje jdou stejnými kroky, takže ryby stojí na stejném místě; obrázek se zmenší na 280 × 158 bodů
-async function obraz(jadro, dpr, { film, cas }) {
+// both displays go through the same steps, so the fish stand in the same place; the picture is shrunk to 280 × 158 pixels
+async function picture(engine, dpr, { film, time }) {
   const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: dpr });
   p.setDefaultTimeout(180000);
-  p.on('pageerror', (e) => over('chyba na stránce', false, e.message));
-  await p.addInitScript(ZAC);
-  await p.goto(`http://localhost:${srv.address().port}/?uspora=0${jadro == 'webgl' ? '&webgl' : ''}#dni=60&mer=1`);
-  await p.waitForFunction(() => window.__cekaj && __cekaj() && window.__stav, null, { polling: 100 });
-  // bez WebGPU stránka tiše přejde na WebGL2 a test by zkoušel dvakrát totéž
-  const kdo = await p.evaluate(() => __jadro);
-  if ((kdo == 'WebGPU') != (jadro == 'webgpu')) throw Error(`chci ${jadro}, stránka kreslí přes ${kdo}`);
+  p.on('pageerror', (e) => over('error on the page', false, e.message));
+  await p.addInitScript(BEGIN);
+  await p.goto(`http://localhost:${srv.address().port}/?saving=0${engine == 'webgl' ? '&webgl' : ''}#days=60&scale=1`);
+  await p.waitForFunction(() => window.__wait && __wait() && window.__state, null, { polling: 100 });
+  // without WebGPU the page quietly switches to WebGL2 and the test would try the same thing twice
+  const who = await p.evaluate(() => __engine);
+  if ((who == 'WebGPU') != (engine == 'webgpu')) throw Error(`wanted ${engine}, the page draws through ${who}`);
   const v = await p.evaluate(
-    async ([film, cas]) => {
-      REZISER.spust(film);
+    async ([film, time]) => {
+      DIRECTOR.launch(film);
       __sn(false);
-      for (let i = 0; i < 60 * 60 && REZISER.stav().celkemT < cas; i++) __krokuj(1 / 60);
+      for (let i = 0; i < 60 * 60 && DIRECTOR.state().totalT < time; i++) __advance(1 / 60);
       __sn(true);
-      REZISER.pozastav();
-      // kůže se pečou postupně, bez nich se ryba nekreslí
-      for (let i = 0; i < 400 && !(__dbg('FILM_OBRAZ.strih()') && __dbg('RYBY.every((F) => F.d.kuze !== false)')); i++)
-        await __krok(false);
-      const fot = async () => {
-        for (let i = 0; i < 4; i++) await __krok(false);
+      DIRECTOR.pauseIt();
+      // skins are baked gradually, without them a fish is not drawn
+      for (let i = 0; i < 400 && !(__dbg('FILM_FRAME.cut()') && __dbg('FISH.every((F) => F.d.skin !== false)')); i++)
+        await __step(false);
+      const snap = async () => {
+        for (let i = 0; i < 4; i++) await __step(false);
         const im = new Image();
-        im.src = (await __krok(true))[0];
+        im.src = (await __step(true))[0];
         await im.decode();
         const c = document.createElement('canvas');
         c.width = 280;
@@ -71,44 +71,44 @@ async function obraz(jadro, dpr, { film, cas }) {
         x.drawImage(im, 0, 0, 280, 158);
         return [...x.getImageData(0, 0, 280, 158).data];
       };
-      const s = await fot(),
-        sirka = __dbg('cv.width');
-      __dbg('JEZCI.forEach((j) => ((j.den0 = j.den), (j.den = 1e9)))');
-      const bez = await fot();
-      return { s, bez, sirka };
+      const s = await snap(),
+        width = __dbg('cv.width');
+      __dbg('URCHINS.forEach((j) => ((j.day0 = j.day), (j.day = 1e9)))');
+      const without = await snap();
+      return { s, without, width };
     },
-    [film, cas],
+    [film, time],
   );
   await p.close();
   return v;
 }
-// kolik procent bodů se viditelně liší
-const jine = (a, c) => {
+// what percentage of pixels visibly differs
+const diffPercent = (a, c) => {
   let n = 0;
   for (let i = 0; i < a.length; i += 4)
     if (Math.abs(a[i] - c[i]) + Math.abs(a[i + 1] - c[i + 1]) + Math.abs(a[i + 2] - c[i + 2]) > 110) n++;
   return (n / (a.length / 4)) * 100;
 };
-const ulohy = ['webgl', 'webgpu'].flatMap((j) => [
-  ['kanic', j, zaber('cistici-stanice', 'z15', 0.8)],
-  ['manta', j, zaber('navstevnik', 'z20', 0.4)],
+const tasksList = ['webgl', 'webgpu'].flatMap((j) => [
+  ['grouper', j, shot('cleaners-station', 'z15', 0.8)],
+  ['manta', j, shot('visitor', 'z20', 0.4)],
 ]);
 try {
-  for (const [jm, j, z] of ulohy) {
-    const [hruby, jemny] = await Promise.all([obraz(j, 1, z), obraz(j, 2, z)]);
-    const r = jine(hruby.s, jemny.s);
+  for (const [kind, j, z] of tasksList) {
+    const [coarse, fine] = await Promise.all([picture(j, 1, z), picture(j, 2, z)]);
+    const r = diffPercent(coarse.s, fine.s);
     over(
-      `${jm} (${j}) je na jemném displeji celý`,
-      jemny.sirka > 1700 && r < 4,
-      `plátno ${jemny.sirka}, liší se ${r.toFixed(2)} % bodů`,
+      `${kind} (${j}) is complete on a fine display`,
+      fine.width > 1700 && r < 4,
+      `canvas ${fine.width}, different ${r.toFixed(2)} % of pixels`,
     );
-    if (jm == 'kanic') {
-      const e = Math.max(jine(hruby.s, hruby.bez), jine(jemny.s, jemny.bez));
-      over(`ježovka za kanicem (${j}) přes něj neprosvítá`, e < 0.15, `liší se ${e.toFixed(2)} % bodů`);
+    if (kind == 'grouper') {
+      const e = Math.max(diffPercent(coarse.s, coarse.without), diffPercent(fine.s, fine.without));
+      over(`the urchin behind the grouper (${j}) does not show through it`, e < 0.15, `different ${e.toFixed(2)} % of pixels`);
     }
   }
 } finally {
   await b.close();
   srv.close();
 }
-process.exit(chyb ? 1 : 0);
+process.exit(errorCount ? 1 : 0);

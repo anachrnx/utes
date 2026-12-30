@@ -1,8 +1,8 @@
 {
-  "nazev": "Po úniku ryba do dvou vteřin zpomalí",
-  "adresa": "lab=ryba:klipka&stav=utek&start=-3,0,1&cil=3,0,1&semeno=1",
-  "sekund": 2,
-  "meze": {
-    "klid": 8
+  "title": "After an escape the fish slows down within two seconds",
+  "address": "lab=fish:butterflyfish&state=flee&start=-3,0,1&target=3,0,1&seed=1",
+  "seconds": 2,
+  "bounds": {
+    "calm": 8
   }
 }

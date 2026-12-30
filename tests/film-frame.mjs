@@ -1,5 +1,5 @@
-// Rámec filmu v prohlížeči: spuštění z přepínače režimů a z #film, pauza při odchodu z aplikace, displej, který nezhasne,
-// a návrat do režimu i uloženého postupu, ze kterých hráč odešel. node tests/film-frame.mjs (po npm run build)
+// Frame of the film in the browser: starting from the mode switch and from #film, pause when leaving the app, a display that does not go dark,
+// and the return to the mode and saved progress the player left. node tests/film-frame.mjs (after npm run build)
 import { chromium } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
@@ -12,223 +12,223 @@ const HTML = fs.readFileSync(new URL('../utes-web.html', import.meta.url), 'utf8
     r.end(r.statusCode == 200 ? HTML : '');
   });
 await new Promise((r) => srv.listen(0, r));
-const OBRAZKY = process.env.OBRAZKY; // složka na snímky ke kontrole okem
-let chyb = 0;
-const over = (jm, ok, co = '') => {
-  console.log(`${ok ? 'ok   ' : 'CHYBA'} ${jm}${co ? ': ' + (typeof co == 'string' ? co : JSON.stringify(co)) : ''}`);
-  if (!ok) chyb++;
+const SCREENSHOTS = process.env.SCREENSHOTS; // a folder for pictures to be checked by eye
+let errorCount = 0;
+const over = (kind, ok, what = '') => {
+  console.log(`${ok ? 'ok   ' : 'ERROR'} ${kind}${what ? ': ' + (typeof what == 'string' ? what : JSON.stringify(what)) : ''}`);
+  if (!ok) errorCount++;
 };
-// Zámek displeje počítá, kolik jich drží. __odmitni napodobí prohlížeč, který čeká na klepnutí
-const ATRAPY = () => {
-  window.__drzi = 0;
+// The display lock counts how many are held. __refuse imitates a browser that waits for a tap
+const MOCKS = () => {
+  window.__held = 0;
   Object.defineProperty(navigator, 'wakeLock', {
     value: {
       async request() {
-        if (window.__odmitni) throw new DOMException('', 'NotAllowedError');
-        __drzi++;
-        const z = { released: false, async release() { if (!z.released) { z.released = true; __drzi--; } } };
-        window.__zamek = z;
+        if (window.__reject) throw new DOMException('', 'NotAllowedError');
+        __held++;
+        const z = { released: false, async release() { if (!z.released) { z.released = true; __held--; } } };
+        window.__lock = z;
         return z;
       },
     },
   });
-  let skryto = false;
-  Object.defineProperty(document, 'hidden', { get: () => skryto });
-  window.__skryj = async (s) => {
-    skryto = s;
-    if (s && window.__zamek) await __zamek.release(); // skryté stránce zámek bere sám prohlížeč
+  let hiddenBy = false;
+  Object.defineProperty(document, 'hidden', { get: () => hiddenBy });
+  window.__hide = async (s) => {
+    hiddenBy = s;
+    if (s && window.__lock) await __lock.release(); // the browser itself takes the lock from a hidden page
     document.dispatchEvent(new Event('visibilitychange'));
   };
 };
 const b = await chromium.launch({ args: PREP });
-const otevri = async (hash, vp, priprav) => {
+const open = async (hash, vp, prepareFish) => {
   const c = await b.newContext({ viewport: vp, locale: 'cs-CZ', hasTouch: true });
-  await c.addInitScript(ATRAPY);
-  if (priprav) await c.addInitScript(priprav);
+  await c.addInitScript(MOCKS);
+  if (prepareFish) await c.addInitScript(prepareFish);
   const p = await c.newPage();
-  p.chyby = [];
-  p.on('pageerror', (e) => p.chyby.push(e.message));
+  p.errors = [];
+  p.on('pageerror', (e) => p.errors.push(e.message));
   await p.goto(`http://localhost:${srv.address().port}/#${hash}`);
-  await p.waitForFunction(() => window.REZISER && !document.getElementById('load'), null, { polling: 200, timeout: 90000 }).catch(() => {});
+  await p.waitForFunction(() => window.DIRECTOR && !document.getElementById('load'), null, { polling: 200, timeout: 90000 }).catch(() => {});
   await p.waitForTimeout(1500);
-  p.stav = () =>
+  p.state = () =>
     p.evaluate(() => {
-      const s = REZISER.stav();
-      return { bezi: s.bezi, pauza: s.pauza, t: s.celkemT, id: s.scenarId, drzi: __drzi };
+      const s = DIRECTOR.state();
+      return { running: s.running, pause: s.pause, t: s.totalT, id: s.scriptId, holds: __held };
     });
-  p.lista = () => p.isVisible('#film-pauza');
-  p.foto = (jm) => OBRAZKY && p.screenshot({ path: `${OBRAZKY}/${jm}.png` });
+  p.bar = () => p.isVisible('#film-pause');
+  p.photo = (kind) => SCREENSHOTS && p.screenshot({ path: `${SCREENSHOTS}/${kind}.png` });
   return p;
 };
-const videt = (p) =>
+const visible = (p) =>
   p.evaluate(() =>
-    ['pn', 'vyzkum', 'vyzkum-panel', 'bok-skr', 'volna-kamera', 'creature-card', 'vyzkum-osa'].filter((i) =>
+    ['pn', 'research', 'research-panel', 'side-hide', 'free-camera', 'creature-card', 'research-timeline'].filter((i) =>
       document.getElementById(i)?.checkVisibility(),
     ),
   );
-const uloz = (p) => p.evaluate(() => JSON.stringify([localStorage.getItem('utes'), localStorage.getItem('utes-panel')]));
+const save = (p) => p.evaluate(() => JSON.stringify([localStorage.getItem('utes'), localStorage.getItem('utes-panel')]));
 
 try {
-  for (const [jm, vp] of [
-    ['uzky', { width: 466, height: 678 }],
-    ['siroky', { width: 951, height: 537 }],
+  for (const [kind, vp] of [
+    ['narrow', { width: 466, height: 678 }],
+    ['wideLayout', { width: 951, height: 537 }],
   ]) {
-    const p = await otevri('stav=0&dni=60&panel=1', vp, () => {
-      if (!localStorage.getItem('utes-panel')) localStorage.setItem('utes-panel', JSON.stringify({ rezim: 'vyzkum' }));
+    const p = await open('state=0&days=60&panel=1', vp, () => {
+      if (!localStorage.getItem('utes-panel')) localStorage.setItem('utes-panel', JSON.stringify({ mode: 'research' }));
     });
-    const videtPred = await videt(p),
-      ulozPred = await uloz(p);
+    const seenBefore = await visible(p),
+      saveBefore = await save(p);
     await p.click('#pb');
     await p.waitForTimeout(700);
-    await p.foto(jm + '-menu');
-    over(`${jm}: přepínač nabízí Film`, await p.isVisible('#p_rez label[data-rezim=film]'));
-    await p.click('#p_rez label[data-rezim=film]');
+    await p.photo(kind + '-menu');
+    over(`${kind}: the switch offers the Film`, await p.isVisible('#p_mode label[data-mode=film]'));
+    await p.click('#p_mode label[data-mode=film]');
     await p.waitForTimeout(1500);
-    let s = await p.stav();
-    over(`${jm}: Film z přepínače spustí celý film`, s.bezi && s.t > 0 && s.id == 'jeden-den', s);
-    const videtBehem = await videt(p);
-    over(`${jm}: během filmu není vidět menu ani Výzkum`, videtBehem.length == 0, videtBehem);
-    over(`${jm}: displej je během filmu držený`, s.drzi == 1);
-    over(`${jm}: film začíná bez lišty`, !(await p.lista()));
-    await p.foto(jm + '-film');
+    let s = await p.state();
+    over(`${kind}: Film in the switch starts the whole film`, s.running && s.t > 0 && s.id == 'one-day', s);
+    const seenDuring = await visible(p);
+    over(`${kind}: neither the menu nor Research is visible during the film`, seenDuring.length == 0, seenDuring);
+    over(`${kind}: the display is held during the film`, s.holds == 1);
+    over(`${kind}: the film starts without the bar`, !(await p.bar()));
+    await p.photo(kind + '-film');
 
-    await p.evaluate(() => __skryj(true));
-    s = await p.stav();
-    over(`${jm}: odchod z aplikace film pozastaví`, s.pauza && s.drzi == 0, s);
-    await p.evaluate(() => __skryj(false));
+    await p.evaluate(() => __hide(true));
+    s = await p.state();
+    over(`${kind}: leaving the app pauses the film`, s.pause && s.holds == 0, s);
+    await p.evaluate(() => __hide(false));
     await p.waitForTimeout(500);
-    const s2 = await p.stav();
-    over(`${jm}: po návratu film čeká na hráče a displej smí zhasnout`, s2.pauza && s2.t == s.t && s2.drzi == 0, s2);
+    const s2 = await p.state();
+    over(`${kind}: after returning the film waits for the player and the display may go dark`, s2.pause && s2.t == s.t && s2.holds == 0, s2);
     await p.waitForTimeout(4600);
-    over(`${jm}: při pauze lišta zůstává`, await p.lista());
-    await p.foto(jm + '-pauza');
-    await p.click('#film-pauza');
+    over(`${kind}: the bar stays during a pause`, await p.bar());
+    await p.photo(kind + '-pause');
+    await p.click('#film-pause');
     await p.waitForTimeout(500);
-    s = await p.stav();
-    over(`${jm}: Pokračovat film rozjede a displej zase drží`, !s.pauza && s.t > s2.t && s.drzi == 1, s);
+    s = await p.state();
+    over(`${kind}: Continue starts the film again and holds the display`, !s.pause && s.t > s2.t && s.holds == 1, s);
 
-    await p.click('#film-konec');
+    await p.click('#film-exit');
     await p.waitForTimeout(100);
-    over(`${jm}: odchod nejdřív zakryje třpyt, film ještě běží`, (await p.stav()).bezi && (await p.isVisible('#film-zpet')));
+    over(`${kind}: leaving is first covered by the glitter, the film still runs`, (await p.state()).running && (await p.isVisible('#film-back')));
     await p.waitForTimeout(600);
-    s = await p.stav();
-    const po = await p.evaluate(() => [
-      document.documentElement.dataset.rezim,
-      document.querySelector('#p_rez input:checked').value,
+    s = await p.state();
+    const needState = await p.evaluate(() => [
+      document.documentElement.dataset.mode,
+      document.querySelector('#p_mode input:checked').value,
       document.getElementById('pn').dataset.z,
       document.activeElement.id,
     ]);
-    over(`${jm}: po filmu se vrátí Výzkum, menu je zavřené a displej volný`, !s.bezi && s.drzi == 0 && po.join() == 'vyzkum,vyzkum,1,pb', po);
-    const videtPo = await videt(p);
-    over(`${jm}: po filmu je vidět totéž co před ním`, videtPo.join() == videtPred.join(), [videtPred, videtPo]);
-    over(`${jm}: uložený postup a nastavení se nezměnily`, (await uloz(p)) == ulozPred);
+    over(`${kind}: after the film Research is back, the menu is closed and the display is free`, !s.running && s.holds == 0 && needState.join() == 'research,research,1,pb', needState);
+    const seenAfter = await visible(p);
+    over(`${kind}: after the film the same is visible as before it`, seenAfter.join() == seenBefore.join(), [seenBefore, seenAfter]);
+    over(`${kind}: the saved progress and settings have not changed`, (await save(p)) == saveBefore);
     await p.waitForTimeout(1500);
-    over(`${jm}: třpyt po odchodu zmizí`, (await p.locator('#film-zpet').count()) == 0);
-    over(`${jm}: bez chyb`, !p.chyby.length, p.chyby);
+    over(`${kind}: the glitter disappears after leaving`, (await p.locator('#film-back').count()) == 0);
+    over(`${kind}: without errors`, !p.errors.length, p.errors);
     await p.context().close();
   }
-  // Film spuštěný při prohlížení historie: hráč se vrátí do živého útesu, ne do prohlíženého dne
+  // A film started while browsing the history: the player returns to the live reef, not to the day being browsed
   {
-    const p = await otevri('stav=0&dni=60&panel=1&rezim=vyzkum', { width: 951, height: 537 });
-    const zpet = () => p.evaluate(() => document.getElementById('osa_ted').dataset.zpet);
+    const p = await open('state=0&days=60&panel=1&mode=research', { width: 951, height: 537 });
+    const back = () => p.evaluate(() => document.getElementById('timeline_now').dataset.back);
     await p.evaluate(() => {
-      const o = document.getElementById('osa_pos');
+      const o = document.getElementById('timeline_pos');
       o.value = 20;
       o.dispatchEvent(new Event('input', { bubbles: true }));
     });
     await p.waitForTimeout(500);
-    const pred = await zpet();
-    await p.evaluate(() => document.querySelector('#p_rez input[value=film]').click());
+    const front = await back();
+    await p.evaluate(() => document.querySelector('#p_mode input[value=film]').click());
     await p.waitForTimeout(700);
-    const bezi = (await p.stav()).bezi;
+    const running = (await p.state()).running;
     await p.keyboard.press('Escape');
     await p.waitForTimeout(700);
-    const po = [pred, bezi, await zpet(), await p.evaluate(() => document.getElementById('osa_pos').value)];
-    over('film z prohlížené historie vrátí živý útes', po.join() == '1,true,0,60' && !p.chyby.length, [po, p.chyby]);
+    const needState = [front, running, await back(), await p.evaluate(() => document.getElementById('timeline_pos').value)];
+    over('a film from the browsed history returns the live reef', needState.join() == '1,true,0,60' && !p.errors.length, [needState, p.errors]);
     await p.context().close();
   }
-  // Klávesnice: šipka vybere Film, držená šipka ho nepřeskakuje, Esc ho ukončí
+  // Keyboard: the arrow picks Film, a held arrow does not skip it, Esc ends it
   {
-    const p = await otevri('stav=0&dni=60&panel=1', { width: 951, height: 537 });
+    const p = await open('state=0&days=60&panel=1', { width: 951, height: 537 });
     await p.click('#pb');
     await p.waitForTimeout(700);
-    await p.focus('#p_rez input[value=vyzkum]');
+    await p.focus('#p_mode input[value=research]');
     await p.keyboard.down('ArrowRight');
     await p.keyboard.down('ArrowRight');
     await p.keyboard.down('ArrowRight');
     await p.keyboard.up('ArrowRight');
-    const sc = await p.evaluate(() => [REZISER.stav().bezi, REZISER.stav().scenaIndex]);
-    over('šipka v přepínači spustí film od začátku', sc.join() == 'true,0', sc);
+    const sc = await p.evaluate(() => [DIRECTOR.state().running, DIRECTOR.state().sceneIndex]);
+    over('the arrow in the switch starts the film from the beginning', sc.join() == 'true,0', sc);
     await p.keyboard.press('Escape');
     await p.waitForTimeout(700);
-    over('Esc film ukončí', !(await p.stav()).bezi);
+    over('Esc ends the film', !(await p.state()).running);
     await p.context().close();
   }
-  // Lišta: klepnutí ji ukáže a zase schová, sama zmizí po čtyřech vteřinách, klávesnice ji vyvolá
+  // Bar: a tap shows and hides it, it disappears by itself after four seconds, the keyboard brings it back
   {
-    const p = await otevri('panel=1&film=jeden-den', { width: 466, height: 678 });
-    const klepni = async () => {
+    const p = await open('panel=1&film=one-day', { width: 466, height: 678 });
+    const tapOnce = async () => {
       await p.touchscreen.tap(233, 200);
       await p.waitForTimeout(500);
-      return p.lista();
+      return p.bar();
     };
-    const klep = [await p.lista(), await klepni(), await klepni()];
-    over('lišta je schovaná, klepnutí ji ukáže a druhé schová', klep.join() == 'false,true,false' && !(await p.stav()).pauza, klep);
-    // klepnutí tam, kde je tlačítko schované, film nesmí ukončit
-    const kde = await p.evaluate(() => {
-      const o = document.getElementById('film-konec').getBoundingClientRect();
+    const taps = [await p.bar(), await tapOnce(), await tapOnce()];
+    over('the bar is hidden, a tap shows it and another one hides it', taps.join() == 'false,true,false' && !(await p.state()).pause, taps);
+    // a tap where a hidden button is must not end the film
+    const where = await p.evaluate(() => {
+      const o = document.getElementById('film-exit').getBoundingClientRect();
       return [o.x + o.width / 2, o.y + o.height / 2];
     });
-    await p.touchscreen.tap(...kde);
+    await p.touchscreen.tap(...where);
     await p.waitForTimeout(500);
-    over('klepnutí na schované tlačítko lištu jen ukáže', (await p.stav()).bezi && (await p.lista()));
+    over('a tap on a hidden button only shows the bar', (await p.state()).running && (await p.bar()));
     await p.waitForTimeout(2500);
-    const drzi = await p.lista();
+    const holds = await p.bar();
     await p.waitForTimeout(2200);
-    over('lišta sama zmizí po čtyřech vteřinách', drzi && !(await p.lista()), drzi);
+    over('the bar disappears by itself after four seconds', holds && !(await p.bar()), holds);
     await p.keyboard.press('Tab');
     await p.waitForTimeout(300);
-    const tab = [await p.lista(), await p.evaluate(() => document.activeElement.id)];
-    over('Tab lištu vyvolá a vybere pauzu', tab.join() == 'true,film-pauza', tab);
+    const tab = [await p.bar(), await p.evaluate(() => document.activeElement.id)];
+    over('Tab brings the bar back and picks pause', tab.join() == 'true,film-pause', tab);
     await p.keyboard.press('Space');
     await p.waitForTimeout(4600);
-    over('mezerník film pozastaví a lišta zůstane', (await p.stav()).pauza && (await p.lista()));
+    over('space pauses the film and the bar stays', (await p.state()).pause && (await p.bar()));
     await p.keyboard.press('Space');
     await p.waitForTimeout(300);
-    over('mezerník film zase rozjede', !(await p.stav()).pauza);
+    over('space starts the film again', !(await p.state()).pause);
     await p.keyboard.press('Escape');
     await p.waitForTimeout(700);
-    over('Esc ukončí film i s lištou', !(await p.stav()).bezi && !(await p.lista()));
-    over('lišta: bez chyb', !p.chyby.length, p.chyby);
+    over('Esc ends the film together with the bar', !(await p.state()).running && !(await p.bar()));
+    over('bar: no errors', !p.errors.length, p.errors);
     await p.context().close();
   }
-  // Adresa #film: prohlížeč displej nejdřív nepodrží, protože ještě nikdo neklepl
+  // Address #film: the browser does not hold the display at first because nobody has tapped yet
   {
-    const p = await otevri('panel=1&film=jeden-den', { width: 466, height: 678 }, () => (window.__odmitni = true));
-    let s = await p.stav();
-    over('#film spustí film sám', s.bezi && s.id == 'jeden-den' && s.drzi == 0, s);
-    await p.evaluate(() => (window.__odmitni = false));
+    const p = await open('panel=1&film=one-day', { width: 466, height: 678 }, () => (window.__reject = true));
+    let s = await p.state();
+    over('#film starts the film by itself', s.running && s.id == 'one-day' && s.holds == 0, s);
+    await p.evaluate(() => (window.__reject = false));
     await p.mouse.click(233, 200);
     await p.waitForTimeout(200);
-    s = await p.stav();
-    over('první klepnutí displej podrží', s.bezi && s.drzi == 1, s);
-    over('#film: bez chyb', !p.chyby.length, p.chyby);
+    s = await p.state();
+    over('the first tap holds the display', s.running && s.holds == 1, s);
+    over('#film: without errors', !p.errors.length, p.errors);
     await p.context().close();
   }
-  // Odchod ještě dobíhá, film mezitím skončil sám a hráč pustil další: ten se nesmí ukončit s ním
+  // Leaving is still finishing, the film ended by itself meanwhile and the player started another one: that one must not end with it
   {
-    const p = await otevri('stav=0&dni=60&panel=1&film=jeden-den', { width: 951, height: 537 });
+    const p = await open('state=0&days=60&panel=1&film=one-day', { width: 951, height: 537 });
     await p.evaluate(() => {
-      document.getElementById('film-konec').click();
-      REZISER.ukonci();
-      REZISER.spust('pilot');
+      document.getElementById('film-exit').click();
+      DIRECTOR.stop();
+      DIRECTOR.launch('pilot');
     });
     await p.waitForTimeout(2000);
-    const s = await p.stav();
-    over('odchod z jednoho filmu neukončí další', s.bezi && s.id == 'pilot' && (await p.locator('#film-zpet').count()) == 0, s);
+    const s = await p.state();
+    over('leaving one film does not end the next', s.running && s.id == 'pilot' && (await p.locator('#film-back').count()) == 0, s);
     await p.context().close();
   }
-  // iPhone Duo: útes je vidět i pod ovládáním Safari, takže stmívačka musí krýt celé plátno, ne jen okno stránky
+  // iPhone Duo: the reef is visible under the Safari controls too, so the dimmer has to cover the whole canvas, not only the page window
   {
     const c = await b.newContext({
       viewport: { width: 382, height: 580 },
@@ -239,43 +239,43 @@ try {
     });
     const p = await c.newPage();
     await p.goto(`http://localhost:${srv.address().port}/#panel=1&film=pilot`);
-    await p.waitForFunction(() => window.REZISER && REZISER.stav().bezi, null, { polling: 200, timeout: 90000 });
+    await p.waitForFunction(() => window.DIRECTOR && DIRECTOR.state().running, null, { polling: 200, timeout: 90000 });
     const duo = await p.evaluate(async () => {
       const r = (q) => {
         const o = document.querySelector(q).getBoundingClientRect();
         return [o.left, o.top, o.width, o.height].map(Math.round).join();
       };
-      const clona = r('#film-clona');
-      document.getElementById('film-konec').click();
-      return { duo: document.documentElement.classList.contains('duo'), platno: r('canvas'), clona, zpet: r('#film-zpet') };
+      const curtain = r('#film-curtain');
+      document.getElementById('film-exit').click();
+      return { duo: document.documentElement.classList.contains('duo'), canvas: r('canvas'), curtain, back: r('#film-back') };
     });
-    over('Duo: stmívačka i třpyt kryjí celé plátno', duo.duo && duo.platno == duo.clona && duo.platno == duo.zpet, duo);
+    over('Duo: the dimmer and the glitter cover the whole canvas', duo.duo && duo.canvas == duo.curtain && duo.canvas == duo.back, duo);
     await c.close();
   }
-  // Závěr: útes se vymění pod bílou, film sám skončí ve hře bez třpytu a bez skoku obrazu
+  // Ending: the reef is exchanged under white, the film ends in the game by itself without glitter and without a jump of the picture
   {
-    const p = await otevri('stav=0&dni=60&panel=1&film=jeden-den', { width: 951, height: 537 });
-    const bila = await p.evaluate(async () => {
-      while (REZISER.stav().scenaId != 'navrat') REZISER.preskocScenu();
-      let kryt = -1;
-      while (REZISER.stav().scenaId == 'navrat') {
-        const c = document.querySelector('#film-clona');
-        kryt = +getComputedStyle(c).opacity;
+    const p = await open('state=0&days=60&panel=1&film=one-day', { width: 951, height: 537 });
+    const white = await p.evaluate(async () => {
+      while (DIRECTOR.state().sceneId != 'return') DIRECTOR.skipScene();
+      let cover = -1;
+      while (DIRECTOR.state().sceneId == 'return') {
+        const c = document.querySelector('#film-curtain');
+        cover = +getComputedStyle(c).opacity;
         await new Promise(requestAnimationFrame);
       }
-      return kryt;
+      return cover;
     });
-    over('útes se vymění pod bílou', bila > 0.9, bila);
-    await p.waitForFunction(() => !REZISER.stav().bezi, null, { polling: 50, timeout: 40000 });
+    over('the reef is exchanged under white', white > 0.9, white);
+    await p.waitForFunction(() => !DIRECTOR.state().running, null, { polling: 50, timeout: 40000 });
     await p.waitForTimeout(800);
-    const s = await p.stav();
-    over('film skončí sám ve hře', !s.bezi && s.drzi == 0 && !(await p.lista()) && (await p.locator('#film-zpet').count()) == 0, s);
-    over('závěr: bez chyb', !p.chyby.length, p.chyby);
-    await p.foto('po-filmu');
+    const s = await p.state();
+    over('the film ends in the game by itself', !s.running && s.holds == 0 && !(await p.bar()) && (await p.locator('#film-back').count()) == 0, s);
+    over('ending: no errors', !p.errors.length, p.errors);
+    await p.photo('after-film');
     await p.context().close();
   }
 } finally {
   await b.close();
   srv.close();
 }
-process.exit(chyb ? 1 : 0);
+process.exit(errorCount ? 1 : 0);

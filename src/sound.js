@@ -1,103 +1,103 @@
-// ---------- zvuk: všechno se počítá, nic se nestahuje; ve výchozím stavu ticho
-// hlasC hlasitost útesu a efektů, hudC hlasitost hudby, obojí tak, jak právě hrají; hlasH a hudH si nastavil hráč.
-// zvukUkaz dá panelu vědět, že je přepnula klávesa m, zvukStav filmu, že prohlížeč zvuk pustil nebo zastavil
+// ---------- sound: everything is computed, nothing is downloaded; silence by default
+// voiceTarget is the volume of the reef and effects, musicTarget the volume of music, both as they play right now; the player has set voiceH and musicH.
+// soundShow tells the panel that the m key has switched them, soundState tells the film that the browser has allowed or stopped the sound
 let AU = null,
-  AKON = null,
-  tichoT = 0,
-  hlasC = 0,
-  hudC = 0,
-  hlasH = 0,
-  hudH = 0,
-  filmZvuk = null, // null = film neběží, jinak 'hraje', 'ticho' (ztlumený) nebo 'stoji' (pauza)
-  zvukUkaz = () => {},
-  zvukStav = () => {};
-// film hraje i hráči, který má útes ztlumený, a hudba v něm vede nad šuměním útesu; jinak drží jeho hlasitosti
-const FILM_HLAS = 0.2,
-  FILM_HUD = 0.75,
-  VEN = 0.57;
-const zvukHraje = () => (hlasC || hudC) && !document.hidden && filmZvuk != 'stoji',
-  zvukBezi = () => !!AU && AU.a.state == 'running',
-  // iPhone bere Web Audio jako vedlejší zvuk a přepínač tichého režimu ho umlčí; „playback“ z něj udělá přehrávač.
-  // Jen když má něco hrát: přehrávač zastaví hudbu z jiných aplikací
-  zvukRezim = (t) => {
+  ACTX = null,
+  silenceT = 0,
+  voiceTarget = 0,
+  musicTarget = 0,
+  voiceH = 0,
+  musicH = 0,
+  filmSound = null, // null = no film is running, otherwise 'playing', 'silence' (muted) or 'still'
+  soundShow = () => {},
+  soundState = () => {};
+// the film plays even for a player who has the reef muted, and music leads over the murmur of the reef in it; otherwise it keeps their volumes
+const FILM_VOICE = 0.2,
+  FILM_MUSIC_GAIN = 0.75,
+  OUT_DIR = 0.57;
+const soundPlaying = () => (voiceTarget || musicTarget) && !document.hidden && filmSound != 'still',
+  soundRunning = () => !!AU && AU.a.state == 'running',
+  // the iPhone treats Web Audio as a secondary sound and the silent mode switch mutes it; "playback" makes it a player.
+  // Only when there is something to play: a player stops music from other apps
+  soundMode = (t) => {
     try {
       if (navigator.audioSession) navigator.audioSession.type = t;
     } catch (e) {}
   },
-  zvukKontext = () => {
-    if (!AKON) {
-      AKON = new AudioContext({ latencyHint: 'playback' });
-      AKON.onstatechange = () => zvukStav();
+  soundContext = () => {
+    if (!ACTX) {
+      ACTX = new AudioContext({ latencyHint: 'playback' });
+      ACTX.onstatechange = () => soundState();
     }
-    return AKON;
+    return ACTX;
   },
-  // tah po táhle iPhone nepovažuje za dotek, který smí pustit zvuk, proto se zvuk odemkne už klepnutím, které otevírá menu
-  zvukOdemkni = () => {
-    const a = zvukKontext();
+  // the iPhone does not count a slider drag as a touch that may start sound, so sound is unlocked by the tap that opens the menu
+  soundUnlock = () => {
+    const a = soundContext();
     if (a.state != 'running')
       a.resume()
-        .then(() => zvukHraje() || a.suspend())
+        .then(() => soundPlaying() || a.suspend())
         .catch(() => {});
   },
-  zvukPust = () => {
-    if (!zvukHraje()) return;
-    zvukRezim('playback');
-    if (!AU) zvukZaloz();
-    zvukVen(VEN);
-    AU.a.resume().catch(() => {}); // i když zrovna běží: mohlo by dobíhat uspání
+  soundPlay = () => {
+    if (!soundPlaying()) return;
+    soundMode('playback');
+    if (!AU) soundCreate();
+    soundOut(OUT_DIR);
+    AU.a.resume().catch(() => {}); // even when it is running right now: a suspend might still be finishing
   },
-  zvukVen = (v) => {
-    if (!AU || AU.venCil == v) return;
-    AU.venCil = v;
-    AU.ven.gain.setTargetAtTime(v, AU.a.currentTime, 0.07);
+  soundOut = (v) => {
+    if (!AU || AU.outTarget == v) return;
+    AU.outTarget = v;
+    AU.out.gain.setTargetAtTime(v, AU.a.currentTime, 0.07);
   },
-  zvukSpocti = () => {
-    const zFilmu = filmZvuk && !hlasH && !hudH;
-    hlasC = filmZvuk == 'ticho' ? 0 : zFilmu ? FILM_HLAS : hlasH;
-    hudC = filmZvuk == 'ticho' ? 0 : zFilmu ? FILM_HUD : hudH;
-    zvukPust();
+  soundCompute = () => {
+    const fromFilm = filmSound && !voiceH && !musicH;
+    voiceTarget = filmSound == 'silence' ? 0 : fromFilm ? FILM_VOICE : voiceH;
+    musicTarget = filmSound == 'silence' ? 0 : fromFilm ? FILM_MUSIC_GAIN : musicH;
+    soundPlay();
   },
-  zvukHlas = (v) => {
-    hlasH = v / 100;
-    zvukSpocti();
+  soundVolume = (v) => {
+    voiceH = v / 100;
+    soundCompute();
   },
-  hudbaHlas = (v) => {
-    hudH = v / 100;
-    zvukSpocti();
+  musicVolume = (v) => {
+    musicH = v / 100;
+    soundCompute();
   },
-  // Zvuk filmu: nastavení hráče nemění, po filmu (null) platí zase ono
-  zvukFilm = (stav) => {
-    if (filmZvuk === stav) return;
-    filmZvuk = stav;
-    zvukSpocti();
-    if (stav != 'ticho' && stav != 'stoji') return;
-    zvukVen(0); // hned, ne až za pár vteřin jako při stažení táhla
-    if (stav == 'stoji')
+  // Sound of the film: it does not change the player's setting, after the film (null) that one holds again
+  soundFilm = (state) => {
+    if (filmSound === state) return;
+    filmSound = state;
+    soundCompute();
+    if (state != 'silence' && state != 'still') return;
+    soundOut(0); // right away, not after a few seconds as when the slider is pulled down
+    if (state == 'still')
       setTimeout(() => {
-        if (filmZvuk != 'stoji' || !AU) return;
-        AU.a.suspend().catch(() => {}); // hudba po pauze naváže tam, kde přestala
-        zvukRezim('auto');
+        if (filmSound != 'still' || !AU) return;
+        AU.a.suspend().catch(() => {}); // after a pause the music goes on where it stopped
+        soundMode('auto');
       }, 400);
   },
-  zvukPrepni = () => {
-    const v = hlasH || hudH ? 0 : 45;
-    zvukHlas(v);
-    hudbaHlas(v);
-    zvukUkaz(v);
+  soundToggle = () => {
+    const v = voiceH || musicH ? 0 : 45;
+    soundVolume(v);
+    musicVolume(v);
+    soundShow(v);
   };
-function zvukZaloz(a = zvukKontext()) {
+function soundCreate(a = soundContext()) {
   const sr = a.sampleRate,
     g = a.createGain(),
     om = a.createDynamicsCompressor(),
-    ven = a.createGain();
+    out = a.createGain();
   g.gain.value = 0;
   om.threshold.value = -9;
   om.knee.value = 0;
   om.ratio.value = 12;
   om.attack.value = 0.004;
   om.release.value = 0.3;
-  ven.gain.value = VEN;
-  g.connect(om).connect(ven).connect(a.destination); // omezovač proti přebuzení; ven vrací zesílení, které si přidává sám
+  out.gain.value = OUT_DIR;
+  g.connect(om).connect(out).connect(a.destination); // a limiter against clipping; it gives back the gain that it adds by itself
   const sum = (s, hn) => {
     const b = a.createBuffer(2, sr * s, sr);
     for (let c = 0; c < 2; c++) {
@@ -107,7 +107,7 @@ function zvukZaloz(a = zvukKontext()) {
         p = (sr * 0.5) | 0;
       const x = new Float32Array(n + p);
       for (let i = 0; i < n + p; i++) {
-        const w = zvN() * 2 - 1;
+        const w = soundNoise() * 2 - 1;
         l = hn ? (l + 0.02 * w) / 1.02 : w;
         x[i] = hn ? l * 3.4 : w * 0.35;
       }
@@ -132,61 +132,61 @@ function zvukZaloz(a = zvukKontext()) {
       return x;
     };
   const hl = f('lowpass', 420),
-    hlg = gn(0.5);
-  sum(11, true).connect(hl).connect(hlg).connect(g); // hlubina
+    rumbleG = gn(0.5);
+  sum(11, true).connect(hl).connect(rumbleG).connect(g); // the deep
   const vl = f('bandpass', 520, 0.5),
-    vlg = gn(0);
-  sum(7, true).connect(vl).connect(vlg).connect(g); // vlny nad hlavou
+    waveGain = gn(0);
+  sum(7, true).connect(vl).connect(waveGain).connect(g); // waves overhead
   const de = f('bandpass', 2600, 0.35),
     deg = gn(0);
-  sum(5, false).connect(de).connect(deg).connect(g); // déšť na hladině
+  sum(5, false).connect(de).connect(deg).connect(g); // rain on the surface
   const pr = f('bandpass', 3800, 0.9),
-    prg = gn(0.0);
-  pr.connect(prg).connect(g);
-  AU = { a, g, om, ven, venCil: VEN, hl, hlg, vl, vlg, de, deg, pr, prg, dal: 0 };
-  hudbaZaloz();
+    voiceGain = gn(0.0);
+  pr.connect(voiceGain).connect(g);
+  AU = { a, g, om, out, outTarget: OUT_DIR, hl, rumbleG, vl, waveGain, de, deg, pr, voiceGain, farther: 0 };
+  musicCreate();
 }
-// prohlížeč pustí zvuk až po doteku (u prstu až po zvednutí); skrytá stránka mlčí
-for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, zvukPust, true);
+// the browser allows sound only after a touch (with a finger only after lifting it); a hidden page is silent
+for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, soundPlay, true);
 document.addEventListener('visibilitychange', () =>
-  document.hidden ? AKON && AKON.suspend().catch(() => {}) : zvukPust(),
+  document.hidden ? ACTX && ACTX.suspend().catch(() => {}) : soundPlay(),
 );
-function zvukKrok(dt) {
+function soundStep(dt) {
   if (!AU) return;
-  VYPRAVEC.sleduj(REZISER.hlas());
-  hudbaKrok(dt);
-  vzacZvukKrok(dt);
-  // po ztlumení nechá doznít ozvěnu a pak zvuk uvolní ostatním aplikacím
-  if (zvukHraje()) tichoT = AU.a.currentTime;
-  else if (AU.a.currentTime - tichoT > 6 && AU.a.state == 'running') {
+  NARRATOR.follow(DIRECTOR.voice());
+  musicStep(dt);
+  rareSoundStep(dt);
+  // after muting it lets the echo fade and then frees the sound for other apps
+  if (soundPlaying()) silenceT = AU.a.currentTime;
+  else if (AU.a.currentTime - silenceT > 6 && AU.a.state == 'running') {
     AU.a.suspend().catch(() => {});
-    zvukRezim('auto');
+    soundMode('auto');
   }
   const { a, g } = AU,
     t = a.currentTime,
     n = (p, v, c = 0.6) => p.setTargetAtTime(v, t, c),
-    h = hlo();
-  n(g.gain, document.hidden ? 0 : hlasC * 2.2 * VYPRAVEC.ztlum(0.6), 0.8);
+    h = depthRatio();
+  n(g.gain, document.hidden ? 0 : voiceTarget * 2.2 * NARRATOR.mute(0.6), 0.8);
   n(AU.hl.frequency, 620 - 470 * h);
-  n(AU.hlg.gain, 0.42 + 0.3 * h);
-  const w = Math.min(1, POC.vitr / 45);
-  n(AU.vlg.gain, (1 - h) * (0.16 + 0.5 * w) * (0.62 + 0.38 * Math.sin(T * 0.47) * Math.sin(T * 0.19 + 1)), 0.4);
-  n(AU.deg.gain, (1 - h) ** 2 * Math.min(0.2, POC.dest * 0.09));
-  AU.dal -= dt;
-  // v uspaném zvuku by se praskání hromadilo a po probuzení zaznělo naráz
-  if (AU.dal < 0 && hlasC && a.state == 'running' && (!OKO || OKO[1] < 74.5)) {
-    AU.dal = 0.03 + zvN() * (0.16 + 0.5 * h);
+  n(AU.rumbleG.gain, 0.42 + 0.3 * h);
+  const w = Math.min(1, WEATHER.wind / 45);
+  n(AU.waveGain.gain, (1 - h) * (0.16 + 0.5 * w) * (0.62 + 0.38 * Math.sin(T * 0.47) * Math.sin(T * 0.19 + 1)), 0.4);
+  n(AU.deg.gain, (1 - h) ** 2 * Math.min(0.2, WEATHER.rain * 0.09));
+  AU.farther -= dt;
+  // in suspended sound the crackling would pile up and be heard all at once after waking
+  if (AU.farther < 0 && voiceTarget && a.state == 'running' && (!EYE || EYE[1] < 74.5)) {
+    AU.farther = 0.03 + soundNoise() * (0.16 + 0.5 * h);
     const b = a.createBufferSource(),
       B = a.createBuffer(1, (a.sampleRate * 0.012) | 0, a.sampleRate),
       d = B.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = (zvN() * 2 - 1) * Math.exp((-i / d.length) * 9);
+    for (let i = 0; i < d.length; i++) d[i] = (soundNoise() * 2 - 1) * Math.exp((-i / d.length) * 9);
     b.buffer = B;
     const x = a.createGain(),
       p = a.createStereoPanner();
-    x.gain.value = (0.02 + zvN() ** 5 * 0.22) * (1 - 0.55 * h);
-    p.pan.value = zvN() * 1.6 - 0.8;
+    x.gain.value = (0.02 + soundNoise() ** 5 * 0.22) * (1 - 0.55 * h);
+    p.pan.value = soundNoise() * 1.6 - 0.8;
     b.connect(x).connect(p).connect(g);
     b.start();
   }
-  nadZvukKrok(dt);
-} // praskání krevetek, hlas živého útesu
+  aboveSoundStep(dt);
+} // crackling of snapping shrimps, the voice of a living reef

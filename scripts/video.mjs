@@ -1,40 +1,40 @@
-// Video na Macu vždy přes hardwarový kodér, jinde přes procesor: node scripts/video.mjs <vstup> <výstup.mp4> [--fps=30] [--sirka=1080]
-// Vstup je video, nebo snímky jako film-%04d.png. Před kódováním celého filmu nejdřív npm run film:storyboard.
+// Video on a Mac always through the hardware encoder, elsewhere on the processor: node scripts/video.mjs <input> <output.mp4> [--fps=30] [--width=1080]
+// The input is a video, or frames such as film-%04d.png. Before encoding the whole film first run npm run film:storyboard.
 import { spawnSync } from 'child_process';
-let vybrany = null;
-// přepínače kodéru pro ffmpeg; libx264 jen mimo Mac, na Macu by kódování na procesoru trvalo dlouho a topilo
-export function kodek({ kvalita = 65 } = {}) {
-  if (vybrany === null) {
+let chosen = null;
+// encoder options for ffmpeg; libx264 only outside a Mac, encoding on the processor there would take long and heat it up
+export function codec({ qualityName = 65 } = {}) {
+  if (chosen === null) {
     const r = spawnSync('ffmpeg', ['-hide_banner', '-encoders'], { encoding: 'utf8' });
-    if (r.error) throw Error('chybí ffmpeg');
-    vybrany = process.platform == 'darwin' ? 'h264_videotoolbox' : 'libx264';
-    if (!r.stdout.includes(vybrany)) {
-      const chybi = vybrany;
-      vybrany = null;
-      throw Error(`tenhle ffmpeg neumí ${chybi}, nainstaluj úplný (brew install ffmpeg)`);
+    if (r.error) throw Error('ffmpeg is missing');
+    chosen = process.platform == 'darwin' ? 'h264_videotoolbox' : 'libx264';
+    if (!r.stdout.includes(chosen)) {
+      const missing = chosen;
+      chosen = null;
+      throw Error(`this ffmpeg cannot do ${missing}, install the full one (brew install ffmpeg)`);
     }
   }
-  return vybrany == 'libx264' ? ['-c:v', 'libx264', '-crf', '20', '-preset', 'fast', '-pix_fmt', 'yuv420p'] : ['-c:v', vybrany, '-q:v', String(kvalita), '-pix_fmt', 'yuv420p'];
+  return chosen == 'libx264' ? ['-c:v', 'libx264', '-crf', '20', '-preset', 'fast', '-pix_fmt', 'yuv420p'] : ['-c:v', chosen, '-q:v', String(qualityName), '-pix_fmt', 'yuv420p'];
 }
-export function zakoduj(vstup, vystup, { fps = 30, sirka = 0 } = {}) {
-  const snimky = /%\d*d/.test(vstup),
+export function encode(input, output, { fps = 30, width = 0 } = {}) {
+  const frameShots = /%\d*d/.test(input),
     r = spawnSync(
       'ffmpeg',
-      ['-hide_banner', '-loglevel', 'error', '-y', ...(snimky ? ['-framerate', String(fps)] : []), '-i', vstup, '-vf', sirka ? `scale=${sirka}:-2` : 'crop=trunc(iw/2)*2:trunc(ih/2)*2', ...kodek(), '-movflags', '+faststart', vystup],
+      ['-hide_banner', '-loglevel', 'error', '-y', ...(frameShots ? ['-framerate', String(fps)] : []), '-i', input, '-vf', width ? `scale=${width}:-2` : 'crop=trunc(iw/2)*2:trunc(ih/2)*2', ...codec(), '-movflags', '+faststart', output],
       { encoding: 'utf8' },
     );
-  if (r.error || r.status !== 0) throw Error('ffmpeg selhal: ' + (r.error?.message || r.signal || '') + (r.stderr || '').slice(-400));
-  return vystup;
+  if (r.error || r.status !== 0) throw Error('ffmpeg failed: ' + (r.error?.message || r.signal || '') + (r.stderr || '').slice(-400));
+  return output;
 }
 if (import.meta.main) {
   const A = process.argv.slice(2),
-    [vstup, vystup] = A.filter((a) => !a.startsWith('--')),
+    [input, output] = A.filter((a) => !a.startsWith('--')),
     o = (k) => +(A.find((a) => a.startsWith(`--${k}=`)) || '').split('=')[1] || undefined;
-  if (!vystup) {
-    console.error('node scripts/video.mjs <vstup> <výstup.mp4> [--fps=30] [--sirka=1080]');
+  if (!output) {
+    console.error('node scripts/video.mjs <input> <output.mp4> [--fps=30] [--width=1080]');
     process.exit(1);
   }
   const z = Date.now();
-  zakoduj(vstup, vystup, { fps: o('fps'), sirka: o('sirka') });
-  console.log(`${vystup} (${kodek()[1]}, ${((Date.now() - z) / 1000).toFixed(1)} s)`);
+  encode(input, output, { fps: o('fps'), width: o('width') });
+  console.log(`${output} (${codec()[1]}, ${((Date.now() - z) / 1000).toFixed(1)} s)`);
 }

@@ -1,8 +1,8 @@
 {
-  "nazev": "Ryba mířící vzhůru zůstane pod hladinou",
-  "adresa": "lab=ryba:modry&start=0,3,1&cil=0,9,1&semeno=1",
-  "sekund": 15,
-  "meze": {
+  "title": "A fish heading up stays below the surface",
+  "address": "lab=fish:blueTang&start=0,3,1&target=0,9,1&seed=1",
+  "seconds": 15,
+  "bounds": {
     "yMax": 60
   }
 }

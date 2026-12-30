@@ -1,5 +1,5 @@
-// převede model karety ("Sea Turtle", vinish.dev, CC BY 4.0) na malý binární soubor a obrázky v data/
-// spuštění: node scripts/prepare-turtle.mjs ../stazeno-zelva/sea-turtle.glb
+// converts the turtle model ("Sea Turtle", vinish.dev, CC BY 4.0) to a small binary file and images in data/
+// run: node scripts/prepare-turtle.mjs ../downloaded-turtle/sea-turtle.glb
 import fs from 'fs';
 import { execFileSync } from 'child_process';
 const b = fs.readFileSync(process.argv[2]),
@@ -22,7 +22,7 @@ const acc = (i) => {
 };
 const sk = g.skins[0],
   J = sk.joints,
-  rodic = J.map((j) => J.findIndex((p) => (g.nodes[p].children || []).includes(j)));
+  parent = J.map((j) => J.findIndex((p) => (g.nodes[p].children || []).includes(j)));
 const V = [],
   I = [];
 let zc = 0;
@@ -53,7 +53,7 @@ for (const m of g.meshes) {
 }
 const KL = ['Swim', 'Glide'],
   FR = 48,
-  klip = [];
+  clipName = [];
 for (const n of KL) {
   const a = g.animations.find((x) => x.name == n),
     D = Math.max(...a.samplers.map((s) => acc(s.input).at(-1)));
@@ -85,16 +85,16 @@ for (const n of KL) {
       }
     }
   });
-  klip.push({ n, D, f });
+  clipName.push({ n, D, f });
 }
 const hl = JSON.stringify({
   b: V.length,
   i: I.length,
-  kosti: J.length,
-  jmena: J.map((j) => g.nodes[j].name),
-  rodic,
+  bones: J.length,
+  names: J.map((j) => g.nodes[j].name),
+  parent,
   FR,
-  D: klip.map((k) => k.D),
+  D: clipName.map((k) => k.D),
 });
 const hb = Buffer.from(hl.padEnd(Math.ceil(hl.length / 4) * 4)),
   vb = Buffer.alloc(V.length * 36);
@@ -118,7 +118,7 @@ fs.writeFileSync(
     hb,
     vb,
     f32(new Float32Array(acc(sk.inverseBindMatrices))),
-    ...klip.map((k) => f32(k.f)),
+    ...clipName.map((k) => f32(k.f)),
     f32(new Uint16Array(I)),
   ]),
 );

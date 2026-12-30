@@ -1,283 +1,283 @@
-// ---------- potřeby zvířat: hlad, strach, únava, paraziti a společnost rozhodují, co zvíře dělá.
-// Každé má F.po s hodnotami 0–1. Nejsilnější potřeba vyhrává (P.chce) a podle ní se řídí ostatní soubory; co zvíře opravdu dělá, říká jeden stav a jeden důvod.
-// Počítá se zhruba dvakrát za vteřinu, každé zvíře v jiném snímku. Nikdo hlady neumírá, nejvýš zpomalí.
-// Ven to vydává jen potreby(F) a pro korály podminky(c). Vrací klíče, ne věty: texty patří tomu, kdo je ukazuje.
-const POT_STAVY = [
-    'toulka', // jen tak plave
-    'jidlo', // hledá potravu nebo žere
-    'cihani', // hladový dravec čeká na místě
-    'lov',
-    'utek', // uhýbá dravci nebo sousedovi
-    'kryt', // schovává se
-    'hejno', // drží se v hejnu
-    'navrat', // vrací se k hejnu
-    'cisteni', // čeká u čističe nebo se nechává čistit
-    'obsluha', // čistič čistí
-    'drbani', // drbe se o skálu
-    'hajeni', // vyhání souseda od svých řas
-    'zvedavost', // plave za prstem nebo prozkoumává útes
-    'odpocinek',
-    'spanek',
-    'pryc', // není na útesu nebo odplouvá
-    'uloven',
+// ---------- needs of animals: hunger, fear, tiredness, parasites and company decide what an animal does.
+// Each has needs with values 0–1. The strongest need wins and the other files follow it; what the animal really does is told by one state and one reason.
+// It is computed about twice a second, every animal in a different frame. Nobody dies of hunger, at most they slow down.
+// Only needsOf(F), and conditions(c) for corals, give this out. They return keys, not sentences: the texts belong to whoever shows them.
+const NEED_STATES = [
+    'wandering', // just swims
+    'food', // looks for food or eats
+    'ambush', // a hungry predator waits in place
+    'hunt',
+    'flee', // dodges a predator or a neighbour
+    'cover', // hides
+    'school', // keeps to the school
+    'return', // returns to the school
+    'cleaning', // waits at the cleaner or is being cleaned
+    'service', // the cleaner cleans
+    'scratching', // scratches against the rock
+    'guarding', // drives a neighbour away from its algae
+    'curiosity', // swims after the finger or explores the reef
+    'rest',
+    'sleep',
+    'gone', // is not on the reef or is swimming away
+    'hunted',
   ],
-  POT_DUVODY = [
-    'pohoda', // nic mu nechybí
-    'hlad',
-    'krmeni', // někdo nasypal potravu
-    'sytost',
-    'dravec',
+  NEED_REASONS = [
+    'comfort', // it lacks nothing
+    'hunger',
+    'feeding', // somebody has thrown food
+    'satiety',
+    'predator',
     'soused',
-    'spolecnost',
-    'samota',
-    'paraziti',
-    'klient',
-    'rasy',
-    'volani',
-    'zvedavost',
-    'unava',
-    'noc',
-    'den',
-    'slabyUtes',
-    'malo',
-    'navsteva',
+    'company',
+    'loneliness',
+    'parasites',
+    'client',
+    'algae',
+    'calling',
+    'curiosity',
+    'tiredness',
+    'night',
+    'day',
+    'weakReef',
+    'few',
+    'visit',
   ];
-// od jaké hodnoty se potřeba ozve a pod jakou zase utichne; mezera brání přeskakování mezi stavy
-const PRAH = {
-  strach: [0.5, 0.2],
-  hlad: [0.55, 0.2],
-  unava: [0.75, 0.25],
-  paraziti: [0.7, 0.25],
-  samota: [0.5, 0.15],
+// from which value a need speaks up and below which it falls silent; the gap prevents jumping between states
+const THRESHOLD = {
+  fear: [0.5, 0.2],
+  hunger: [0.55, 0.2],
+  tiredness: [0.75, 0.25],
+  parasites: [0.7, 0.25],
+  loneliness: [0.5, 0.15],
 };
-const POT_KROK = 0.5, // vteřin mezi výpočty jednoho zvířete
-  POT_DRZI = 4, // nejkratší doba jednoho rozhodnutí; strach nečeká
-  POT_NAVIC = 0.15; // o kolik musí být jiná potřeba silnější, aby přebila tu současnou
-// povaha druhu: hlad a paraziti přibývají za vteřinu, plach násobí strach, vydrz dělí únavu
-const POVAHA0 = { hlad: 0.002, paraziti: 0.0015, plach: 1, vydrz: 1 },
-  POVAHA = {
-    zluty: { hlad: 0.0026, paraziti: 0.0011, plach: 1, vydrz: 1 },
-    modry: { hlad: 0.0019, paraziti: 0.0016, plach: 1.3, vydrz: 1.4 },
-    klipka: { hlad: 0.0021, paraziti: 0.0012, plach: 1.15, vydrz: 0.8 },
-    pomec: { hlad: 0.0021, paraziti: 0.0014, plach: 1.1, vydrz: 0.9 },
-    beloprsy: { hlad: 0.0024, paraziti: 0.0017, plach: 0.9, vydrz: 1.2 },
-    ploskozubec: { hlad: 0.0028, paraziti: 0.0019, plach: 0.85, vydrz: 1 },
-    klaun: { hlad: 0.0025, paraziti: 0.0004, plach: 0.8, vydrz: 1 },
-    cistic: { hlad: 0.003, paraziti: 0, plach: 0.4, vydrz: 1.5 },
-    drobna: { hlad: 0.0036, paraziti: 0.0005, plach: 1.2, vydrz: 1 },
-    anthias: { hlad: 0.0034, paraziti: 0.0005, plach: 1, vydrz: 1 },
-    anthiasM: { hlad: 0.0038, paraziti: 0.0006, plach: 0.8, vydrz: 1.1 },
-    bleskova: { hlad: 0.0015, paraziti: 0.0004, plach: 1.3, vydrz: 1 },
-    kanic: { hlad: 0.0012, paraziti: 0.0016, plach: 0, vydrz: 0.8 },
-    perutyn: { hlad: 0.0014, paraziti: 0.0004, plach: 0, vydrz: 1 },
-    kranas: { hlad: 0.0024, paraziti: 0.0006, plach: 0, vydrz: 2 },
-    murena: { hlad: 0.0009, paraziti: 0.0006, plach: 0, vydrz: 0.8 },
+const NEED_STEP = 0.5, // seconds between computations of one animal
+  NEED_HOLD = 4, // the shortest time of one decision; fear does not wait
+  NEED_EXTRA = 0.15; // by how much another need has to be stronger to beat the current one
+// nature of the species: hunger and parasites grow per second, shyness multiplies fear, stamina divides tiredness
+const TEMPER0 = { hunger: 0.002, parasites: 0.0015, shy: 1, endurance: 1 },
+  TEMPER = {
+    yellowTang: { hunger: 0.0026, parasites: 0.0011, shy: 1, endurance: 1 },
+    blueTang: { hunger: 0.0019, parasites: 0.0016, shy: 1.3, endurance: 1.4 },
+    butterflyfish: { hunger: 0.0021, parasites: 0.0012, shy: 1.15, endurance: 0.8 },
+    coralButterfly: { hunger: 0.0021, parasites: 0.0014, shy: 1.1, endurance: 0.9 },
+    powderTang: { hunger: 0.0024, parasites: 0.0017, shy: 0.9, endurance: 1.2 },
+    parrotfish: { hunger: 0.0028, parasites: 0.0019, shy: 0.85, endurance: 1 },
+    clownfish: { hunger: 0.0025, parasites: 0.0004, shy: 0.8, endurance: 1 },
+    cleaner: { hunger: 0.003, parasites: 0, shy: 0.4, endurance: 1.5 },
+    chromis: { hunger: 0.0036, parasites: 0.0005, shy: 1.2, endurance: 1 },
+    anthias: { hunger: 0.0034, parasites: 0.0005, shy: 1, endurance: 1 },
+    anthiasM: { hunger: 0.0038, parasites: 0.0006, shy: 0.8, endurance: 1.1 },
+    flashlight: { hunger: 0.0015, parasites: 0.0004, shy: 1.3, endurance: 1 },
+    grouper: { hunger: 0.0012, parasites: 0.0016, shy: 0, endurance: 0.8 },
+    lionfish: { hunger: 0.0014, parasites: 0.0004, shy: 0, endurance: 1 },
+    jack: { hunger: 0.0024, parasites: 0.0006, shy: 0, endurance: 2 },
+    moray: { hunger: 0.0009, parasites: 0.0006, shy: 0, endurance: 0.8 },
   };
-const potNove = () => ({
-  hlad: 0.1 + rn() * 0.5,
-  strach: 0,
-  unava: rn() * 0.3,
-  paraziti: rn() * 0.6,
-  samota: 0,
-  chce: '', // potřeba, která právě rozhoduje
-  drzi: 0, // jak dlouho ještě rozhodnutí platí
-  lek: 0, // do kdy po leknutí jen prchá, teprve pak hledá úkryt
-  t: rn() * POT_KROK,
-  stav: 'toulka',
-  duvod: 'pohoda',
+const needsNew = () => ({
+  hunger: 0.1 + rn() * 0.5,
+  fear: 0,
+  tiredness: rn() * 0.3,
+  parasites: rn() * 0.6,
+  loneliness: 0,
+  wants: '', // the need that decides right now
+  holds: 0, // for how long the decision still holds
+  scared: 0, // until when after a fright it only flees, and only then looks for shelter
+  t: rn() * NEED_STEP,
+  state: 'wandering',
+  reason: 'comfort',
 });
-const potUber = (F, co, o) => {
-    F.po[co] = Math.max(0, F.po[co] - o);
+const needReduce = (F, what, o) => {
+    F.needState[what] = Math.max(0, F.needState[what] - o);
   },
-  seBoji = (F) => F.po.chce == 'strach',
-  // jen hodně hladové zvíře je o něco pomalejší
-  slabost = (F) => 1 - 0.15 * mez(0, 1, (F.po.hlad - 0.7) / 0.3),
-  // chuť lovit: sytý dravec neloví, hladový tím spíš
-  chutLovu = (F) => (F.po.hlad < 0.3 || F.po.chce == 'unava' ? 0 : 0.4 + F.po.hlad);
-// leknutí platí hned, bez čekání na další výpočet
-function vystras(F, s) {
-  const P = F.po;
-  s = Math.min(1, s * (POVAHA[F.n] || POVAHA0).plach);
-  if (s <= P.strach) return;
-  P.strach = s;
-  if (s < PRAH.strach[0] || P.chce == 'strach') return;
-  P.chce = 'strach';
-  P.lek = T + 1.2 + rn() * 1.8;
-  potStav(F, P);
+  isAfraid = (F) => F.needState.wants == 'fear',
+  // only a very hungry animal is a little slower
+  weakness = (F) => 1 - 0.15 * clampTo(0, 1, (F.needState.hunger - 0.7) / 0.3),
+  // the wish to hunt: a full predator does not hunt, a hungry one all the more
+  huntAppetite = (F) => (F.needState.hunger < 0.3 || F.needState.wants == 'tiredness' ? 0 : 0.4 + F.needState.hunger);
+// a fright counts right away, without waiting for the next computation
+function frighten(F, s) {
+  const P = F.needState;
+  s = Math.min(1, s * (TEMPER[F.n] || TEMPER0).shy);
+  if (s <= P.fear) return;
+  P.fear = s;
+  if (s < THRESHOLD.fear[0] || P.wants == 'fear') return;
+  P.wants = 'fear';
+  P.scared = T + 1.2 + rn() * 1.8;
+  needState(F, P);
 }
-// kam teď má ryba namířeno: 0 nikam, 1 spát, 2 schovat se
-function kUkrytu(F) {
-  if (F.doma || T < F.pozvan) return 0;
-  if (seBoji(F) && !F.drav && !F.kor && T > F.po.lek) return 2;
-  return vNoci() || (F.po.chce == 'unava' && !F.drav) ? 1 : 0;
+// where the fish is heading: 0 nowhere, 1 to sleep, 2 to hide
+function toShelter(F) {
+  if (F.atHome || T < F.invited) return 0;
+  if (isAfraid(F) && !F.predatory && !F.coralSpot && T > F.needState.scared) return 2;
+  return atNight() || (F.needState.wants == 'tiredness' && !F.predatory) ? 1 : 0;
 }
-// co může zvíře s danou potřebou udělat; na co nemá odpověď, to o jeho stavu nerozhoduje
-function potMuze(F, co) {
-  if (co == 'samota') return !!F.maly;
-  if (co == 'unava') return !F.maly && !F.doma && !F.cist;
-  if (co == 'paraziti') return !F.maly && !F.doma && !F.cist && !F.drav && !F.had && !F.mlade && !!STAN && DNU >= 18;
+// what an animal can do with a given need; what it has no answer to does not decide its state
+function needCan(F, what) {
+  if (what == 'loneliness') return !!F.small;
+  if (what == 'tiredness') return !F.small && !F.atHome && !F.cleaned;
+  if (what == 'parasites') return !F.small && !F.atHome && !F.cleaned && !F.predatory && !F.eel && !F.juvenile && !!STATIONS && DAYS >= 18;
   return true;
 }
-function potRozhodni(F, P) {
-  const b = P.chce;
-  if (P.strach >= PRAH.strach[0] || (b == 'strach' && P.strach > PRAH.strach[1])) {
-    P.chce = 'strach';
-    P.drzi = 0;
+function needDecide(F, P) {
+  const b = P.wants;
+  if (P.fear >= THRESHOLD.fear[0] || (b == 'fear' && P.fear > THRESHOLD.fear[1])) {
+    P.wants = 'fear';
+    P.holds = 0;
     return;
   }
-  const trva = b && b != 'strach' && P[b] > PRAH[b][1] && potMuze(F, b);
-  if (trva && P.drzi > 0) return;
-  let x = trva ? b : '',
-    m = trva ? P[b] + POT_NAVIC : 0;
-  for (const k in PRAH)
-    if (k != 'strach' && k != b && P[k] >= PRAH[k][0] && P[k] > m && potMuze(F, k)) {
+  const lasts = b && b != 'fear' && P[b] > THRESHOLD[b][1] && needCan(F, b);
+  if (lasts && P.holds > 0) return;
+  let x = lasts ? b : '',
+    m = lasts ? P[b] + NEED_EXTRA : 0;
+  for (const k in THRESHOLD)
+    if (k != 'fear' && k != b && P[k] >= THRESHOLD[k][0] && P[k] > m && needCan(F, k)) {
       x = k;
       m = P[k];
     }
   if (x != b) {
-    P.chce = x;
-    P.drzi = POT_DRZI;
+    P.wants = x;
+    P.holds = NEED_HOLD;
   }
 }
-// jak blízko je nebezpečí: klidný dravec jen znervózní, ten na lovu vyděsí
-function potHrozba(F, P, d) {
-  if (F.drav || F.had || (LOV && LOV.K === F)) return 0;
+// how near the danger is: a calm predator only makes it nervous, one on a hunt frightens it
+function needThreat(F, P, d) {
+  if (F.predatory || F.eel || (HUNT && HUNT.K === F)) return 0;
   let s = 0;
-  for (let i = 0; i < RYBY.length; i++) {
-    const G = RYBY[i];
-    if (!G.drav || G.mimo || (KLI && KLI.F === G)) continue;
-    const l = vzdal(G.p, F.p);
-    if (LOV && LOV.D === G) {
-      if (l < 22 && LOV.faze != 'polyka') s = Math.max(s, P.strach + 0.24 * d);
-    } else if (l < 8 + F.dl) s = Math.max(s, 0.35);
+  for (let i = 0; i < FISH.length; i++) {
+    const G = FISH[i];
+    if (!G.predatory || G.outside || (CALM && CALM.F === G)) continue;
+    const l = dist(G.p, F.p);
+    if (HUNT && HUNT.D === G) {
+      if (l < 22 && HUNT.phase != 'swallows') s = Math.max(s, P.fear + 0.24 * d);
+    } else if (l < 8 + F.len) s = Math.max(s, 0.35);
   }
-  if (MUR && !MUR.skryta && vzdal(MUR.hl, F.p) < 10) s = Math.max(s, LOV && LOV.D === MUR ? P.strach + 0.24 * d : 0.35);
+  if (MORAY && !MORAY.isHidden && dist(MORAY.hl, F.p) < 10) s = Math.max(s, HUNT && HUNT.D === MORAY ? P.fear + 0.24 * d : 0.35);
   return s;
 }
-function potZvire(F, d) {
-  const P = F.po,
-    Q = POVAHA[F.had ? 'murena' : F.n] || POVAHA0,
-    noc = vNoci(),
-    h = F.hejno,
-    spi = (F.spi || 0) > 0.5,
-    lovi = !!LOV && LOV.D === F,
-    // jak moc se namáhá: 1 je běžné tempo
-    tempo = F.mimo ? 0.6 : F.had ? (lovi ? 3 : F.stav == 'plave' ? 1.2 : 0.4) : Math.min(3, F.v / (F.rych || 5));
-  P.drzi -= d;
-  // hlad
-  let z = Q.hlad * (spi ? 0.25 : 0.6 + 0.4 * tempo);
-  if (F.doma && P.chce == 'hlad' && !noc)
-    z -= 0.02; // klaun u sasanky chytá plankton
-  else if (F.cist && KLI && KLI.tam) z -= 0.03;
-  else if (h && h.hlub && noc) z -= 0.012; // hlubinné hejno loví plankton potmě
-  P.hlad = mez(0, 1, P.hlad + z * d);
-  // strach: v úkrytu a mezi větvemi opadá rychleji, cestou do úkrytu pomaleji, aby to ryba nevzdala v půlce
-  P.strach *= Math.exp(-d * ((F.ukr && F.ukr.tam) || (h && h.kryt) ? 0.2 : F.ukr ? 0.05 : 0.11));
-  const s = potHrozba(F, P, d);
-  if (s > P.strach) vystras(F, s / (Q.plach || 1));
-  // únava: noční zvířata odpočívají ve dne, ostatní v noci
-  const nocni = F.drav ? F.n != 'kanic' : F.had || (h && h.hlub),
-    lezi = spi || (nocni ? !lovi && tempo < 0.8 && (!noc || F.drav || F.had) : noc && (F.doma || F.cist));
-  z = lezi
-    ? spi
+function needAnimal(F, d) {
+  const P = F.needState,
+    Q = TEMPER[F.eel ? 'moray' : F.n] || TEMPER0,
+    night = atNight(),
+    h = F.school,
+    sleeps = (F.sleeps || 0) > 0.5,
+    hunting = !!HUNT && HUNT.D === F,
+    // how hard it works: 1 is the usual pace
+    tempo = F.outside ? 0.6 : F.eel ? (hunting ? 3 : F.state == 'swim' ? 1.2 : 0.4) : Math.min(3, F.v / (F.rate || 5));
+  P.holds -= d;
+  // hunger
+  let z = Q.hunger * (sleeps ? 0.25 : 0.6 + 0.4 * tempo);
+  if (F.atHome && P.wants == 'hunger' && !night)
+    z -= 0.02; // a clownfish at the anemone catches plankton
+  else if (F.cleaned && CALM && CALM.arrived) z -= 0.03;
+  else if (h && h.deepColor && night) z -= 0.012; // the deep school hunts plankton in the dark
+  P.hunger = clampTo(0, 1, P.hunger + z * d);
+  // fear: it drops faster in shelter and between branches, more slowly on the way there, so that the fish does not give up halfway
+  P.fear *= Math.exp(-d * ((F.shelterSpot && F.shelterSpot.arrived) || (h && h.cover) ? 0.2 : F.shelterSpot ? 0.05 : 0.11));
+  const s = needThreat(F, P, d);
+  if (s > P.fear) frighten(F, s / (Q.shy || 1));
+  // tiredness: night animals rest by day, the others at night
+  const nocturnal = F.predatory ? F.n != 'grouper' : F.eel || (h && h.deepColor),
+    lie = sleeps || (nocturnal ? !hunting && tempo < 0.8 && (!night || F.predatory || F.eel) : night && (F.atHome || F.cleaned));
+  z = lie
+    ? sleeps
       ? -0.012
       : -0.004
-    : (0.0003 + 0.012 * Math.max(0, tempo - 1.4) + (noc && !nocni ? 0.002 : 0)) / Q.vydrz;
-  P.unava = mez(0, 1, P.unava + z * d);
-  // paraziti
-  P.paraziti = mez(0, 1, P.paraziti + (KLI && KLI.tam && KLI.F === F ? -0.06 : Q.paraziti) * d);
-  // společnost
+    : (0.0003 + 0.012 * Math.max(0, tempo - 1.4) + (night && !nocturnal ? 0.002 : 0)) / Q.endurance;
+  P.tiredness = clampTo(0, 1, P.tiredness + z * d);
+  // parasites
+  P.parasites = clampTo(0, 1, P.parasites + (CALM && CALM.arrived && CALM.F === F ? -0.06 : Q.parasites) * d);
+  // company
   if (h && h.V) {
-    const daleko = !F.pryc && !h.kryt && !F.kor && !spi && vzdal(F.p, h.V.p) > Math.max(h.R[0], h.R[2]) * 1.5 + 8;
-    P.samota = mez(0, 1, P.samota + (daleko ? 0.1 : -0.12) * d);
+    const farAway = !F.gone && !h.cover && !F.coralSpot && !sleeps && dist(F.p, h.V.p) > Math.max(h.R[0], h.R[2]) * 1.5 + 8;
+    P.loneliness = clampTo(0, 1, P.loneliness + (farAway ? 0.1 : -0.12) * d);
   }
-  potRozhodni(F, P);
-  potStav(F, P);
+  needDecide(F, P);
+  needState(F, P);
 }
-const potDej = (P, s, d) => {
-  P.stav = s;
-  P.duvod = d;
+const needSet = (P, s, d) => {
+  P.state = s;
+  P.reason = d;
 };
-// stav vychází z toho, co zvíře opravdu dělá, a teprve pak z toho, co by chtělo
-function potStav(F, P) {
-  const noc = vNoci(),
-    c = P.chce,
-    A = AKCE && AKCE.F === F ? AKCE.typ : '';
-  if (F.chycen) return potDej(P, 'uloven', 'dravec');
-  if (LOV && LOV.D === F) return potDej(P, 'lov', 'hlad');
-  if (F.odch || F.pryc) {
-    const n = F.drav ? DRUHY_D[F.n]?.e : F.doma || F.cist || F.hejno || F.mlade ? null : 'b';
-    return potDej(P, 'pryc', F.host ? 'navsteva' : n && EKO.n[n] < 0.45 && EKO.zp < 0.5 ? 'malo' : 'slabyUtes');
+// the state comes from what the animal really does, and only then from what it would like
+function needState(F, P) {
+  const night = atNight(),
+    c = P.wants,
+    A = ACTION && ACTION.F === F ? ACTION.type : '';
+  if (F.caught) return needSet(P, 'hunted', 'predator');
+  if (HUNT && HUNT.D === F) return needSet(P, 'hunt', 'hunger');
+  if (F.leaving || F.gone) {
+    const n = F.predatory ? PREDATOR_KINDS[F.n]?.e : F.atHome || F.cleaned || F.school || F.juvenile ? null : 'b';
+    return needSet(P, 'gone', F.host ? 'visit' : n && ECO.n[n] < 0.45 && ECO.neglect < 0.5 ? 'few' : 'weakReef');
   }
-  if (F.mimo) return potDej(P, 'pryc', F.n == 'kranas' ? 'zvedavost' : 'slabyUtes');
-  if (F.utek) return potDej(P, 'utek', 'dravec');
-  if (c == 'strach')
-    return potDej(P, F.maly && !F.hejno.kryt ? 'hejno' : T < P.lek && !F.maly ? 'utek' : 'kryt', 'dravec');
-  if (F.klient) return potDej(P, 'cisteni', 'paraziti');
-  if (F.hon) return F.hon == 'lovi' ? potDej(P, 'hajeni', 'rasy') : potDej(P, 'utek', 'soused');
-  if (F.zr && !F.zr.pryc) return potDej(P, 'jidlo', P.hlad > PRAH.hlad[1] ? 'hlad' : 'krmeni');
-  if (F.vol !== undefined) return potDej(P, 'zvedavost', 'volani');
-  if (A == 'okus') return potDej(P, 'jidlo', 'hlad');
-  if (A == 'drbani') return potDej(P, 'drbani', 'paraziti');
-  if (A) return potDej(P, 'zvedavost', 'zvedavost');
-  if (F.had) {
-    if (F.stav == 'plave') return potDej(P, 'toulka', 'zvedavost');
-    return c == 'hlad' ? potDej(P, 'cihani', 'hlad') : potDej(P, 'odpocinek', c == 'unava' ? 'unava' : 'sytost');
+  if (F.outside) return needSet(P, 'gone', F.n == 'jack' ? 'curiosity' : 'weakReef');
+  if (F.flee) return needSet(P, 'flee', 'predator');
+  if (c == 'fear')
+    return needSet(P, F.small && !F.school.cover ? 'school' : T < P.scared && !F.small ? 'flee' : 'cover', 'predator');
+  if (F.client) return needSet(P, 'cleaning', 'parasites');
+  if (F.chase) return F.chase == 'hunting' ? needSet(P, 'guarding', 'algae') : needSet(P, 'flee', 'soused');
+  if (F.zr && !F.zr.gone) return needSet(P, 'food', P.hunger > THRESHOLD.hunger[1] ? 'hunger' : 'feeding');
+  if (F.clearWay !== undefined) return needSet(P, 'curiosity', 'calling');
+  if (A == 'nibble') return needSet(P, 'food', 'hunger');
+  if (A == 'scratching') return needSet(P, 'scratching', 'parasites');
+  if (A) return needSet(P, 'curiosity', 'curiosity');
+  if (F.eel) {
+    if (F.state == 'swim') return needSet(P, 'wandering', 'curiosity');
+    return c == 'hunger' ? needSet(P, 'ambush', 'hunger') : needSet(P, 'rest', c == 'tiredness' ? 'tiredness' : 'satiety');
   }
-  if (F.cist)
-    return noc
-      ? potDej(P, 'odpocinek', 'noc')
-      : KLI && KLI.tam
-        ? potDej(P, 'obsluha', 'klient')
-        : c == 'hlad'
-          ? potDej(P, 'jidlo', 'hlad')
-          : potDej(P, 'toulka', 'pohoda');
-  if (F.maly) {
-    if (F.hejno.kryt) return potDej(P, 'kryt', 'dravec');
-    if (F.hejno.hlub && !noc) return potDej(P, 'odpocinek', 'den');
-    if (F.hn && noc && !F.hejno.hlub) return potDej(P, 'spanek', 'noc');
-    return c == 'samota'
-      ? potDej(P, 'navrat', 'samota')
-      : c == 'hlad'
-        ? potDej(P, 'jidlo', 'hlad')
-        : potDej(P, 'hejno', 'spolecnost');
+  if (F.cleaned)
+    return night
+      ? needSet(P, 'rest', 'night')
+      : CALM && CALM.arrived
+        ? needSet(P, 'service', 'client')
+        : c == 'hunger'
+          ? needSet(P, 'food', 'hunger')
+          : needSet(P, 'wandering', 'comfort');
+  if (F.small) {
+    if (F.school.cover) return needSet(P, 'cover', 'predator');
+    if (F.school.deepColor && !night) return needSet(P, 'rest', 'day');
+    if (F.hn && night && !F.school.deepColor) return needSet(P, 'sleep', 'night');
+    return c == 'loneliness'
+      ? needSet(P, 'return', 'loneliness')
+      : c == 'hunger'
+        ? needSet(P, 'food', 'hunger')
+        : needSet(P, 'school', 'company');
   }
-  if (F.doma && noc) return potDej(P, 'odpocinek', 'noc');
-  if (F.drav && !(F.n == 'kanic' && noc)) {
-    if (F.n == 'kranas') return c == 'hlad' ? potDej(P, 'jidlo', 'hlad') : potDej(P, 'toulka', 'pohoda');
-    return c == 'hlad' ? potDej(P, 'cihani', 'hlad') : potDej(P, 'odpocinek', c == 'unava' ? 'unava' : 'sytost');
+  if (F.atHome && night) return needSet(P, 'rest', 'night');
+  if (F.predatory && !(F.n == 'grouper' && night)) {
+    if (F.n == 'jack') return c == 'hunger' ? needSet(P, 'food', 'hunger') : needSet(P, 'wandering', 'comfort');
+    return c == 'hunger' ? needSet(P, 'ambush', 'hunger') : needSet(P, 'rest', c == 'tiredness' ? 'tiredness' : 'satiety');
   }
-  if (kUkrytu(F) == 1) return potDej(P, 'spanek', noc ? 'noc' : 'unava');
-  if (c == 'hlad' || F.pase) return potDej(P, 'jidlo', 'hlad');
-  if (c == 'paraziti') return potDej(P, 'cisteni', 'paraziti');
-  potDej(P, 'toulka', 'pohoda');
+  if (toShelter(F) == 1) return needSet(P, 'sleep', night ? 'night' : 'tiredness');
+  if (c == 'hunger' || F.grazing) return needSet(P, 'food', 'hunger');
+  if (c == 'parasites') return needSet(P, 'cleaning', 'parasites');
+  needSet(P, 'wandering', 'comfort');
 }
-const potTik = (F, dt) => {
-  const P = F.po;
+const needTick = (F, dt) => {
+  const P = F.needState;
   if ((P.t -= dt) > 0) return;
-  const d = POT_KROK - P.t;
-  P.t = POT_KROK;
-  potZvire(F, d);
+  const d = NEED_STEP - P.t;
+  P.t = NEED_STEP;
+  needAnimal(F, d);
 };
-function potrebyKrok(dt) {
-  for (let i = 0; i < RYBY.length; i++) potTik(RYBY[i], dt);
-  for (let j = 0; j < HEJNA.length; j++) {
-    const S = HEJNA[j].F;
-    for (let i = 0; i < S.length; i++) potTik(S[i], dt);
+function needsStep(dt) {
+  for (let i = 0; i < FISH.length; i++) needTick(FISH[i], dt);
+  for (let j = 0; j < SCHOOLS.length; j++) {
+    const S = SCHOOLS[j].F;
+    for (let i = 0; i < S.length; i++) needTick(S[i], dt);
   }
-  if (MUR) potTik(MUR, dt);
+  if (MORAY) needTick(MORAY, dt);
 }
-// ---- pro karty, značky, grafy a titulky. F je ryba z RYBY nebo z hejna, nebo muréna
-const potreby = (F) => {
-  const P = F.po,
-    o = { hlad: P.hlad, strach: P.strach, unava: P.unava, paraziti: P.paraziti };
-  if (F.maly) o.samota = P.samota;
-  return { potreby: o, stav: P.stav, duvod: P.duvod };
+// ---- for cards, marks, graphs and subtitles. F is a fish from FISH or from the school, or the moray
+const needsOf = (F) => {
+  const P = F.needState,
+    o = { hunger: P.hunger, fear: P.fear, tiredness: P.tiredness, parasites: P.parasites };
+  if (F.small) o.loneliness = P.loneliness;
+  return { needs: o, state: P.state, reason: P.reason };
 };
-// korály a sasanka nemají potřeby, ale podmínky, také 0–1; c je korál z KOR
-const podminky = (c) => ({
-  zdravi: e01((c.jm == 'sasanka' ? EKO.a : EKO.k) * (1 - 0.6 * olamani(EKO, c.i)) * (1 - 0.6 * (EKO.sn[c.i] || 0))),
-  svetlo: e01(Math.exp(1.12 * Math.min(c.p[1] + 12, 0) * 0.0143) * ekoVstup().sv * (1 - 0.7 * (EKO.st[c.i] || 0))),
-  rasy: EKO.r[e01(Math.floor((56 - c.p[1]) / 19), 0, 11)],
-  rust: e01(c.v),
+// corals and the anemone have no needs but conditions, also 0–1; c is a coral from CORALS
+const conditions = (c) => ({
+  health: e01((c.kind == 'anemone' ? ECO.a : ECO.k) * (1 - 0.6 * breaking(ECO, c.i)) * (1 - 0.6 * (ECO.sn[c.i] || 0))),
+  light: e01(Math.exp(1.12 * Math.min(c.p[1] + 12, 0) * 0.0143) * ecoInput().sv * (1 - 0.7 * (ECO.st[c.i] || 0))),
+  algae: ECO.r[e01(Math.floor((56 - c.p[1]) / 19), 0, 11)],
+  growth: e01(c.v),
 });

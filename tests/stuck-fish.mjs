@@ -1,99 +1,99 @@
-// Ověří, že se ryby nezasekávají u korálů a skály: node tests/stuck-fish.mjs
-// Nechá běžet skutečný útes (tests/live-reef.mjs) deset minut na starém i mladém útesu s několika semeny.
-// Ryba chce plavat (nespí, neodpočívá, neschovává se, nejí, není u čističe ani doma v sasance), ale poblíž
-// kamene nebo korálu se přes 2,5 s posune o méně než 20 % toho, co by její rychlost měla dát.
-// Každý souvislý výskyt takového vzorku je epizoda. Hlídá se počet, délka a druhy včetně kanice zvlášť.
-// U každého delšího zaseknutí vypíše adresu, která ho otevře v prohlížeči (npm run dev).
-import { spustVedle } from './live-reef.mjs';
-import { KOD } from './stuck-probe.mjs';
+// Checks that fish do not get stuck at corals and rock: node tests/stuck-fish.mjs
+// Lets a real reef (tests/live-reef.mjs) run for ten minutes on an old and a young reef with several seeds.
+// A fish wants to swim (it does not sleep, rest, hide or eat and is not at the cleaner or at home in the anemone), but near
+// rock or a coral it moves in 2.5 s by less than 20% of what its speed should give.
+// Every continuous run of such samples is an episode. The number, length and species are watched, the grouper separately.
+// For every longer case it prints an address that opens it in the browser (npm run dev).
+import { launchBeside } from './live-reef.mjs';
+import { PROBE_CODE } from './stuck-probe.mjs';
 import { repro } from './repro.mjs';
 
 const SEC = 600,
-  // starý útes má nejvíc korálů i ryb a dlouhá zaseknutí se v něm objeví jen s některými semeny, proto jich běží osm
-  SEMENA = { 800: [1, 2, 3, 4, 5, 6, 7, 8], 60: [1, 2] },
-  ulohy = [];
-for (const dni of [800, 60]) for (const semeno of SEMENA[dni]) ulohy.push({ dni, semeno, adresa: `stav=0&dni=${dni}` });
-const vysledky = await Promise.all(ulohy.map((u) => spustVedle(u.adresa, KOD(SEC), { semeno: u.semeno })));
+  // an old reef has the most corals and fish and getting stuck for long shows only with some seeds, so eight of them run
+  SEEDS = { 800: [1, 2, 3, 4, 5, 6, 7, 8], 60: [1, 2] },
+  tasksList = [];
+for (const days of [800, 60]) for (const seed of SEEDS[days]) tasksList.push({ days, seed, address: `state=0&days=${days}` });
+const results = await Promise.all(tasksList.map((u) => launchBeside(u.address, PROBE_CODE(SEC), { seed: u.seed })));
 
-let chyb = 0;
-const over = (jm, ok, co) => {
-  console.log(`${ok ? 'ok   ' : 'CHYBA'} ${jm}${co ? ': ' + co : ''}`);
-  if (!ok) chyb++;
+let errorCount = 0;
+const over = (kind, ok, what) => {
+  console.log(`${ok ? 'ok   ' : 'ERROR'} ${kind}${what ? ': ' + what : ''}`);
+  if (!ok) errorCount++;
 };
-const popis = (v) => `${v.n} epizod, celkem ${v.cas.toFixed(1)} s (souvisle ${v.span.toFixed(1)} s), nejdelší ${v.max.toFixed(1)} s (souvisle ${v.maxSpan.toFixed(1)} s)`;
-let celkem = 0,
-  celkemSpan = 0,
-  nej = 0,
-  nejSpan = 0,
-  minOd = 99,
-  nRyby = 0,
-  kanic = { n: 0, cas: 0, span: 0, max: 0, maxSpan: 0, by: {}, top: [] };
-let epizodCelkem = 0;
-for (let i = 0; i < ulohy.length; i++) {
-  const u = ulohy[i],
-    v = vysledky[i],
-    s = v.vse;
+const description = (v) => `${v.n} episodes, total ${v.time.toFixed(1)} s (continuously ${v.span.toFixed(1)} s), longest ${v.max.toFixed(1)} s (continuously ${v.maxSpan.toFixed(1)} s)`;
+let total = 0,
+  totalSpan = 0,
+  best = 0,
+  bestSpan = 0,
+  minFrom = 99,
+  fishCount = 0,
+  grouper = { n: 0, time: 0, span: 0, max: 0, maxSpan: 0, by: {}, top: [] };
+let episodesTotal = 0;
+for (let i = 0; i < tasksList.length; i++) {
+  const u = tasksList[i],
+    v = results[i],
+    s = v.all;
   console.log(
-    `  ${u.adresa} semeno ${u.semeno}: ${popis(s)}` +
-      (s.top.length ? ` | ${s.top.map((e) => `${e.sp}/${e.stav} ${e.dur} s (${e.span} s, ${Math.round((e.minNet / e.rych / 2.5) * 100)} %)`).join(', ')}` : ''),
+    `  ${u.address} seed ${u.seed}: ${description(s)}` +
+      (s.top.length ? ` | ${s.top.map((e) => `${e.sp}/${e.state} ${e.dur} s (${e.span} s, ${Math.round((e.minNet / e.rate / 2.5) * 100)} %)`).join(', ')}` : ''),
   );
   for (const e of s.top)
     if (e.span > 2)
-      console.log(`  Repro: ${repro({ adresa: u.adresa, semeno: u.semeno, skok: Math.max(0, e.od - 5), sleduj: e.cislo })}`);
-  celkem += s.cas;
-  celkemSpan += s.span;
-  nej = Math.max(nej, s.max);
-  nejSpan = Math.max(nejSpan, s.maxSpan);
-  epizodCelkem += s.n;
-  minOd = Math.min(minOd, v.minOd);
-  nRyby = Math.max(nRyby, v.nRyby);
-  kanic.cas += v.kanic.cas;
-  kanic.span += v.kanic.span;
-  kanic.max = Math.max(kanic.max, v.kanic.max);
-  kanic.maxSpan = Math.max(kanic.maxSpan, v.kanic.maxSpan);
-  kanic.n += v.kanic.n;
-  for (const [k, q] of Object.entries(v.kanic.by)) {
-    if (!kanic.by[k]) kanic.by[k] = { n: 0, cas: 0, max: 0 };
-    kanic.by[k].n += q.n;
-    kanic.by[k].cas += q.cas;
-    kanic.by[k].max = Math.max(kanic.by[k].max, q.max);
+      console.log(`  Repro: ${repro({ address: u.address, seed: u.seed, jump: Math.max(0, e.from - 5), follow: e.number })}`);
+  total += s.time;
+  totalSpan += s.span;
+  best = Math.max(best, s.max);
+  bestSpan = Math.max(bestSpan, s.maxSpan);
+  episodesTotal += s.n;
+  minFrom = Math.min(minFrom, v.minFrom);
+  fishCount = Math.max(fishCount, v.fishCount);
+  grouper.time += v.grouper.time;
+  grouper.span += v.grouper.span;
+  grouper.max = Math.max(grouper.max, v.grouper.max);
+  grouper.maxSpan = Math.max(grouper.maxSpan, v.grouper.maxSpan);
+  grouper.n += v.grouper.n;
+  for (const [k, q] of Object.entries(v.grouper.by)) {
+    if (!grouper.by[k]) grouper.by[k] = { n: 0, time: 0, max: 0 };
+    grouper.by[k].n += q.n;
+    grouper.by[k].time += q.time;
+    grouper.by[k].max = Math.max(grouper.by[k].max, q.max);
   }
 }
 console.log(
-  `celkem: ${epizodCelkem} epizod, ${celkem.toFixed(1)} s (souvisle ${celkemSpan.toFixed(1)} s), nejdelší ${nej.toFixed(1)} s (souvisle ${nejSpan.toFixed(1)} s)`,
+  `total: ${episodesTotal} episodes, ${total.toFixed(1)} s (continuously ${totalSpan.toFixed(1)} s), longest ${best.toFixed(1)} s (continuously ${bestSpan.toFixed(1)} s)`,
 );
 console.log(
-  `kanic zvlášť: ${kanic.n} epizod, ${kanic.cas.toFixed(1)} s (souvisle ${kanic.span.toFixed(1)} s), nejdelší ${kanic.max.toFixed(1)} s (souvisle ${kanic.maxSpan.toFixed(1)} s)` +
-    (Object.keys(kanic.by).length ? ` [${Object.entries(kanic.by).map(([k, q]) => `${k} ${q.n}× ${q.cas.toFixed(1)} s`).join(', ')}]` : ''),
+  `grouper separately: ${grouper.n} episodes, ${grouper.time.toFixed(1)} s (continuously ${grouper.span.toFixed(1)} s), longest ${grouper.max.toFixed(1)} s (continuously ${grouper.maxSpan.toFixed(1)} s)` +
+    (Object.keys(grouper.by).length ? ` [${Object.entries(grouper.by).map(([k, q]) => `${k} ${q.n}× ${q.time.toFixed(1)} s`).join(', ')}]` : ''),
 );
-console.log(`nejhlubší odstup od překážky: ${minOd.toFixed(2)}, nejvíc ryb v útesu: ${nRyby}`);
+console.log(`deepest clearance from an obstacle: ${minFrom.toFixed(2)}, most fish on a reef: ${fishCount}`);
 
-// Stejný test na původním kódu (před #91) naměřil ve čtyřech útesech 135 epizod, celkem 745,8 s, nejdelší 49,8 s,
-// a u kanice 3 epizody, 23,5 s, nejdelší 13,1 s. Meze platí na jeden útes, aby je víc semen nezměnilo. Celková doba se hodnotí celým oknem 2,5 s,
-// souvislý výskyt je doba, po kterou byl příznak zaseknutí hlášený bez přestávky.
-// Meze počítají s náhodou: na 21 semenech (300 s, dni=800) vyšlo na jeden útes 12,5 s se směrodatnou odchylkou 6,9 s,
-// takže přísnější mez projde jen s vybranými semeny. Tady je mez zhruba dvě odchylky celého součtu nad průměrem.
-const STARY_CELKEM = +((745.8 / 4) * ulohy.length).toFixed(1),
-  STARY_KANIC = +((23.5 / 4) * ulohy.length).toFixed(1);
-over('žádné zaseknutí netrvá souvisle déle než 2 s', nejSpan <= 2, `nejdelší souvislý výskyt ${nejSpan.toFixed(1)} s (okno 2,5 s)`);
+// The same test on the original code (before #91) measured 135 episodes in four reefs, 745.8 s in total, the longest 49.8 s,
+// and for the grouper 3 episodes, 23.5 s, the longest 13.1 s. The limits hold per reef so that more seeds do not change them. The total time is judged by the whole 2.5 s window,
+// a continuous run is the time for which the stuck flag was reported without a break.
+// The limits allow for chance: 21 seeds (300 s, days=800) gave 12.5 s per reef with a standard deviation of 6.9 s,
+// so a stricter limit would pass only with chosen seeds. Here the limit is about two deviations of the whole sum above the average.
+const OLD_TOTAL = +((745.8 / 4) * tasksList.length).toFixed(1),
+  OLD_GROUPER = +((23.5 / 4) * tasksList.length).toFixed(1);
+over('no fish is stuck for more than 2 s in one go', bestSpan <= 2, `longest continuous run ${bestSpan.toFixed(1)} s (2.5 s window)`);
 over(
-  'zasekávání kleslo o víc než 85 % proti původnímu kódu',
-  celkem <= STARY_CELKEM * 0.15,
-  `${celkem.toFixed(1)} s z původních ${STARY_CELKEM} s (${(100 - (celkem / STARY_CELKEM) * 100).toFixed(1)} % dolů)`,
+  'getting stuck dropped by more than 85% against the original code',
+  total <= OLD_TOTAL * 0.15,
+  `${total.toFixed(1)} s of the original ${OLD_TOTAL} s (${(100 - (total / OLD_TOTAL) * 100).toFixed(1)} % down)`,
 );
 over(
-  'kanic se nezasekává (proti původním 3 epizodám)',
-  kanic.cas <= STARY_KANIC * 0.25,
-  `${kanic.cas.toFixed(1)} s z původních ${STARY_KANIC} s`,
+  'the grouper does not get stuck (against the original 3 episodes)',
+  grouper.time <= OLD_GROUPER * 0.25,
+  `${grouper.time.toFixed(1)} s of the original ${OLD_GROUPER} s`,
 );
 over(
-  'žádná ryba nepropadne hluboko do skály (stejně jako před opravou)',
-  minOd >= -32,
-  `nejhlubší odstup ${minOd.toFixed(2)} (dřív -31,75)`,
+  'no fish sinks deep into the rock (the same as before the fix)',
+  minFrom >= -32,
+  `deepest clearance ${minFrom.toFixed(2)} (before -31.75)`,
 );
-if (chyb) {
-  // když žádné zaseknutí není samo dost dlouhé, ukáže se aspoň to nejhorší
-  const [u, e] = ulohy.flatMap((u, i) => vysledky[i].vse.top.map((e) => [u, e])).sort((a, b) => b[1].span - a[1].span)[0] || [];
-  if (e) console.log(`Nejhorší případ: ${repro({ adresa: u.adresa, semeno: u.semeno, skok: Math.max(0, e.od - 5), sleduj: e.cislo })}`);
+if (errorCount) {
+  // when no case is long enough by itself, at least the worst one is shown
+  const [u, e] = tasksList.flatMap((u, i) => results[i].all.top.map((e) => [u, e])).sort((a, b) => b[1].span - a[1].span)[0] || [];
+  if (e) console.log(`Worst case: ${repro({ address: u.address, seed: u.seed, jump: Math.max(0, e.from - 5), follow: e.number })}`);
 }
-process.exit(chyb ? 1 : 0);
+process.exit(errorCount ? 1 : 0);

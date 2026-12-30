@@ -1,11 +1,11 @@
 {
-  "nazev": "Kanic vyrazí po klipce a lov se dohraje",
-  "adresa": "lab=ryba:kanic+ryba:klipka&stav=lov&start=-1,0,1&semeno=1",
-  "sekund": 20,
-  "meze": {
-    "zasek": 2,
-    "dal": 70,
-    "lovil": true,
-    "dohrano": true
+  "title": "The grouper charges a sergeant major and the hunt plays out",
+  "address": "lab=fish:grouper+fish:butterflyfish&state=hunt&start=-1,0,1&seed=1",
+  "seconds": 20,
+  "bounds": {
+    "stuck": 2,
+    "farther": 70,
+    "hunted": true,
+    "playedOut": true
   }
 }

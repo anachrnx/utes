@@ -1,4 +1,4 @@
-// Ověří, že útes naběhne i tam, kde WebGPU chybí nebo selže: node tests/webgl-fallback.mjs (po npm run build)
+// Checks that the reef starts even where WebGPU is missing or fails: node tests/webgl-fallback.mjs (after npm run build)
 import { chromium } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
@@ -17,14 +17,14 @@ const srv = http.createServer((q, r) => {
   if (u == '/') {
     t = t.toString();
     for (const [a, b] of [
-      ['PEC = 4096', 'PEC=512'],
+      ['BAKE = 4096', 'BAKE=512'],
       [
-        'requestAnimationFrame(smycka)})</script>',
-        "window.__jadro=gl.jadro||'WebGL2';window.__sn=()=>SNIM;requestAnimationFrame(smycka)})</script>",
+        'requestAnimationFrame(mainLoop)})</script>',
+        "window.__engine=gl.engine||'WebGL2';window.__sn=()=>FRAME_NO;requestAnimationFrame(mainLoop)})</script>",
       ],
     ]) {
       const n = t.replace(a, b);
-      if (n == t) throw Error('sestavení se změnilo: ' + a);
+      if (n == t) throw Error('the build has changed: ' + a);
       t = n;
     }
   }
@@ -34,15 +34,15 @@ const srv = http.createServer((q, r) => {
 await new Promise((r) => srv.listen(0, r));
 const Z = [
   ['s WebGPU', '', 'WebGPU', null, true],
-  ['adresa ?webgl', '?webgl', 'WebGL2', null, true],
+  ['address ?webgl', '?webgl', 'WebGL2', null, true],
   [
-    'prohlížeč bez WebGPU',
+    'a browser without WebGPU',
     '',
     'WebGL2',
     () => Object.defineProperty(Navigator.prototype, 'gpu', { get: () => undefined }),
   ],
   [
-    'žádná vhodná karta',
+    'no suitable card',
     '',
     'WebGL2',
     () => {
@@ -50,17 +50,17 @@ const Z = [
     },
   ],
   [
-    'zařízení se nepodaří otevřít',
+    'the device cannot be opened',
     '',
     'WebGL2',
     () => {
       GPUAdapter.prototype.requestDevice = async () => {
-        throw Error('zkouška');
+        throw Error('test');
       };
     },
   ],
   [
-    'plátno WebGPU vrací rozsypaný obraz',
+    'the WebGPU canvas returns a scattered picture',
     '',
     'WebGL2',
     () => {
@@ -72,7 +72,7 @@ const Z = [
     },
   ],
   [
-    'chyba v shaderu',
+    'error in a shader',
     '',
     'WebGL2',
     () => {
@@ -83,28 +83,28 @@ const Z = [
     },
   ],
   [
-    'ztráta karty za běhu',
+    'losing the card while running',
     '',
     'WebGL2',
     () => {
-      let ztrat, zar;
+      let lose, device;
       Object.defineProperty(GPUDevice.prototype, 'lost', {
         get() {
-          zar = this;
-          return new Promise((r) => (ztrat = r));
+          device = this;
+          return new Promise((r) => (lose = r));
         },
       });
-      // ztráta přijde po prvním snímku na WebGPU, aby se karta opravdu použila, a zařízení se zavře před obnovením
+      // the loss comes after the first frame on WebGPU, so that the card is really used, and the device closes before the reload
       const rAF = requestAnimationFrame;
       window.requestAnimationFrame = function (cb) {
         return rAF.call(this, (t) => {
           cb(t);
-          if (ztrat && window.__sn && __sn() > 0) {
-            const r = ztrat;
-            ztrat = null;
+          if (lose && window.__sn && __sn() > 0) {
+            const r = lose;
+            lose = null;
             setTimeout(() => {
-              zar.destroy();
-              r({ reason: 'unknown', message: 'zkouška' });
+              device.destroy();
+              r({ reason: 'unknown', message: 'test' });
             }, 0);
           }
         });
@@ -112,42 +112,42 @@ const Z = [
     },
   ],
 ];
-let zle = 0;
-const zk = async ([jm, q, ma, f, clona]) => {
+let bad = 0;
+const trial = async ([kind, q, ma, f, curtain]) => {
   const b = await chromium.launch({ args: PREP });
   try {
     const p = await b.newPage({ viewport: { width: 240, height: 150 } });
-    p.setDefaultTimeout(180000); // ztráta karty dělá dva celé starty za sebou (WebGPU + po obnovení WebGL2)
+    p.setDefaultTimeout(180000); // losing the card makes two whole starts in a row (WebGPU + WebGL2 after the reload)
     const ch = [];
     p.on('pageerror', (e) => ch.push(e.message));
     if (f) await p.addInitScript(f);
     await p.addInitScript(() => {
-      window.__pripraveno = [];
+      window.__isReady = [];
       const o = CSSStyleDeclaration.prototype.setProperty;
       CSSStyleDeclaration.prototype.setProperty = function (k, v, ...z) {
-        if (k == '--pripraveno') __pripraveno.push(+v);
+        if (k == '--prepared') __isReady.push(+v);
         return o.call(this, k, v, ...z);
       };
     });
-    await p.goto(`http://localhost:${srv.address().port}/${q}#cisto`);
-    await p.waitForFunction((m) => window.__jadro == m && __sn() > 1, ma, { polling: 200 });
-    if (clona) {
-      // průběh načítání dojde do konce a obrazovka sama zmizí
-      await p.waitForFunction(() => !document.getElementById('nacitani'), null, { polling: 200 });
-      const v = await p.evaluate(() => window.__pripraveno);
+    await p.goto(`http://localhost:${srv.address().port}/${q}#clean`);
+    await p.waitForFunction((m) => window.__engine == m && __sn() > 1, ma, { polling: 200 });
+    if (curtain) {
+      // loading reaches the end and the screen disappears by itself
+      await p.waitForFunction(() => !document.getElementById('loading'), null, { polling: 200 });
+      const v = await p.evaluate(() => window.__isReady);
       if (!(v.length > 20 && v.at(-1) == 1 && v.every((x, i) => !i || x >= v[i - 1])))
-        throw Error('průběh načítání: ' + v.join(' '));
+        throw Error('loading progress: ' + v.join(' '));
     }
     const ok = !ch.length;
-    if (!ok) zle++;
-    console.log(ok ? 'OK   ' : 'CHYBA', jm, '->', await p.evaluate(() => __jadro), ch.join(' | '));
+    if (!ok) bad++;
+    console.log(ok ? 'OK   ' : 'ERROR', kind, '->', await p.evaluate(() => __engine), ch.join(' | '));
   } catch (e) {
-    zle++;
-    console.log('CHYBA', jm, e.message.slice(0, 200));
+    bad++;
+    console.log('ERROR', kind, e.message.slice(0, 200));
   } finally {
     await b.close();
   }
 };
-for (let i = 0; i < Z.length; i += 2) await Promise.all(Z.slice(i, i + 2).map(zk));
+for (let i = 0; i < Z.length; i += 2) await Promise.all(Z.slice(i, i + 2).map(trial));
 srv.close();
-process.exit(zle ? 1 : 0);
+process.exit(bad ? 1 : 0);

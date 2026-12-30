@@ -1,51 +1,51 @@
-// iPhone Duo ve WebKitu z Playwrightu: rozvržení, menu a obraz na vnějším i rozevřeném displeji. node tests/webkit-viewports.mjs
-// Nahrazuje simulátor všude kromě ořezu pod lištami Safari (na ten je npm run sim:check). Potřebuje npm run build a npx playwright install webkit.
+// iPhone Duo in WebKit from Playwright: layout, menu and picture on the outer and the unfolded display. node tests/webkit-viewports.mjs
+// It replaces the simulator everywhere except clipping under the Safari bars (npm run sim:check is for that). Needs npm run build and npx playwright install webkit.
 import fs from 'fs';
 import path from 'path';
 import { webkit, DUO, server } from './browser-pool.mjs';
-const VEN = process.env.OBRAZKY,
-  CEKAM = {
-    vnejsi: { duo: true },
-    vnitrniVyska: { duo: false, zar: 'ipad', roz: 'spodek' },
-    vnitrniSirka: { duo: false, zar: 'ipad', roz: 'bok' },
+const OUT_DIR = process.env.SCREENSHOTS,
+  WAITERS = {
+    outer: { duo: true },
+    innerHeightPx: { duo: false, device: 'ipad', layout: 'bottom' },
+    innerWidthPx: { duo: false, device: 'ipad', layout: 'side' },
   };
-let chyb = 0;
-const over = (jm, ok, co = '') => {
-  console.log(`${ok ? 'ok   ' : 'CHYBA'} ${jm}${co ? ': ' + co : ''}`);
-  if (!ok) chyb++;
+let errorCount = 0;
+const over = (kind, ok, what = '') => {
+  console.log(`${ok ? 'ok   ' : 'ERROR'} ${kind}${what ? ': ' + what : ''}`);
+  if (!ok) errorCount++;
 };
 const web = await server(),
   b = await webkit.launch();
 try {
   await Promise.all(
-    Object.entries(DUO).map(async ([jm, displej]) => {
-      const p = await b.newPage({ ...displej, locale: 'cs-CZ' }),
-        chyby = [],
-        { width, height } = displej.viewport;
+    Object.entries(DUO).map(async ([kind, displayInfo]) => {
+      const p = await b.newPage({ ...displayInfo, locale: 'cs-CZ' }),
+        errors = [],
+        { width, height } = displayInfo.viewport;
       p.setDefaultTimeout(40000);
-      p.on('pageerror', (e) => chyby.push(e.message));
-      p.on('console', (m) => m.type() == 'error' && !/404/.test(m.text()) && chyby.push(m.text().slice(0, 200)));
-      await p.goto(`${web.url}/?webgl#hra`);
+      p.on('pageerror', (e) => errors.push(e.message));
+      p.on('console', (m) => m.type() == 'error' && !/404/.test(m.text()) && errors.push(m.text().slice(0, 200)));
+      await p.goto(`${web.url}/?webgl#game`);
       await p.waitForFunction(() => document.getElementById('c').width > 300 && typeof PL != 'undefined');
-      const jeTu = () => p.evaluate(() => ({ duo: PL.duo, zar: PL.zar, roz: PL.roz, c: document.getElementById('c').getBoundingClientRect().toJSON(), sirka: document.documentElement.scrollWidth, obrazovka: screen.width }));
-      // na vnějším displeji je obraz schválně velký jako celý displej, ne jako okno: útes prosvítá pod lištami Safari
-      const v = await jeTu(),
-        zle = Object.entries(CEKAM[jm]).filter(([k, x]) => v[k] !== x);
-      over(`${jm} ${width}×${height}: zařízení a rozvržení`, !zle.length, `${v.zar}, duo ${v.duo}, ${v.roz}`);
-      over(`${jm}: obraz pokrývá celé okno a stránka není širší`, v.c.x <= 0 && v.c.y <= 0 && v.c.right >= width && v.c.bottom >= height && v.sirka <= (v.duo ? v.obrazovka : width), JSON.stringify([v.c.x, v.c.y, v.c.right, v.c.bottom, v.sirka]));
-      if (VEN) {
-        fs.mkdirSync(VEN, { recursive: true });
+      const isHere = () => p.evaluate(() => ({ duo: PL.duo, device: PL.device, layout: PL.layout, c: document.getElementById('c').getBoundingClientRect().toJSON(), width: document.documentElement.scrollWidth, screen: screen.width }));
+      // on the outer display the picture is as large as the whole display on purpose, not as the window: the reef shows through under the Safari bars
+      const v = await isHere(),
+        bad = Object.entries(WAITERS[kind]).filter(([k, x]) => v[k] !== x);
+      over(`${kind} ${width}×${height}: device and layout`, !bad.length, `${v.device}, duo ${v.duo}, ${v.layout}`);
+      over(`${kind}: the picture covers the whole window and the page is not wider`, v.c.x <= 0 && v.c.y <= 0 && v.c.right >= width && v.c.bottom >= height && v.width <= (v.duo ? v.screen : width), JSON.stringify([v.c.x, v.c.y, v.c.right, v.c.bottom, v.width]));
+      if (OUT_DIR) {
+        fs.mkdirSync(OUT_DIR, { recursive: true });
         await p.waitForTimeout(3000);
-        await p.screenshot({ path: path.join(VEN, `webkit-${jm}.png`) });
+        await p.screenshot({ path: path.join(OUT_DIR, `webkit-${kind}.png`) });
       }
-      over(`${jm}: bez chyb`, !chyby.length, chyby.slice(0, 2).join(' | '));
+      over(`${kind}: without errors`, !errors.length, errors.slice(0, 2).join(' | '));
       await p.close();
     }),
   );
 } catch (e) {
-  over('zkouška doběhla', false, e.message.slice(0, 300));
+  over('the test finished', false, e.message.slice(0, 300));
 } finally {
   await b.close();
-  web.zavri();
+  web.close();
 }
-process.exit(chyb ? 1 : 0);
+process.exit(errorCount ? 1 : 0);

@@ -1,9 +1,9 @@
 {
-  "nazev": "Klipka u díry murény se nezasekne",
-  "adresa": "lab=murena+ryba:klipka&skala=1&stav=lov&start=-1,-2,3&semeno=2",
-  "sekund": 15,
-  "meze": {
-    "zasek": 2,
-    "hloubka": 2.5
+  "title": "A sergeant major at the moray's hole does not get stuck",
+  "address": "lab=moray+fish:butterflyfish&rock=1&state=hunt&start=-1,-2,3&seed=2",
+  "seconds": 15,
+  "bounds": {
+    "stuck": 2,
+    "depth": 2.5
   }
 }

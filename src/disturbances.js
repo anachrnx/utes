@@ -1,547 +1,547 @@
-// ---------- zásahy do útesu: oteplení, vylovení býložravců, odlov dravců, splach živin a klasické pohromy
-// Každý zásah je popsaný daty (síla, průběh ve dnech, vliv na vstupy ekoVstup()).
-// Všechny viditelné texty jsou pohromadě v ZASAHY_TEXTY (cs/en) kvůli pozdějšímu přesunu do src/texts.js (#68).
-const ZASAHY_TEXTY = {
+// ---------- disturbances of the reef: warming, fishing out grazers, hunting predators, nutrient runoff and the classic disasters
+// Every disturbance is described by data (power, course in days, effect on the inputs of ecoInput()).
+// All visible texts are together in DISTURBANCE_TEXTS (cs/en) for a later move to src/texts.js (#68).
+const DISTURBANCE_TEXTS = {
   cs: {
-    nadpis: 'Zásahy do útesu',
-    velkeNadpis: 'Dlouhodobé zásahy',
-    udalostiNadpis: 'Náhlé události',
-    sila: 'Síla zásahu',
-    slaby: 'Slabý',
-    stredni: 'Střední',
-    silny: 'Silný',
-    aktivni: 'Probíhá',
-    zotaveni: 'Zotavování',
-    dnu: (n) => (n < 1 ? 'méně než den' : n == 1 ? '1 den' : n < 5 ? `${n} dny` : `${n} dní`),
-    zbyva: (n) => `zbývá ${n < 1 ? '< 1 den' : n == 1 ? '1 den' : n < 5 ? `${n} dny` : `${n} dní`}`,
-    hraUpozorneni:
-      'V režimu #hra se následky zásahu uloží do tvého útesu. Všechno jde ale napravit péčí a žádný druh nevymře. Chceš zásah opravdu spustit?',
-    hraPotvrdit: 'Spustit zásah',
-    hraZrusit: 'Zrušit',
-    srovnatOtevrit: 'Srovnat bez zásahu',
-    srovnatZavrit: 'Skrýt srovnání',
-    srovnatNadpis: 'Útes se zásahem a bez něj',
-    srovnatTed: (d) => `Po ${d.toFixed(1)} dnech od zásahu`,
-    srovnatVyhled: (d) => `Výhled za ${d} dní (se zásahem vs. bez zásahu)`,
-    legendaSe: 'Se zásahem',
-    legendaBez: 'Bez zásahu',
-    osaNadpis: 'Zásahy na časové ose',
-    osaDen: (d) => `${Math.round(d)}. den`,
-    pricinaZotaveni: (jm) => `Útes se zotavuje po zásahu: ${jm}.`,
-    pricinaVypis: (casti) => casti.join(' '),
-    veliciny: {
-      koraly: 'Korály',
-      beleni: 'Bělení',
-      rasy: 'Řasy',
+    heading: 'Zásahy do útesu',
+    largeTitle: 'Dlouhodobé zásahy',
+    eventsTitle: 'Náhlé události',
+    power: 'Síla zásahu',
+    weak: 'Slabý',
+    medium: 'Střední',
+    strong: 'Silný',
+    active: 'Probíhá',
+    recovery: 'Zotavování',
+    daysOf: (n) => (n < 1 ? 'méně než den' : n == 1 ? '1 den' : n < 5 ? `${n} dny` : `${n} dní`),
+    remaining: (n) => `zbývá ${n < 1 ? '< 1 den' : n == 1 ? '1 den' : n < 5 ? `${n} dny` : `${n} dní`}`,
+    gameWarning:
+      'V režimu #game se následky zásahu uloží do tvého útesu. Všechno jde ale napravit péčí a žádný druh nevymře. Chceš zásah opravdu spustit?',
+    gameConfirm: 'Spustit zásah',
+    gameCancel: 'Zrušit',
+    compareOpen: 'Srovnat bez zásahu',
+    compareClose: 'Skrýt srovnání',
+    compareTitle: 'Útes se zásahem a bez něj',
+    compareNow: (d) => `Po ${d.toFixed(1)} dnech od zásahu`,
+    compareOutlook: (d) => `Výhled za ${d} dní (se zásahem vs. bez zásahu)`,
+    legendWith: 'Se zásahem',
+    legendWithout: 'Bez zásahu',
+    timelineTitle: 'Zásahy na časové ose',
+    timelineDay: (d) => `${Math.round(d)}. den`,
+    causeRecovery: (kind) => `Útes se zotavuje po zásahu: ${kind}.`,
+    causeText: (parts) => parts.join(' '),
+    metrics: {
+      corals: 'Korály',
+      bleaching: 'Bělení',
+      algae: 'Řasy',
       plankton: 'Plankton',
-      zakal: 'Zákal vody',
-      bylozravci: 'Býložravci',
-      dravci: 'Dravci',
-      korist: 'Kořist',
+      murk: 'Zákal vody',
+      grazers: 'Býložravci',
+      predators: 'Dravci',
+      prey: 'Kořist',
     },
-    druhy: {
-      otepleni: {
-        nazev: 'Oteplení vody',
-        kratky: 'Oteplení',
-        popis: 'Korály zbělají a slábnou, řasy se šíří.',
-        pricina: (s) => `Oteplení vody (${s} %) způsobuje bělení korálů, oslabuje je a podporuje růst řas.`,
+    kinds: {
+      warming: {
+        title: 'Oteplení vody',
+        short: 'Oteplení',
+        description: 'Korály zbělají a slábnou, řasy se šíří.',
+        cause: (s) => `Oteplení vody (${s} %) způsobuje bělení korálů, oslabuje je a podporuje růst řas.`,
       },
-      bylozravci: {
-        nazev: 'Vylovení býložravců',
-        kratky: 'Býložravci',
-        popis: 'Ubyde spásačů, řasy přerostou a korály zeslábnou.',
-        pricina: (s) => `Vylovení býložravců (${s} %) ubralo spásače, takže řasy přerůstají a korály slábnou.`,
+      grazers: {
+        title: 'Vylovení býložravců',
+        short: 'Býložravci',
+        description: 'Ubyde spásačů, řasy přerostou a korály zeslábnou.',
+        cause: (s) => `Vylovení býložravců (${s} %) ubralo spásače, takže řasy přerůstají a korály slábnou.`,
       },
-      dravci: {
-        nazev: 'Odlov dravců',
-        kratky: 'Bez dravců',
-        popis: 'Dravci zmizí a hejna kořisti se přemnoží.',
-        pricina: (s) => `Odlov dravců (${s} %) uvolnil tlak na kořist, takže se hejna přemnožují.`,
+      predators: {
+        title: 'Odlov dravců',
+        short: 'Bez dravců',
+        description: 'Dravci zmizí a hejna kořisti se přemnoží.',
+        cause: (s) => `Odlov dravců (${s} %) uvolnil tlak na kořist, takže se hejna přemnožují.`,
       },
-      ziviny: {
-        nazev: 'Splach živin',
-        kratky: 'Splach živin',
-        popis: 'Plankton a řasy rozkvetou, voda se zakalí.',
-        pricina: (s) => `Splach živin (${s} %) vyvolal rozkvět planktonu a řas a zakalil vodu.`,
+      nutrients: {
+        title: 'Splach živin',
+        short: 'Splach živin',
+        description: 'Plankton a řasy rozkvetou, voda se zakalí.',
+        cause: (s) => `Splach živin (${s} %) vyvolal rozkvět planktonu a řas a zakalil vodu.`,
       },
-      boure: {
-        nazev: 'Bouřka',
-        kratky: 'Bouřka',
-        popis: 'Zvíří vodu, zvedne zákal a ubere světlo.',
-        pricina: (s) => `Bouřka (${s} %) zvedla zákal vody, promíchala živiny a ubrala světlo korálům.`,
+      storm: {
+        title: 'Bouřka',
+        short: 'Bouřka',
+        description: 'Zvíří vodu, zvedne zákal a ubere světlo.',
+        cause: (s) => `Bouřka (${s} %) zvedla zákal vody, promíchala živiny a ubrala světlo korálům.`,
       },
-      hvezda: {
-        nazev: 'Hvězdice trnová koruna',
-        kratky: 'Hvězdice',
-        popis: 'Okusuje korály a oslabuje je.',
-        pricina: (s) => `Hvězdice trnová koruna (${s} %) poškozuje korály a oslabuje jejich zdraví.`,
+      starfish: {
+        title: 'Hvězdice trnová koruna',
+        short: 'Hvězdice',
+        description: 'Okusuje korály a oslabuje je.',
+        cause: (s) => `Hvězdice trnová koruna (${s} %) poškozuje korály a oslabuje jejich zdraví.`,
       },
-      sit: {
-        nazev: 'Rybářská síť',
-        kratky: 'Síť',
-        popis: 'Stíní korálům a omezuje ryby na útesu.',
-        pricina: (s) => `Rybářská síť (${s} %) stíní korálům a omezuje ryby na útesu.`,
+      net: {
+        title: 'Rybářská síť',
+        short: 'Síť',
+        description: 'Stíní korálům a omezuje ryby na útesu.',
+        cause: (s) => `Rybářská síť (${s} %) stíní korálům a omezuje ryby na útesu.`,
       },
-      lahev: {
-        nazev: 'Plastová lahev',
-        kratky: 'Lahev',
-        popis: 'Stíní korálu a uvolňuje znečištění.',
-        pricina: (s) => `Plastová lahev (${s} %) stíní korálu a mírně znečišťuje vodu.`,
+      bottle: {
+        title: 'Plastová lahev',
+        short: 'Lahev',
+        description: 'Stíní korálu a uvolňuje znečištění.',
+        cause: (s) => `Plastová lahev (${s} %) stíní korálu a mírně znečišťuje vodu.`,
       },
-      hlina: {
-        nazev: 'Hlína po dešti',
-        kratky: 'Hlína',
-        popis: 'Zakalí vodu a usazuje se na korálech.',
-        pricina: (s) => `Hlína po dešti (${s} %) zakalila vodu a dusí korály na útesu.`,
+      silt: {
+        title: 'Hlína po dešti',
+        short: 'Hlína',
+        description: 'Zakalí vodu a usazuje se na korálech.',
+        cause: (s) => `Hlína po dešti (${s} %) zakalila vodu a dusí korály na útesu.`,
       },
     },
   },
   en: {
-    nadpis: 'Reef disturbances',
-    velkeNadpis: 'Multi-day disturbances',
-    udalostiNadpis: 'Sudden events',
-    sila: 'Disturbance strength',
-    slaby: 'Mild',
-    stredni: 'Moderate',
-    silny: 'Strong',
-    aktivni: 'Active',
-    zotaveni: 'Recovering',
-    dnu: (n) => (n < 1 ? 'less than a day' : n == 1 ? '1 day' : `${n} days`),
-    zbyva: (n) => `${n < 1 ? '< 1 day' : n == 1 ? '1 day' : `${n} days`} left`,
-    hraUpozorneni:
-      'In #hra, the consequences of a disturbance are saved to your reef. Everything can be repaired with care and no species will die out. Start this disturbance?',
-    hraPotvrdit: 'Start disturbance',
-    hraZrusit: 'Cancel',
-    srovnatOtevrit: 'Compare without disturbance',
-    srovnatZavrit: 'Hide comparison',
-    srovnatNadpis: 'Reef with vs. without disturbance',
-    srovnatTed: (d) => `After ${d.toFixed(1)} days since disturbance`,
-    srovnatVyhled: (d) => `${d}-day outlook (with vs. without disturbance)`,
-    legendaSe: 'With disturbance',
-    legendaBez: 'Without disturbance',
-    osaNadpis: 'Disturbances on timeline',
-    osaDen: (d) => `Day ${Math.round(d)}`,
-    pricinaZotaveni: (jm) => `The reef is recovering from: ${jm}.`,
-    pricinaVypis: (casti) => casti.join(' '),
-    veliciny: {
-      koraly: 'Corals',
-      beleni: 'Bleaching',
-      rasy: 'Algae',
+    heading: 'Reef disturbances',
+    largeTitle: 'Multi-day disturbances',
+    eventsTitle: 'Sudden events',
+    power: 'Disturbance strength',
+    weak: 'Mild',
+    medium: 'Moderate',
+    strong: 'Strong',
+    active: 'Active',
+    recovery: 'Recovering',
+    daysOf: (n) => (n < 1 ? 'less than a day' : n == 1 ? '1 day' : `${n} days`),
+    remaining: (n) => `${n < 1 ? '< 1 day' : n == 1 ? '1 day' : `${n} days`} left`,
+    gameWarning:
+      'In #game, the consequences of a disturbance are saved to your reef. Everything can be repaired with care and no species will die out. Start this disturbance?',
+    gameConfirm: 'Start disturbance',
+    gameCancel: 'Cancel',
+    compareOpen: 'Compare without disturbance',
+    compareClose: 'Hide comparison',
+    compareTitle: 'Reef with vs. without disturbance',
+    compareNow: (d) => `After ${d.toFixed(1)} days since disturbance`,
+    compareOutlook: (d) => `${d}-day outlook (with vs. without disturbance)`,
+    legendWith: 'With disturbance',
+    legendWithout: 'Without disturbance',
+    timelineTitle: 'Disturbances on timeline',
+    timelineDay: (d) => `Day ${Math.round(d)}`,
+    causeRecovery: (kind) => `The reef is recovering from: ${kind}.`,
+    causeText: (parts) => parts.join(' '),
+    metrics: {
+      corals: 'Corals',
+      bleaching: 'Bleaching',
+      algae: 'Algae',
       plankton: 'Plankton',
-      zakal: 'Cloudy water',
-      bylozravci: 'Grazers',
-      dravci: 'Predators',
-      korist: 'Prey',
+      murk: 'Cloudy water',
+      grazers: 'Grazers',
+      predators: 'Predators',
+      prey: 'Prey',
     },
-    druhy: {
-      otepleni: {
-        nazev: 'Water warming',
-        kratky: 'Warming',
-        popis: 'Corals bleach and weaken, algae take over.',
-        pricina: (s) => `Water warming (${s}%) causes coral bleaching, weakens corals, and promotes algae.`,
+    kinds: {
+      warming: {
+        title: 'Water warming',
+        short: 'Warming',
+        description: 'Corals bleach and weaken, algae take over.',
+        cause: (s) => `Water warming (${s}%) causes coral bleaching, weakens corals, and promotes algae.`,
       },
-      bylozravci: {
-        nazev: 'Overfishing of grazers',
-        kratky: 'Overfishing',
-        popis: 'Fewer grazers let algae overgrow and weaken corals.',
-        pricina: (s) => `Overfishing of grazers (${s}%) reduced algae eaters, letting algae overgrow and weaken corals.`,
+      grazers: {
+        title: 'Overfishing of grazers',
+        short: 'Overfishing',
+        description: 'Fewer grazers let algae overgrow and weaken corals.',
+        cause: (s) => `Overfishing of grazers (${s}%) reduced algae eaters, letting algae overgrow and weaken corals.`,
       },
-      dravci: {
-        nazev: 'Removing predators',
-        kratky: 'No predators',
-        popis: 'Predators drop and prey outgrows normal numbers.',
-        pricina: (s) => `Removing predators (${s}%) eased predation, so prey schools outgrow normal numbers.`,
+      predators: {
+        title: 'Removing predators',
+        short: 'No predators',
+        description: 'Predators drop and prey outgrows normal numbers.',
+        cause: (s) => `Removing predators (${s}%) eased predation, so prey schools outgrow normal numbers.`,
       },
-      ziviny: {
-        nazev: 'Nutrient run-off',
-        kratky: 'Run-off',
-        popis: 'Plankton and algae bloom, water turns cloudy.',
-        pricina: (s) => `Nutrient run-off (${s}%) triggered a plankton and algae bloom and made the water cloudy.`,
+      nutrients: {
+        title: 'Nutrient run-off',
+        short: 'Run-off',
+        description: 'Plankton and algae bloom, water turns cloudy.',
+        cause: (s) => `Nutrient run-off (${s}%) triggered a plankton and algae bloom and made the water cloudy.`,
       },
-      boure: {
-        nazev: 'Storm',
-        kratky: 'Storm',
-        popis: 'Stirs up cloudy water and dims light.',
-        pricina: (s) => `A storm (${s}%) stirred up cloudy water, mixed nutrients, and dimmed sunlight.`,
+      storm: {
+        title: 'Storm',
+        short: 'Storm',
+        description: 'Stirs up cloudy water and dims light.',
+        cause: (s) => `A storm (${s}%) stirred up cloudy water, mixed nutrients, and dimmed sunlight.`,
       },
-      hvezda: {
-        nazev: 'Crown-of-thorns starfish',
-        kratky: 'Starfish',
-        popis: 'Feeds on corals and weakens them.',
-        pricina: (s) => `A crown-of-thorns starfish (${s}%) is feeding on corals and weakening them.`,
+      starfish: {
+        title: 'Crown-of-thorns starfish',
+        short: 'Starfish',
+        description: 'Feeds on corals and weakens them.',
+        cause: (s) => `A crown-of-thorns starfish (${s}%) is feeding on corals and weakening them.`,
       },
-      sit: {
-        nazev: 'Fishing net',
-        kratky: 'Net',
-        popis: 'Shades corals and restricts reef fish.',
-        pricina: (s) => `A fishing net (${s}%) shades corals and restricts reef fish.`,
+      net: {
+        title: 'Fishing net',
+        short: 'Net',
+        description: 'Shades corals and restricts reef fish.',
+        cause: (s) => `A fishing net (${s}%) shades corals and restricts reef fish.`,
       },
-      lahev: {
-        nazev: 'Plastic bottle',
-        kratky: 'Bottle',
-        popis: 'Shades coral and adds pollution.',
-        pricina: (s) => `A plastic bottle (${s}%) shades coral and adds mild pollution.`,
+      bottle: {
+        title: 'Plastic bottle',
+        short: 'Bottle',
+        description: 'Shades coral and adds pollution.',
+        cause: (s) => `A plastic bottle (${s}%) shades coral and adds mild pollution.`,
       },
-      hlina: {
-        nazev: 'Mud run-off',
-        kratky: 'Mud',
-        popis: 'Clouds the water and settles on corals.',
-        pricina: (s) => `Mud run-off (${s}%) clouded the water and settled on corals.`,
+      silt: {
+        title: 'Mud run-off',
+        short: 'Mud',
+        description: 'Clouds the water and settles on corals.',
+        cause: (s) => `Mud run-off (${s}%) clouded the water and settled on corals.`,
       },
     },
   },
 };
 
-const zasahJazyk = () => (typeof JAZYK == 'string' && ZASAHY_TEXTY[JAZYK] ? JAZYK : 'cs'),
-  zT = () => ZASAHY_TEXTY[zasahJazyk()];
+const disturbanceLang = () => (typeof LANG == 'string' && DISTURBANCE_TEXTS[LANG] ? LANG : 'cs'),
+  zT = () => DISTURBANCE_TEXTS[disturbanceLang()];
 
-// Ikony pro dlouhodobé zásahy a bouřku (klasické pohromy berou kresbu z KRESBY, pokud existuje)
-const ZASAHY_IKONY = {
-  otepleni:
+// Icons for long disturbances and the storm (classic disasters take the drawing from DRAWINGS if there is one)
+const DISTURBANCE_ICONS = {
+  warming:
     '<svg viewBox="0 0 32 32" fill="none"><rect x="13" y="4" width="6" height="16" rx="3" stroke="#ffd23f" stroke-width="1.8"/><circle cx="16" cy="23" r="4.5" fill="#ff6b4a"/><path d="M16 11v12" stroke="#ff6b4a" stroke-width="2.6" stroke-linecap="round"/><path d="M23 7h4M23 11h3M23 15h4" stroke="#ffd23f" stroke-width="1.5" stroke-linecap="round"/></svg>',
-  bylozravci:
+  grazers:
     '<svg viewBox="0 0 32 32" fill="none"><path d="M6 17c4-4 10-5 15-3 3 1 5 3 6 4-2 2-4 3-7 4-5 1-10 0-14-5z" fill="#e6c44c"/><path d="M3 13l4 4-4 4z" fill="#c99b2e"/><path d="M5 7l22 18" stroke="#ff8a5c" stroke-width="2.2" stroke-linecap="round"/></svg>',
-  dravci:
+  predators:
     '<svg viewBox="0 0 32 32" fill="none"><path d="M5 17c4-5 10-7 16-5 4 1 6 3 8 5-3 3-6 4-10 4-5 0-10-1-14-4z" fill="#d96846"/><path d="M12 12l4-5 3 5" fill="#b84a2a"/><path d="M5 7l22 18" stroke="#ff8a5c" stroke-width="2.2" stroke-linecap="round"/></svg>',
-  ziviny:
+  nutrients:
     '<svg viewBox="0 0 32 32" fill="none"><path d="M4 21c4-2 8 2 12 0s8 2 12 0v7H4z" fill="#4f9a62" opacity=".75"/><circle cx="9" cy="14" r="2.4" fill="#8ad87a"/><circle cx="16" cy="11" r="3" fill="#6cc768"/><circle cx="23" cy="15" r="2.2" fill="#8ad87a"/><circle cx="13" cy="18" r="1.8" fill="#a8e48c"/><circle cx="20" cy="19" r="1.6" fill="#a8e48c"/></svg>',
-  boure:
+  storm:
     '<svg viewBox="0 0 32 32" fill="none"><path d="M8 19a5 5 0 0 1-.4-10A7 7 0 0 1 21 8a5.5 5.5 0 0 1 1 11z" fill="#9fb8c4"/><path d="M17 19l-3 6h4l-3 5" stroke="#ffd23f" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 
-// ---------- data zásahů: délka ve dnech, náběh, doznění, jaké veličiny ovlivňují a jak mění vstupy v ekoVstup()
-const ZASAHY_DRUHY = {
-  otepleni: {
-    skupina: 'velke',
-    delka: 18,
-    nabeh: 1.8,
-    dozneni: 4.5,
-    veliciny: ['koraly', 'beleni', 'rasy', 'ryby'],
-    vstup(u, v) {
-      v.teplo = e01((v.teplo || 0) + u);
+// ---------- data of the disturbances: length in days, rise, fade-out, which quantities they affect and how they change the inputs in ecoInput()
+const DISTURBANCE_KINDS = {
+  warming: {
+    group: 'big',
+    duration: 18,
+    rampUp: 1.8,
+    release: 4.5,
+    metrics: ['corals', 'bleaching', 'algae', 'fishes'],
+    input(u, v) {
+      v.warmth = e01((v.warmth || 0) + u);
     },
-    okamzik(sila) {
-      EKO.bel = Math.max(EKO.bel || 0, 0.22 * sila);
-      ekoT = 0;
-      if (typeof ekoVid == 'function') EKV = ekoVid();
-      if (typeof zadej == 'function' && typeof Ld != 'undefined') zadej(Ld, 2.2);
-      if (typeof noveSvetlo == 'function') noveSvetlo(2.2);
-    },
-  },
-  bylozravci: {
-    skupina: 'velke',
-    delka: 21,
-    nabeh: 1.2,
-    dozneni: 4,
-    veliciny: ['bylozravci', 'rasy', 'koraly'],
-    vstup(u, v) {
-      v.lovByl = e01((v.lovByl || 0) + u);
-    },
-    okamzik(sila) {
-      EKO.n.b = e01(EKO.n.b * (1 - 0.35 * sila), 0.08, 1.6);
-      ekoT = 0;
+    instantT(power) {
+      ECO.bleach = Math.max(ECO.bleach || 0, 0.22 * power);
+      ecoT = 0;
+      if (typeof ecoSnapshot == 'function') ECO_VIEW = ecoSnapshot();
+      if (typeof submitDraw == 'function' && typeof Ld != 'undefined') submitDraw(Ld, 2.2);
+      if (typeof newLight == 'function') newLight(2.2);
     },
   },
-  dravci: {
-    skupina: 'velke',
-    delka: 24,
-    nabeh: 1.2,
-    dozneni: 4,
-    veliciny: ['dravci', 'korist', 'ryby'],
-    vstup(u, v) {
-      v.lovDrav = e01((v.lovDrav || 0) + u);
+  grazers: {
+    group: 'big',
+    duration: 21,
+    rampUp: 1.2,
+    release: 4,
+    metrics: ['grazers', 'algae', 'corals'],
+    input(u, v) {
+      v.huntGrazers = e01((v.huntGrazers || 0) + u);
     },
-    okamzik(sila) {
-      for (const k of ['kan', 'per', 'mur', 'kra']) EKO.n[k] = e01(EKO.n[k] * (1 - 0.45 * sila), 0.08, 1.6);
-      ekoT = 0;
-    },
-  },
-  ziviny: {
-    skupina: 'velke',
-    delka: 16,
-    nabeh: 1.4,
-    dozneni: 4,
-    veliciny: ['ziviny', 'plankton', 'rasy', 'zakal', 'voda', 'koraly'],
-    vstup(u, v) {
-      v.splach = e01((v.splach || 0) + u);
-    },
-    okamzik(sila) {
-      EKO.z = e01(EKO.z + 0.2 * sila);
-      EKO.p = e01(EKO.p + 0.22 * sila);
-      EKO.kal = Math.max(EKO.kal, 0.38 * sila);
-      ekoT = 0;
-      if (typeof noveSvetlo == 'function') noveSvetlo(2.2);
+    instantT(power) {
+      ECO.n.b = e01(ECO.n.b * (1 - 0.35 * power), 0.08, 1.6);
+      ecoT = 0;
     },
   },
-  boure: {
-    skupina: 'udalosti',
-    delka: 4,
-    nabeh: 0.35,
-    dozneni: 1.2,
-    veliciny: ['zakal', 'voda', 'ziviny', 'plankton', 'koraly'],
-    vstup(u, v) {
-      v.bour = e01(Math.max(v.bour || 0, u));
+  predators: {
+    group: 'big',
+    duration: 24,
+    rampUp: 1.2,
+    release: 4,
+    metrics: ['predators', 'prey', 'fishes'],
+    input(u, v) {
+      v.huntPredators = e01((v.huntPredators || 0) + u);
+    },
+    instantT(power) {
+      for (const k of ['groupers', 'lionfishes', 'morays', 'jacks']) ECO.n[k] = e01(ECO.n[k] * (1 - 0.45 * power), 0.08, 1.6);
+      ecoT = 0;
+    },
+  },
+  nutrients: {
+    group: 'big',
+    duration: 16,
+    rampUp: 1.4,
+    release: 4,
+    metrics: ['nutrients', 'plankton', 'algae', 'murk', 'water', 'corals'],
+    input(u, v) {
+      v.runoff = e01((v.runoff || 0) + u);
+    },
+    instantT(power) {
+      ECO.z = e01(ECO.z + 0.2 * power);
+      ECO.p = e01(ECO.p + 0.22 * power);
+      ECO.turbidity = Math.max(ECO.turbidity, 0.38 * power);
+      ecoT = 0;
+      if (typeof newLight == 'function') newLight(2.2);
+    },
+  },
+  storm: {
+    group: 'events',
+    duration: 4,
+    rampUp: 0.35,
+    release: 1.2,
+    metrics: ['murk', 'water', 'nutrients', 'plankton', 'corals'],
+    input(u, v) {
+      v.storminess = e01(Math.max(v.storminess || 0, u));
       v.des = e01(Math.max(v.des || 0, 0.55 * u));
       v.sv = e01((v.sv ?? 0.8) * (1 - 0.35 * u), 0.12, 1);
     },
-    okamzik(sila) {
-      if (typeof BOUR != 'undefined') BOUR = Math.max(BOUR, 0.85 * sila);
-      EKO.kal = Math.max(EKO.kal, 0.55 * sila);
-      ekoT = 0;
-      if (typeof noveSvetlo == 'function') noveSvetlo(2.2);
+    instantT(power) {
+      if (typeof STORM != 'undefined') STORM = Math.max(STORM, 0.85 * power);
+      ECO.turbidity = Math.max(ECO.turbidity, 0.55 * power);
+      ecoT = 0;
+      if (typeof newLight == 'function') newLight(2.2);
     },
   },
-  hvezda: {
-    skupina: 'udalosti',
-    delka: 10,
-    nabeh: 0.6,
-    dozneni: 2,
-    veliciny: ['koraly'],
-    vstup(u, v) {
-      v.hvezda = e01((v.hvezda || 0) + u);
+  starfish: {
+    group: 'events',
+    duration: 10,
+    rampUp: 0.6,
+    release: 2,
+    metrics: ['corals'],
+    input(u, v) {
+      v.starfish = e01((v.starfish || 0) + u);
     },
-    okamzik() {
-      if (typeof UVOD != 'undefined') UVOD = false;
-      if (typeof neporNova == 'function') neporNova('hvezda');
-    },
-  },
-  sit: {
-    skupina: 'udalosti',
-    delka: 10,
-    nabeh: 0.6,
-    dozneni: 2,
-    veliciny: ['koraly', 'ryby', 'korist'],
-    vstup(u, v) {
-      v.sit = e01((v.sit || 0) + u);
-    },
-    okamzik() {
-      if (typeof UVOD != 'undefined') UVOD = false;
-      if (typeof neporNova == 'function') neporNova('sit');
+    instantT() {
+      if (typeof INTRO != 'undefined') INTRO = false;
+      if (typeof troubleNew == 'function') troubleNew('starfish');
     },
   },
-  lahev: {
-    skupina: 'udalosti',
-    delka: 12,
-    nabeh: 0.6,
-    dozneni: 2,
-    veliciny: ['koraly', 'ziviny'],
-    vstup(u, v) {
-      v.lahev = e01((v.lahev || 0) + u);
+  net: {
+    group: 'events',
+    duration: 10,
+    rampUp: 0.6,
+    release: 2,
+    metrics: ['corals', 'fishes', 'prey'],
+    input(u, v) {
+      v.net = e01((v.net || 0) + u);
     },
-    okamzik() {
-      if (typeof UVOD != 'undefined') UVOD = false;
-      if (typeof neporNova == 'function') neporNova('lahev');
+    instantT() {
+      if (typeof INTRO != 'undefined') INTRO = false;
+      if (typeof troubleNew == 'function') troubleNew('net');
     },
   },
-  hlina: {
-    skupina: 'udalosti',
-    delka: 8,
-    nabeh: 0.4,
-    dozneni: 2.5,
-    veliciny: ['zakal', 'voda', 'koraly', 'hl'],
-    vstup(u, v) {
+  bottle: {
+    group: 'events',
+    duration: 12,
+    rampUp: 0.6,
+    release: 2,
+    metrics: ['corals', 'nutrients'],
+    input(u, v) {
+      v.bottle = e01((v.bottle || 0) + u);
+    },
+    instantT() {
+      if (typeof INTRO != 'undefined') INTRO = false;
+      if (typeof troubleNew == 'function') troubleNew('bottle');
+    },
+  },
+  silt: {
+    group: 'events',
+    duration: 8,
+    rampUp: 0.4,
+    release: 2.5,
+    metrics: ['murk', 'water', 'corals', 'hl'],
+    input(u, v) {
       v.des = e01(Math.max(v.des || 0, u));
     },
-    okamzik(sila) {
-      EKO.kh = Math.max(EKO.kh, 0.75 * sila);
-      EKO.hl = Math.max(EKO.hl, 0.85 * sila);
-      EKO.oc = [];
-      ekoT = 0;
-      if (typeof ekoVid == 'function') EKV = ekoVid();
-      if (typeof noveSvetlo == 'function') noveSvetlo(3);
-      if (typeof zadej == 'function' && typeof Ld != 'undefined') zadej(Ld, 2.5);
+    instantT(power) {
+      ECO.kh = Math.max(ECO.kh, 0.75 * power);
+      ECO.hl = Math.max(ECO.hl, 0.85 * power);
+      ECO.oc = [];
+      ecoT = 0;
+      if (typeof ecoSnapshot == 'function') ECO_VIEW = ecoSnapshot();
+      if (typeof newLight == 'function') newLight(3);
+      if (typeof submitDraw == 'function' && typeof Ld != 'undefined') submitDraw(Ld, 2.5);
     },
   },
 };
 
-const ZASAHY_PORADI = Object.keys(ZASAHY_DRUHY);
-const ZASAH_MAX_AKT = 12,
-  ZASAH_MAX_LOG = 16;
+const DISTURBANCE_ORDER = Object.keys(DISTURBANCE_KINDS);
+const DISTURBANCE_MAX_ACTIVE = 12,
+  DISTURBANCE_MAX_LOG = 16;
 
-// průběh jednoho zásahu v čase t (ve dnech): plynulý náběh, vrchol a doznění v rozsahu 0–1
-function zasahPrubeh(z) {
-  const d = ZASAHY_DRUHY[z && z.typ];
-  if (!d || z.t < 0 || z.t >= z.delka) return 0;
-  const nab = Math.min(d.nabeh, z.delka * 0.4),
-    doz = Math.min(d.dozneni, z.delka * 0.5),
-    nah = nab > 0 ? eS(0, nab, z.t + 0.25 * nab) : 1,
-    dolu = doz > 0 ? 1 - eS(z.delka - doz, z.delka, z.t) : 1;
-  return e01(nah * dolu);
+// course of one disturbance at time t (in days): a smooth rise, peak and fade-out in the range 0–1
+function disturbanceCourse(z) {
+  const d = DISTURBANCE_KINDS[z && z.type];
+  if (!d || z.t < 0 || z.t >= z.duration) return 0;
+  const ramp = Math.min(d.rampUp, z.duration * 0.4),
+    reverb = Math.min(d.release, z.duration * 0.5),
+    upMask = ramp > 0 ? eS(0, ramp, z.t + 0.25 * ramp) : 1,
+    downward = reverb > 0 ? 1 - eS(z.duration - reverb, z.duration, z.t) : 1;
+  return e01(upMask * downward);
 }
 
-// ---------- jediné napojení na historii (#55): až bude ekoUdalost v repozitáři, označí zásahy na časové ose
-function zasahDoHistorie(akce, z) {
-  if (typeof ekoUdalost == 'function') ekoUdalost('zasah:' + z.typ, akce, z.typ, null, Math.max(0.5, z.sila));
-  if (typeof osaVykresliZnacky == 'function') osaVykresliZnacky();
+// ---------- the only link to the history (#55): once ecoEvent is in the repository, it marks disturbances on the timeline
+function disturbanceToHistory(action, z) {
+  if (typeof ecoEvent == 'function') ecoEvent('disturbance:' + z.type, action, z.type, null, Math.max(0.5, z.power));
+  if (typeof timelineDrawMarkers == 'function') timelineDrawMarkers();
 }
 
-// ---------- napojení na ekoVstup() a ekoKrok()
-function zasahDoVstupu(zaklad, e) {
-  const Z = e && e.zas;
-  if (!Z || !Z.length) return zaklad;
-  const v = { ...zaklad, _zaklad: zaklad };
+// ---------- link to ecoInput() and ecoStep()
+function disturbanceToInput(basis, e) {
+  const Z = e && e.disturbances;
+  if (!Z || !Z.length) return basis;
+  const v = { ...basis, _base: basis };
   for (let i = 0; i < Z.length; i++) {
     const z = Z[i],
-      d = ZASAHY_DRUHY[z.typ];
+      d = DISTURBANCE_KINDS[z.type];
     if (!d) continue;
-    const u = z.sila * zasahPrubeh(z);
-    if (u > 1e-4) d.vstup(u, v);
+    const u = z.power * disturbanceCourse(z);
+    if (u > 1e-4) d.input(u, v);
   }
   return v;
 }
 
-// srovnávací základ živého útesu (stav těsně před zásahem); nikdy nemění živý EKO
-let ZAS_SROV = null;
+// baseline of the live reef for comparison (the state just before the disturbance); never changes the live ECO
+let DISTURBANCE_BASELINE = null;
 
-function zasahKrokVstup(e, v, d) {
-  if (e === EKO && ZAS_SROV) ZAS_SROV.uplynulo += d;
-  const Z = e && e.zas;
+function disturbanceStepInput(e, v, d) {
+  if (e === ECO && DISTURBANCE_BASELINE) DISTURBANCE_BASELINE.elapsed += d;
+  const Z = e && e.disturbances;
   if (!Z || !Z.length) return v;
-  const zaklad = v._zaklad || v,
-    w = zasahDoVstupu(zaklad, e);
+  const basis = v._base || v,
+    w = disturbanceToInput(basis, e);
   for (let i = Z.length - 1; i >= 0; i--) {
     Z[i].t += d;
-    if (Z[i].t >= Z[i].delka) {
-      const kon = Z[i];
+    if (Z[i].t >= Z[i].duration) {
+      const ending = Z[i];
       Z.splice(i, 1);
-      if (e === EKO) zasahDoHistorie('konec', kon);
+      if (e === ECO) disturbanceToHistory('end', ending);
     }
   }
   return w;
 }
 
-// kolik bouřky právě dodává zásah Bouřka (0 když neběží → žádná změna živého útesu)
-function zasahBoure() {
-  if (!EKO.zas || !EKO.zas.length) return 0;
+// how much storm the Storm disturbance is adding right now (0 when it is not running → no change of the live reef)
+function disturbanceStorm() {
+  if (!ECO.disturbances || !ECO.disturbances.length) return 0;
   let b = 0;
-  for (let i = 0; i < EKO.zas.length; i++) {
-    const z = EKO.zas[i];
-    if (z.typ == 'boure') b = Math.max(b, z.sila * zasahPrubeh(z));
+  for (let i = 0; i < ECO.disturbances.length; i++) {
+    const z = ECO.disturbances[i];
+    if (z.type == 'storm') b = Math.max(b, z.power * disturbanceCourse(z));
   }
   return b;
 }
 
-// jemné zvýraznění zakalené zelené vody při rozkvětu planktonu/živin a teplého závoje při oteplení;
-// když je útes v normálu a žádný zásah neběží, nezmění ani číslo
-function zasahSvetlo(l) {
-  const Z = EKO.zas,
-    maZas = Z && Z.length > 0;
-  if (!maZas && (EKO.bel || 0) < 0.02 && EKO.p < 0.58) return;
+// a gentle accent of murky green water during a bloom of plankton/nutrients and of a warm veil during warming;
+// when the reef is normal and no disturbance is running, it does not change a single number
+function disturbanceLight(l) {
+  const Z = ECO.disturbances,
+    hasDisturbance = Z && Z.length > 0;
+  if (!hasDisturbance && (ECO.bleach || 0) < 0.02 && ECO.p < 0.58) return;
   let sp = 0,
     te = 0;
-  if (maZas)
+  if (hasDisturbance)
     for (let i = 0; i < Z.length; i++) {
-      const u = Z[i].sila * zasahPrubeh(Z[i]);
-      if (Z[i].typ == 'ziviny') sp = Math.min(1, sp + u);
-      else if (Z[i].typ == 'otepleni') te = Math.min(1, te + u);
+      const u = Z[i].power * disturbanceCourse(Z[i]);
+      if (Z[i].type == 'nutrients') sp = Math.min(1, sp + u);
+      else if (Z[i].type == 'warming') te = Math.min(1, te + u);
     }
-  const kalZel = Math.max(sp * 0.7, Math.max(0, EKO.p - 0.55) * 1.4);
-  if (kalZel > 0.01) {
-    l.uSig = l.uSig.map((v, i) => v * (1 + [0.85, 0.35, 1.05][i] * kalZel));
-    l.uHor = l.uHor.map((v, i) => v * (1 + [0.22, 0.42, -0.35][i] * kalZel));
-    l.uDol = l.uDol.map((v, i) => v * (1 + [0.28, 0.48, -0.3][i] * kalZel));
-    l.uKau *= 1 - 0.3 * Math.min(1, kalZel);
+  const turbidityGreen = Math.max(sp * 0.7, Math.max(0, ECO.p - 0.55) * 1.4);
+  if (turbidityGreen > 0.01) {
+    l.uSig = l.uSig.map((v, i) => v * (1 + [0.85, 0.35, 1.05][i] * turbidityGreen));
+    l.uHorizon = l.uHorizon.map((v, i) => v * (1 + [0.22, 0.42, -0.35][i] * turbidityGreen));
+    l.uDown = l.uDown.map((v, i) => v * (1 + [0.28, 0.48, -0.3][i] * turbidityGreen));
+    l.uCaustics *= 1 - 0.3 * Math.min(1, turbidityGreen);
   }
-  const tep = Math.max(te * 0.5, (EKO.bel || 0) * 0.25);
-  if (tep > 0.01) {
-    l.uWB = [l.uWB[0] * (1 + 0.06 * tep), l.uWB[1], l.uWB[2] * (1 - 0.05 * tep)];
+  const heat = Math.max(te * 0.5, (ECO.bleach || 0) * 0.25);
+  if (heat > 0.01) {
+    l.uWB = [l.uWB[0] * (1 + 0.06 * heat), l.uWB[1], l.uWB[2] * (1 - 0.05 * heat)];
   }
 }
 
-// ---------- ukládání a načítání (staré uložené útesy bez zas/bel se načtou bez zásahu)
-function zasahOcistiZaznam(q) {
-  if (!q || typeof q != 'object' || !ZASAHY_DRUHY[q.typ]) return null;
-  const d = ZASAHY_DRUHY[q.typ],
-    sila = e01(+q.sila || 0, 0.1, 1),
-    delka = e01(+q.delka || d.delka, 0.5, 90),
-    t = e01(+q.t || 0, 0, delka),
+// ---------- saving and loading (old saved reefs without these fields load without a disturbance)
+function disturbanceSanitizeRecord(q) {
+  if (!q || typeof q != 'object' || !DISTURBANCE_KINDS[q.type]) return null;
+  const d = DISTURBANCE_KINDS[q.type],
+    power = e01(+q.power || 0, 0.1, 1),
+    duration = e01(+q.duration || d.duration, 0.5, 90),
+    t = e01(+q.t || 0, 0, duration),
     start = isFinite(+q.start) ? +q.start : 0;
-  if (t >= delka) return null;
-  return { typ: q.typ, sila, t, delka, start };
+  if (t >= duration) return null;
+  return { type: q.type, power, t, duration, start };
 }
 
-function zasahOcistiLog(q) {
-  if (!q || typeof q != 'object' || !ZASAHY_DRUHY[q.typ]) return null;
-  const d = ZASAHY_DRUHY[q.typ];
+function disturbanceSanitizeLog(q) {
+  if (!q || typeof q != 'object' || !DISTURBANCE_KINDS[q.type]) return null;
+  const d = DISTURBANCE_KINDS[q.type];
   return {
-    typ: q.typ,
-    sila: e01(+q.sila || 0, 0.1, 1),
-    delka: e01(+q.delka || d.delka, 0.5, 90),
+    type: q.type,
+    power: e01(+q.power || 0, 0.1, 1),
+    duration: e01(+q.duration || d.duration, 0.5, 90),
     start: isFinite(+q.start) ? +q.start : 0,
   };
 }
 
-function zasahNacti(o) {
-  if (!o || typeof o != 'object') return { bel: 0, zas: [], zasLog: [] };
-  const zas = Array.isArray(o.zas) ? o.zas.map(zasahOcistiZaznam).filter(Boolean).slice(-ZASAH_MAX_AKT) : [],
-    zasLog = Array.isArray(o.zasLog) ? o.zasLog.map(zasahOcistiLog).filter(Boolean).slice(-ZASAH_MAX_LOG) : [];
-  return { bel: e01(+o.bel || 0), zas, zasLog };
+function disturbanceLoad(o) {
+  if (!o || typeof o != 'object') return { bleach: 0, disturbances: [], disturbanceLog: [] };
+  const knock = Array.isArray(o.disturbances) ? o.disturbances.map(disturbanceSanitizeRecord).filter(Boolean).slice(-DISTURBANCE_MAX_ACTIVE) : [],
+    disturbanceLog = Array.isArray(o.disturbanceLog) ? o.disturbanceLog.map(disturbanceSanitizeLog).filter(Boolean).slice(-DISTURBANCE_MAX_LOG) : [];
+  return { bleach: e01(+o.bleach || 0), disturbances: knock, disturbanceLog };
 }
 
-function zasahUloz(e) {
+function disturbanceSave(e) {
   const z = (x) => +(+x || 0).toFixed(4);
   return {
-    bel: z(e.bel || 0),
-    zas: (e.zas || []).slice(-ZASAH_MAX_AKT).map((q) => ({
-      typ: q.typ,
-      sila: z(q.sila),
+    bleach: z(e.bleach || 0),
+    disturbances: (e.disturbances || []).slice(-DISTURBANCE_MAX_ACTIVE).map((q) => ({
+      type: q.type,
+      power: z(q.power),
       t: z(q.t),
-      delka: z(q.delka),
+      duration: z(q.duration),
       start: z(q.start),
     })),
-    zasLog: (e.zasLog || []).slice(-ZASAH_MAX_LOG).map((q) => ({
-      typ: q.typ,
-      sila: z(q.sila),
-      delka: z(q.delka),
+    disturbanceLog: (e.disturbanceLog || []).slice(-DISTURBANCE_MAX_LOG).map((q) => ({
+      type: q.type,
+      power: z(q.power),
+      duration: z(q.duration),
       start: z(q.start),
     })),
   };
 }
 
-// ---------- čisté přidání zásahu do ekosystému (používá živý útes i testy)
-function zasahPridej(e, typ, sila = 0.75, startDen) {
-  const d = ZASAHY_DRUHY[typ];
+// ---------- a pure addition of a disturbance to the ecosystem (used by the live reef and tests)
+function disturbanceAdd(e, type, power = 0.75, startDay) {
+  const d = DISTURBANCE_KINDS[type];
   if (!d) return null;
-  if (!Array.isArray(e.zas)) e.zas = [];
-  if (!Array.isArray(e.zasLog)) e.zasLog = [];
-  const s = e01(+sila || 0.75, 0.1, 1),
+  if (!Array.isArray(e.disturbances)) e.disturbances = [];
+  if (!Array.isArray(e.disturbanceLog)) e.disturbanceLog = [];
+  const s = e01(+power || 0.75, 0.1, 1),
     start =
-      startDen !== undefined
-        ? +startDen
-        : typeof EKO_HIST != 'undefined' && isFinite(EKO_HIST.t)
-          ? EKO_HIST.t
-          : typeof DNU != 'undefined'
-            ? DNU
+      startDay !== undefined
+        ? +startDay
+        : typeof ECO_HIST != 'undefined' && isFinite(ECO_HIST.t)
+          ? ECO_HIST.t
+          : typeof DAYS != 'undefined'
+            ? DAYS
             : 0,
-    z = { typ, sila: s, t: 0, delka: d.delka, start };
-  const exist = e.zas.find((q) => q.typ == typ);
+    z = { type, power: s, t: 0, duration: d.duration, start };
+  const exist = e.disturbances.find((q) => q.type == type);
   if (exist) {
-    exist.sila = Math.max(exist.sila, s);
+    exist.power = Math.max(exist.power, s);
     exist.t = 0;
-    exist.delka = d.delka;
+    exist.duration = d.duration;
     exist.start = start;
   } else {
-    e.zas.push(z);
-    if (e.zas.length > ZASAH_MAX_AKT) e.zas.shift();
+    e.disturbances.push(z);
+    if (e.disturbances.length > DISTURBANCE_MAX_ACTIVE) e.disturbances.shift();
   }
-  e.zasLog.push({ typ, sila: s, delka: d.delka, start });
-  if (e.zasLog.length > ZASAH_MAX_LOG) e.zasLog.shift();
+  e.disturbanceLog.push({ type, power: s, duration: d.duration, start });
+  if (e.disturbanceLog.length > DISTURBANCE_MAX_LOG) e.disturbanceLog.shift();
   return exist || z;
 }
 
-function zasahOdstranen(typ) {
-  if (!EKO.zas || !EKO.zas.length) return;
-  const i = EKO.zas.findIndex((q) => q.typ == typ);
+function disturbanceRemoved(type) {
+  if (!ECO.disturbances || !ECO.disturbances.length) return;
+  const i = ECO.disturbances.findIndex((q) => q.type == type);
   if (i >= 0) {
-    const z = EKO.zas[i];
-    EKO.zas.splice(i, 1);
-    zasahDoHistorie('odstranen', z);
-    zasahObnovUI();
+    const z = ECO.disturbances[i];
+    ECO.disturbances.splice(i, 1);
+    disturbanceToHistory('removed', z);
+    disturbanceRefreshUi();
   }
 }
 
-// ---------- klonování a srovnávací běh bez zásahu (nikdy nesahá na živý EKO)
-function zasahKlon(e) {
+// ---------- cloning and a comparison run without the disturbance (never touches the live ECO)
+function disturbanceClone(e) {
   return {
     ...e,
     r: [...e.r],
@@ -550,479 +550,479 @@ function zasahKlon(e) {
     sn: [...e.sn],
     st: [...e.st],
     n: { ...e.n },
-    jz: e.jz.map((q) => [...q]),
-    bel: e.bel || 0,
-    zas: (e.zas || []).map((q) => ({ ...q })),
-    zasLog: (e.zasLog || []).map((q) => ({ ...q })),
+    scar: e.scar.map((q) => [...q]),
+    bleach: e.bleach || 0,
+    disturbances: (e.disturbances || []).map((q) => ({ ...q })),
+    disturbanceLog: (e.disturbanceLog || []).map((q) => ({ ...q })),
   };
 }
 
-const zasahSouhrn = (e) => {
-  const r = ekoRas(e),
-    korist = (e.n.c + e.n.a + e.n.h + e.n.b) / 4,
-    dravci = (e.n.kan + e.n.per + e.n.mur + e.n.kra) / 4;
+const disturbanceSummary = (e) => {
+  const r = ecoAlgae(e),
+    prey = (e.n.c + e.n.a + e.n.h + e.n.b) / 4,
+    predators = (e.n.groupers + e.n.lionfishes + e.n.morays + e.n.jacks) / 4;
   return {
-    koraly: e.k,
-    beleni: e.bel || 0,
-    rasy: r,
+    corals: e.k,
+    bleaching: e.bleach || 0,
+    algae: r,
     plankton: e.p,
-    ziviny: e.z,
-    zakal: Math.max(e.kal, e.kh || 0),
-    hlina: e.hl,
-    ryby: e.h,
-    sasanka: e.a,
-    bylozravci: e.n.b,
-    korist,
-    dravci,
+    nutrients: e.z,
+    murk: Math.max(e.turbidity, e.kh || 0),
+    silt: e.hl,
+    fishes: e.h,
+    anemone: e.a,
+    grazers: e.n.b,
+    prey,
+    predators,
   };
 };
 
-// srovná stav se zásahem a bez něj po zvolený počet dní na samostatných kopiích
-function zasahPorovnejStav(stav, dny = 14, v, pece = true) {
-  const zaklV = {
+// compares the state with and without the disturbance after a chosen number of days on separate copies
+function disturbanceCompareState(state, days = 14, v, careLevel = true) {
+  const baseV = {
     sv: v && isFinite(v.sv) ? v.sv : 0.8,
-    bour: v && isFinite(v.bour) ? v.bour : 0,
-    klaun: v && v.klaun !== undefined ? v.klaun : typeof DNU != 'undefined' ? DNU >= 6 : true,
-    rok: v && isFinite(v.rok) ? v.rok : typeof rocni == 'function' ? rocni() : 0,
-    den: v && isFinite(v.den) ? v.den : typeof DNU != 'undefined' ? DNU : 60,
-    zive: false,
+    storminess: v && isFinite(v.storminess) ? v.storminess : 0,
+    clownfish: v && v.clownfish !== undefined ? v.clownfish : typeof DAYS != 'undefined' ? DAYS >= 6 : true,
+    year: v && isFinite(v.year) ? v.year : typeof seasonal == 'function' ? seasonal() : 0,
+    day: v && isFinite(v.day) ? v.day : typeof DAYS != 'undefined' ? DAYS : 60,
+    live: false,
   };
-  const s = zasahKlon(stav),
-    bez = zasahKlon(stav);
-  bez.zas = [];
-  bez.zasLog = [];
-  const serie = [{ den: 0, s: zasahSouhrn(s), bez: zasahSouhrn(bez) }],
-    kroku = Math.max(1, Math.ceil(dny)),
-    krok = dny / kroku;
-  for (let i = 1; i <= kroku; i++) {
-    if (pece) {
-      s.pe = Math.max(s.pe, 0.8);
-      bez.pe = Math.max(bez.pe, 0.8);
+  const s = disturbanceClone(state),
+    without = disturbanceClone(state);
+  without.disturbances = [];
+  without.disturbanceLog = [];
+  const series = [{ day: 0, s: disturbanceSummary(s), without: disturbanceSummary(without) }],
+    stepCount = Math.max(1, Math.ceil(days)),
+    step = days / stepCount;
+  for (let i = 1; i <= stepCount; i++) {
+    if (careLevel) {
+      s.care = Math.max(s.care, 0.8);
+      without.care = Math.max(without.care, 0.8);
       s.s = Math.max(s.s, 0.65);
-      bez.s = Math.max(bez.s, 0.65);
+      without.s = Math.max(without.s, 0.65);
     }
-    ekoKrok(s, zaklV, krok);
-    ekoKrok(bez, zaklV, krok);
-    serie.push({ den: +(i * krok).toFixed(2), s: zasahSouhrn(s), bez: zasahSouhrn(bez) });
+    ecoStep(s, baseV, step);
+    ecoStep(without, baseV, step);
+    series.push({ day: +(i * step).toFixed(2), s: disturbanceSummary(s), without: disturbanceSummary(without) });
   }
-  const so = zasahSouhrn(s),
-    bo = zasahSouhrn(bez),
-    rozdil = {};
-  for (const k in so) rozdil[k] = +(so[k] - bo[k]).toFixed(4);
-  return { dny, s: so, bez: bo, rozdil, serie };
+  const so = disturbanceSummary(s),
+    bo = disturbanceSummary(without),
+    difference = {};
+  for (const k in so) difference[k] = +(so[k] - bo[k]).toFixed(4);
+  return { days, s: so, without: bo, difference, series };
 }
 
-// srovnání pro živý útes: dopočítá jak by vypadal útes bez zásahu teď i za vyhledDni dopředu
-function zasahSrovnani(vyhledDni = 14) {
-  const zaklV = {
+// comparison for the live reef: computes what the reef would look like without the disturbance now and forecastDays ahead
+function disturbanceComparison(forecastDays = 14) {
+  const baseV = {
     sv: 0.8,
-    bour: 0,
-    klaun: typeof DNU != 'undefined' ? DNU >= 6 : true,
-    rok: typeof rocni == 'function' ? rocni() : 0,
-    den: typeof DNU != 'undefined' ? Math.max(DNU, (typeof ST != 'undefined' && ST.dny) || 0) : 60,
-    zive: false,
+    storminess: 0,
+    clownfish: typeof DAYS != 'undefined' ? DAYS >= 6 : true,
+    year: typeof seasonal == 'function' ? seasonal() : 0,
+    day: typeof DAYS != 'undefined' ? Math.max(DAYS, (typeof ST != 'undefined' && ST.days) || 0) : 60,
+    live: false,
   };
-  let ted = null;
-  if (ZAS_SROV && ZAS_SROV.vychozi) {
-    const bezTed = zasahKlon(ZAS_SROV.vychozi);
-    bezTed.zas = [];
-    bezTed.zasLog = [];
-    if (ZAS_SROV.uplynulo > 1e-4) {
-      const cele = Math.floor(ZAS_SROV.uplynulo),
-        zb = ZAS_SROV.uplynulo - cele;
-      for (let i = 0; i < cele; i++) {
-        bezTed.pe = Math.max(bezTed.pe, 0.8);
-        bezTed.s = Math.max(bezTed.s, 0.65);
-        ekoKrok(bezTed, zaklV, 1);
+  let nowState = null;
+  if (DISTURBANCE_BASELINE && DISTURBANCE_BASELINE.initial) {
+    const withoutNow = disturbanceClone(DISTURBANCE_BASELINE.initial);
+    withoutNow.disturbances = [];
+    withoutNow.disturbanceLog = [];
+    if (DISTURBANCE_BASELINE.elapsed > 1e-4) {
+      const whole = Math.floor(DISTURBANCE_BASELINE.elapsed),
+        zb = DISTURBANCE_BASELINE.elapsed - whole;
+      for (let i = 0; i < whole; i++) {
+        withoutNow.care = Math.max(withoutNow.care, 0.8);
+        withoutNow.s = Math.max(withoutNow.s, 0.65);
+        ecoStep(withoutNow, baseV, 1);
       }
-      if (zb > 1e-4) ekoKrok(bezTed, zaklV, zb);
+      if (zb > 1e-4) ecoStep(withoutNow, baseV, zb);
     }
-    const sTed = zasahSouhrn(EKO),
-      bTed = zasahSouhrn(bezTed),
-      rozdil = {};
-    for (const k in sTed) rozdil[k] = +(sTed[k] - bTed[k]).toFixed(4);
-    ted = { uplynulo: ZAS_SROV.uplynulo, s: sTed, bez: bTed, rozdil };
+    const summaryNow = disturbanceSummary(ECO),
+      bNow = disturbanceSummary(withoutNow),
+      difference = {};
+    for (const k in summaryNow) difference[k] = +(summaryNow[k] - bNow[k]).toFixed(4);
+    nowState = { elapsed: DISTURBANCE_BASELINE.elapsed, s: summaryNow, without: bNow, difference };
   }
-  const vyhled = zasahPorovnejStav(EKO, vyhledDni, zaklV, true);
-  return { ted, vyhled, uplynulo: ZAS_SROV ? ZAS_SROV.uplynulo : 0 };
+  const forecast = disturbanceCompareState(ECO, forecastDays, baseV, true);
+  return { now: nowState, forecast, elapsed: DISTURBANCE_BASELINE ? DISTURBANCE_BASELINE.elapsed : 0 };
 }
 
-// ---------- vysvětlení: pojmenuje zásah jako příčinu stavu útesu nebo konkrétní veličiny
-function zasahVysvetleni(e = EKO, velicina = '') {
+// ---------- explanation: names the disturbance as the cause of the state of the reef or of a given quantity
+function disturbanceExplanation(e = ECO, metric = '') {
   const T = zT(),
-    priciny = [],
-    aktivni = e && Array.isArray(e.zas) ? e.zas : [],
-    log = e && Array.isArray(e.zasLog) ? e.zasLog : [];
-  for (let i = 0; i < aktivni.length; i++) {
-    const z = aktivni[i],
-      d = ZASAHY_DRUHY[z.typ],
-      tx = T.druhy[z.typ];
+    causes = [],
+    active = e && Array.isArray(e.disturbances) ? e.disturbances : [],
+    log = e && Array.isArray(e.disturbanceLog) ? e.disturbanceLog : [];
+  for (let i = 0; i < active.length; i++) {
+    const z = active[i],
+      d = DISTURBANCE_KINDS[z.type],
+      tx = T.kinds[z.type];
     if (!d || !tx) continue;
-    if (velicina && !d.veliciny.includes(velicina)) continue;
-    const pct = Math.round(z.sila * 100);
-    priciny.push({
-      typ: z.typ,
-      nazev: tx.nazev,
-      sila: z.sila,
-      aktivni: true,
-      zbyvaDni: Math.max(0, z.delka - z.t),
-      popis: tx.pricina(pct),
+    if (metric && !d.metrics.includes(metric)) continue;
+    const pct = Math.round(z.power * 100);
+    causes.push({
+      type: z.type,
+      title: tx.title,
+      power: z.power,
+      active: true,
+      remainingDays: Math.max(0, z.duration - z.t),
+      description: tx.cause(pct),
     });
   }
-  if (!priciny.length && log.length) {
-    const posl = log[log.length - 1],
-      d = ZASAHY_DRUHY[posl.typ],
-      tx = T.druhy[posl.typ],
-      dozniva =
-        (e.bel || 0) > 0.06 ||
+  if (!causes.length && log.length) {
+    const last = log[log.length - 1],
+      d = DISTURBANCE_KINDS[last.type],
+      tx = T.kinds[last.type],
+      decays =
+        (e.bleach || 0) > 0.06 ||
         e.k < 0.78 ||
-        ekoRas(e) > 0.44 ||
+        ecoAlgae(e) > 0.44 ||
         e.p > 0.58 ||
-        e.kal > 0.1 ||
+        e.turbidity > 0.1 ||
         e.hl > 0.08 ||
         e.n.b < 0.75 ||
-        e.n.kan < 0.75;
-    if (d && tx && dozniva && (!velicina || d.veliciny.includes(velicina))) {
-      priciny.push({
-        typ: posl.typ,
-        nazev: tx.nazev,
-        sila: posl.sila,
-        aktivni: false,
-        zbyvaDni: 0,
-        popis: T.pricinaZotaveni(tx.nazev),
+        e.n.groupers < 0.75;
+    if (d && tx && decays && (!metric || d.metrics.includes(metric))) {
+      causes.push({
+        type: last.type,
+        title: tx.title,
+        power: last.power,
+        active: false,
+        remainingDays: 0,
+        description: T.causeRecovery(tx.title),
       });
     }
   }
-  priciny.sort((a, b) => b.sila - a.sila);
+  causes.sort((a, b) => b.power - a.power);
   return {
-    priciny,
-    text: priciny.length ? T.pricinaVypis(priciny.map((p) => p.popis)) : '',
+    causes,
+    text: causes.length ? T.causeText(causes.map((p) => p.description)) : '',
   };
 }
 
-// značky zásahů pro časovou osu (#55 / #57)
-function zasahZnackyOsy(e = EKO) {
+// marks of disturbances for the timeline (#55 / #57)
+function disturbanceTimelineMarkers(e = ECO) {
   const T = zT(),
-    log = e && Array.isArray(e.zasLog) ? e.zasLog : [],
-    akt = e && Array.isArray(e.zas) ? e.zas : [];
+    log = e && Array.isArray(e.disturbanceLog) ? e.disturbanceLog : [],
+    active = e && Array.isArray(e.disturbances) ? e.disturbances : [];
   return log.map((q) => ({
-    typ: q.typ,
-    nazev: (T.druhy[q.typ] || {}).nazev || q.typ,
+    type: q.type,
+    title: (T.kinds[q.type] || {}).title || q.type,
     start: q.start,
-    konec: +(q.start + q.delka).toFixed(2),
-    sila: q.sila,
-    aktivni: akt.some((a) => a.typ == q.typ),
+    end: +(q.start + q.duration).toFixed(2),
+    power: q.power,
+    active: active.some((a) => a.type == q.type),
   }));
 }
 
-// ---------- spuštění zásahu na živém útesu a kontrola #hra
-const zasahPotrebujeDotaz = () =>
-  typeof NAHLED != 'undefined' && !NAHLED && typeof ST != 'undefined' && !ST.zasPotvrzeno;
+// ---------- starting a disturbance on the live reef and the #game check
+const disturbanceNeedsConfirm = () =>
+  typeof PREVIEW != 'undefined' && !PREVIEW && typeof ST != 'undefined' && !ST.disturbanceConfirmed;
 
-function zasahSpust(typ, sila = 0.75) {
-  const d = ZASAHY_DRUHY[typ];
+function disturbanceLaunch(type, power = 0.75) {
+  const d = DISTURBANCE_KINDS[type];
   if (!d) return null;
-  if (!ZAS_SROV || !EKO.zas || !EKO.zas.length) {
-    ZAS_SROV = { vychozi: zasahKlon(EKO), uplynulo: 0 };
+  if (!DISTURBANCE_BASELINE || !ECO.disturbances || !ECO.disturbances.length) {
+    DISTURBANCE_BASELINE = { initial: disturbanceClone(ECO), elapsed: 0 };
   }
-  const z = zasahPridej(EKO, typ, sila);
+  const z = disturbanceAdd(ECO, type, power);
   if (!z) return null;
-  if (d.okamzik) d.okamzik(z.sila);
-  zasahDoHistorie('start', z);
-  if (typeof ekoUloz == 'function') ekoUloz();
-  zasahObnovUI();
+  if (d.instantT) d.instantT(z.power);
+  disturbanceToHistory('start', z);
+  if (typeof ecoSave == 'function') ecoSave();
+  disturbanceRefreshUi();
   return z;
 }
 
-function zasahReset() {
-  ZAS_SROV = null;
-  if (EKO) {
-    EKO.bel = 0;
-    EKO.zas = [];
-    EKO.zasLog = [];
+function disturbanceReset() {
+  DISTURBANCE_BASELINE = null;
+  if (ECO) {
+    ECO.bleach = 0;
+    ECO.disturbances = [];
+    ECO.disturbanceLog = [];
   }
-  zasahObnovUI();
+  disturbanceRefreshUi();
 }
 
-// ---------- uživatelské rozhraní: připojuje se do #vyzkum-panel (#56), jinak do záložky Přivolat (#s_ryba)
-let zasUI = null,
-  zasCeka = null,
-  zasSrovOtevreno = false,
-  zasSila = 0.75,
-  zasSledovac = null,
-  zasPoslKlic = '';
+// ---------- user interface: attaches to #research-panel (#56), otherwise to the Call tab (#s_fish)
+let disturbanceUi = null,
+  disturbanceWaits = null,
+  disturbanceCompareOpen = false,
+  disturbancePower = 0.75,
+  disturbanceObserver = null,
+  disturbanceLastKey = '';
 
-const ZASAHY_CSS = `#zasahy-box{--zp-fg:var(--pena,#eef8fa);--zp-tl:var(--tlum,rgba(226,243,247,.78));--zp-ak:var(--zluta,#ffd23f);--zp-pl:var(--plo,rgba(214,240,247,.12));margin-top:16px;color:var(--zp-fg);font:14px/19px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-#zasahy-box *{box-sizing:border-box}#zasahy-box[hidden],#zasahy-box [hidden]{display:none!important}
-#zasahy-box h3{margin:14px 0 8px;font-size:13px;line-height:18px;font-weight:500;color:var(--zp-tl)}
-#zasahy-box h3:first-child{margin-top:0}
-#zasahy-box button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;padding:0}
-#zasahy-box :focus-visible,#zasahy-box .z-sila input:focus-visible+span{outline:2px solid var(--zp-ak);outline-offset:2px}
-#zasahy-box .z-rad{display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px;align-items:center;margin-bottom:10px;font-size:13px}
-#zasahy-box .z-sila{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));height:38px;padding:3px;border-radius:19px;background:var(--zp-pl)}
-#zasahy-box .z-sila label{position:relative;display:block;cursor:pointer}
-#zasahy-box .z-sila input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
-#zasahy-box .z-sila span{display:grid;place-items:center;height:32px;border-radius:16px;font-size:12.5px;transition:background-color .2s,color .2s}
-#zasahy-box .z-sila input:checked+span{background:var(--zp-fg);color:#07344a;font-weight:600}
-#zasahy-box .z-velke{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#zasahy-box .z-velke button{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;gap:8px;min-height:56px;padding:8px 10px;border-radius:16px;background:var(--zp-pl);text-align:left;transition:background-color .18s,transform .18s}
-#zasahy-box .z-velke button:active,#zasahy-box .z-ud button:active{transform:scale(.97)}
-#zasahy-box .z-velke svg{width:34px;height:34px;flex:none}
-#zasahy-box .z-velke b{display:block;font-size:13px;line-height:16px;font-weight:600}
-#zasahy-box .z-velke small{display:block;font-size:11.5px;line-height:14px;color:var(--zp-tl);margin-top:2px;text-align:left}
-#zasahy-box .z-velke button.je,#zasahy-box .z-ud button.je{box-shadow:inset 0 0 0 1.5px var(--zp-ak);background:rgba(255,210,63,.14)}
-#zasahy-box .z-ud{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 -4px}
-#zasahy-box .z-ud button{display:grid;justify-items:center;align-content:center;gap:4px;height:68px;border-radius:14px;font-size:12px;line-height:15px;transition:background-color .18s,transform .18s}
-#zasahy-box .z-ud svg{width:30px;height:30px}
-#zasahy-box .z-dotaz{margin-top:10px;padding:12px;border-radius:16px;background:rgba(255,154,98,.16);box-shadow:inset 0 0 0 1px rgba(255,180,120,.45)}
-#zasahy-box .z-dotaz p{margin:0 0 10px;font-size:13px;line-height:18px}
-#zasahy-box .z-akce{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#zasahy-box .z-tl{height:38px;border-radius:19px;background:var(--zp-pl);font-size:13px;font-weight:600;padding:0 12px}
-#zasahy-box .z-tl.hl{background:var(--zp-ak);color:#07344a}
-#zasahy-box .z-stav{margin-top:12px;padding:10px 12px;border-radius:16px;background:var(--zp-pl);display:grid;gap:8px}
-#zasahy-box .z-cipy{display:flex;flex-wrap:wrap;gap:6px}
-#zasahy-box .z-cip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:12px;background:rgba(255,210,63,.18);color:var(--zp-fg)}
-#zasahy-box .z-vysv{margin:0;font-size:13px;line-height:18px;color:var(--zp-fg)}
-#zasahy-box .z-osa{display:flex;flex-wrap:wrap;gap:6px;font-size:11.5px;color:var(--zp-tl)}
-#zasahy-box .z-osa span{padding:2px 7px;border-radius:8px;background:rgba(214,240,247,.08)}
-#zasahy-box .z-srov{margin-top:8px;display:grid;gap:8px}
-#zasahy-box .z-srov h4{margin:0;font-size:12.5px;font-weight:600;color:var(--zp-tl)}
-#zasahy-box .z-graf{width:100%;height:78px;border-radius:12px;background:rgba(3,18,28,.35);display:block}
-#zasahy-box .z-leg{display:flex;gap:14px;font-size:11.5px;color:var(--zp-tl)}
-#zasahy-box .z-leg i{display:inline-block;width:16px;height:0;vertical-align:middle;margin-right:5px;border-top:2px solid var(--zp-ak)}
-#zasahy-box .z-leg i.bez{border-top:2px dashed #8fe0d2}
-#zasahy-box .z-tab{display:grid;gap:6px;font-size:12px}
-#zasahy-box .z-r{display:grid;grid-template-columns:76px minmax(0,1fr) 64px;align-items:center;gap:8px}
-#zasahy-box .z-bar{position:relative;height:8px;border-radius:4px;background:rgba(214,240,247,.14);overflow:hidden}
-#zasahy-box .z-bar b{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:#ff9a62;opacity:.9}
-#zasahy-box .z-bar s{position:absolute;top:0;bottom:0;width:2px;background:#8fe0d2;text-decoration:none}
-#zasahy-box .z-cis{text-align:right;font-variant-numeric:tabular-nums;color:var(--zp-tl)}
-@media(hover:hover){#zasahy-box .z-velke button:hover,#zasahy-box .z-ud button:hover,#zasahy-box .z-tl:hover{background:rgba(214,240,247,.2)}#zasahy-box .z-tl.hl:hover{background:#ffe06e}}
-@media(max-width:359px){#zasahy-box .z-velke{grid-template-columns:1fr}#zasahy-box .z-rad{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){#zasahy-box *{transition-duration:.01s!important}}`;
+const DISTURBANCE_CSS = `#disturbances-box{--zp-fg:var(--foam,#eef8fa);--zp-tl:var(--mutedText,rgba(226,243,247,.78));--zp-ak:var(--yellow,#ffd23f);--zp-pl:var(--plate,rgba(214,240,247,.12));margin-top:16px;color:var(--zp-fg);font:14px/19px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#disturbances-box *{box-sizing:border-box}#disturbances-box[hidden],#disturbances-box [hidden]{display:none!important}
+#disturbances-box h3{margin:14px 0 8px;font-size:13px;line-height:18px;font-weight:500;color:var(--zp-tl)}
+#disturbances-box h3:first-child{margin-top:0}
+#disturbances-box button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;padding:0}
+#disturbances-box :focus-visible,#disturbances-box .z-power input:focus-visible+span{outline:2px solid var(--zp-ak);outline-offset:2px}
+#disturbances-box .z-row{display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px;align-items:center;margin-bottom:10px;font-size:13px}
+#disturbances-box .z-power{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));height:38px;padding:3px;border-radius:19px;background:var(--zp-pl)}
+#disturbances-box .z-power label{position:relative;display:block;cursor:pointer}
+#disturbances-box .z-power input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
+#disturbances-box .z-power span{display:grid;place-items:center;height:32px;border-radius:16px;font-size:12.5px;transition:background-color .2s,color .2s}
+#disturbances-box .z-power input:checked+span{background:var(--zp-fg);color:#07344a;font-weight:600}
+#disturbances-box .z-big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#disturbances-box .z-big button{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;gap:8px;min-height:56px;padding:8px 10px;border-radius:16px;background:var(--zp-pl);text-align:left;transition:background-color .18s,transform .18s}
+#disturbances-box .z-big button:active,#disturbances-box .z-ud button:active{transform:scale(.97)}
+#disturbances-box .z-big svg{width:34px;height:34px;flex:none}
+#disturbances-box .z-big b{display:block;font-size:13px;line-height:16px;font-weight:600}
+#disturbances-box .z-big small{display:block;font-size:11.5px;line-height:14px;color:var(--zp-tl);margin-top:2px;text-align:left}
+#disturbances-box .z-big button.is,#disturbances-box .z-ud button.is{box-shadow:inset 0 0 0 1.5px var(--zp-ak);background:rgba(255,210,63,.14)}
+#disturbances-box .z-ud{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 -4px}
+#disturbances-box .z-ud button{display:grid;justify-items:center;align-content:center;gap:4px;height:68px;border-radius:14px;font-size:12px;line-height:15px;transition:background-color .18s,transform .18s}
+#disturbances-box .z-ud svg{width:30px;height:30px}
+#disturbances-box .z-question{margin-top:10px;padding:12px;border-radius:16px;background:rgba(255,154,98,.16);box-shadow:inset 0 0 0 1px rgba(255,180,120,.45)}
+#disturbances-box .z-question p{margin:0 0 10px;font-size:13px;line-height:18px}
+#disturbances-box .z-action{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#disturbances-box .z-tl{height:38px;border-radius:19px;background:var(--zp-pl);font-size:13px;font-weight:600;padding:0 12px}
+#disturbances-box .z-tl.hl{background:var(--zp-ak);color:#07344a}
+#disturbances-box .z-state{margin-top:12px;padding:10px 12px;border-radius:16px;background:var(--zp-pl);display:grid;gap:8px}
+#disturbances-box .z-chips{display:flex;flex-wrap:wrap;gap:6px}
+#disturbances-box .z-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:12px;background:rgba(255,210,63,.18);color:var(--zp-fg)}
+#disturbances-box .z-explain{margin:0;font-size:13px;line-height:18px;color:var(--zp-fg)}
+#disturbances-box .z-timeline{display:flex;flex-wrap:wrap;gap:6px;font-size:11.5px;color:var(--zp-tl)}
+#disturbances-box .z-timeline span{padding:2px 7px;border-radius:8px;background:rgba(214,240,247,.08)}
+#disturbances-box .z-comparison{margin-top:8px;display:grid;gap:8px}
+#disturbances-box .z-comparison h4{margin:0;font-size:12.5px;font-weight:600;color:var(--zp-tl)}
+#disturbances-box .z-graph{width:100%;height:78px;border-radius:12px;background:rgba(3,18,28,.35);display:block}
+#disturbances-box .z-leg{display:flex;gap:14px;font-size:11.5px;color:var(--zp-tl)}
+#disturbances-box .z-leg i{display:inline-block;width:16px;height:0;vertical-align:middle;margin-right:5px;border-top:2px solid var(--zp-ak)}
+#disturbances-box .z-leg i.without{border-top:2px dashed #8fe0d2}
+#disturbances-box .z-tab{display:grid;gap:6px;font-size:12px}
+#disturbances-box .z-r{display:grid;grid-template-columns:76px minmax(0,1fr) 64px;align-items:center;gap:8px}
+#disturbances-box .z-bar{position:relative;height:8px;border-radius:4px;background:rgba(214,240,247,.14);overflow:hidden}
+#disturbances-box .z-bar b{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:#ff9a62;opacity:.9}
+#disturbances-box .z-bar s{position:absolute;top:0;bottom:0;width:2px;background:#8fe0d2;text-decoration:none}
+#disturbances-box .z-number{text-align:right;font-variant-numeric:tabular-nums;color:var(--zp-tl)}
+@media(hover:hover){#disturbances-box .z-big button:hover,#disturbances-box .z-ud button:hover,#disturbances-box .z-tl:hover{background:rgba(214,240,247,.2)}#disturbances-box .z-tl.hl:hover{background:#ffe06e}}
+@media(max-width:359px){#disturbances-box .z-big{grid-template-columns:1fr}#disturbances-box .z-row{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#disturbances-box *{transition-duration:.01s!important}}`;
 
-function zasahIkona(k) {
-  if (ZASAHY_IKONY[k]) return ZASAHY_IKONY[k].replace('<svg ', '<svg aria-hidden="true" ');
-  if (typeof KRESBY != 'undefined' && KRESBY[k]) return KRESBY[k].replace('<svg ', '<svg aria-hidden="true" ');
+function disturbanceIcon(k) {
+  if (DISTURBANCE_ICONS[k]) return DISTURBANCE_ICONS[k].replace('<svg ', '<svg aria-hidden="true" ');
+  if (typeof DRAWINGS != 'undefined' && DRAWINGS[k]) return DRAWINGS[k].replace('<svg ', '<svg aria-hidden="true" ');
   return '';
 }
 
-function zasahKresliGraf(serie) {
-  if (!serie || serie.length < 2) return '';
+function disturbanceDrawGraph(series) {
+  if (!series || series.length < 2) return '';
   const W = 280,
     H_ = 74,
-    px = (i) => 8 + (i / (serie.length - 1)) * (W - 16),
+    px = (i) => 8 + (i / (series.length - 1)) * (W - 16),
     py = (v) => H_ - 8 - e01(v) * (H_ - 16),
-    cesta = (f) => serie.map((q, i) => `${i ? 'L' : 'M'}${px(i).toFixed(1)} ${py(f(q)).toFixed(1)}`).join('');
-  return `<svg class="z-graf" viewBox="0 0 ${W} ${H_}" role="img" aria-label="${zT().srovnatNadpis}">
-<path d="${cesta((q) => q.bez.koraly)}" fill="none" stroke="#8fe0d2" stroke-width="1.8" stroke-dasharray="4 3"/>
-<path d="${cesta((q) => q.s.koraly)}" fill="none" stroke="#ffd23f" stroke-width="2.2"/>
-<path d="${cesta((q) => q.bez.rasy)}" fill="none" stroke="#8fe0d2" stroke-width="1.3" stroke-dasharray="3 3" opacity=".55"/>
-<path d="${cesta((q) => q.s.rasy)}" fill="none" stroke="#ff9a62" stroke-width="1.6" opacity=".85"/>
+    filePath = (f) => series.map((q, i) => `${i ? 'L' : 'M'}${px(i).toFixed(1)} ${py(f(q)).toFixed(1)}`).join('');
+  return `<svg class="z-graph" viewBox="0 0 ${W} ${H_}" role="img" aria-label="${zT().compareTitle}">
+<path d="${filePath((q) => q.without.corals)}" fill="none" stroke="#8fe0d2" stroke-width="1.8" stroke-dasharray="4 3"/>
+<path d="${filePath((q) => q.s.corals)}" fill="none" stroke="#ffd23f" stroke-width="2.2"/>
+<path d="${filePath((q) => q.without.algae)}" fill="none" stroke="#8fe0d2" stroke-width="1.3" stroke-dasharray="3 3" opacity=".55"/>
+<path d="${filePath((q) => q.s.algae)}" fill="none" stroke="#ff9a62" stroke-width="1.6" opacity=".85"/>
 </svg>`;
 }
 
-function zasahSestavUI() {
+function disturbanceBuildUi() {
   const T = zT(),
     box = document.createElement('section');
-  box.id = 'zasahy-box';
-  box.setAttribute('aria-label', T.nadpis);
-  const velke = ZASAHY_PORADI.filter((k) => ZASAHY_DRUHY[k].skupina == 'velke'),
-    ud = ZASAHY_PORADI.filter((k) => ZASAHY_DRUHY[k].skupina == 'udalosti');
-  box.innerHTML = `<h3>${T.nadpis}</h3>
-<div class="z-rad"><span>${T.sila}</span><div class="z-sila" role="radiogroup" aria-label="${T.sila}">${[
-    [0.4, T.slaby],
-    [0.75, T.stredni],
-    [1, T.silny],
+  box.id = 'disturbances-box';
+  box.setAttribute('aria-label', T.heading);
+  const big = DISTURBANCE_ORDER.filter((k) => DISTURBANCE_KINDS[k].group == 'big'),
+    ud = DISTURBANCE_ORDER.filter((k) => DISTURBANCE_KINDS[k].group == 'events');
+  box.innerHTML = `<h3>${T.heading}</h3>
+<div class="z-row"><span>${T.power}</span><div class="z-power" role="radiogroup" aria-label="${T.power}">${[
+    [0.4, T.weak],
+    [0.75, T.medium],
+    [1, T.strong],
   ]
     .map(
       ([h, n]) =>
-        `<label><input type="radio" name="zas_sila" value="${h}"${h == zasSila ? ' checked' : ''}><span>${n}</span></label>`,
+        `<label><input type="radio" name="disturbances_power" value="${h}"${h == disturbancePower ? ' checked' : ''}><span>${n}</span></label>`,
     )
     .join('')}</div></div>
-<div class="z-velke">${velke
+<div class="z-big">${big
     .map(
       (k) =>
-        `<button type="button" data-zas="${k}" aria-label="${T.druhy[k].nazev}: ${T.druhy[k].popis}">${zasahIkona(k)}<span><b>${T.druhy[k].kratky}</b><small>${T.druhy[k].popis}</small></span></button>`,
+        `<button type="button" data-disturbances="${k}" aria-label="${T.kinds[k].title}: ${T.kinds[k].description}">${disturbanceIcon(k)}<span><b>${T.kinds[k].short}</b><small>${T.kinds[k].description}</small></span></button>`,
     )
     .join('')}</div>
-<h3>${T.udalostiNadpis}</h3>
+<h3>${T.eventsTitle}</h3>
 <div class="z-ud">${ud
     .map(
       (k) =>
-        `<button type="button" data-zas="${k}" aria-label="${T.druhy[k].nazev}: ${T.druhy[k].popis}">${zasahIkona(k)}<span>${T.druhy[k].kratky}</span></button>`,
+        `<button type="button" data-disturbances="${k}" aria-label="${T.kinds[k].title}: ${T.kinds[k].description}">${disturbanceIcon(k)}<span>${T.kinds[k].short}</span></button>`,
     )
     .join('')}</div>
-<div id="zas_dotaz" class="z-dotaz" role="alertdialog" aria-label="${T.nadpis}" hidden><p>${T.hraUpozorneni}</p><div class="z-akce"><button type="button" id="zas_ano" class="z-tl hl">${T.hraPotvrdit}</button><button type="button" id="zas_ne" class="z-tl">${T.hraZrusit}</button></div></div>
-<div id="zas_stav" class="z-stav" hidden><div id="zas_cipy" class="z-cipy"></div><p id="zas_vysv" class="z-vysv" aria-live="polite"></p><div id="zas_osa" class="z-osa" aria-label="${T.osaNadpis}"></div><button type="button" id="zas_srov_btn" class="z-tl" aria-expanded="false" aria-controls="zas_srov">${T.srovnatOtevrit}</button><div id="zas_srov" class="z-srov" hidden></div></div>`;
+<div id="disturbances_question" class="z-question" role="alertdialog" aria-label="${T.heading}" hidden><p>${T.gameWarning}</p><div class="z-action"><button type="button" id="disturbances_yes" class="z-tl hl">${T.gameConfirm}</button><button type="button" id="disturbances_no" class="z-tl">${T.gameCancel}</button></div></div>
+<div id="disturbances_state" class="z-state" hidden><div id="disturbances_chips" class="z-chips"></div><p id="disturbances_explain" class="z-explain" aria-live="polite"></p><div id="disturbances_timeline" class="z-timeline" aria-label="${T.timelineTitle}"></div><button type="button" id="disturbances_comparison_btn" class="z-tl" aria-expanded="false" aria-controls="disturbances_comparison">${T.compareOpen}</button><div id="disturbances_comparison" class="z-comparison" hidden></div></div>`;
 
-  for (const inp of box.querySelectorAll('input[name=zas_sila]')) {
+  for (const inp of box.querySelectorAll('input[name=disturbances_power]')) {
     inp.onchange = () => {
-      zasSila = +inp.value;
+      disturbancePower = +inp.value;
     };
   }
-  let posledniTl = null;
-  const spustNeboZeptej = (typ, tl) => {
-    if (zasahPotrebujeDotaz()) {
-      zasCeka = { typ, sila: zasSila };
-      posledniTl = tl;
-      const d = box.querySelector('#zas_dotaz');
+  let lastButton = null;
+  const runOrAsk = (type, tl) => {
+    if (disturbanceNeedsConfirm()) {
+      disturbanceWaits = { type, power: disturbancePower };
+      lastButton = tl;
+      const d = box.querySelector('#disturbances_question');
       d.hidden = false;
       if (d.scrollIntoView) d.scrollIntoView({ block: 'nearest' });
-      box.querySelector('#zas_ano').focus();
+      box.querySelector('#disturbances_yes').focus();
       return;
     }
-    zasahSpust(typ, zasSila);
+    disturbanceLaunch(type, disturbancePower);
   };
-  for (const b of box.querySelectorAll('button[data-zas]')) {
-    b.onclick = () => spustNeboZeptej(b.dataset.zas, b);
+  for (const b of box.querySelectorAll('button[data-disturbances]')) {
+    b.onclick = () => runOrAsk(b.dataset.disturbances, b);
   }
-  box.querySelector('#zas_ano').onclick = () => {
-    const c = zasCeka;
-    zasCeka = null;
-    box.querySelector('#zas_dotaz').hidden = true;
+  box.querySelector('#disturbances_yes').onclick = () => {
+    const c = disturbanceWaits;
+    disturbanceWaits = null;
+    box.querySelector('#disturbances_question').hidden = true;
     if (typeof ST != 'undefined') {
-      ST.zasPotvrzeno = true;
-      if (typeof ulozST == 'function') ulozST();
+      ST.disturbanceConfirmed = true;
+      if (typeof saveState == 'function') saveState();
     }
-    if (c) zasahSpust(c.typ, c.sila);
+    if (c) disturbanceLaunch(c.type, c.power);
   };
-  const zrusDotaz = () => {
-    zasCeka = null;
-    box.querySelector('#zas_dotaz').hidden = true;
-    if (posledniTl) posledniTl.focus();
+  const cancelQuestion = () => {
+    disturbanceWaits = null;
+    box.querySelector('#disturbances_question').hidden = true;
+    if (lastButton) lastButton.focus();
   };
-  box.querySelector('#zas_ne').onclick = zrusDotaz;
-  box.querySelector('#zas_dotaz').addEventListener('keydown', (e) => {
+  box.querySelector('#disturbances_no').onclick = cancelQuestion;
+  box.querySelector('#disturbances_question').addEventListener('keydown', (e) => {
     if (e.key == 'Escape') {
       e.stopPropagation();
-      zrusDotaz();
+      cancelQuestion();
     }
   });
-  box.querySelector('#zas_srov_btn').onclick = () => {
-    zasSrovOtevreno = !zasSrovOtevreno;
-    zasahObnovUI();
-    if (zasSrovOtevreno) {
-      const s = box.querySelector('#zas_srov');
+  box.querySelector('#disturbances_comparison_btn').onclick = () => {
+    disturbanceCompareOpen = !disturbanceCompareOpen;
+    disturbanceRefreshUi();
+    if (disturbanceCompareOpen) {
+      const s = box.querySelector('#disturbances_comparison');
       if (s && s.scrollIntoView) s.scrollIntoView({ block: 'nearest' });
     }
   };
   return box;
 }
 
-function zasahObnovUI() {
-  if (!zasUI || !zasUI.isConnected) return;
+function disturbanceRefreshUi() {
+  if (!disturbanceUi || !disturbanceUi.isConnected) return;
   const T = zT(),
-    akt = EKO.zas || [],
-    log = EKO.zasLog || [],
-    klic =
-      akt.map((z) => `${z.typ}:${z.sila.toFixed(2)}:${Math.ceil(z.delka - z.t)}`).join(',') +
+    active = ECO.disturbances || [],
+    log = ECO.disturbanceLog || [],
+    key =
+      active.map((z) => `${z.type}:${z.power.toFixed(2)}:${Math.ceil(z.duration - z.t)}`).join(',') +
       '|' +
       log.length +
       '|' +
-      (zasSrovOtevreno ? '1:' + (ZAS_SROV ? ZAS_SROV.uplynulo.toFixed(1) : '0') + ':' + EKO.k.toFixed(2) : '0');
-  if (klic == zasPoslKlic) return;
-  zasPoslKlic = klic;
-  for (const b of zasUI.querySelectorAll('button[data-zas]')) {
-    const je = akt.some((z) => z.typ == b.dataset.zas);
-    b.classList.toggle('je', je);
-    b.setAttribute('aria-pressed', je ? 'true' : 'false');
+      (disturbanceCompareOpen ? '1:' + (DISTURBANCE_BASELINE ? DISTURBANCE_BASELINE.elapsed.toFixed(1) : '0') + ':' + ECO.k.toFixed(2) : '0');
+  if (key == disturbanceLastKey) return;
+  disturbanceLastKey = key;
+  for (const b of disturbanceUi.querySelectorAll('button[data-disturbances]')) {
+    const is = active.some((z) => z.type == b.dataset.disturbances);
+    b.classList.toggle('is', is);
+    b.setAttribute('aria-pressed', is ? 'true' : 'false');
   }
-  const stav = zasUI.querySelector('#zas_stav');
-  if (!akt.length && !log.length) {
-    stav.hidden = true;
+  const state = disturbanceUi.querySelector('#disturbances_state');
+  if (!active.length && !log.length) {
+    state.hidden = true;
     return;
   }
-  stav.hidden = false;
-  const cipy = zasUI.querySelector('#zas_cipy');
-  cipy.innerHTML = akt.length
-    ? akt
+  state.hidden = false;
+  const chips = disturbanceUi.querySelector('#disturbances_chips');
+  chips.innerHTML = active.length
+    ? active
         .map((z) => {
-          const tx = T.druhy[z.typ] || { kratky: z.typ };
-          return `<span class="z-cip">${tx.kratky} ${Math.round(z.sila * 100)} % · ${T.zbyva(Math.ceil(z.delka - z.t))}</span>`;
+          const tx = T.kinds[z.type] || { short: z.type };
+          return `<span class="z-chip">${tx.short} ${Math.round(z.power * 100)} % · ${T.remaining(Math.ceil(z.duration - z.t))}</span>`;
         })
         .join('')
-    : `<span class="z-cip">${T.zotaveni}</span>`;
-  const vys = zasahVysvetleni(EKO);
-  zasUI.querySelector('#zas_vysv').textContent = vys.text;
-  const zn = zasahZnackyOsy(EKO).slice(-5);
-  zasUI.querySelector('#zas_osa').innerHTML = zn
-    .map((q) => `<span>${T.osaDen(q.start)}: ${q.nazev} (${Math.round(q.sila * 100)} %)</span>`)
+    : `<span class="z-chip">${T.recovery}</span>`;
+  const explanation = disturbanceExplanation(ECO);
+  disturbanceUi.querySelector('#disturbances_explain').textContent = explanation.text;
+  const zn = disturbanceTimelineMarkers(ECO).slice(-5);
+  disturbanceUi.querySelector('#disturbances_timeline').innerHTML = zn
+    .map((q) => `<span>${T.timelineDay(q.start)}: ${q.title} (${Math.round(q.power * 100)} %)</span>`)
     .join('');
-  const btn = zasUI.querySelector('#zas_srov_btn'),
-    srov = zasUI.querySelector('#zas_srov');
-  btn.textContent = zasSrovOtevreno ? T.srovnatZavrit : T.srovnatOtevrit;
-  btn.setAttribute('aria-expanded', zasSrovOtevreno ? 'true' : 'false');
-  srov.hidden = !zasSrovOtevreno;
-  if (!zasSrovOtevreno) return;
-  const sr = zasahSrovnani(14),
-    vyb = sr.ted && sr.ted.uplynulo >= 0.5 ? sr.ted : sr.vyhled,
-    tit = sr.ted && sr.ted.uplynulo >= 0.5 ? T.srovnatTed(sr.ted.uplynulo) : T.srovnatVyhled(sr.vyhled.dny),
-    radky = [
-      ['koraly', 1],
-      ['beleni', 1],
-      ['rasy', 1],
+  const btn = disturbanceUi.querySelector('#disturbances_comparison_btn'),
+    comparison = disturbanceUi.querySelector('#disturbances_comparison');
+  btn.textContent = disturbanceCompareOpen ? T.compareClose : T.compareOpen;
+  btn.setAttribute('aria-expanded', disturbanceCompareOpen ? 'true' : 'false');
+  comparison.hidden = !disturbanceCompareOpen;
+  if (!disturbanceCompareOpen) return;
+  const sr = disturbanceComparison(14),
+    pickPoints = sr.now && sr.now.elapsed >= 0.5 ? sr.now : sr.forecast,
+    title = sr.now && sr.now.elapsed >= 0.5 ? T.compareNow(sr.now.elapsed) : T.compareOutlook(sr.forecast.days),
+    rows = [
+      ['corals', 1],
+      ['bleaching', 1],
+      ['algae', 1],
       ['plankton', 1],
-      ['zakal', 1],
-      ['bylozravci', 1.6],
-      ['dravci', 1.6],
-      ['korist', 1.6],
+      ['murk', 1],
+      ['grazers', 1.6],
+      ['predators', 1.6],
+      ['prey', 1.6],
     ];
-  srov.innerHTML = `<h4>${tit}</h4>${zasahKresliGraf(sr.vyhled.serie)}<div class="z-leg"><span><i></i>${T.legendaSe}</span><span><i class="bez"></i>${T.legendaBez}</span></div><div class="z-tab">${radky
+  comparison.innerHTML = `<h4>${title}</h4>${disturbanceDrawGraph(sr.forecast.series)}<div class="z-leg"><span><i></i>${T.legendWith}</span><span><i class="without"></i>${T.legendWithout}</span></div><div class="z-tab">${rows
     .map(([k, max]) => {
-      const a = vyb.s[k],
-        b = vyb.bez[k],
+      const a = pickPoints.s[k],
+        b = pickPoints.without[k],
         pa = Math.round(e01(a / max) * 100),
         pb = Math.round(e01(b / max) * 100),
-        roz = Math.round((a - b) * 100);
-      return `<div class="z-r"><span>${T.veliciny[k]}</span><span class="z-bar"><b style="width:${pa}%"></b><s style="left:${pb}%"></s></span><span class="z-cis">${roz > 0 ? '+' : ''}${roz} %</span></div>`;
+        layout = Math.round((a - b) * 100);
+      return `<div class="z-r"><span>${T.metrics[k]}</span><span class="z-bar"><b style="width:${pa}%"></b><s style="left:${pb}%"></s></span><span class="z-number">${layout > 0 ? '+' : ''}${layout} %</span></div>`;
     })
     .join('')}</div>`;
 }
 
-// Připojí ovládání zásahů do #vyzkum-panel (#56); když chybí, přidá ho na konec záložky Přivolat (#s_ryba).
-// Když se #vyzkum-panel objeví později, ovládání se do něj samo přesune.
-function zasahPripojUI() {
+// Attaches the disturbance controls to #research-panel (#56); when it is missing, adds them to the end of the Call tab (#s_fish).
+// When #research-panel shows up later, the controls move into it by themselves.
+function disturbanceAttachUi() {
   if (typeof document == 'undefined' || !document.body) return;
-  if (!document.getElementById('zasahy-css')) {
+  if (!document.getElementById('disturbances-css')) {
     const st = document.createElement('style');
-    st.id = 'zasahy-css';
-    st.textContent = ZASAHY_CSS;
+    st.id = 'disturbances-css';
+    st.textContent = DISTURBANCE_CSS;
     document.head.append(st);
   }
-  if (!zasUI) zasUI = zasahSestavUI();
-  const cil = document.getElementById('vyzkum-panel') || document.getElementById('s_ryba');
-  if (cil && zasUI.parentElement !== cil) cil.append(zasUI);
-  zasahObnovUI();
-  if (!zasSledovac && typeof MutationObserver != 'undefined' && !document.getElementById('vyzkum-panel')) {
-    zasSledovac = new MutationObserver(() => {
-      const vp = document.getElementById('vyzkum-panel');
-      if (vp && zasUI && zasUI.parentElement !== vp) {
-        vp.append(zasUI);
-        zasahObnovUI();
-        zasSledovac.disconnect();
-        zasSledovac = null;
+  if (!disturbanceUi) disturbanceUi = disturbanceBuildUi();
+  const target = document.getElementById('research-panel') || document.getElementById('s_fish');
+  if (target && disturbanceUi.parentElement !== target) target.append(disturbanceUi);
+  disturbanceRefreshUi();
+  if (!disturbanceObserver && typeof MutationObserver != 'undefined' && !document.getElementById('research-panel')) {
+    disturbanceObserver = new MutationObserver(() => {
+      const vp = document.getElementById('research-panel');
+      if (vp && disturbanceUi && disturbanceUi.parentElement !== vp) {
+        vp.append(disturbanceUi);
+        disturbanceRefreshUi();
+        disturbanceObserver.disconnect();
+        disturbanceObserver = null;
       }
     });
-    zasSledovac.observe(document.body, { childList: true, subtree: true });
+    disturbanceObserver.observe(document.body, { childList: true, subtree: true });
   }
 }
 
-// volitelná adresa pro testování/ukázky: #...&zasah=otepleni&sila=1
-if (typeof H != 'undefined' && H.has('zasah')) {
-  const typ = H.get('zasah'),
-    s = H.has('sila') ? +H.get('sila') : 0.85;
-  if (ZASAHY_DRUHY[typ]) {
+// optional address for tests/demos: #...&disturbance=warming&power=1
+if (typeof H != 'undefined' && H.has('disturbance')) {
+  const type = H.get('disturbance'),
+    s = H.has('power') ? +H.get('power') : 0.85;
+  if (DISTURBANCE_KINDS[type]) {
     setTimeout(() => {
-      zasahSpust(typ, s);
-      if (H.has('zasdny')) {
-        const dn = Math.min(30, Math.max(0, +H.get('zasdny') || 0));
-        for (let i = 0; i < dn; i++) ekoKrok(EKO, { sv: 0.8, bour: 0, klaun: DNU >= 6, rok: rocni() }, 1);
-        ekoT = 0;
-        EKV = ekoVid();
-        if (typeof zadej == 'function' && typeof Ld != 'undefined') zadej(Ld, 0.5);
-        if (typeof noveSvetlo == 'function') noveSvetlo(0.5);
-        zasahObnovUI();
+      disturbanceLaunch(type, s);
+      if (H.has('disturbanceDays')) {
+        const dn = Math.min(30, Math.max(0, +H.get('disturbanceDays') || 0));
+        for (let i = 0; i < dn; i++) ecoStep(ECO, { sv: 0.8, storminess: 0, clownfish: DAYS >= 6, year: seasonal() }, 1);
+        ecoT = 0;
+        ECO_VIEW = ecoSnapshot();
+        if (typeof submitDraw == 'function' && typeof Ld != 'undefined') submitDraw(Ld, 0.5);
+        if (typeof newLight == 'function') newLight(0.5);
+        disturbanceRefreshUi();
       }
     }, 0);
   }

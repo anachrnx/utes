@@ -1,288 +1,288 @@
-// Ověří logiku režimu Výzkum v Node bez prohlížeče: node tests/research.mjs
-// Kontroluje preset #vyzkum, pamatování režimu a staré uložení, skrytý režim Film,
-// adaptér historie (bez #55 i s #55), vysvětlení pro všechny ukazatele (cs/en),
-// výběr nejvýše tří značek zvířat a zákryt za korálem.
+// Checks the logic of the Research mode in Node without a browser: node tests/research.mjs
+// It checks the #research preset, remembering the mode and an old save, the hidden Film mode,
+// the history adapter (without #55 and with #55), explanations for all indicators (cs/en),
+// choosing at most three marks of animals and hiding behind a coral.
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { PRESETS } from '../scripts/presets.mjs';
-import { spustUtes } from './live-reef.mjs';
+import { launchReef } from './live-reef.mjs';
 
-const TADY = path.dirname(fileURLToPath(import.meta.url));
-let chyb = 0;
-const over = (jm, ok, co) => {
-  console.log(`${ok ? 'ok   ' : 'CHYBA'} ${jm}${co ? ': ' + co : ''}`);
-  if (!ok) chyb++;
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+let errorCount = 0;
+const over = (kind, ok, what) => {
+  console.log(`${ok ? 'ok   ' : 'ERROR'} ${kind}${what ? ': ' + what : ''}`);
+  if (!ok) errorCount++;
 };
 
-// 1. Preset #vyzkum a README
+// 1. The #research preset and README
 {
-  const p = PRESETS.adresy.vyzkum || '';
-  over('preset #vyzkum zapíná panel a režim výzkum', p.includes('panel=1') && p.includes('rezim=vyzkum'), p);
-  const readme = fs.readFileSync(path.join(TADY, '../README.md'), 'utf8');
-  over('README zmiňuje #vyzkum', readme.includes('#vyzkum'));
+  const p = PRESETS.addresses.research || '';
+  over('the #research preset turns on the panel and the Research mode', p.includes('panel=1') && p.includes('mode=research'), p);
+  const readme = fs.readFileSync(path.join(HERE, '../README.md'), 'utf8');
+  over('README mentions #research', readme.includes('#research'));
 }
 
-// 2. Výchozí režim Útes nic nespouští a staré uložení se načte beze změny
+// 2. The default Reef mode starts nothing and an old save loads unchanged
 {
-  const o = await spustUtes(
-    'stav=0&dni=60',
-    `window.VEN = { rezim: vyzkumRezim(), dom: !!vyzDom };`,
+  const o = await launchReef(
+    'state=0&days=60',
+    `window.OUT_DIR = { mode: researchModeOn(), dom: !!researchDom };`,
   );
-  over('bez panelu a #vyzkum je režim Útes a DOM se nevytvoří', o.rezim === 'utes' && !o.dom, JSON.stringify(o));
+  over('without the panel and #research the mode is Reef and no DOM is created', o.mode === 'reef' && !o.dom, JSON.stringify(o));
 }
 
-// 3. Staré localStorage (utes-panel bez klíče rezim) a pamatování režimu mezi návštěvami
+// 3. An old localStorage (utes-panel without the key mode) and remembering the mode between visits
 {
-  const uloziste = { 'utes-panel': JSON.stringify({ paprsky: 1.2, zvuk: 40 }) };
+  const storageDir = { 'utes-panel': JSON.stringify({ sunRays: 1.2, sound: 40 }) };
   const ls = {
-    getItem: (k) => (k in uloziste ? uloziste[k] : null),
-    setItem: (k, v) => (uloziste[k] = String(v)),
-    removeItem: (k) => delete uloziste[k],
+    getItem: (k) => (k in storageDir ? storageDir[k] : null),
+    setItem: (k, v) => (storageDir[k] = String(v)),
+    removeItem: (k) => delete storageDir[k],
   };
-  const a = await spustUtes(
-    'panel=1&dni=60',
-    `const stary = vyzkumRezim();
-     const paprsky = NAS.paprsky;
-     vyzkumNastavRezim('vyzkum', true);
-     window.VEN = { stary, paprsky, novy: vyzkumRezim() };`,
-    { okno: { localStorage: ls } },
+  const a = await launchReef(
+    'panel=1&days=60',
+    `const old = researchModeOn();
+     const sunRays = SETTINGS.sunRays;
+     researchSetMode('research', true);
+     window.OUT_DIR = { old, sunRays, isNew: researchModeOn() };`,
+    { window: { localStorage: ls } },
   );
-  over('staré uložení utes-panel se načte v režimu Útes', a.stary === 'utes' && a.paprsky === 1.2, JSON.stringify(a));
-  over('přepnutí na Výzkum uloží režim do utes-panel', JSON.parse(uloziste['utes-panel']).rezim === 'vyzkum');
+  over('an old utes-panel save loads in the Reef mode', a.old === 'reef' && a.sunRays === 1.2, JSON.stringify(a));
+  over('switching to Research saves the mode to utes-panel', JSON.parse(storageDir['utes-panel']).mode === 'research');
 
-  // Nová návštěva stejné stránky: režim Výzkum zůstane zapamatovaný
-  const b = await spustUtes(
-    'panel=1&dni=60',
-    `window.VEN = { rezim: vyzkumRezim(), film: vyzOsetriRezim('film') };`,
-    { okno: { localStorage: ls } },
+  // A new visit to the same page: the Research mode stays remembered
+  const b = await launchReef(
+    'panel=1&days=60',
+    `window.OUT_DIR = { mode: researchModeOn(), film: researchGuardMode('film') };`,
+    { window: { localStorage: ls } },
   );
-  over('režim Výzkum se pamatuje mezi návštěvami', b.rezim === 'vyzkum', JSON.stringify(b));
-  over('Film se jako režim nepamatuje', b.film === 'utes', b.film);
+  over('the Research mode is remembered between visits', b.mode === 'research', JSON.stringify(b));
+  over('Film is not remembered as a mode', b.film === 'reef', b.film);
 
-  // Uložený režim film (poškozené uložení) spadne na Útes a film sám nezačne
-  uloziste['utes-panel'] = JSON.stringify({ rezim: 'film' });
-  const c = await spustUtes(
-    'panel=1&dni=60',
-    `window.VEN = { rezim: vyzkumRezim(), bezi: FILM_BEZI };`,
-    { okno: { localStorage: ls } },
+  // A saved film mode (a damaged save) falls back to Reef and the film does not start by itself
+  storageDir['utes-panel'] = JSON.stringify({ mode: 'film' });
+  const c = await launchReef(
+    'panel=1&days=60',
+    `window.OUT_DIR = { mode: researchModeOn(), running: FILM_RUNNING };`,
+    { window: { localStorage: ls } },
   );
-  over('uložený Film spadne na Útes', c.rezim === 'utes' && !c.bezi, JSON.stringify(c));
+  over('a saved Film falls back to Reef', c.mode === 'reef' && !c.running, JSON.stringify(c));
 }
 
-// 4. Vysvětlení a trendy pro všech 10 ukazatelů, texty cs/en, reakce na stav útesu
+// 4. Explanations and trends for all 10 indicators, texts cs/en, reaction to the state of the reef
 {
-  const o = await spustUtes(
-    'panel=1&rezim=vyzkum&dni=60',
-    `const klice = VYZ_UKAZATELE.map((u) => u.k);
-     const vysledky = Object.fromEntries(klice.map((k) => [k, vyzkumVysvetleni(k)]));
-     // Simulace zpustlého útesu se silnými řasami a bouřkou
-     EKO.r = Array(12).fill(0.85);
-     EKO.zp = 0.7;
-     EKO.k = 0.85;
-     BOUR = 0.9;
-     EKO.kal = 0.1;
-     const kZle = vyzkumVysvetleni('k');
-     const kalBoure = vyzkumVysvetleni('kal');
-     // Kontrola cs a en klíčů
-     const csKlice = Object.keys(VYZ_TEXTY.cs.ukazatele).sort().join(',');
-     const enKlice = Object.keys(VYZ_TEXTY.en.ukazatele).sort().join(',');
-     const csPot = Object.keys(VYZ_TEXTY.cs.potreby).sort().join(',');
-     const enPot = Object.keys(VYZ_TEXTY.en.potreby).sort().join(',');
-     window.VEN = { klice, vysledky, kZle, kalBoure, shodaJazyku: csKlice === enKlice && csPot === enPot };`,
+  const o = await launchReef(
+    'panel=1&mode=research&days=60',
+    `const keys = RESEARCH_INDICATORS.map((u) => u.k);
+     const results = Object.fromEntries(keys.map((k) => [k, researchExplanation(k)]));
+     // Simulation of a neglected reef with strong algae and a storm
+     ECO.r = Array(12).fill(0.85);
+     ECO.neglect = 0.7;
+     ECO.k = 0.85;
+     STORM = 0.9;
+     ECO.turbidity = 0.1;
+     const kBad = researchExplanation('k');
+     const turbidityStorm = researchExplanation('turbidity');
+     // Check of the cs and en keys
+     const csKeys = Object.keys(RESEARCH_TEXTS.cs.indicators).sort().join(',');
+     const enKeys = Object.keys(RESEARCH_TEXTS.en.indicators).sort().join(',');
+     const csPot = Object.keys(RESEARCH_TEXTS.cs.needs).sort().join(',');
+     const enPot = Object.keys(RESEARCH_TEXTS.en.needs).sort().join(',');
+     window.OUT_DIR = { keys, results, kBad, turbidityStorm, languagesMatch: csKeys === enKeys && csPot === enPot };`,
   );
-  const vseOk = o.klice.every((k) => {
-    const v = o.vysledky[k];
+  const allOk = o.keys.every((k) => {
+    const v = o.results[k];
     return (
       v &&
-      isFinite(v.hodnota) &&
-      ['nahoru', 'dolu', 'stal'].includes(v.trend) &&
-      v.shrnuti.length > 5 &&
-      Array.isArray(v.duvody) &&
-      v.duvody.length >= 1
+      isFinite(v.value) &&
+      ['upward', 'downward', 'steady'].includes(v.trend) &&
+      v.recap.length > 5 &&
+      Array.isArray(v.reasons) &&
+      v.reasons.length >= 1
     );
   });
-  over('každý z 10 ukazatelů má výpočet trendu a vysvětlení', vseOk, `${o.klice.length} ukazatelů`);
+  over('each of the 10 indicators has a computed trend and an explanation', allOk, `${o.keys.length} indicators`);
   over(
-    'vysvětlení korálů reaguje na řasy a zpustlost klesajícím trendem',
-    o.kZle.trend === 'dolu' && o.kZle.duvody.some(([, t]) => t.toLowerCase().includes('řas')),
-    `${o.kZle.trend}: ${o.kZle.duvody.map((d) => d[1]).join(' | ')}`,
+    'the explanation of corals reacts to algae and neglect with a falling trend',
+    o.kBad.trend === 'downward' && o.kBad.reasons.some(([, t]) => t.toLowerCase().includes('algae')),
+    `${o.kBad.trend}: ${o.kBad.reasons.map((d) => d[1]).join(' | ')}`,
   );
   over(
-    'vysvětlení zákalu reaguje na bouřku stoupajícím trendem',
-    o.kalBoure.trend === 'nahoru' && o.kalBoure.duvody.some(([, t]) => t.toLowerCase().includes('vítr')),
-    `${o.kalBoure.trend}: ${o.kalBoure.duvody.map((d) => d[1]).join(' | ')}`,
+    'the explanation of turbidity reacts to a storm with a rising trend',
+    o.turbidityStorm.trend === 'upward' && o.turbidityStorm.reasons.some(([, t]) => t.toLowerCase().includes('wind')),
+    `${o.turbidityStorm.trend}: ${o.turbidityStorm.reasons.map((d) => d[1]).join(' | ')}`,
   );
-  over('texty cs a en mají shodné sady klíčů', o.shodaJazyku);
+  over('texts cs and en have the same sets of keys', o.languagesMatch);
 }
 
-// 5. Adaptér historie bez #55 (živá záloha) i s #55 (ekoHistorie)
+// 5. The history adapter without #55 (live fallback) and with #55 (ecoHistory)
 {
-  const o = await spustUtes(
-    'panel=1&rezim=vyzkum&dni=60',
-    `T = 0; vyzkumZaznam(0, true);
-     T = 2; EKO.k = 0.72; vyzkumZaznam(2, false);
-     T = 4; EKO.k = 0.65; vyzkumZaznam(4, false);
-     const bez55 = vyzkumHistorie('k', 20);
-     // Připojení simulované historie z #55 (17 sloupců)
-     const puvodniHistorie = ekoHistorie;
-     ekoHistorie = () => ({
-       vzorky: [
+  const o = await launchReef(
+    'panel=1&mode=research&days=60',
+    `T = 0; researchRecord(0, true);
+     T = 2; ECO.k = 0.72; researchRecord(2, false);
+     T = 4; ECO.k = 0.65; researchRecord(4, false);
+     const without55 = researchHistory('k', 20);
+     // Connecting a simulated history from #55 (17 columns)
+     const originalHistory = ecoHistory;
+     ecoHistory = () => ({
+       samples: [
          [10, 0.4, 0.35, 0.88, 0.9, 0.95, 0, 0, 0.3, 1, 1, 1, 1, 1, 1, 1, 1],
          [11, 0.45, 0.42, 0.81, 0.88, 0.9, 0.1, 0.05, 0.42, 1, 1, 1, 1, 1, 1, 1, 1],
          [12, 0.5, 0.5, 0.74, 0.85, 0.85, 0.2, 0.1, 0.55, 1, 1, 1, 1, 1, 1, 1, 1],
        ],
-       udalosti: [[11.5, 'bourka', '', '', null, 0.7]],
+       events: [[11.5, 'thunderstorm', '', '', null, 0.7]],
      });
-     const s55 = vyzkumHistorie('k', 20);
-     const s55Rasy = vyzkumHistorie('r', 20);
-     const s55Sytost = vyzkumHistorie('s', 20); // s není v 17-sloupcovém záznamu #55 -> bezpečný fallback
-     ekoHistorie = puvodniHistorie;
-     window.VEN = { bez55, s55, s55Rasy, s55Sytost };`,
+     const s55 = researchHistory('k', 20);
+     const s55Algae = researchHistory('r', 20);
+     const s55Satiety = researchHistory('s', 20); // s is not in the 17-column record of #55 -> a safe fallback
+     ecoHistory = originalHistory;
+     window.OUT_DIR = { without55, s55, s55Algae, s55Satiety };`,
   );
   over(
-    'adaptér historie funguje bez #55 (živý kruhový záznam)',
-    o.bez55.zdroj === 'zive' && o.bez55.body.length >= 3 && Math.abs(o.bez55.body.at(-1)[1] - 0.65) < 1e-4,
-    `${o.bez55.body.length} vzorků`,
+    'the history adapter works without #55 (a live ring record)',
+    o.bez55.source === 'live' && o.bez55.body.length >= 3 && Math.abs(o.bez55.body.at(-1)[1] - 0.65) < 1e-4,
+    `${o.bez55.body.length} samples`,
   );
   over(
-    'adaptér historie přečte ekoHistorie (#55) i události',
-    o.s55.zdroj === 'historie' &&
+    'the history adapter reads ecoHistory (#55) and events',
+    o.s55.source === 'history' &&
       o.s55.body.length === 3 &&
       o.s55.body[2][1] === 0.74 &&
-      o.s55.udalosti.length === 1 &&
-      o.s55Rasy.body[2][1] === 0.55 &&
-      o.s55Sytost.zdroj === 'zive',
-    `k=${o.s55.body.map((b) => b[1]).join('→')}, ud=${o.s55.udalosti.length}`,
+      o.s55.events.length === 1 &&
+      o.s55Algae.body[2][1] === 0.55 &&
+      o.s55Satiety.source === 'live',
+    `k=${o.s55.body.map((b) => b[1]).join('→')}, ud=${o.s55.events.length}`,
   );
 }
 
-// 6. Značky na zvířatech: nejvýše 3, priorita podle naléhavosti/blízkosti, nejvýš 1 z hejna a zákryt za korálem
+// 6. Marks on animals: at most 3, priority by urgency/nearness, at most 1 from a school and hiding behind a coral
 {
-  const o = await spustUtes(
-    'panel=1&rezim=vyzkum&dni=60',
-    `{ kamera();
-     // Umístíme 5 ryb přímo před kameru na různá místa v obraze
-     const ryby5 = RYBY.filter((F) => !F.mimo && !F.odch).slice(0, 5);
-     const poz = [[-16, 4, 10], [-6, 8, 12], [6, 3, 14], [14, 10, 10], [-2, -6, 8]];
-     ryby5.forEach((F, i) => {
-       F.p = [...poz[i]];
-       F.po.hlad = 0.4 + i * 0.05;
-       F.po.strach = 0;
-       F.po.unava = 0;
-       F.po.paraziti = 0;
-       F.po.chce = 'hlad';
+  const o = await launchReef(
+    'panel=1&mode=research&days=60',
+    `{ camera();
+     // Place 5 fish right in front of the camera at various places in the picture
+     const fish5 = FISH.filter((F) => !F.outside && !F.leaving).slice(0, 5);
+     const pos = [[-16, 4, 10], [-6, 8, 12], [6, 3, 14], [14, 10, 10], [-2, -6, 8]];
+     fish5.forEach((F, i) => {
+       F.p = [...pos[i]];
+       F.needState.hunger = 0.4 + i * 0.05;
+       F.needState.fear = 0;
+       F.needState.tiredness = 0;
+       F.needState.parasites = 0;
+       F.needState.wants = 'hunger';
      });
-     // Pátou rybu silně vystrašíme — musí být vybraná i přesto, že je jich 5
-     ryby5[4].po.strach = 0.95;
-     ryby5[4].po.chce = 'strach';
-     vyzkumVyberZvirata();
-     const aktivni = vyzSloty.filter((s) => s.F);
-     const maVystrasenou = aktivni.some((s) => s.F === ryby5[4] && s.pot === 'strach');
+     // Frighten the fifth fish strongly: it has to be picked even though there are 5 of them
+     fish5[4].needState.fear = 0.95;
+     fish5[4].needState.wants = 'fear';
+     researchPickAnimals();
+     const active = researchSlots.filter((s) => s.F);
+     const hasFrightened = active.some((s) => s.F === fish5[4] && s.pot === 'fear');
 
-     // Zákryt za korálem: vložíme kouli korálu přesně mezi bod [0, 5, 0] a kameru OKO
-     const bod = [0, 5, 0];
-     const bezKoralu = vyzZakryto(...bod);
-     KUL.push([OKO[0] * 0.4, 5 + (OKO[1] - 5) * 0.4, OKO[2] * 0.4, 6]);
-     const zaKoralem = vyzZakryto(...bod);
-     KUL.pop();
-     window.VEN = { pocet: aktivni.length, maVystrasenou, bezKoralu, zaKoralem }; }`,
+     // Hiding behind a coral: put a coral ball exactly between the point [0, 5, 0] and the camera EYE
+     const point = [0, 5, 0];
+     const withoutCorals = researchCovered(...point);
+     COLLISION_FIELD.push([EYE[0] * 0.4, 5 + (EYE[1] - 5) * 0.4, EYE[2] * 0.4, 6]);
+     const behindCoral = researchCovered(...point);
+     COLLISION_FIELD.pop();
+     window.OUT_DIR = { count: active.length, hasFrightened, withoutCorals, behindCoral }; }`,
   );
-  over('značky se zobrazí nejvýše u tří zvířat', o.pocet > 0 && o.pocet <= 3, `vybráno ${o.pocet}`);
-  over('naléhavě vystrašená ryba dostane přednost', o.maVystrasenou);
-  over('zákryt za korálem správně pozná volný výhled vs. korál před zvířetem', !o.bezKoralu && o.zaKoralem, `${o.bezKoralu} → ${o.zaKoralem}`);
+  over('marks show on at most three animals', o.count > 0 && o.count <= 3, `picked ${o.count}`);
+  over('an urgently frightened fish gets priority', o.hasFrightened);
+  over('hiding behind a coral recognises a free view and a coral in front of the animal', !o.withoutCorals && o.behindCoral, `${o.withoutCorals} → ${o.behindCoral}`);
 }
 
-// 7. Vybraný den časové osy: grafy i karty čtou jeho historii a UI řekne, který den se ukazuje
+// 7. The chosen day of the timeline: graphs and cards read its history and the UI says which day is shown
 {
-  const o = await spustUtes(
-    'panel=1&rezim=vyzkum&dni=60',
+  const o = await launchReef(
+    'panel=1&mode=research&days=60',
     `{
-      const h60 = vyzkumHistorie('k', 60);
-      utesNaDen(30, { bezPrekresleni: true });
-      const h = vyzkumHistorie('k', 60);
-      const hS = vyzkumHistorie('s', 60);
-      const hHl = vyzkumHistorie('hl', 60);
-      const v = vyzkumVysvetleni('k');
-      const denPopis = vyzkumDenPopis();
-      const denPopisEn = VYZ_TEXTY.en.denProhlizeni(30);
-      const osaText = VYZ_TEXTY.cs.historieDen(30, 0, 30);
-      window.VEN = {
-        h60, h, hS, hHl, v, denPopis, denPopisEn, osaText,
-        ekoK: EKO.k, osaDen: OSA.den, prohlizi: OSA.prohlizi,
-        denCs: VYZ_TEXTY.cs.denProhlizeni(30),
-        denEn: VYZ_TEXTY.en.denProhlizeni(30),
+      const h60 = researchHistory('k', 60);
+      reefToDay(30, { withoutRedraw: true });
+      const h = researchHistory('k', 60);
+      const hS = researchHistory('s', 60);
+      const hHl = researchHistory('hl', 60);
+      const v = researchExplanation('k');
+      const dayText = researchDayText();
+      const dayTextEn = RESEARCH_TEXTS.en.browsedDay(30);
+      const timelineText = RESEARCH_TEXTS.cs.historyDay(30, 0, 30);
+      window.OUT_DIR = {
+        h60, h, hS, hHl, v, dayText, dayTextEn, timelineText,
+        ecoK: ECO.k, timelineDay: TIMELINE.day, browsing: TIMELINE.browsing,
+        denCs: RESEARCH_TEXTS.cs.browsedDay(30),
+        denEn: RESEARCH_TEXTS.en.browsedDay(30),
       };
     }`,
   );
   const b = o.h.body;
   over(
-    'vybraný den časové osy má vlastní historii od začátku do svého dne, ne živý záznam',
-    o.h.zdroj === 'den' &&
-      o.h.den === 30 &&
+    'the chosen day of the timeline has its own history from the beginning to that day, not the live record',
+    o.h.source === 'day' &&
+      o.h.day === 30 &&
       b.length >= 20 &&
       b[0][0] === 0 &&
       b[b.length - 1][0] === 30 &&
-      Math.abs(b[b.length - 1][1] - o.ekoK) < 1e-6,
-    `zdroj ${o.h.zdroj}, ${b.length} vzorků, poslední ${b.at(-1)[0]} / ${b.at(-1)[1].toFixed(4)}, EKO ${o.ekoK.toFixed(4)}`,
+      Math.abs(b[b.length - 1][1] - o.ecoK) < 1e-6,
+    `source ${o.h.source}, ${b.length} samples, last ${b.at(-1)[0]} / ${b.at(-1)[1].toFixed(4)}, ECO ${o.ecoK.toFixed(4)}`,
   );
   over(
-    'i sytost a hlína mají historii pro vybraný den časové osy',
-    o.hS.zdroj === 'den' && o.hS.body.length >= 20 && o.hHl.zdroj === 'den' && o.hHl.body.length >= 20,
-    `${o.hS.zdroj}/${o.hS.body.length}, ${o.hHl.zdroj}/${o.hHl.body.length}`,
+    'satiety and silt have a history for the chosen day of the timeline too',
+    o.hS.source === 'day' && o.hS.body.length >= 20 && o.hHl.source === 'day' && o.hHl.body.length >= 20,
+    `${o.hS.source}/${o.hS.body.length}, ${o.hHl.source}/${o.hHl.body.length}`,
   );
   over(
-    'karta hodnoty i trend ukazují vybraný den',
-    Math.abs(o.v.hodnota - o.ekoK) < 1e-6 && o.v.trend === 'stal' && o.v.cil < 1,
-    `hodnota ${o.v.hodnota.toFixed(4)}, trend ${o.v.trend}, cíl ${o.v.cil.toFixed(4)}`,
+    'the value and trend cards show the chosen day',
+    Math.abs(o.v.value - o.ecoK) < 1e-6 && o.v.trend === 'steady' && o.v.target < 1,
+    `value ${o.v.value.toFixed(4)}, trend ${o.v.trend}, target ${o.v.target.toFixed(4)}`,
   );
   over(
-    'UI jasně říká, který den je zobrazený (česky i anglicky)',
-    o.denPopis.includes('30') &&
-      o.denPopisEn.includes('30') &&
-      o.denPopis.includes('den') &&
-      o.denPopisEn.toLowerCase().includes('day') &&
+    'the UI says clearly which day is shown (in Czech and English)',
+    o.dayText.includes('30') &&
+      o.dayTextEn.includes('30') &&
+      o.dayText.includes('day') &&
+      o.dayTextEn.toLowerCase().includes('day') &&
       o.denCs.includes('30') &&
       o.denEn.includes('30') &&
-      o.osaText.includes('30'),
-    `${o.denPopis} | ${o.denPopisEn}`,
+      o.timelineText.includes('30'),
+    `${o.dayText} | ${o.dayTextEn}`,
   );
 }
 
-// 8. Vysvětlení, cíl a trend respektují aktivní zásah (stejný model jako simulace)
+// 8. The explanation, target and trend respect an active disturbance (the same model as the simulation)
 {
-  const o = await spustUtes(
-    'panel=1&rezim=vyzkum&dni=60',
+  const o = await launchReef(
+    'panel=1&mode=research&days=60',
     `{
-      const pred = vyzkumVysvetleni('k');
-      zasahSpust('otepleni', 1);
-      for (let i = 0; i < 7; i++) ekoKrok(EKO, ekoVstup(), 1);
-      const v = vyzkumVysvetleni('k');
-      const vr = vyzkumVysvetleni('r');
-      const k0 = EKO.k;
-      ekoKrok(EKO, ekoVstup(), 0.05);
-      const kPo = EKO.k;
-      window.VEN = { pred, v, vr, k0, kPo, bel: EKO.bel };
+      const front = researchExplanation('k');
+      disturbanceLaunch('warming', 1);
+      for (let i = 0; i < 7; i++) ecoStep(ECO, ecoInput(), 1);
+      const v = researchExplanation('k');
+      const vr = researchExplanation('r');
+      const k0 = ECO.k;
+      ecoStep(ECO, ecoInput(), 0.05);
+      const kPo = ECO.k;
+      window.OUT_DIR = { front, v, vr, k0, kPo, bleach: ECO.bleach };
     }`,
   );
-  const teplo = o.v.duvody.find(([, t]) => t.includes('Oteplení'));
-  const teploR = o.vr.duvody.find(([, t]) => t.includes('Oteplení'));
+  const warmth = o.v.reasons.find(([, t]) => t.includes('Oteplení'));
+  const warmthR = o.vr.reasons.find(([, t]) => t.includes('Oteplení'));
   over(
-    'při oteplení korály klesají: trend, cíl i důvod odpovídají simulaci',
+    'corals drop in warming: the trend, target and reason match the simulation',
     o.k0 < 0.7 &&
-      o.v.trend === 'dolu' &&
-      o.v.zmena < 0 &&
-      o.v.cil < 0.5 &&
-      Math.sign(o.kPo - o.k0) === Math.sign(o.v.cil - o.k0) &&
-      !!teplo &&
-      teplo[0] === '-',
-    `k ${o.k0.toFixed(2)} → ${o.kPo.toFixed(2)}, cíl ${o.v.cil.toFixed(2)}, trend ${o.v.trend}, důvody ${o.v.duvody.map((d) => d[0] + d[1]).join(' | ')}`,
+      o.v.trend === 'downward' &&
+      o.v.change < 0 &&
+      o.v.target < 0.5 &&
+      Math.sign(o.kPo - o.k0) === Math.sign(o.v.target - o.k0) &&
+      !!warmth &&
+      warmth[0] === '-',
+    `k ${o.k0.toFixed(2)} → ${o.kPo.toFixed(2)}, target ${o.v.target.toFixed(2)}, trend ${o.v.trend}, reasons ${o.v.reasons.map((d) => d[0] + d[1]).join(' | ')}`,
   );
   over(
-    'vysvětlení řas při oteplení pojmenuje oteplení kladnou příčinou',
-    !!teploR && teploR[0] === '+',
-    o.vr.duvody.map((d) => d[0] + d[1]).join(' | '),
+    'the explanation of algae in warming names the warming as a positive cause',
+    !!warmthR && warmthR[0] === '+',
+    o.vr.reasons.map((d) => d[0] + d[1]).join(' | '),
   );
 }
 
-process.exit(chyb ? 1 : 0);
+process.exit(errorCount ? 1 : 0);

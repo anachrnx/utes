@@ -1,13 +1,13 @@
-// Ověří, že je útes se semenem úplně opakovatelný (src/random.js): node tests/random.mjs
-// V src/ nesmí být Math.random, řady jsou na sobě nezávislé a #semeno=n dá tentýž útes jako semeno n v tests/live-reef.mjs.
+// Checks that a reef with a seed is fully repeatable (src/random.js): node tests/random.mjs
+// There must be no Math.random in src/, the streams are independent and #seed=n gives the same reef as seed n in tests/live-reef.mjs.
 import fs from 'fs';
-import { spustUtes } from './live-reef.mjs';
-let chyb = 0;
-const over = (jm, ok, co = '') => {
-  console.log(`${ok ? 'ok   ' : 'CHYBA'} ${jm}${co ? ': ' + co : ''}`);
-  if (!ok) chyb++;
+import { launchReef } from './live-reef.mjs';
+let errorCount = 0;
+const over = (kind, ok, what = '') => {
+  console.log(`${ok ? 'ok   ' : 'ERROR'} ${kind}${what ? ': ' + what : ''}`);
+  if (!ok) errorCount++;
 };
-const spatne = fs
+const wrong = fs
   .readdirSync('src')
   .filter((f) => f.endsWith('.js'))
   .flatMap((f) =>
@@ -18,21 +18,21 @@ const spatne = fs
   )
   .filter(([, r]) => /Math\.random/.test(r))
   .map(([m]) => m);
-over('v src/ se nelosuje mimo src/random.js', !spatne.length, spatne.join(', '));
+over('nothing in src/ draws random numbers outside src/random.js', !wrong.length, wrong.join(', '));
 
-const kod = (zvuk) => `UVOD=false;const z=rng('zvuk'),h=rng('hladina');
-  for(let i=0;i<300;i++){if(${zvuk})for(let j=0;j<7;j++){z();h()}T+=1/60;TK+=1/60;krokZivota(1/60)}
-  window.VEN={ryby:JSON.stringify(RYBY.map(F=>F.p)),sR,ted:+TED(),
-    rady:['korali','pocasi','zvuk','vzacne','hladina'].map(j=>novaRada(semenoRady(j))()),
-    prumer:(()=>{let s=0;const r=novaRada(semenoRady('zvuk'));for(let i=0;i<20000;i++)s+=r();return s/20000})()}`;
-const D = 'stav=0&dni=60',
-  a = await spustUtes(D, kod(false), { semeno: 5 }),
-  b = await spustUtes(D + '&semeno=5', kod(true), { semeno: 77 }), // hodiny stránky jsou jiné, rozhoduje adresa
-  c = await spustUtes(D, kod(false), { semeno: 6 });
-over('#semeno=5 dá stejný útes jako semeno 5 v testu', a.ryby == b.ryby && a.sR == b.sR && a.ted == b.ted);
-over('losování zvuků nezmění život útesu', a.sR == b.sR && a.ryby == b.ryby);
-over('jiné semeno dá jiný útes', a.ryby != c.ryby);
-over('každá řada je jiná', new Set(a.rady).size == a.rady.length, a.rady.map((x) => x.toFixed(3)).join(', '));
-over('řady závisejí na semeni', a.rady.every((x, i) => x != c.rady[i]));
-over('řada je rovnoměrná', Math.abs(a.prumer - 0.5) < 0.01, a.prumer.toFixed(4));
-process.exit(chyb ? 1 : 0);
+const code = (sound) => `INTRO=false;const z=rng('sound'),h=rng('surface');
+  for(let i=0;i<300;i++){if(${sound})for(let j=0;j<7;j++){z();h()}T+=1/60;TK+=1/60;lifeStep(1/60)}
+  window.OUT_DIR={fishes:JSON.stringify(FISH.map(F=>F.p)),sR,now:+NOW(),
+    streams:['corals','weather','sound','rarity','surface'].map(j=>newStream(seedStream(j))()),
+    average:(()=>{let s=0;const r=newStream(seedStream('sound'));for(let i=0;i<20000;i++)s+=r();return s/20000})()}`;
+const D = 'state=0&days=60',
+  a = await launchReef(D, code(false), { seed: 5 }),
+  b = await launchReef(D + '&seed=5', code(true), { seed: 77 }), // the clock of the page is different, the address decides
+  c = await launchReef(D, code(false), { seed: 6 });
+over('#seed=5 gives the same reef as seed 5 in a test', a.fishes == b.fishes && a.sR == b.sR && a.now == b.now);
+over('drawing sounds does not change the life of the reef', a.sR == b.sR && a.fishes == b.fishes);
+over('another seed gives another reef', a.fishes != c.fishes);
+over('every stream is different', new Set(a.streams).size == a.streams.length, a.streams.map((x) => x.toFixed(3)).join(', '));
+over('the streams depend on the seed', a.streams.every((x, i) => x != c.streams[i]));
+over('a stream is even', Math.abs(a.average - 0.5) < 0.01, a.average.toFixed(4));
+process.exit(errorCount ? 1 : 0);

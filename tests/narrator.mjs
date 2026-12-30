@@ -1,6 +1,6 @@
-// Ověří vypravěče filmu: node tests/narrator.mjs (po npm run build)
-// Film se jen napodobuje (REZISER.hlas) a místo nahrávek se posílá tón 9 kHz, kam hudba nesahá,
-// takže nezáleží na tom, jestli zkušební prohlížeč umí AAC. Část názvu scénáře jako parametr spustí jen ten.
+// Checks the narrator of the film: node tests/narrator.mjs (after npm run build)
+// The film is only imitated (DIRECTOR.voice) and instead of recordings a 9 kHz tone is sent, where the music does not reach,
+// so it does not matter whether the test browser can play AAC. A part of a scenario name as a parameter runs only that one.
 import { PREP } from './compare-renderers.mjs';
 import { chromium } from './browser-pool.mjs';
 import http from 'http';
@@ -8,13 +8,13 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 const W = path.dirname(fileURLToPath(import.meta.url)) + '/../web';
-const DELKA = 3; // s, délka zkušební nahrávky
-const VETA = 'Ve skále čeká muréna.',
-  JINA = 'Ryby opouštějí noční úkryty.';
+const LENGTH = 3; // s, length of the test recording
+const SENTENCE = 'Ve skále čeká muréna.',
+  OTHER_LINE = 'Ryby opouštějí noční úkryty.';
 
-function ton() {
+function toneWav() {
   const sr = 24000,
-    n = sr * DELKA,
+    n = sr * LENGTH,
     b = Buffer.alloc(44 + n * 2);
   b.write('RIFF', 0);
   b.writeUInt32LE(36 + n * 2, 4);
@@ -31,27 +31,27 @@ function ton() {
   for (let i = 0; i < n; i++) b.writeInt16LE(Math.sin((i / sr) * 2 * Math.PI * 9000) * 6000, 44 + i * 2);
   return b;
 }
-const TON = ton();
-// každý scénář má svůj server, aby mohly běžet vedle sebe
+const TONE = toneWav();
+// every scenario has its own server so that they can run side by side
 async function server() {
-  const S = { zadano: [], rozbite: false };
+  const S = { given: [], broken: false };
   S.srv = http.createServer((q, r) => {
     const u = q.url.split('?')[0],
       f = W + (u == '/' ? '/index.html' : u);
-    if (u.startsWith('/assets/narace/')) S.zadano.push(u);
-    if (!/^\/(assets\/(narace\/)?)?[\w.-]*$/.test(u) || !fs.existsSync(f) || (S.rozbite && u.endsWith('.m4a'))) {
+    if (u.startsWith('/assets/narration/')) S.given.push(u);
+    if (!/^\/(assets\/(narration\/)?)?[\w.-]*$/.test(u) || !fs.existsSync(f) || (S.broken && u.endsWith('.m4a'))) {
       r.statusCode = 404;
       return r.end();
     }
-    let t = u.endsWith('.m4a') ? TON : fs.readFileSync(f);
+    let t = u.endsWith('.m4a') ? TONE : fs.readFileSync(f);
     if (u == '/')
       t = t
         .toString()
-        .replace('PEC = 4096', 'PEC=256')
+        .replace('BAKE = 4096', 'BAKE=256')
         .replace(
-          'requestAnimationFrame(smycka)})</script>',
-          'window.__sn=()=>SNIM;window.__vy=VYPRAVEC;window.__hu=()=>HU?HU.hu.gain.value:0;window.__zv=v=>{zvukHlas(v);hudbaHlas(v)};' +
-            'window.__film=null;window.__hraj=REZISER.hlas;REZISER.hlas=()=>window.__film;requestAnimationFrame(smycka)})</script>',
+          'requestAnimationFrame(mainLoop)})</script>',
+          'window.__sn=()=>FRAME_NO;window.__vy=NARRATOR;window.__hu=()=>HU?HU.hu.gain.value:0;window.__zv=v=>{soundVolume(v);musicVolume(v)};' +
+            'window.__film=null;window.__play=DIRECTOR.voice;DIRECTOR.voice=()=>window.__film;requestAnimationFrame(mainLoop)})</script>',
         );
     r.setHeader('content-type', u.endsWith('.json') ? 'application/json' : 'text/html');
     r.end(t);
@@ -60,214 +60,214 @@ async function server() {
   return S;
 }
 
-const PRIPRAV = (nast) => {
-  localStorage.setItem('utes-panel', JSON.stringify({ mer: '.2', ...nast }));
-  localStorage.setItem('utes-jazyk', 'cs');
-  const spoj = AudioNode.prototype.connect;
+const PREPARE = (prefs) => {
+  localStorage.setItem('utes-panel', JSON.stringify({ scale: '.2', ...prefs }));
+  localStorage.setItem('utes-language', 'cs');
+  const joinTo = AudioNode.prototype.connect;
   let an = null;
   AudioNode.prototype.connect = function (c, ...z) {
     if (c === this.context.destination) {
       an = this.context.createAnalyser();
       an.fftSize = 4096;
       an.smoothingTimeConstant = 0;
-      spoj.call(this, an);
+      joinTo.call(this, an);
     }
-    return spoj.call(this, c, ...z);
+    return joinTo.call(this, c, ...z);
   };
-  // o kolik dB tón vyčnívá nad okolí ve spektru
+  // by how many dB the tone stands out above its surroundings in the spectrum
   window.__ton = () => {
     if (!an || an.context.state != 'running') return -99;
     const x = new Float32Array(an.frequencyBinCount),
       k = Math.round((9000 / an.context.sampleRate) * an.fftSize);
     an.getFloatFrequencyData(x);
-    const spicka = Math.max(...x.slice(k - 2, k + 3));
-    if (!(spicka > -60)) return -99; // pod tím je jen šum výpočtu
-    const okoli = [...x.slice(k - 60, k - 20), ...x.slice(k + 20, k + 60)].sort((a, b) => a - b)[40];
-    return spicka - okoli;
+    const tip = Math.max(...x.slice(k - 2, k + 3));
+    if (!(tip > -60)) return -99; // below that there is only computing noise
+    const surroundings = [...x.slice(k - 60, k - 20), ...x.slice(k + 20, k + 60)].sort((a, b) => a - b)[40];
+    return tip - surroundings;
   };
 };
-const zazni = (p) => p.waitForFunction(() => __ton() > 25, null, { polling: 50, timeout: 8000 }),
-  utichne = (p, ms = 1500) => p.waitForFunction(() => __ton() < 15, null, { polling: 50, timeout: ms }),
+const sounds = (p) => p.waitForFunction(() => __ton() > 25, null, { polling: 50, timeout: 8000 }),
+  goesQuiet = (p, ms = 1500) => p.waitForFunction(() => __ton() < 15, null, { polling: 50, timeout: ms }),
   film = (p, f) => p.evaluate((f) => void (window.__film = f), f),
-  mlci = async (p, ms) => {
-    for (const konec = Date.now() + ms; Date.now() < konec; await p.waitForTimeout(100)) {
+  silentFor = async (p, ms) => {
+    for (const end = Date.now() + ms; Date.now() < end; await p.waitForTimeout(100)) {
       const t = await p.evaluate(() => __ton());
-      if (t > 25) throw Error(`hlas mluví, a nemá (${t.toFixed()} dB)`);
+      if (t > 25) throw Error(`the voice speaks and should not (${t.toFixed()} dB)`);
     }
   },
-  musi = (ok, co) => {
-    if (!ok) throw Error(co);
+  must = (ok, what) => {
+    if (!ok) throw Error(what);
   };
 
 const Z = [
   [
-    'bez zvuku se nic nestáhne',
+    'without sound nothing is downloaded',
     {},
     async (p, S) => {
-      await film(p, { titulek: VETA, pauza: false });
+      await film(p, { subtitle: SENTENCE, pause: false });
       await p.waitForTimeout(1500);
-      musi(!S.zadano.length, 'stáhlo se ' + S.zadano);
+      must(!S.given.length, 'downloaded: ' + S.given);
     },
   ],
   [
-    'mimo film se nic nestáhne',
-    { zvuk: 45, hudba: 45 },
+    'outside the film nothing is downloaded',
+    { sound: 45, music: 45 },
     async (p, S) => {
       await p.waitForTimeout(1500);
-      musi(!S.zadano.length, 'stáhlo se ' + S.zadano);
+      must(!S.given.length, 'downloaded: ' + S.given);
     },
   ],
   [
-    'hlas přečte titulek, hudba ustoupí a vrátí se',
-    { hudba: 45 },
+    'the voice reads the subtitle, the music steps back and returns',
+    { music: 45 },
     async (p, S) => {
       await p.waitForFunction(() => __hu() > 0.85, null, { polling: 100 });
-      await film(p, { titulek: VETA.replace(' čeká', '\nčeká'), pauza: false }); // titulky se lámou, nahrávka ne
-      await zazni(p);
+      await film(p, { subtitle: SENTENCE.replace(' waits', '\nwaits'), pause: false }); // subtitles wrap, the recording does not
+      await sounds(p);
       await p.waitForFunction(() => __hu() < 0.45, null, { polling: 50, timeout: 3000 });
-      await utichne(p, 6000);
+      await goesQuiet(p, 6000);
       await p.waitForFunction(() => __hu() > 0.8, null, { polling: 100, timeout: 6000 });
-      await mlci(p, 1500); // stejný titulek dál svítí, podruhé se neříká
-      musi(
-        S.zadano.some((u) => /cs-03\./.test(u)) && !S.zadano.some((u) => /\/en-/.test(u)),
-        'stáhla se jiná řeč: ' + S.zadano,
+      await silentFor(p, 1500); // the same subtitle stays on, it is not said twice
+      must(
+        S.given.some((u) => /cs-03\./.test(u)) && !S.given.some((u) => /\/en-/.test(u)),
+        'another language was downloaded: ' + S.given,
       );
     },
   ],
   [
-    'hlas mluví i se samotným zvukem útesu',
-    { zvuk: 45 },
+    'the voice speaks even with only the sound of the reef',
+    { sound: 45 },
     async (p, S) => {
-      await film(p, { titulek: VETA, pauza: false });
-      await zazni(p);
+      await film(p, { subtitle: SENTENCE, pause: false });
+      await sounds(p);
     },
   ],
   [
-    'titulek bez nahrávky zůstane tichý',
-    { zvuk: 45, hudba: 45 },
+    'a subtitle without a recording stays silent',
+    { sound: 45, music: 45 },
     async (p, S) => {
-      await film(p, { titulek: 'Takovou větu nikdo nenamluvil.', pauza: false });
-      await mlci(p, 2500);
-      await film(p, { titulek: JINA, pauza: false });
-      await zazni(p);
+      await film(p, { subtitle: 'Takovou větu nikdo nenamluvil.', pause: false });
+      await silentFor(p, 2500);
+      await film(p, { subtitle: OTHER_LINE, pause: false });
+      await sounds(p);
     },
   ],
   [
-    'pauza hlas zastaví a pokračuje se od stejného místa',
-    { hudba: 45 },
+    'a pause stops the voice and it goes on from the same place',
+    { music: 45 },
     async (p, S) => {
-      await film(p, { titulek: VETA, pauza: false });
-      await zazni(p);
+      await film(p, { subtitle: SENTENCE, pause: false });
+      await sounds(p);
       await p.waitForTimeout(1000);
-      await film(p, { titulek: VETA, pauza: true });
-      await utichne(p);
-      await mlci(p, 1500);
-      await film(p, { titulek: VETA, pauza: false });
-      await zazni(p);
+      await film(p, { subtitle: SENTENCE, pause: true });
+      await goesQuiet(p);
+      await silentFor(p, 1500);
+      await film(p, { subtitle: SENTENCE, pause: false });
+      await sounds(p);
       const t = Date.now();
-      await utichne(p, 6000);
-      const zbytek = (Date.now() - t) / 1000;
-      musi(zbytek > 0.8 && zbytek < DELKA - 0.3, `po pauze hlas mluvil ${zbytek} s`);
+      await goesQuiet(p, 6000);
+      const rest = (Date.now() - t) / 1000;
+      must(rest > 0.8 && rest < LENGTH - 0.3, `after the pause the voice spoke ${rest} s`);
     },
   ],
   [
-    'pauza, při které film uspí i zvuk, větu nezahodí',
-    { hudba: 45 },
+    'a pause in which the film puts the sound to sleep too does not drop the sentence',
+    { music: 45 },
     async (p, S) => {
-      await film(p, { titulek: VETA, pauza: false });
-      await zazni(p);
+      await film(p, { subtitle: SENTENCE, pause: false });
+      await sounds(p);
       await p.waitForTimeout(1000);
-      await film(p, { titulek: VETA, pauza: true });
-      await p.evaluate(() => __zv(0)); // při pauze zvukHraje() neplatí
-      await utichne(p);
-      await mlci(p, 1500);
+      await film(p, { subtitle: SENTENCE, pause: true });
+      await p.evaluate(() => __zv(0)); // during a pause soundPlaying() is false
+      await goesQuiet(p);
+      await silentFor(p, 1500);
       await p.evaluate(() => __zv(45));
-      await film(p, { titulek: VETA, pauza: false });
-      await zazni(p);
+      await film(p, { subtitle: SENTENCE, pause: false });
+      await sounds(p);
       const t = Date.now();
-      await utichne(p, 6000);
-      const zbytek = (Date.now() - t) / 1000;
-      musi(zbytek > 0.8 && zbytek < DELKA - 0.3, `po pauze hlas mluvil ${zbytek} s`);
+      await goesQuiet(p, 6000);
+      const rest = (Date.now() - t) / 1000;
+      must(rest > 0.8 && rest < LENGTH - 0.3, `after the pause the voice spoke ${rest} s`);
     },
   ],
   [
-    'konec titulku a konec filmu hlas utne',
-    { hudba: 45 },
+    'the end of a subtitle and the end of the film cut the voice off',
+    { music: 45 },
     async (p, S) => {
-      await film(p, { titulek: VETA, pauza: false });
-      await zazni(p);
-      await film(p, { titulek: '', pauza: false });
-      await utichne(p);
-      await film(p, { titulek: JINA, pauza: false });
-      await zazni(p);
+      await film(p, { subtitle: SENTENCE, pause: false });
+      await sounds(p);
+      await film(p, { subtitle: '', pause: false });
+      await goesQuiet(p);
+      await film(p, { subtitle: OTHER_LINE, pause: false });
+      await sounds(p);
       await film(p, null);
-      await utichne(p);
+      await goesQuiet(p);
     },
   ],
   [
-    'skutečný film: hlas čte jeho titulky, při pauze stojí a s koncem skončí',
-    { hudba: 45 },
+    'the real film: the voice reads its subtitles, stands still during a pause and ends with the end',
+    { music: 45 },
     async (p, S) => {
       await p.evaluate(() => {
-        REZISER.hlas = __hraj;
-        REZISER.spust('pilot');
+        DIRECTOR.voice = __play;
+        DIRECTOR.launch('pilot');
       });
-      await zazni(p);
-      musi(
-        S.zadano.some((u) => /cs-00\./.test(u)),
-        'první titulek pilotu má nahrávku 00, stáhlo se ' + S.zadano,
+      await sounds(p);
+      must(
+        S.given.some((u) => /cs-00\./.test(u)),
+        'the first subtitle of the pilot has recording 00, downloaded: ' + S.given,
       );
-      await p.evaluate(() => REZISER.pozastav());
-      await utichne(p);
-      await mlci(p, 700);
-      await p.evaluate(() => REZISER.pokracuj());
-      await zazni(p);
-      await p.evaluate(() => REZISER.ukonci());
-      await utichne(p);
+      await p.evaluate(() => DIRECTOR.pauseIt());
+      await goesQuiet(p);
+      await silentFor(p, 700);
+      await p.evaluate(() => DIRECTOR.resume());
+      await sounds(p);
+      await p.evaluate(() => DIRECTOR.stop());
+      await goesQuiet(p);
     },
   ],
   [
-    'zvuk zapnutý až během titulku',
+    'sound turned on only during a subtitle',
     {},
     async (p, S) => {
-      await film(p, { titulek: VETA, pauza: false });
+      await film(p, { subtitle: SENTENCE, pause: false });
       await p.waitForTimeout(500);
       await p.evaluate(() => __zv(45));
-      await zazni(p);
+      await sounds(p);
       await p.evaluate(() => __zv(0));
-      await utichne(p);
+      await goesQuiet(p);
     },
   ],
   [
-    'vypnutý vypravěč nic nestahuje a mlčí',
-    { hudba: 45, vypravec: 0 },
+    'a narrator that is off downloads nothing and is silent',
+    { music: 45, narratorOn: 0 },
     async (p, S) => {
-      await film(p, { titulek: VETA, pauza: false });
-      await mlci(p, 2000);
-      musi(!S.zadano.length, 'stáhlo se ' + S.zadano);
-      await p.evaluate(() => __vy.prepni(true));
-      await zazni(p);
+      await film(p, { subtitle: SENTENCE, pause: false });
+      await silentFor(p, 2000);
+      must(!S.given.length, 'downloaded: ' + S.given);
+      await p.evaluate(() => __vy.toggle(true));
+      await sounds(p);
     },
   ],
   [
-    'výpadek nahrávek film nezastaví',
-    { hudba: 45 },
+    'missing recordings do not stop the film',
+    { music: 45 },
     async (p, S) => {
-      S.rozbite = true;
-      await film(p, { titulek: VETA, pauza: false });
-      await mlci(p, 2000);
+      S.broken = true;
+      await film(p, { subtitle: SENTENCE, pause: false });
+      await silentFor(p, 2000);
       const s = await p.evaluate(() => __sn());
-      S.rozbite = false;
-      await film(p, { titulek: JINA, pauza: false });
-      await zazni(p);
-      musi((await p.evaluate(() => __sn())) > s, 'obraz stojí');
+      S.broken = false;
+      await film(p, { subtitle: OTHER_LINE, pause: false });
+      await sounds(p);
+      must((await p.evaluate(() => __sn())) > s, 'the picture stands still');
     },
   ],
 ];
-let zle = 0;
+let bad = 0;
 const b = await chromium.launch({ args: PREP }),
-  fronta = Z.filter(([n]) => !process.argv[2] || n.includes(process.argv[2]));
-async function zkus([jm, nast, f]) {
+  queueList = Z.filter(([n]) => !process.argv[2] || n.includes(process.argv[2]));
+async function tryIt([kind, prefs, f]) {
   const S = await server(),
     c = await b.newContext({ viewport: { width: 390, height: 700 }, hasTouch: true }),
     p = await c.newPage(),
@@ -275,24 +275,24 @@ async function zkus([jm, nast, f]) {
   p.setDefaultTimeout(30000);
   p.on('pageerror', (e) => ch.push(e.message));
   try {
-    await p.addInitScript(PRIPRAV, nast);
+    await p.addInitScript(PREPARE, prefs);
     await p.goto(`http://localhost:${S.srv.address().port}/?webgl`);
     await p.waitForFunction(() => window.__sn && __sn() > 1, null, { polling: 200 });
     await p.touchscreen.tap(195, 300);
     await f(p, S);
     if (ch.length) throw Error(ch.join(' | '));
-    console.log('OK   ', jm);
+    console.log('OK   ', kind);
   } catch (e) {
-    zle++;
-    console.log('CHYBA', jm, e.message.split('\n')[0], ch.join(' | '));
+    bad++;
+    console.log('ERROR', kind, e.message.split('\n')[0], ch.join(' | '));
   }
   await c.close();
   S.srv.close();
 }
 await Promise.all(
   Array.from({ length: 4 }, async () => {
-    while (fronta.length) await zkus(fronta.shift());
+    while (queueList.length) await tryIt(queueList.shift());
   }),
 );
 await b.close();
-process.exit(zle ? 1 : 0);
+process.exit(bad ? 1 : 0);

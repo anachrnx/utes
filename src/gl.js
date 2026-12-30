@@ -1,10 +1,10 @@
-// překlad jen odstartuje, na výsledek se čeká až při prvním použití: shadery se tak překládají souběžně
+// compiling is only started, the result is awaited at first use: shaders compile in parallel this way
 gl.getExtension('KHR_parallel_shader_compile');
-const PROGRAMY = [];
-const prog = (v, f, jm) => {
+const PROGRAMS = [];
+const prog = (v, f, kind) => {
   const p = gl.createProgram(),
     S_ = [];
-  if (p) p.jm = jm;
+  if (p) p.kind = kind;
   for (const [t, s] of [
     [gl.VERTEX_SHADER, v],
     [gl.FRAGMENT_SHADER, f],
@@ -16,9 +16,9 @@ const prog = (v, f, jm) => {
     gl.attachShader(p, o);
   }
   gl.linkProgram(p);
-  const hotovo = () => {
+  const finished = () => {
     if (!gl.getProgramParameter(p, gl.LINK_STATUS))
-      console.error(jm, gl.getProgramInfoLog(p), ...S_.map((o) => gl.getShaderInfoLog(o)));
+      console.error(kind, gl.getProgramInfoLog(p), ...S_.map((o) => gl.getShaderInfoLog(o)));
     const U = {};
     const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
     let j = 0;
@@ -38,31 +38,31 @@ const prog = (v, f, jm) => {
   const o = {
     p,
     get U() {
-      return U_ || (U_ = hotovo());
+      return U_ || (U_ = finished());
     },
   };
-  PROGRAMY.push(o);
+  PROGRAMS.push(o);
   return o;
 };
-// programy pro vzácné věci se dokončí předem, jeden za snímek, až je grafika hotová; první použití pak neškubne
-const PKO = gl.getExtension('KHR_parallel_shader_compile'),
-  PREDEM = [],
-  predem = () => {
-    const p = PREDEM[0];
-    if (p && (!PKO || gl.getProgramParameter(p.p, PKO.COMPLETION_STATUS_KHR))) {
-      PREDEM.shift();
+// programs for rare things are finished in advance, one per frame, once the graphics are done; the first use then does not stutter
+const PARALLEL_COMPILE = gl.getExtension('KHR_parallel_shader_compile'),
+  AHEAD = [],
+  ahead = () => {
+    const p = AHEAD[0];
+    if (p && (!PARALLEL_COMPILE || gl.getProgramParameter(p.p, PARALLEL_COMPILE.COMPLETION_STATUS_KHR))) {
+      AHEAD.shift();
       p.U;
     }
   };
-let ted = null;
-const jed = (p) => {
+let nowState = null;
+const identityOf = (p) => {
     p.U;
-    ted = p;
+    nowState = p;
     gl.useProgram(p.p);
   },
   un = (o) => {
     for (const k in o) {
-      const u = ted.U[k];
+      const u = nowState.U[k];
       if (!u) continue;
       const v = o[k];
       if (u.s >= 0) {
@@ -83,10 +83,10 @@ const tex = (w, h, i, f, t, o = {}) => {
   const m = o.near ? gl.NEAREST : gl.LINEAR;
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, o.mip ? gl.LINEAR_MIPMAP_LINEAR : m);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, m);
-  const r = o.opak ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+  const r = o.repeatTex ? gl.REPEAT : gl.CLAMP_TO_EDGE;
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, r);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, r);
-  if (o.stin) {
+  if (o.shadowAt) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
   }
@@ -100,13 +100,13 @@ const fbo = (c, d) => {
   if (d) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, d, 0);
   return f;
 };
-// společné hodnoty (světlo, voda, stíny) dostane program jednou za snímek, textury při každém přepnutí
-let SNIM = 0;
-const TX = ['uSB', 'uSR', 'uSD', 'uKT', 'uHl', 'uPa', 'uDet'],
-  sada = (p, s, o) => {
-    jed(p);
-    if (p.sn !== SNIM) {
-      p.sn = SNIM;
+// shared values (light, water, shadows) are given to a program once per frame, textures on every switch
+let FRAME_NO = 0;
+const TX = ['uSB', 'uSR', 'uSD', 'uKT', 'uDepth', 'uPa', 'uDet'],
+  setOf = (p, s, o) => {
+    identityOf(p);
+    if (p.sn !== FRAME_NO) {
+      p.sn = FRAME_NO;
       un(s);
     } else
       for (const k of TX)
@@ -117,9 +117,9 @@ const TX = ['uSB', 'uSR', 'uSD', 'uKT', 'uHl', 'uPa', 'uDet'],
         }
     un(o);
   };
-const prazdne = gl.createVertexArray(),
-  plocha = () => {
-    gl.bindVertexArray(prazdne);
+const empties = gl.createVertexArray(),
+  patchArea = () => {
+    gl.bindVertexArray(empties);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 const VQ = `#version 300 es
@@ -128,12 +128,12 @@ void main(){
   q=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
   gl_Position=vec4(q*2.-1.,1.,1.);
 }`;
-const b64 = (u) => u; // data už rozbalila stránka (scripts/pack.mjs)
-function sit(u8) {
+const b64 = (u) => u; // the page has already unpacked the data (scripts/pack.mjs)
+function meshOf(u8) {
   const d = new DataView(u8.buffer, u8.byteOffset),
     n = d.getUint32(0, true),
     m = d.getUint32(4, true),
-    mer = d.getFloat32(8, true),
+    scale = d.getFloat32(8, true),
     ib = d.getUint32(12, true);
   const va = gl.createVertexArray();
   gl.bindVertexArray(va);
@@ -156,28 +156,28 @@ function sit(u8) {
     va,
     m,
     b,
-    vid: d.getUint32(16, true),
-    mer,
+    visibleNow: d.getUint32(16, true),
+    scale,
     t: ib == 2 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT,
   };
 }
-const kresliDil = (s, n, i, z) => {
+const drawPart = (s, n, i, z) => {
   const t = Math.floor(n / 3),
     o = Math.floor((t * i) / z) * 3,
     k = Math.floor((t * (i + 1)) / z) * 3;
   gl.bindVertexArray(s.va);
   gl.drawElements(gl.TRIANGLES, k - o, s.t, o * (s.t == gl.UNSIGNED_SHORT ? 2 : 4));
 };
-const kresli = (s, n) => {
+const draw = (s, n) => {
   gl.bindVertexArray(s.va);
   gl.drawElements(gl.TRIANGLES, n || s.m, s.t, 0);
 };
-const KORAL = sit(b64(DATA.koral)),
-  UTES = DATA.utes.map((d, i) => ({ ...sit(b64(d)), y1: i ? 56 - i * 38.7 + 3 : 80, y0: 56 - (i + 1) * 38.7 - 3 })),
-  TV = Object.fromEntries(Object.entries(DATA.tv).map(([k, v]) => [k, sit(b64(v))])),
-  STENA = sit(b64(DATA.stena)),
-  DALKA = sit(b64(DATA.dalka));
-const obr = (id, srgb) => {
+const CORAL = meshOf(b64(DATA.coral)),
+  REEF_PARTS_MESH = DATA.reef.map((d, i) => ({ ...meshOf(b64(d)), y1: i ? 56 - i * 38.7 + 3 : 80, y0: 56 - (i + 1) * 38.7 - 3 })),
+  TV = Object.fromEntries(Object.entries(DATA.tv).map(([k, v]) => [k, meshOf(b64(v))])),
+  WALL = meshOf(b64(DATA.wall)),
+  FAR_WALL = meshOf(b64(DATA.farWall));
+const imageTex = (id, srgb) => {
   const im = document.getElementById(id),
     x = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, x);

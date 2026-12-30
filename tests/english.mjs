@@ -1,5 +1,5 @@
-// V anglické verzi nesmí zůstat čeština a v žádném jazyce se nesmí nic v menu uříznout: node tests/english.mjs (po npm run build)
-// Jazyk se bere z prohlížeče, volba v menu ho přebije. Jediná česká slova v anglické stránce jsou jméno Útes a „Čeština“ u přepínače.
+// No Czech may stay in the English version and nothing in the menu may be cut off in any language: node tests/english.mjs (after npm run build)
+// The language is taken from the browser, the choice in the menu overrides it. The only Czech words in the English page are the name Útes and "Čeština" at the switch.
 import { chromium } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
@@ -15,7 +15,7 @@ const srv = http.createServer((q, r) => {
     return r.end();
   }
   let t = fs.readFileSync(f);
-  if (u == '/') t = t.toString().replace('PEC = 4096', 'PEC=256');
+  if (u == '/') t = t.toString().replace('BAKE = 4096', 'BAKE=256');
   r.setHeader(
     'content-type',
     u == '/' || u.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream',
@@ -25,8 +25,8 @@ const srv = http.createServer((q, r) => {
 await new Promise((r) => srv.listen(0, r));
 const URL_ = `http://localhost:${srv.address().port}`;
 
-// všechno, co čte člověk nebo čtečka: texty, popisky, titulek a popis stránky
-const texty = () => {
+// everything read by a person or a screen reader: texts, labels, title and description of the page
+const texts = () => {
   const out = [document.title, document.documentElement.lang];
   for (const m of document.querySelectorAll('meta[name=description],meta[property^=og],meta[name^=twitter]'))
     out.push(m.content);
@@ -38,28 +38,28 @@ const texty = () => {
       if (e.hasAttribute(a)) out.push(e.getAttribute(a));
   return out.filter(Boolean);
 };
-const cesky = (T) =>
+const inCzech = (T) =>
   [...new Set(T)].filter((t) => /[áčďéěíňóřšťúůýž]/i.test(t.replace(/Útes/g, ''))).map((t) => t.slice(0, 80));
-// klíč, který by se místo textu dostal na obrazovku
-const klice = (T) => T.filter((t) => /^(menu|atlas|species|picture|diag|perf|summon|page|tab)\.[\w.]+$/.test(t));
+// a key that would get on the screen instead of a text
+const keys = (T) => T.filter((t) => /^(menu|atlas|species|picture|diag|perf|summon|page|tab)\.[\w.]+$/.test(t));
 
-// prvky, jejichž obsah se nevejde nebo přečuhuje z tabule
-const uriznute = () => {
+// elements whose content does not fit or sticks out of the sheet
+const clipped = () => {
   const out = [],
     tab = document.getElementById('pt').getBoundingClientRect();
   for (const e of document.querySelectorAll('#pn button,#pn span,#pn b,#pn i,#pn em,#pn h3,#pn output,#pn dt,#pn dd')) {
     const r = e.getBoundingClientRect();
     if (!r.width || e.closest('[hidden],details:not([open])>div') || e.id == 'pb' || e.closest('#pb')) continue;
-    // podtitulek v záhlaví se na nejužším telefonu zkracuje třemi tečkami schválně, sestavení se tam nevejde v žádném jazyce
+    // the subtitle in the header is shortened with an ellipsis on the narrowest phone on purpose, the build does not fit there in any language
     if (e.id == 'na_p' && innerWidth < 360) continue;
-    const jm = e.id || e.textContent.trim().slice(0, 30);
-    if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display != 'inline') out.push('text ' + jm);
-    if (r.right > tab.right + 1 || r.left < tab.left - 1) out.push('mimo ' + jm);
-    // popisek nesmí přetéct přes sousední políčko ani z tlačítka
+    const kind = e.id || e.textContent.trim().slice(0, 30);
+    if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display != 'inline') out.push('text ' + kind);
+    if (r.right > tab.right + 1 || r.left < tab.left - 1) out.push('outside ' + kind);
+    // a label must not overflow a neighbouring cell or its button
     const b = e.parentElement.closest('button,label,summary');
     if (b) {
       const o = b.getBoundingClientRect();
-      if (r.right > o.right + 1 || r.left < o.left - 1) out.push('z tlačítka ' + jm);
+      if (r.right > o.right + 1 || r.left < o.left - 1) out.push('out of the button ' + kind);
     }
   }
   return [...new Set(out)];
@@ -68,149 +68,149 @@ const uriznute = () => {
 const b = await chromium.launch({
   args: PREP,
 });
-let zle = 0;
-const over = (jm, chyby) => {
-  if (chyby.length) zle++;
-  console.log(chyby.length ? 'CHYBA' : 'OK   ', jm, chyby.join(' | '));
+let bad = 0;
+const over = (kind, errors) => {
+  if (errors.length) bad++;
+  console.log(errors.length ? 'ERROR' : 'OK   ', kind, errors.join(' | '));
 };
-const otevri = async (locale, viewport, adresa = '/?webgl') => {
+const open = async (locale, viewport, address = '/?webgl') => {
   const c = await b.newContext({ locale, viewport, reducedMotion: 'reduce' }),
     p = await c.newPage(),
     ch = [];
   p.setDefaultTimeout(120000);
   p.on('pageerror', (e) => ch.push(e.message));
-  await p.addInitScript(() => localStorage.getItem('utes-panel') || localStorage.setItem('utes-panel', '{"mer":".2"}'));
-  await p.goto(URL_ + adresa);
+  await p.addInitScript(() => localStorage.getItem('utes-panel') || localStorage.setItem('utes-panel', '{"scale":".2"}'));
+  await p.goto(URL_ + address);
   await p.waitForSelector('#pn', { state: 'attached' });
   return { c, p, ch };
 };
 
-// všechny záložky, obrazovky o útesu a rozbalený atlas; vrací texty a uříznutá místa
-const projdi = async (p) => {
+// all tabs, the screens about the reef and the opened atlas; returns the texts and places cut off
+const walk = async (p) => {
   const T = [],
     U = [];
   await p.locator('#pb').click();
-  const sber = async (kde) => {
+  const gather = async (where) => {
     await p.waitForTimeout(700);
-    T.push(...(await p.evaluate(texty)));
-    U.push(...(await p.evaluate(uriznute)).map((x) => `${kde}: ${x}`));
+    T.push(...(await p.evaluate(texts)));
+    U.push(...(await p.evaluate(clipped)).map((x) => `${where}: ${x}`));
   };
-  for (const z of ['more', 'ryba', 'atlas', 'koral', 'obraz']) {
+  for (const z of ['more', 'fish', 'atlas', 'coral', 'picture']) {
     await p.locator('#z_' + z).click();
     if (z == 'atlas') await p.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.name = '')));
-    await sber(z);
+    await gather(z);
     if (z == 'atlas') {
       await p.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
-      await sber('atlas otevřený');
+      await gather('atlas open');
     }
   }
-  for (const s of ['novinky', 'licence', 'podminky']) {
+  for (const s of ['news', 'licence', 'conditions']) {
     await p.locator('#z_more').click();
     await p.locator(`#s_more button[data-s=${s}]`).click();
-    await sber(s);
+    await gather(s);
   }
   return { T, U };
 };
 
-// telefon, úzký telefon a okno o velikosti vnějšího displeje Dua se Safari; šířka na výšku i na šířku
-const OKNA = [
+// a phone, a narrow phone and a window of the size of the outer Duo display with Safari; widths in portrait and landscape
+const WINDOWS = [
   [320, 568],
   [390, 700],
   [700, 390],
   [960, 600],
 ];
-for (const [w, h] of OKNA)
-  for (const jazyk of ['en-US', 'cs-CZ']) {
-    const { c, p, ch } = await otevri(jazyk, { width: w, height: h });
-    const { T, U } = await projdi(p);
-    const en = jazyk == 'en-US';
-    over(`${jazyk} ${w}×${h}`, [
+for (const [w, h] of WINDOWS)
+  for (const language of ['en-US', 'cs-CZ']) {
+    const { c, p, ch } = await open(language, { width: w, height: h });
+    const { T, U } = await walk(p);
+    const en = language == 'en-US';
+    over(`${language} ${w}×${h}`, [
       ...ch,
       ...U,
-      ...klice(T),
-      ...(en ? cesky(T) : []),
-      ...(T.includes(en ? 'Summon' : 'Přivolat') ? [] : ['menu je v jiném jazyce']),
+      ...keys(T),
+      ...(en ? inCzech(T) : []),
+      ...(T.includes(en ? 'Summon' : 'Přivolat') ? [] : ['the menu is in another language']),
     ]);
     await c.close();
   }
 
-// stavy, které se mění za běhu: denní doba, počasí, stáří a stav útesu
+// states that change at run time: time of day, weather, age and state of the reef
 {
-  const { c, p, ch } = await otevri('en-US', { width: 390, height: 700 });
+  const { c, p, ch } = await open('en-US', { width: 390, height: 700 });
   const T = [];
   await p.locator('#pb').click();
-  const sber = async () => T.push(...(await p.evaluate(texty)));
+  const gather = async () => T.push(...(await p.evaluate(texts)));
   for (const h of [2, 7, 8, 10, 12, 16, 17.5, 23]) {
-    await p.locator('#p_cas').fill(String(h));
+    await p.locator('#p_time').fill(String(h));
     for (const v of ['0', '1', '2']) {
-      await p.locator(`#p_poc input[value="${v}"]`).check({ force: true });
-      await sber();
+      await p.locator(`#p_weather input[value="${v}"]`).check({ force: true });
+      await gather();
     }
   }
-  await p.locator('#z_koral').click();
+  await p.locator('#z_coral').click();
   for (const d of [0, 6, 60, 800]) {
-    await p.locator('#p_den').fill(String(d));
-    await p.locator('#p_mes0').click();
-    await sber();
+    await p.locator('#p_day').fill(String(d));
+    await p.locator('#p_moon0').click();
+    await gather();
   }
   await p.locator('#z_atlas').click();
   await p.waitForTimeout(700);
-  await sber();
-  over('en-US denní doba, počasí a stáří', [...ch, ...cesky(T), ...klice(T)]);
+  await gather();
+  over('en-US time of day, weather and age', [...ch, ...inCzech(T), ...keys(T)]);
   await c.close();
 }
 
-// měření rour, hra od prvního dne
-for (const adresa of ['/?webgl&roury', '/?webgl&vykon', '/?webgl#hra']) {
-  const { c, p, ch } = await otevri('en-US', { width: 390, height: 700 }, adresa);
+// pipeline measurement, the game from the first day
+for (const address of ['/?webgl&pipelines', '/?webgl&perf', '/?webgl#game']) {
+  const { c, p, ch } = await open('en-US', { width: 390, height: 700 }, address);
   await p.waitForTimeout(3000);
-  over('en-US ' + adresa, [...ch, ...cesky(await p.evaluate(texty))]);
+  over('en-US ' + address, [...ch, ...inCzech(await p.evaluate(texts))]);
   await c.close();
 }
 
-// přepínač v menu: klávesnicí, volba přežije obnovení a uložené nastavení zůstane
+// the switch in the menu: by keyboard, the choice survives a reload and the saved settings stay
 {
-  const { c, p, ch } = await otevri('cs-CZ', { width: 390, height: 700 });
-  await p.evaluate(() => localStorage.setItem('utes-panel', '{"mer":".2","ryby":0.5}'));
+  const { c, p, ch } = await open('cs-CZ', { width: 390, height: 700 });
+  await p.evaluate(() => localStorage.setItem('utes-panel', '{"scale":".2","fish":0.5}'));
   await p.locator('#pb').click();
   await p.waitForTimeout(900);
-  await p.locator('#p_jaz input[value=cs]').focus();
+  await p.locator('#p_lang input[value=cs]').focus();
   await Promise.all([p.waitForEvent('load'), p.keyboard.press('ArrowRight')]);
   await p.waitForSelector('#pn', { state: 'attached' });
   await p.reload();
   await p.waitForSelector('#pn', { state: 'attached' });
   const s = await p.evaluate(() => ({
     lang: document.documentElement.lang,
-    jazyk: localStorage.getItem('utes-jazyk'),
-    ryby: JSON.parse(localStorage.getItem('utes-panel')).ryby,
+    language: localStorage.getItem('utes-language'),
+    fishes: JSON.parse(localStorage.getItem('utes-panel')).fishes,
     manifest: document.querySelector('link[rel=manifest]').getAttribute('href'),
   }));
-  over('přepnutí na angličtinu', [
+  over('switching to English', [
     ...ch,
-    ...(s.lang == 'en' && s.jazyk == 'en' && s.ryby == 0.5 && s.manifest == 'manifest.en.webmanifest'
+    ...(s.lang == 'en' && s.language == 'en' && s.fishes == 0.5 && s.manifest == 'manifest.en.webmanifest'
       ? []
       : [JSON.stringify(s)]),
   ]);
   await c.close();
 }
 
-// načítací obrazovka (data se nestáhnou) a stránka 404
-for (const [adresa, cekam] of [
+// the loading screen (the data do not download) and the 404 page
+for (const [address, waiting] of [
   ['/?webgl', 'The reef could not be downloaded.'],
   ['/404.html', 'Nothing swims here.'],
 ]) {
   const c = await b.newContext({ locale: 'en-US' }),
     p = await c.newPage();
   await p.route('**/assets/**', (r) => r.abort());
-  await p.goto(URL_ + adresa);
+  await p.goto(URL_ + address);
   await p.waitForTimeout(500);
-  const T = await p.evaluate(texty);
-  over('en-US ' + (adresa == '/?webgl' ? 'načítání' : '404'), [
-    ...cesky(T),
-    ...(T.some((t) => t.includes(cekam)) ? [] : ['chybí ' + cekam]),
+  const T = await p.evaluate(texts);
+  over('en-US ' + (address == '/?webgl' ? 'loading' : '404'), [
+    ...inCzech(T),
+    ...(T.some((t) => t.includes(waiting)) ? [] : ['missing ' + waiting]),
   ]);
   await c.close();
 }
 await b.close();
 srv.close();
-process.exit(zle ? 1 : 0);
+process.exit(bad ? 1 : 0);

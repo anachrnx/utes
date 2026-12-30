@@ -1,5 +1,5 @@
-# Jen stupeň 0 (npm run test:unit): čistý Node, bez Playwrightu, bez simulací a bez sestavení, ať to bezplatný GitHub stihne za pár vteřin.
-# Ostatní testy běží na počítači toho, kdo mění: npm test a před sloučením npm run test:full.
+# Only tier 0 (npm run test:unit): pure Node, no Playwright, no simulations and no build, so that the free GitHub plan finishes in a few seconds.
+# The other tests run on the computer of whoever makes the change: npm test, and npm run test:full before a release.
 name: Tests
 on:
   pull_request:

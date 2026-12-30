@@ -1,5 +1,5 @@
-// Protějšek scripts/pack.mjs: ve stránce rozbalí data. Volá ho i pack.mjs, když po sobě kontroluje výsledek.
-const rozbal = async (c, D) => {
+// The counterpart of scripts/pack.mjs: it unpacks the data in the page. pack.mjs calls it too when it checks its result.
+const unpack = async (c, D) => {
   const o = new Uint8Array(
     await new Response(new Blob([c]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(),
   );

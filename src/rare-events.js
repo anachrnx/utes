@@ -1,338 +1,338 @@
-// ---------- vzácné události: tření korálů, svítící noc a zpěv velryby.
-// Jeden společný plánovač rozhoduje podle stavu útesu, roční doby, měsíce a počasí; nikdy dvě velké věci najednou a nikdy při úvodu.
+// ---------- rare events: coral spawning, the glowing night and the whale song.
+// One shared planner decides by the state of the reef, season, moon and weather; never two large things at once and never during the intro.
 // Visible UI texts stay together here with cs and en until src/texts.js (#68) is wired in.
-const VZAC_TEXTY = {
+const RARE_TEXTS = {
   cs: {
-    sekce: 'Vzácné chvíle',
-    kdy: 'Kdy nastává',
-    prvni: 'První setkání',
-    ted: 'Právě teď',
-    nevid: 'Zatím neviděno',
-    poprve: 'Poprvé',
-    den: (d) => `${Math.round(d)}. den`,
-    privolat: 'Přivolat',
-    udalosti: {
-      treni: {
-        nazev: 'Tření korálů',
-        kratky: 'Tření korálů',
-        podtitul: 'hromadný výtěr po úplňku',
+    section: 'Vzácné chvíle',
+    when: 'Kdy nastává',
+    first: 'První setkání',
+    now: 'Právě teď',
+    unseen: 'Zatím neviděno',
+    firstTime: 'Poprvé',
+    day: (d) => `${Math.round(d)}. den`,
+    summonLabel: 'Přivolat',
+    events: {
+      spawning: {
+        title: 'Tření korálů',
+        short: 'Tření korálů',
+        subheading: 'hromadný výtěr po úplňku',
         aria: 'Tření korálů, spustit',
-        kdy: 'Klidná noc v pozdním jaru, těsně po úplňku, když jsou korály zdravé',
-        popis:
+        when: 'Klidná noc v pozdním jaru, těsně po úplňku, když jsou korály zdravé',
+        description:
           'Jednou za rok, za teplé noci těsně po úplňku, vypustí korály v jediný okamžik tisíce růžových vajíček. Stoupají jako tichý obrácený sníh k hladině a hejna drobných ryb se kolem nich srocují.',
       },
-      svit: {
-        nazev: 'Svítící noc',
-        kratky: 'Svítící noc',
-        podtitul: 'bioluminiscence planktonu',
+      glow: {
+        title: 'Svítící noc',
+        short: 'Svítící noc',
+        subheading: 'bioluminiscence planktonu',
         aria: 'Svítící noc, spustit',
-        kdy: 'Tmavá noc kolem novu v klidné vodě bohaté na plankton',
-        popis:
+        when: 'Tmavá noc kolem novu v klidné vodě bohaté na plankton',
+        description:
           'Za tmavých nocí bez měsíce se ve vodě nahromadí světélkující obrněnky. Rychlejší pohyb ryby za sebou nechá slabou modrou stopu, která hned pohasíná.',
       },
-      velryba: {
-        nazev: 'Zpěv velryby',
-        kratky: 'Zpěv velryby',
-        podtitul: 'keporkak daleko na moři',
+      whale: {
+        title: 'Zpěv velryby',
+        short: 'Zpěv velryby',
+        subheading: 'keporkak daleko na moři',
         aria: 'Zpěv velryby, spustit',
-        kdy: 'Čistá, klidná voda v období tahu (podzim až jaro)',
-        popis:
+        when: 'Čistá, klidná voda v období tahu (podzim až jaro)',
+        description:
           'Daleko za hranou útesu táhne otevřeným mořem keporkak. Uvidět ho není možné, ale přes kilometry vody doléhá jeho hluboký táhlý zpěv.',
       },
     },
   },
   en: {
-    sekce: 'Rare moments',
-    kdy: 'When it happens',
-    prvni: 'First sighting',
-    ted: 'Happening now',
-    nevid: 'Not seen yet',
-    poprve: 'First seen',
-    den: (d) => `day ${Math.round(d)}`,
-    privolat: 'Summon',
-    udalosti: {
-      treni: {
-        nazev: 'Coral spawning',
-        kratky: 'Coral spawning',
-        podtitul: 'mass broadcast spawn after full moon',
+    section: 'Rare moments',
+    when: 'When it happens',
+    first: 'First sighting',
+    now: 'Happening now',
+    unseen: 'Not seen yet',
+    firstTime: 'First seen',
+    day: (d) => `day ${Math.round(d)}`,
+    summonLabel: 'Summon',
+    events: {
+      spawning: {
+        title: 'Coral spawning',
+        short: 'Coral spawning',
+        subheading: 'mass broadcast spawn after full moon',
         aria: 'Coral spawning, start',
-        kdy: 'A calm late-spring night just after a full moon when corals are healthy',
-        popis:
+        when: 'A calm late-spring night just after a full moon when corals are healthy',
+        description:
           'Once a year, on a warm night right after the full moon, corals release thousands of rose-pink gamete bundles together. They rise like silent upside-down snow toward the surface.',
       },
-      svit: {
-        nazev: 'Glowing night',
-        kratky: 'Glowing night',
-        podtitul: 'bioluminescent plankton bloom',
+      glow: {
+        title: 'Glowing night',
+        short: 'Glowing night',
+        subheading: 'bioluminescent plankton bloom',
         aria: 'Glowing night, start',
-        kdy: 'A dark night around the new moon in calm, plankton-rich water',
-        popis:
+        when: 'A dark night around the new moon in calm, plankton-rich water',
+        description:
           'On moonless nights when plankton thrives, glowing dinoflagellates fill the reef. A fast fish leaves a faint blue trail that soon fades.',
       },
-      velryba: {
-        nazev: 'Whale song',
-        kratky: 'Whale song',
-        podtitul: 'a humpback far out at sea',
+      whale: {
+        title: 'Whale song',
+        short: 'Whale song',
+        subheading: 'a humpback far out at sea',
         aria: 'Whale song, start',
-        kdy: 'Clear, calm water during migration season (autumn through spring)',
-        popis:
+        when: 'Clear, calm water during migration season (autumn through spring)',
+        description:
           'Far beyond the reef drop-off, a humpback whale passes through the open ocean. It is too far away to see, but its low song carries across miles of water.',
       },
     },
   },
 };
-const vzacT = () => VZAC_TEXTY[typeof JAZYK == 'string' && VZAC_TEXTY[JAZYK] ? JAZYK : 'cs'];
-const VZAC_KLICE = ['treni', 'svit', 'velryba'];
-// Délka a náběh jednotlivých událostí v reálném čase (vteřiny)
-const VZAC_DELKA = { treni: 110, svit: 100, velryba: 75 };
-// Nejkratší rozestupy ve dnech mezi opakováním téže události a mezi jakýmikoli dvěma vzácnými událostmi
-const VZAC_ODSTUP = { treni: 300, svit: 24, velryba: 26 };
-const VZAC_PAUZA = 4;
+const rareT = () => RARE_TEXTS[typeof LANG == 'string' && RARE_TEXTS[LANG] ? LANG : 'cs'];
+const RARE_KEYS = ['spawning', 'glow', 'whale'];
+// Length and rise of the events in real time (seconds)
+const RARE_LENGTH = { spawning: 110, glow: 100, whale: 75 };
+// Shortest gaps in days between repeats of the same event and between any two rare events
+const RARE_SPACING = { spawning: 300, glow: 24, whale: 26 };
+const RARE_PAUSE = 4;
 
-// ---- čisté ekologické vyhodnocení: lze spustit v Node bez kreslení (tests/rare-events.mjs)
-// Kolik nocí uplynulo od vrcholu úplňku (1..6), nebo -1 když úplněk v posledních dnech nebyl
-function dnyPoUplnku(t) {
-  const denMs = 864e5;
+// ---- pure ecological evaluation: can run in Node without drawing (tests/rare-events.mjs)
+// How many nights have passed since the peak of the full moon (1..6), or -1 when there was no full moon in the last days
+function daysAfterFullMoon(t) {
+  const dayMs = 864e5;
   for (let d = 1; d <= 6; d++) {
-    const f0 = mesic(new Date(+t - (d + 1) * denMs)).faze,
-      f1 = mesic(new Date(+t - d * denMs)).faze,
-      f2 = mesic(new Date(+t - (d - 1) * denMs)).faze;
+    const f0 = moon(new Date(+t - (d + 1) * dayMs)).phase,
+      f1 = moon(new Date(+t - d * dayMs)).phase,
+      f2 = moon(new Date(+t - (d - 1) * dayMs)).phase;
     if (f1 >= f0 && f1 >= f2 && f1 > 0.94) return d;
   }
   return -1;
 }
-// Roční doba z libovolného data: +1 léto, -1 zima (stejný vzorec jako rocni() v ecosystem.js)
-const vzacRok = (t) => Math.cos(((t.getMonth() + t.getDate() / 30 - 7.5) / 12) * 2 * Math.PI);
-const vzacDenCislo = (t) => Math.round(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / 864e5);
+// Season from any date: +1 summer, -1 winter (the same formula as seasonal() in ecosystem.js)
+const rareYear = (t) => Math.cos(((t.getMonth() + t.getDate() / 30 - 7.5) / 12) * 2 * Math.PI);
+const rareDayNumber = (t) => Math.round(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / 864e5);
 
-// Ohodnotí vhodnost každé ze tří událostí (0 = nemůže nastat, >0 = pravděpodobnost v daný den/okamžik)
-function vzacKandidati(s, pamet = {}) {
-  if (s.uvod || s.host || s.nepo || s.aktivni) return [];
-  const den = s.denCislo ?? vzacDenCislo(s.t),
-    posl = pamet.posl || {},
-    poslVse = pamet.poslVse ?? -1e9;
-  if (den - poslVse < VZAC_PAUZA) return [];
-  const rok = s.rok ?? vzacRok(s.t),
-    mes = s.mesic || mesic(s.t),
-    poUplnku = s.poUplnku ?? dnyPoUplnku(s.t),
-    noc = s.noc ?? ss(1, -9, slunce(s.t).alt),
-    mSvit = s.mesSvit ?? mes.faze * ss(-3, 18, mes.alt) * (1 - 0.6 * (s.mraky || 0)),
-    mesicRoku = s.t.getMonth(), // 0..11
+// Rates how suitable each of the three events is (0 = cannot happen, >0 = probability on that day/moment)
+function rareCandidates(s, storedMemory = {}) {
+  if (s.intro || s.host || s.trouble || s.active) return [];
+  const day = s.dayNumber ?? rareDayNumber(s.t),
+    last = storedMemory.last || {},
+    lastAny = storedMemory.lastAny ?? -1e9;
+  if (day - lastAny < RARE_PAUSE) return [];
+  const year = s.year ?? rareYear(s.t),
+    moonOf = s.moon || moon(s.t),
+    afterFullMoon = s.afterFullMoon ?? daysAfterFullMoon(s.t),
+    night = s.night ?? ss(1, -9, sun(s.t).alt),
+    moonGlow = s.moonGlow ?? moonOf.phase * ss(-3, 18, moonOf.alt) * (1 - 0.6 * (s.clouds || 0)),
+    monthOfYear = s.t.getMonth(), // 0..11
     out = [];
 
-  // 1. Tření korálů: jediná klidná noc po úplňku v pozdním jaru / začátku léta (květen–červenec), zdravé korály
+  // 1. Coral spawning: a single calm night after the full moon in late spring / early summer (May–July), healthy corals
   if (
-    den - (posl.treni ?? -1e9) >= VZAC_ODSTUP.treni &&
-    s.dnu >= 10 &&
-    noc > 0.55 &&
-    s.bour < 0.38 &&
+    day - (last.spawning ?? -1e9) >= RARE_SPACING.spawning &&
+    s.daysOf >= 10 &&
+    night > 0.55 &&
+    s.storminess < 0.38 &&
     s.k >= 0.55 &&
-    s.zp < 0.45 &&
-    mesicRoku >= 4 &&
-    mesicRoku <= 6 &&
-    poUplnku >= 1 &&
-    poUplnku <= 4
+    s.neglect < 0.45 &&
+    monthOfYear >= 4 &&
+    monthOfYear <= 6 &&
+    afterFullMoon >= 1 &&
+    afterFullMoon <= 4
   ) {
-    // První klidná noc po úplňku v květnu–červnu má nejvyšší prioritu (při bouřce korály počkají o 1–3 noci)
-    const okno = mesicRoku == 4 || mesicRoku == 5 ? 1 : 0.7;
-    const p = okno * (poUplnku <= 2 ? 0.92 : 0.75) * eS(0.52, 0.85, s.k) * (1 - s.bour);
-    if (p > 0.05) out.push({ k: 'treni', p, vaha: 3 });
+    // The first calm night after the full moon in May–June has the highest priority (in a storm the corals wait 1–3 nights)
+    const window = monthOfYear == 4 || monthOfYear == 5 ? 1 : 0.7;
+    const p = window * (afterFullMoon <= 2 ? 0.92 : 0.75) * eS(0.52, 0.85, s.k) * (1 - s.storminess);
+    if (p > 0.05) out.push({ k: 'spawning', p, weight: 3 });
   }
 
-  // 2. Svítící noc: tmavá klidná noc kolem novu, dostatek planktonu, teplejší část roku
+  // 2. Glowing night: a dark calm night around the new moon, enough plankton, the warmer part of the year
   if (
-    den - (posl.svit ?? -1e9) >= VZAC_ODSTUP.svit &&
-    s.dnu >= 4 &&
-    noc > 0.55 &&
-    s.bour < 0.42 &&
+    day - (last.glow ?? -1e9) >= RARE_SPACING.glow &&
+    s.daysOf >= 4 &&
+    night > 0.55 &&
+    s.storminess < 0.42 &&
     s.p >= 0.35 &&
-    mes.faze < 0.36 &&
-    mSvit < 0.25 &&
-    rok > -0.35
+    moonOf.phase < 0.36 &&
+    moonGlow < 0.25 &&
+    year > -0.35
   ) {
-    const tma = 1 - mes.faze / 0.36,
+    const dark = 1 - moonOf.phase / 0.36,
       pl = eS(0.33, 0.65, s.p),
-      teplo = eS(-0.35, 0.6, rok);
-    const p = 0.04 + 0.24 * tma * (0.45 + 0.55 * pl) * (0.5 + 0.5 * teplo) * (1 - s.bour * 0.8);
-    if (p > 0.01) out.push({ k: 'svit', p, vaha: 1.5 });
+      warmth = eS(-0.35, 0.6, year);
+    const p = 0.04 + 0.24 * dark * (0.45 + 0.55 * pl) * (0.5 + 0.5 * warmth) * (1 - s.storminess * 0.8);
+    if (p > 0.01) out.push({ k: 'glow', p, weight: 1.5 });
   }
 
-  // 3. Zpěv velryby: období tahu (chladnější polovina roku, listopad–květen), čistá a klidná voda
+  // 3. Whale song: the time of migration (the colder half of the year, November–May), clear and calm water
   if (
-    den - (posl.velryba ?? -1e9) >= VZAC_ODSTUP.velryba &&
-    s.dnu >= 5 &&
-    s.bour < 0.48 &&
-    s.kal < 0.42 &&
+    day - (last.whale ?? -1e9) >= RARE_SPACING.whale &&
+    s.daysOf >= 5 &&
+    s.storminess < 0.48 &&
+    s.turbidity < 0.42 &&
     s.kh < 0.38 &&
-    rok < 0.38
+    year < 0.38
   ) {
-    const tah = eS(0.38, -0.55, rok),
-      cisto = (1 - s.kal / 0.45) * (1 - s.kh / 0.45);
-    const p = 0.025 + 0.14 * tah * (0.5 + 0.5 * cisto) * (1 - s.bour * 0.7);
-    if (p > 0.01) out.push({ k: 'velryba', p, vaha: 1.2 });
+    const pull = eS(0.38, -0.55, year),
+      clean = (1 - s.turbidity / 0.45) * (1 - s.kh / 0.45);
+    const p = 0.025 + 0.14 * pull * (0.5 + 0.5 * clean) * (1 - s.storminess * 0.7);
+    if (p > 0.01) out.push({ k: 'whale', p, weight: 1.2 });
   }
 
   return out;
 }
 
-// Vybere nejvýše jednu událost pro daný stav útesu; rnd je náhoda v [0,1)
-function vzacVyber(s, pamet = {}, rnd = rn) {
-  const kand = vzacKandidati(s, pamet);
-  if (!kand.length) return null;
-  kand.sort((a, b) => b.vaha - a.vaha || b.p - a.p);
-  for (const c of kand) if (rnd() < c.p) return c.k;
+// Picks at most one event for the given state of the reef; rnd is a random number in [0,1)
+function rarePick(s, storedMemory = {}, rnd = rn) {
+  const candidates = rareCandidates(s, storedMemory);
+  if (!candidates.length) return null;
+  candidates.sort((a, b) => b.weight - a.weight || b.p - a.p);
+  for (const c of candidates) if (rnd() < c.p) return c.k;
   return null;
 }
 
-// Pro ukázkový útes (návštěvník, který zůstane 10 minut): vybere událost, která nejlépe sedí k aktuální době a stavu útesu
-function vzacProDemo(s) {
-  if (s.uvod) return null;
-  const noc = s.noc ?? ss(1, -9, slunce(s.t).alt),
-    mes = s.mesic || mesic(s.t);
-  if (noc > 0.55) {
-    if (s.dnu >= 10 && s.k >= 0.5 && (mes.faze > 0.65 || dnyPoUplnku(s.t) >= 1)) return 'treni';
-    return 'svit';
+// For the demo reef (a visitor who stays 10 minutes): picks the event that best fits the current time and state of the reef
+function rareForDemo(s) {
+  if (s.intro) return null;
+  const night = s.night ?? ss(1, -9, sun(s.t).alt),
+    moonOf = s.moon || moon(s.t);
+  if (night > 0.55) {
+    if (s.daysOf >= 10 && s.k >= 0.5 && (moonOf.phase > 0.65 || daysAfterFullMoon(s.t) >= 1)) return 'spawning';
+    return 'glow';
   }
-  return 'velryba';
+  return 'whale';
 }
 
-// ---- napojení na historii (#55) a ukládání prvního setkání do Atlasu
-// Až bude v ecosystem.js funkce ekoUdalost(), zapisují se události rovnou tam; do té doby i do VZAC_DENIK.
-const VZAC_DENIK = [];
-const VZAC_VIDENO = {};
-function vzacNactiStav() {
-  if (NAHLED) return;
-  const v = ST.vzac;
+// ---- link to the history (#55) and saving the first encounter to the Atlas
+// Once ecosystem.js has the function ecoEvent(), events are written right there; until then to RARE_DIARY too.
+const RARE_DIARY = [];
+const RARE_SEEN = {};
+function rareLoadState() {
+  if (PREVIEW) return;
+  const v = ST.rare;
   if (!v || typeof v != 'object') return;
-  if (v.prvni && typeof v.prvni == 'object') {
-    for (const k of VZAC_KLICE) {
-      const z = v.prvni[k];
-      if (z && typeof z == 'object' && typeof z.datum == 'string') VZAC_VIDENO[k] = { datum: z.datum, den: +z.den || 0 };
+  if (v.first && typeof v.first == 'object') {
+    for (const k of RARE_KEYS) {
+      const z = v.first[k];
+      if (z && typeof z == 'object' && typeof z.date == 'string') RARE_SEEN[k] = { date: z.date, day: +z.day || 0 };
     }
   }
 }
-vzacNactiStav();
+rareLoadState();
 
-function vzacZapisDoLogu(k, bod) {
-  const zaznam = { k, den: DNU, datum: denTed(), t: +TED(), bod: bod ? bod.map((x) => +x.toFixed(1)) : null };
-  VZAC_DENIK.push(zaznam);
-  if (VZAC_DENIK.length > 60) VZAC_DENIK.shift();
-  if (typeof ekoUdalost == 'function') ekoUdalost('vzacne', k, '', bod || [0, OKO ? OKO[1] : 0, 0], 1);
+function rareWriteLog(k, point) {
+  const recording = { k, day: DAYS, date: today(), t: +NOW(), point: point ? point.map((x) => +x.toFixed(1)) : null };
+  RARE_DIARY.push(recording);
+  if (RARE_DIARY.length > 60) RARE_DIARY.shift();
+  if (typeof ecoEvent == 'function') ecoEvent('rarity', k, '', point || [0, EYE ? EYE[1] : 0, 0], 1);
 }
 
-function vzacZapisVideni(k) {
-  const den = denCislo();
-  if (!VZAC_VIDENO[k]) VZAC_VIDENO[k] = { datum: denTed(), den: DNU };
-  if (NAHLED) return;
-  if (!ST.vzac || typeof ST.vzac != 'object') ST.vzac = { posl: {}, poslVse: -1e9, prvni: {} };
-  if (!ST.vzac.posl || typeof ST.vzac.posl != 'object') ST.vzac.posl = {};
-  if (!ST.vzac.prvni || typeof ST.vzac.prvni != 'object') ST.vzac.prvni = {};
-  if (!ST.vzac.prvni[k]) ST.vzac.prvni[k] = { datum: VZAC_VIDENO[k].datum, den: VZAC_VIDENO[k].den };
-  ST.vzac.posl[k] = den;
-  ST.vzac.poslVse = den;
-  ulozST();
+function rareWriteSeen(k) {
+  const day = dayNumber();
+  if (!RARE_SEEN[k]) RARE_SEEN[k] = { date: today(), day: DAYS };
+  if (PREVIEW) return;
+  if (!ST.rare || typeof ST.rare != 'object') ST.rare = { last: {}, lastAny: -1e9, first: {} };
+  if (!ST.rare.last || typeof ST.rare.last != 'object') ST.rare.last = {};
+  if (!ST.rare.first || typeof ST.rare.first != 'object') ST.rare.first = {};
+  if (!ST.rare.first[k]) ST.rare.first[k] = { date: RARE_SEEN[k].date, day: RARE_SEEN[k].day };
+  ST.rare.last[k] = day;
+  ST.rare.lastAny = day;
+  saveState();
 }
 
-// ---- živý běh a plánovač
-let VZAC = null, // { k, t, dur, u, sila, rucni, zapsano, zvukT, velryba? }
-  vzacKdy = 1e9,
-  vzacChystany = null,
-  vzacDemoHotovo = false;
+// ---- live run and planner
+let RARE = null, // { k, t, dur, u, power, manual, recorded, soundT, whale? }
+  rareWhen = 1e9,
+  rarePrepared = null,
+  rareDemoDone = false;
 
-// Zda je událost k právě aktivní a jakou má sílu (0..1)
-const vzacSila = (k) => (VZAC && VZAC.k == k ? VZAC.sila : 0);
+// Whether event k is active right now and how strong it is (0..1)
+const rarePower = (k) => (RARE && RARE.k == k ? RARE.power : 0);
 
-function vzacZastav() {
-  VZAC = null;
-  vzacChystany = null;
-  vzacKdy = 1e9;
-  TRENI = 0;
-  svitVycisti();
+function rareStop() {
+  RARE = null;
+  rarePrepared = null;
+  rareWhen = 1e9;
+  SPAWNING = 0;
+  glowClear();
 }
 
-function vzacAktualniStav() {
+function rareCurrentState() {
   return {
-    t: TED(),
-    dnu: DNU,
-    noc: L.noc || 0,
-    mraky: POC.mraky || 0,
-    bour: BOUR,
-    k: EKO.k,
-    p: EKO.p,
-    kal: EKO.kal,
-    kh: EKO.kh,
-    zp: EKO.zp,
-    rok: rocni(),
-    uvod: UVOD,
+    t: NOW(),
+    daysOf: DAYS,
+    night: L.night || 0,
+    clouds: WEATHER.clouds || 0,
+    storminess: STORM,
+    k: ECO.k,
+    p: ECO.p,
+    turbidity: ECO.turbidity,
+    kh: ECO.kh,
+    neglect: ECO.neglect,
+    year: seasonal(),
+    intro: INTRO,
     host: !!HOST,
-    nepo: !!NEPO,
-    aktivni: !!VZAC,
+    trouble: !!TROUBLE,
+    active: !!RARE,
   };
 }
 
-function vzacSpust(k, rucni = false, zAdresy = false) {
-  if (!VZAC_KLICE.includes(k)) return;
-  if (!rucni && (UVOD || UKAZ || HOST || NEPO || VZAC)) return;
-  if (rucni) {
-    UVOD = false;
+function rareLaunch(k, manual = false, fromAddress = false) {
+  if (!RARE_KEYS.includes(k)) return;
+  if (!manual && (INTRO || SHOWCASE || HOST || TROUBLE || RARE)) return;
+  if (manual) {
+    INTRO = false;
     HOST = null;
-    hostKdy = 1e9;
-    svitVycisti();
+    hostWhen = 1e9;
+    glowClear();
   }
-  const dur = VZAC_DELKA[k] || 90,
-    t0 = zAdresy ? (k == 'velryba' ? dur * 0.42 : 8) : 0;
-  VZAC = {
+  const dur = RARE_LENGTH[k] || 90,
+    t0 = fromAddress ? (k == 'whale' ? dur * 0.42 : 8) : 0;
+  RARE = {
     k,
     t: t0,
     dur,
-    sila: zAdresy ? 0.9 : 0,
-    rucni,
-    zapsano: false,
-    zvukT: k == 'velryba' ? 1.2 : 0.4,
-    fraze: 0,
-    vel: null,
+    power: fromAddress ? 0.9 : 0,
+    manual,
+    written: false,
+    soundT: k == 'whale' ? 1.2 : 0.4,
+    phrases: 0,
+    sizeF: null,
   };
-  if (k == 'svit' && zAdresy) svitPredsej();
-  const bod = [OKO ? OKO[0] : 0, OKO ? OKO[1] : 0, k == 'velryba' ? -190 : 0];
-  vzacZapisDoLogu(k, bod);
-  if (zAdresy || rucni) {
-    VZAC.zapsano = true;
-    vzacZapisVideni(k);
+  if (k == 'glow' && fromAddress) glowWarmup();
+  const point = [EYE ? EYE[0] : 0, EYE ? EYE[1] : 0, k == 'whale' ? -190 : 0];
+  rareWriteLog(k, point);
+  if (fromAddress || manual) {
+    RARE.written = true;
+    rareWriteSeen(k);
   }
 }
 
-// Jeden společný plánovač: stará se o normální útes, ukázkový útes (do 10 minut) i přímé adresy (#treni, #svit, #velryba)
-function vzacNaplanuj() {
-  if (VZAC) return;
-  const vUrl = H.get('vzac') || (H.has('treni') ? 'treni' : '');
-  if (vUrl && VZAC_KLICE.includes(vUrl) && !vzacChystany && vzacKdy > 1e8) {
-    vzacSpust(vUrl, true, true);
+// One shared planner: takes care of the ordinary reef, the demo reef (within 10 minutes) and direct addresses (#spawning, #glow, #whale)
+function rareSchedule() {
+  if (RARE) return;
+  const vUrl = H.get('rare') || (H.has('spawning') ? 'spawning' : '');
+  if (vUrl && RARE_KEYS.includes(vUrl) && !rarePrepared && rareWhen > 1e8) {
+    rareLaunch(vUrl, true, true);
     return;
   }
-  if (UVOD || UKAZ || HOST || NEPO) return;
-  // Ukázkový útes (výchozí návštěva webu): návštěvník, který vydrží 10 minut, uvidí aspoň jednu vhodnou událost
-  if (NAHLED && !H.has('t') && !H.has('mereni')) {
-    if (!vzacDemoHotovo && vzacKdy > 1e8) {
-      const k = vzacProDemo(vzacAktualniStav());
+  if (INTRO || SHOWCASE || HOST || TROUBLE) return;
+  // Demo reef (the default visit to the web): a visitor who stays 10 minutes sees at least one suitable event
+  if (PREVIEW && !H.has('t') && !H.has('measurement')) {
+    if (!rareDemoDone && rareWhen > 1e8) {
+      const k = rareForDemo(rareCurrentState());
       if (k) {
-        vzacChystany = k;
-        vzacKdy = T + 150 + rn() * 210; // 2,5 až 6 minut: jistě pod 10 minut, ale nenaruší první vteřiny
+        rarePrepared = k;
+        rareWhen = T + 150 + rn() * 210; // 2.5 to 6 minutes: certainly under 10 minutes, but it does not disturb the first seconds
       }
     }
     return;
   }
-  if (NAHLED || vzacKdy < 1e8) return;
-  const pamet = (ST.vzac && typeof ST.vzac == 'object' ? ST.vzac : null) || { posl: {}, poslVse: -1e9 };
-  const k = vzacVyber(vzacAktualniStav(), pamet, rn);
+  if (PREVIEW || rareWhen < 1e8) return;
+  const storedMemory = (ST.rare && typeof ST.rare == 'object' ? ST.rare : null) || { last: {}, lastAny: -1e9 };
+  const k = rarePick(rareCurrentState(), storedMemory, rn);
   if (k) {
-    vzacChystany = k;
-    vzacKdy = T + 20 + rn() * 45;
+    rarePrepared = k;
+    rareWhen = T + 20 + rn() * 45;
   }
 }
 
-// ---- bioluminiscence: pevně přidělený kruhový zásobník bez alokací za snímek
-const SVIT_MAX = 260;
-const SVIT_B = Array.from({ length: SVIT_MAX }, () => ({
+// ---- bioluminescence: a fixed ring buffer without allocations per frame
+const GLOW_MAX = 260;
+const GLOW_POINTS = Array.from({ length: GLOW_MAX }, () => ({
   x: 0,
   y: 0,
   z: 0,
@@ -347,19 +347,19 @@ const SVIT_B = Array.from({ length: SVIT_MAX }, () => ({
   cg: 0.78,
   cb: 1.45,
 }));
-let svitI = 0,
-  svitPocet = 0,
-  svitRuch = 0;
+let glowIdx = 0,
+  glowCount = 0,
+  glowRush = 0;
 
-function svitVycisti() {
-  for (let i = 0; i < SVIT_MAX; i++) SVIT_B[i].t = SVIT_B[i].d;
-  svitPocet = 0;
-  svitRuch = 0;
+function glowClear() {
+  for (let i = 0; i < GLOW_MAX; i++) GLOW_POINTS[i].t = GLOW_POINTS[i].d;
+  glowCount = 0;
+  glowRush = 0;
 }
 
-function svitPridej(x, y, z, vx, vy, vz, k, r, d, cr = 0.08, cg = 0.78, cb = 1.45) {
-  const b = SVIT_B[svitI];
-  svitI = (svitI + 1) % SVIT_MAX;
+function glowAdd(x, y, z, vx, vy, vz, k, r, d, cr = 0.08, cg = 0.78, cb = 1.45) {
+  const b = GLOW_POINTS[glowIdx];
+  glowIdx = (glowIdx + 1) % GLOW_MAX;
   b.x = x;
   b.y = y;
   b.z = z;
@@ -373,18 +373,18 @@ function svitPridej(x, y, z, vx, vy, vz, k, r, d, cr = 0.08, cg = 0.78, cb = 1.4
   b.cr = cr;
   b.cg = cg;
   b.cb = cb;
-  svitPocet = Math.min(SVIT_MAX, svitPocet + 1);
+  glowCount = Math.min(GLOW_MAX, glowCount + 1);
 }
 
-function svitPredsej() {
-  if (!OKO) return;
-  // Při otevření přímé adresy #svit předpřipraví první záblesky kolem ryb a rojů
-  for (let i = 0; i < RYBY.length; i++) {
-    const F = RYBY[i];
-    if (F.mimo || Math.abs(F.p[1] - OKO[1]) > 34) continue;
+function glowWarmup() {
+  if (!EYE) return;
+  // When the direct address #glow is opened, it prepares the first flashes around fish and swarms
+  for (let i = 0; i < FISH.length; i++) {
+    const F = FISH[i];
+    if (F.outside || Math.abs(F.p[1] - EYE[1]) > 34) continue;
     for (let k = 0; k < 3; k++) {
-      const u = -(0.4 + k * 0.5) * (F.dl || 12) * 0.45;
-      svitPridej(
+      const u = -(0.4 + k * 0.5) * (F.len || 12) * 0.45;
+      glowAdd(
         F.p[0] + F.f[0] * u + (rn() - 0.5) * 2.5,
         F.p[1] + F.f[1] * u + (rn() - 0.5) * 2,
         F.p[2] + F.f[2] * u + (rn() - 0.5) * 2,
@@ -401,31 +401,31 @@ function svitPredsej() {
     }
   }
   for (let i = 0; i < 10; i++) {
-    const px = OKO[0] - 38 + rn() * 68,
-      py = OKO[1] - 20 + rn() * 40,
+    const px = EYE[0] - 38 + rn() * 68,
+      py = EYE[1] - 20 + rn() * 40,
       pz = -12 + rn() * 38;
-    if (odstup(px, py, pz) > 1)
-      svitPridej(px, py, pz, (rn() - 0.5) * 0.6, 0.2 + (rn() - 0.5) * 0.4, 0, 0.25 + rn() * 0.2, 0.08 + rn() * 0.14, 2.4 + rn() * 1.6, 0.06, 0.95, 1.85);
+    if (clearance(px, py, pz) > 1)
+      glowAdd(px, py, pz, (rn() - 0.5) * 0.6, 0.2 + (rn() - 0.5) * 0.4, 0, 0.25 + rn() * 0.2, 0.08 + rn() * 0.14, 2.4 + rn() * 1.6, 0.06, 0.95, 1.85);
   }
 }
 
-function svitKrok(dt, s) {
-  svitRuch *= Math.exp(-dt * 1.8);
-  if (s > 0.02 && OKO) {
-    // Ryby a hejna rozvíří výrazné modrozelené stopy podle pohybu a rychlosti
-    for (let i = 0; i < RYBY.length; i++) {
-      const F = RYBY[i];
-      if (F.mimo || Math.abs(F.p[1] - OKO[1]) > 36) continue;
+function glowStep(dt, s) {
+  glowRush *= Math.exp(-dt * 1.8);
+  if (s > 0.02 && EYE) {
+    // Fish and schools stir up bright blue-green trails by their movement and speed
+    for (let i = 0; i < FISH.length; i++) {
+      const F = FISH[i];
+      if (F.outside || Math.abs(F.p[1] - EYE[1]) > 36) continue;
       const v = F.v || 3;
-      if (F.usnul || v < 2.5) continue;
-      const m = Math.min(9, v) * (F.dl || 16) * 0.016 * s * dt * 6;
-      if (v > 6) svitRuch = Math.min(1, svitRuch + dt * 0.4);
+      if (F.fellAsleep || v < 2.5) continue;
+      const m = Math.min(9, v) * (F.len || 16) * 0.016 * s * dt * 6;
+      if (v > 6) glowRush = Math.min(1, glowRush + dt * 0.4);
       for (let n = m + rn(); n >= 1; n--) {
-        const dl = F.dl || 16,
-          u = (rn() * 1.4 - 1.05) * dl,
-          w = (rn() - 0.5) * dl * 0.6,
-          modra = rn() < 0.35;
-        svitPridej(
+        const len = F.len || 16,
+          u = (rn() * 1.4 - 1.05) * len,
+          w = (rn() - 0.5) * len * 0.6,
+          blue = rn() < 0.35;
+        glowAdd(
           F.p[0] + F.f[0] * u + (rn() - 0.5) * 1.8,
           F.p[1] + F.f[1] * u + w,
           F.p[2] + F.f[2] * u + (rn() - 0.5) * 2.0,
@@ -435,23 +435,23 @@ function svitKrok(dt, s) {
           (0.3 + 0.35 * Math.min(1, v / 9)) * s,
           0.14 + rn() * 0.14,
           1.7 + rn() * 2.3,
-          modra ? 0.06 : 0.14,
-          modra ? 0.82 : 1.15,
+          blue ? 0.06 : 0.14,
+          blue ? 0.82 : 1.15,
           1.95,
         );
       }
     }
-    for (let j = 0; j < HEJNA.length; j++) {
-      const h = HEJNA[j];
-      if (Math.abs(h.c[1] - OKO[1]) > 40) continue;
+    for (let j = 0; j < SCHOOLS.length; j++) {
+      const h = SCHOOLS[j];
+      if (Math.abs(h.c[1] - EYE[1]) > 40) continue;
       for (let i = 0; i < h.F.length; i++) {
         const F = h.F[i];
-        if (F.mimo || F.spi || (F.v || 0) < 3) continue;
+        if (F.outside || F.sleeps || (F.v || 0) < 3) continue;
         if (rn() < dt * 1.2 * s) {
-          svitPridej(
-            F.p[0] - F.f[0] * F.dl * 0.8 + (rn() - 0.5),
+          glowAdd(
+            F.p[0] - F.f[0] * F.len * 0.8 + (rn() - 0.5),
             F.p[1] + (rn() - 0.5),
-            F.p[2] - F.f[2] * F.dl * 0.8 + (rn() - 0.5),
+            F.p[2] - F.f[2] * F.len * 0.8 + (rn() - 0.5),
             -F.f[0] * 0.6 + (rn() - 0.5) * 0.8,
             (rn() - 0.5) * 0.8,
             (rn() - 0.5) * 0.5,
@@ -465,14 +465,14 @@ function svitKrok(dt, s) {
         }
       }
     }
-    // Proud procházející roji planktonu rozsvěcí táhlé vlny
-    for (let i = 0; i < ROJE.length; i++) {
-      const r = ROJE[i];
-      if (!r.c || Math.abs(r.y - OKO[1]) > 38 || !rojJe(r, i)) continue;
+    // A current passing through swarms of plankton lights up long waves
+    for (let i = 0; i < SWARMS.length; i++) {
+      const r = SWARMS[i];
+      if (!r.c || Math.abs(r.y - EYE[1]) > 38 || !swarmVisible(r, i)) continue;
       if (rn() < dt * 1.5 * s) {
         const k = r.K[(rn() * r.K.length) | 0],
-          p = rojP(r, k);
-        svitPridej(
+          p = swarmPoint(r, k);
+        glowAdd(
           p[0],
           p[1],
           p[2],
@@ -488,13 +488,13 @@ function svitKrok(dt, s) {
         );
       }
     }
-    // Jemné volné záblesky unášené proudem před kamerou
+    // Fine free flashes carried by the current in front of the camera
     if (rn() < dt * 2 * s) {
-      const px = OKO[0] - 38 + rn() * 68,
-        py = OKO[1] - 20 + rn() * 40,
+      const px = EYE[0] - 38 + rn() * 68,
+        py = EYE[1] - 20 + rn() * 40,
         pz = -12 + rn() * 38;
-      if (odstup(px, py, pz) > 1.2)
-        svitPridej(
+      if (clearance(px, py, pz) > 1.2)
+        glowAdd(
           px,
           py,
           pz,
@@ -510,10 +510,10 @@ function svitKrok(dt, s) {
         );
     }
   }
-  if (!svitPocet) return;
-  let zive = 0;
-  for (let i = 0; i < SVIT_MAX; i++) {
-    const b = SVIT_B[i];
+  if (!glowCount) return;
+  let live = 0;
+  for (let i = 0; i < GLOW_MAX; i++) {
+    const b = GLOW_POINTS[i];
     if (b.t >= b.d) continue;
     b.t += dt;
     if (b.t < b.d) {
@@ -522,92 +522,92 @@ function svitKrok(dt, s) {
       b.z += b.vz * dt;
       b.vx *= Math.exp(-dt * 1.2);
       b.vy *= Math.exp(-dt * 1.2);
-      zive++;
+      live++;
     }
   }
-  svitPocet = zive;
+  glowCount = live;
 }
 
-// ---- hlavní krok a kreslení všech tří událostí
-function vzacKrok(dt) {
-  if (!VZAC && T > vzacKdy && !pohyb) {
-    if (UVOD || UKAZ || HOST || NEPO) {
-      vzacKdy = T + 15;
+// ---- main step and drawing of all three events
+function rareStep(dt) {
+  if (!RARE && T > rareWhen && !motionActive) {
+    if (INTRO || SHOWCASE || HOST || TROUBLE) {
+      rareWhen = T + 15;
     } else {
-      const k = vzacChystany;
-      vzacChystany = null;
-      vzacKdy = 1e9;
-      if (NAHLED) vzacDemoHotovo = true;
-      if (k) vzacSpust(k, false, false);
+      const k = rarePrepared;
+      rarePrepared = null;
+      rareWhen = 1e9;
+      if (PREVIEW) rareDemoDone = true;
+      if (k) rareLaunch(k, false, false);
     }
   }
-  if (VZAC) {
-    const V = VZAC;
+  if (RARE) {
+    const V = RARE;
     V.t += dt;
     const u = V.t / V.dur;
     if (u >= 1) {
-      VZAC = null;
+      RARE = null;
     } else {
-      V.sila = ss(0, 0.12, u) * ss(1, 0.86, u);
-      if (!V.zapsano && V.t > 10) {
-        V.zapsano = true;
-        vzacZapisVideni(V.k);
+      V.power = ss(0, 0.12, u) * ss(1, 0.86, u);
+      if (!V.written && V.t > 10) {
+        V.written = true;
+        rareWriteSeen(V.k);
       }
-      if (V.k == 'treni') {
-        // Při tření si drobné planktonové ryby pochutnají na vajíčkách
-        for (let j = 0; j < HEJNA.length; j++) {
-          const S = HEJNA[j].F;
-          for (let i = 0; i < S.length; i++) if (!S[i].mimo && !S[i].spi) potUber(S[i], 'hlad', 0.025 * dt * V.sila);
+      if (V.k == 'spawning') {
+        // During spawning small plankton-eating fish enjoy the eggs
+        for (let j = 0; j < SCHOOLS.length; j++) {
+          const S = SCHOOLS[j].F;
+          for (let i = 0; i < S.length; i++) if (!S[i].outside && !S[i].sleeps) needReduce(S[i], 'hunger', 0.025 * dt * V.power);
         }
       }
     }
   }
-  const cilTreni = vzacSila('treni');
-  TRENI += (cilTreni - TRENI) * (1 - Math.exp(-dt * 1.5));
-  svitKrok(dt, vzacSila('svit'));
+  const targetSpawning = rarePower('spawning');
+  SPAWNING += (targetSpawning - SPAWNING) * (1 - Math.exp(-dt * 1.5));
+  glowStep(dt, rarePower('glow'));
 }
 
-function vzacBody() {
-  // Svítící noc: bioluminiscenční stopy za rybami a vlny v planktonu
-  if (svitPocet) {
-    for (let i = 0; i < SVIT_MAX; i++) {
-      const b = SVIT_B[i];
+function rarePoints() {
+  // Glowing night: bioluminescent trails behind fish and waves in the plankton
+  if (glowCount) {
+    for (let i = 0; i < GLOW_MAX; i++) {
+      const b = GLOW_POINTS[i];
       if (b.t >= b.d) continue;
       const u = b.t / b.d,
         a = b.k * Math.min(1, b.t * 14) * (1 - u) * (1 - u);
-      if (a > 0.004) bodPridej([b.x, b.y, b.z], -b.r * 4, [b.cr, b.cg, b.cb], a);
+      if (a > 0.004) addPoint([b.x, b.y, b.z], -b.r * 4, [b.cr, b.cg, b.cb], a);
     }
   }
 }
 
-// ---- procedurální zvuk všech tří událostí (bez nahrávek, jen Web Audio přes HU.ef a dozvuk)
-const vzN = rng('vzacne'),
-  vzR = (a, b) => a + vzN() * (b - a);
-function vzacZpivejVelrybu(pan, sila) {
+// ---- procedural sound of all three events (no recordings, only Web Audio through the effects bus and reverb)
+const rareNoise = rng('rarity'),
+  rareRange = (a, b) => a + rareNoise() * (b - a);
+function rareSingWhale(pan, power) {
   const { a } = AU,
     t = a.currentTime + 0.04,
-    v = (0.13 + 0.08 * sila) * (0.7 + 0.3 * vzN()),
-    typ = vzN();
-  // Dva charakteristické motivy keporkaka: hluboké táhlé sténání a vysoký volavý oblouk
+    v = (0.13 + 0.08 * power) * (0.7 + 0.3 * rareNoise()),
+    type = rareNoise();
+  // Two characteristic motifs of a humpback whale: a deep long moan and a high calling arc
   const lp = a.createBiquadFilter();
   lp.type = 'lowpass';
-  lp.frequency.setValueAtTime(typ < 0.55 ? 420 : 780, t);
+  lp.frequency.setValueAtTime(type < 0.55 ? 420 : 780, t);
   lp.Q.value = 1.6;
   const g0 = a.createGain();
   g0.gain.value = 1;
   lp.connect(g0);
-  hPan(g0, pan).connect(HU.ef);
+  mPan(g0, pan).connect(HU.ef);
 
   const lfo = a.createOscillator(),
     lfoG = a.createGain();
-  lfo.frequency.value = vzR(3.2, 5.4);
+  lfo.frequency.value = rareRange(3.2, 5.4);
 
-  if (typ < 0.55) {
-    // Hluboký zpěv (72–145 Hz) s druhou a třetí harmonickou
-    const f0 = vzR(72, 108),
-      f1 = f0 * vzR(1.22, 1.55),
-      f2 = f0 * vzR(0.76, 0.92),
-      dl = vzR(3.8, 5.6);
+  if (type < 0.55) {
+    // A deep song (72–145 Hz) with the second and third harmonic
+    const f0 = rareRange(72, 108),
+      f1 = f0 * rareRange(1.22, 1.55),
+      f2 = f0 * rareRange(0.76, 0.92),
+      len = rareRange(3.8, 5.6);
     lfoG.gain.value = f0 * 0.028;
     lfo.connect(lfoG);
     for (const [m, w, tv] of [
@@ -619,25 +619,25 @@ function vzacZpivejVelrybu(pan, sila) {
         g = a.createGain();
       o.type = tv;
       o.frequency.setValueAtTime(f0 * m, t);
-      o.frequency.exponentialRampToValueAtTime(f1 * m, t + dl * 0.38);
-      o.frequency.exponentialRampToValueAtTime(f2 * m, t + dl);
+      o.frequency.exponentialRampToValueAtTime(f1 * m, t + len * 0.38);
+      o.frequency.exponentialRampToValueAtTime(f2 * m, t + len);
       if (m == 1) lfoG.connect(o.frequency);
       g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(v * w, t + dl * 0.25);
-      g.gain.setValueAtTime(v * w * 0.85, t + dl * 0.65);
-      g.gain.linearRampToValueAtTime(0, t + dl);
+      g.gain.linearRampToValueAtTime(v * w, t + len * 0.25);
+      g.gain.setValueAtTime(v * w * 0.85, t + len * 0.65);
+      g.gain.linearRampToValueAtTime(0, t + len);
       o.connect(g).connect(lp);
       o.start(t);
-      o.stop(t + dl + 0.15);
+      o.stop(t + len + 0.15);
     }
     lfo.start(t);
-    lfo.stop(t + dl + 0.15);
+    lfo.stop(t + len + 0.15);
   } else {
-    // Vzdálené táhlé volání (185 → 380 → 145 Hz)
-    const f0 = vzR(175, 240),
-      f1 = f0 * vzR(1.45, 1.9),
-      f2 = f0 * vzR(0.72, 0.88),
-      dl = vzR(2.6, 4.2);
+    // A distant long call (185 → 380 → 145 Hz)
+    const f0 = rareRange(175, 240),
+      f1 = f0 * rareRange(1.45, 1.9),
+      f2 = f0 * rareRange(0.72, 0.88),
+      len = rareRange(2.6, 4.2);
     lfoG.gain.value = f0 * 0.032;
     lfo.connect(lfoG);
     for (const [m, w] of [
@@ -648,129 +648,129 @@ function vzacZpivejVelrybu(pan, sila) {
         g = a.createGain();
       o.type = 'sine';
       o.frequency.setValueAtTime(f0 * m, t);
-      o.frequency.exponentialRampToValueAtTime(f1 * m, t + dl * 0.42);
-      o.frequency.exponentialRampToValueAtTime(f2 * m, t + dl);
+      o.frequency.exponentialRampToValueAtTime(f1 * m, t + len * 0.42);
+      o.frequency.exponentialRampToValueAtTime(f2 * m, t + len);
       if (m == 1) lfoG.connect(o.frequency);
       g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(v * 0.72 * w, t + dl * 0.22);
-      g.gain.linearRampToValueAtTime(0, t + dl);
+      g.gain.linearRampToValueAtTime(v * 0.72 * w, t + len * 0.22);
+      g.gain.linearRampToValueAtTime(0, t + len);
       o.connect(g).connect(lp);
       o.start(t);
-      o.stop(t + dl + 0.15);
+      o.stop(t + len + 0.15);
     }
     lfo.start(t);
-    lfo.stop(t + dl + 0.15);
+    lfo.stop(t + len + 0.15);
   }
-  // Tichá hlubinná ozvěna proudu, když obr proplouvá poblíž
-  hTon(HU.ef, t + 0.2, 46, v * 0.32, { nb: 1.4, dl: 4.5, pan: pan * 0.6, do_: 38 });
+  // A quiet deep echo of the current as the giant swims past nearby
+  mTone(HU.ef, t + 0.2, 46, v * 0.32, { nb: 1.4, len: 4.5, pan: pan * 0.6, to: 38 });
 }
 
-function vzacZvukKrok(dt) {
-  if (!VZAC || !AU || !HU || AU.a.state != 'running' || !hlasC) return;
-  const V = VZAC,
-    s = V.sila;
+function rareSoundStep(dt) {
+  if (!RARE || !AU || !HU || AU.a.state != 'running' || !voiceTarget) return;
+  const V = RARE,
+    s = V.power;
   if (s < 0.05) return;
-  V.zvukT -= dt;
-  if (V.zvukT > 0) return;
+  V.soundT -= dt;
+  if (V.soundT > 0) return;
   const t = AU.a.currentTime + 0.02;
 
-  if (V.k == 'velryba') {
-    const pan = vzR(-0.6, 0.6);
-    vzacZpivejVelrybu(pan, s);
-    V.zvukT = vzR(7.5, 13.5);
-  } else if (V.k == 'treni') {
-    // Jemný šum stoupajících vajíček a měkký sborový tón
+  if (V.k == 'whale') {
+    const pan = rareRange(-0.6, 0.6);
+    rareSingWhale(pan, s);
+    V.soundT = rareRange(7.5, 13.5);
+  } else if (V.k == 'spawning') {
+    // A fine rustle of rising eggs and a soft choral tone
     for (let i = 0; i < 3; i++)
-      hBubl(t + i * vzR(0.08, 0.22), vzR(950, 2100), vzR(0.014, 0.032) * s, vzR(-0.8, 0.8));
-    if (vzN() < 0.35) {
-      const f = [293.66, 329.63, 440, 587.33][(vzN() * 4) | 0];
-      hTon(HU.ef, t, f, 0.016 * s, { nb: 1.2, dl: 3.6, pan: vzR(-0.7, 0.7) });
+      mBubble(t + i * rareRange(0.08, 0.22), rareRange(950, 2100), rareRange(0.014, 0.032) * s, rareRange(-0.8, 0.8));
+    if (rareNoise() < 0.35) {
+      const f = [293.66, 329.63, 440, 587.33][(rareNoise() * 4) | 0];
+      mTone(HU.ef, t, f, 0.016 * s, { nb: 1.2, len: 3.6, pan: rareRange(-0.7, 0.7) });
     }
-    V.zvukT = vzR(0.45, 1.25);
-  } else if (V.k == 'svit') {
-    // Jiskřivé skleněné záblesky, výraznější při pohybu ryb
-    const ziv = 0.55 + 0.9 * svitRuch,
-      f = vzR(1150, 2600);
-    hTon(HU.ef, t, f, vzR(0.012, 0.03) * s * ziv, { nb: 0.006, dl: vzR(0.35, 0.85), pan: vzR(-0.85, 0.85), do_: f * 1.04 });
-    if (vzN() < 0.28) hSum(t, 1800, 3200, 2.6, 0.018 * s * ziv, 0.15, 0.9, vzR(-0.7, 0.7));
-    V.zvukT = vzR(0.28, 0.9) / ziv;
+    V.soundT = rareRange(0.45, 1.25);
+  } else if (V.k == 'glow') {
+    // Sparkling glassy glints, clearer when fish move
+    const isLiving = 0.55 + 0.9 * glowRush,
+      f = rareRange(1150, 2600);
+    mTone(HU.ef, t, f, rareRange(0.012, 0.03) * s * isLiving, { nb: 0.006, len: rareRange(0.35, 0.85), pan: rareRange(-0.85, 0.85), to: f * 1.04 });
+    if (rareNoise() < 0.28) mNoise(t, 1800, 3200, 2.6, 0.018 * s * isLiving, 0.15, 0.9, rareRange(-0.7, 0.7));
+    V.soundT = rareRange(0.28, 0.9) / isLiving;
   }
 }
 
-// ---- kresby, Atlas a menu pro ruční spuštění
-const VZAC_KRESBY = {
-  v_treni:
+// ---- drawings, Atlas and the menu for starting by hand
+const RARE_DRAWINGS = {
+  v_spawning:
     '<g fill="none" stroke="#b98a4a" stroke-width="2.6" stroke-linecap="round"><path d="M16 30V20M16 25l-6-4v-5M16 23l6-4v-5M16 20l-2-5"/></g><g fill="#f5a29c"><circle cx="10" cy="11" r="1.4"/><circle cx="15" cy="8" r="1.6"/><circle cx="21" cy="10" r="1.3"/><circle cx="13" cy="4" r="1.1"/><circle cx="19" cy="5" r="1.5"/><circle cx="25" cy="13" r="1.1"/><circle cx="7" cy="15" r="1"/></g><g fill="#ffd2b0"><circle cx="17" cy="13" r="1.2"/><circle cx="12" cy="14" r="1.1"/><circle cx="22" cy="6" r="1"/></g>',
-  v_svit:
+  v_glow:
     '<path d="M5 20c5-4 11-5 17-3 3 1 5 2 6 3-1 1-3 2-6 3-6 2-12 1-17-3z" fill="#174c70"/><path d="M5 20l-3-4v8z" fill="#174c70"/><path d="M6 21c5-5 11-6 17-4" fill="none" stroke="#63e5ff" stroke-width="1.6" stroke-linecap="round"/><g fill="#7bf0ff"><circle cx="11" cy="11" r="1.6"/><circle cx="20" cy="9" r="1.3"/><circle cx="26" cy="14" r="1.4"/><circle cx="8" cy="26" r="1.2"/><circle cx="18" cy="26" r="1.5"/><circle cx="25" cy="24" r="1"/><circle cx="15" cy="6" r="1"/></g>',
-  v_velryba:
+  v_whale:
     '<path d="M2 18c4-5 10-8 17-7 5 1 9 3 11 5-3 2-7 3-11 3-4 0-7-1-10 0-3 1-5 3-7 5 0-2 0-4 0-6z" fill="#3a6f92"/><path d="M16 17c-2 4-5 8-9 10 2-4 3-7 3-10z" fill="#639bb8"/><path d="M3 18c-1-3-2-5-2-7 2 2 4 4 5 6z" fill="#3a6f92"/><path d="M24 9c2 2 2 6 0 8M27 7c3 3 3 9 0 12" fill="none" stroke="#9ad7ea" stroke-width="1.4" stroke-linecap="round"/>',
 };
 
-function vzacAtlasPridej(atlas, kresby) {
-  Object.assign(kresby, VZAC_KRESBY);
-  const T_ = vzacT();
+function rareAtlasAdd(atlas, drawings) {
+  Object.assign(drawings, RARE_DRAWINGS);
+  const T_ = rareT();
   atlas.push([
-    T_.sekce,
-    VZAC_KLICE.map((k) => {
-      const u = T_.udalosti[k];
+    T_.section,
+    RARE_KEYS.map((k) => {
+      const u = T_.events[k];
       return {
         k: 'v_' + k,
         vk: k,
-        n: u.nazev,
-        la: u.podtitul,
-        pri: 'p_v_' + k,
-        t: u.popis,
-        tu: () => !!(VZAC && VZAC.k == k),
-        dl: `<dt>${T_.kdy}</dt><dd>${u.kdy}</dd><dt>${T_.prvni}</dt><dd id="av_${k}">${T_.nevid}</dd>`,
-        stav: () => {
-          if (VZAC && VZAC.k == k) return [T_.ted, 1];
-          const z = VZAC_VIDENO[k];
-          return z ? [T_.poprve + ' ' + z.datum, 1] : [T_.nevid, 0];
+        n: u.title,
+        la: u.subheading,
+        summon: 'p_v_' + k,
+        t: u.description,
+        tu: () => !!(RARE && RARE.k == k),
+        len: `<dt>${T_.when}</dt><dd>${u.when}</dd><dt>${T_.first}</dt><dd id="when${k}">${T_.unseen}</dd>`,
+        state: () => {
+          if (RARE && RARE.k == k) return [T_.now, 1];
+          const z = RARE_SEEN[k];
+          return z ? [T_.firstTime + ' ' + z.date, 1] : [T_.unseen, 0];
         },
       };
     }),
   ]);
 }
 
-function vzacAtlasUkaz() {
-  const T_ = vzacT();
-  for (const k of VZAC_KLICE) {
-    const e = document.getElementById('av_' + k);
+function rareAtlasShow() {
+  const T_ = rareT();
+  for (const k of RARE_KEYS) {
+    const e = document.getElementById('when_' + k);
     if (!e) continue;
-    const z = VZAC_VIDENO[k];
-    e.textContent = z ? `${z.datum} (${T_.den(z.den)})` : T_.nevid;
+    const z = RARE_SEEN[k];
+    e.textContent = z ? `${z.date} (${T_.day(z.day)})` : T_.unseen;
   }
 }
 
-function vzacMenuHtml() {
-  const T_ = vzacT();
-  return `<h3>${T_.sekce}</h3><div class="pr" style="grid-template-columns:repeat(3,minmax(0,1fr))">${VZAC_KLICE.map((k) => {
-    const u = T_.udalosti[k];
-    return vec_('p_v_' + k, 'v_' + k, u.kratky, u.aria);
+function rareMenuHtml() {
+  const T_ = rareT();
+  return `<h3>${T_.section}</h3><div class="pr" style="grid-template-columns:repeat(3,minmax(0,1fr))">${RARE_KEYS.map((k) => {
+    const u = T_.events[k];
+    return thingRow('p_v_' + k, 'v_' + k, u.short, u.aria);
   }).join('')}</div>`;
 }
 
-function vzacPanelZapoj(privolej, { casNa, vek, vybNa, $ }) {
-  privolej('p_v_treni', () => {
-    if (DNU < 10) {
-      $('p_den').value = 60;
-      vek();
+function rarePanelConnect(summon, { timeAt, age, pickSet, $ }) {
+  summon('p_v_spawning', () => {
+    if (DAYS < 10) {
+      $('p_day').value = 60;
+      age();
     }
-    if ((L.noc || 0) < 0.55) {
-      vybNa('p_mes', '1');
-      casNa(23.5);
+    if ((L.night || 0) < 0.55) {
+      pickSet('p_moon', '1');
+      timeAt(23.5);
     }
-    vzacSpust('treni', true, false);
+    rareLaunch('spawning', true, false);
   });
-  privolej('p_v_svit', () => {
-    if ((L.noc || 0) < 0.55) {
-      vybNa('p_mes', '0');
-      casNa(23.5);
+  summon('p_v_glow', () => {
+    if ((L.night || 0) < 0.55) {
+      pickSet('p_moon', '0');
+      timeAt(23.5);
     }
-    vzacSpust('svit', true, false);
+    rareLaunch('glow', true, false);
   });
-  privolej('p_v_velryba', () => {
-    vzacSpust('velryba', true, false);
+  summon('p_v_whale', () => {
+    rareLaunch('whale', true, false);
   });
 }

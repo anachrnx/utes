@@ -1,28 +1,28 @@
-// Hosting na Cloudflare: projekt v Pages, dvě domény a jejich DNS záznamy. Nic jiného v zóně mtesar.com tenhle program nezná a nemění.
-// Web sem nenahrává, to dělá GitHub Actions. Spouští se přes ./infra.sh, který doplní token a ID účtu a zóny.
+// Hosting on Cloudflare: a Pages project, two domains and their DNS records. This program knows and changes nothing else in the mtesar.com zone.
+// It does not upload the site, GitHub Actions does that. Run it through ./infra.sh, which fills in the token and the account and zone IDs.
 import pulumi from '@pulumi/pulumi';
 import cloudflare from '@pulumi/cloudflare';
 
 const need = (name) => {
-  if (!process.env[name]) throw Error(`chybí ${name}, spusť program přes ./infra.sh`);
+  if (!process.env[name]) throw Error(`${name} is missing, run the program through ./infra.sh`);
   return process.env[name];
 };
 const accountId = need('CLOUDFLARE_ACCOUNT_ID');
 const zoneId = need('CLOUDFLARE_ZONE_ID');
 
-// Větve jsou jen označení nahraných verzí v Pages, v gitu neexistují. Nahrání pod PRODUCTION jde na ostrý web.
+// The branches are only labels of the uploaded versions in Pages, they do not exist in git. An upload under PRODUCTION goes to the live site.
 const PRODUCTION = 'production';
 const STAGING = 'staging';
 
 const project = new cloudflare.PagesProject(
   'web',
   { accountId, name: 'utes', productionBranch: PRODUCTION },
-  { protect: true }, // smazání projektu by shodilo web
+  { protect: true }, // deleting the project would take the site down
 );
 
 function address(id, name, target) {
-  // Doména musí být nejdřív v projektu, jinak záznam vede do prázdna (chyba 522). Při rušení jde naopak první záznam,
-  // aby nikdy neukazoval na projekt, který už neexistuje a mohl by si ho založit někdo cizí.
+  // The domain must be in the project first, otherwise the record leads nowhere (error 522). On removal the record goes first,
+  // so that it never points to a project that no longer exists and that a stranger could create.
   const domain = new cloudflare.PagesDomain(id, { accountId, projectName: project.name, name });
   new cloudflare.DnsRecord(
     id,
@@ -31,8 +31,8 @@ function address(id, name, target) {
       name,
       type: 'CNAME',
       content: target,
-      proxied: true, // bez proxy by staging ukazoval produkci
-      ttl: 1, // automaticky, jiné s proxy nejde
+      proxied: true, // without the proxy staging would show production
+      ttl: 1, // automatic, nothing else works with the proxy
       comment: 'Managed by Pulumi, github.com/michtesar/utes/infra',
     },
     { dependsOn: domain },

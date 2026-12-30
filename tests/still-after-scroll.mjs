@@ -1,13 +1,13 @@
-// Hlídá, že posouvání útes nikdy nepřekreslí: po zastavení kamery (kolečko, puštěný i držený prst) se nesmí změnit jediný bod.
-// Čas stojí (#t=…) a ryby jsou vypnuté, takže každý rozdíl je překreslení. node tests/still-after-scroll.mjs [kolecko|prst|drzi ...]
-// Potřebuje Playwright s Chromem a sestavený utes-web.html (npm run build)
+// Watches that moving never redraws the reef: after the camera stops (wheel, a released or held finger) not a single pixel may change.
+// Time stands (#t=…) and fish are off, so every difference is a redraw. node tests/still-after-scroll.mjs [wheel|finger|holds ...]
+// Needs Playwright with Chrome and a built utes-web.html (npm run build)
 import http from 'http';
 import { chromium } from './browser-pool.mjs';
-import { PREP, REZIM, ZAC, stranka } from './compare-renderers.mjs';
+import { PREP, MODE, BEGIN, page } from './compare-renderers.mjs';
 const F = Buffer.from(
-    stranka().replace(
-      'window.__jadro=',
-      'window.__kam=()=>[pohyb,[...OKO],OBRAZY.filter(m=>m.hot).length,!!prace];window.__jadro=',
+    page().replace(
+      'window.__engine=',
+      'window.__kam=()=>[motionActive,[...EYE],PICTURES.filter(m=>m.hot).length,!!workNow];window.__engine=',
     ),
   ),
   srv = http.createServer((q, r) => {
@@ -17,57 +17,57 @@ const F = Buffer.from(
   });
 await new Promise((r) => srv.listen(0, r));
 
-async function jeden(jak) {
+async function one(how) {
   const b = await chromium.launch({ args: PREP });
   try {
     const p = await b.newPage({ viewport: { width: 240, height: 180 } }),
       ch = [];
     p.setDefaultTimeout(6e5);
     p.on('pageerror', (e) => ch.push(e.message));
-    await p.addInitScript(ZAC);
-    await p.goto(`http://localhost:${srv.address().port}/?webgl&${REZIM}#t=20&stav=0&dni=60&bez=ryba0&mer=1&kam=0,-40`);
-    await p.waitForFunction(() => window.__cekaj && __cekaj() && window.__kam, null, { polling: 100 });
-    const krok = (n) =>
+    await p.addInitScript(BEGIN);
+    await p.goto(`http://localhost:${srv.address().port}/?webgl&${MODE}#t=20&state=0&days=60&without=fish0&scale=1&at=0,-40`);
+    await p.waitForFunction(() => window.__wait && __wait() && window.__kam, null, { polling: 100 });
+    const step = (n) =>
         p.evaluate(async (n) => {
-          for (let i = 1; i < n; i++) await __krok();
-          return (await __krok(true))[0];
+          for (let i = 1; i < n; i++) await __step();
+          return (await __step(true))[0];
         }, n),
-      kam = () => p.evaluate(() => __kam()),
-      prst = (t, y) =>
+      whereTo = () => p.evaluate(() => __kam()),
+      finger = (t, y) =>
         p.evaluate(
           ([t, y]) => {
             dispatchEvent(new PointerEvent(t, { clientX: 120, clientY: y, isPrimary: true, bubbles: true }));
           },
           [t, y],
         );
-    await krok(1);
-    const y0 = (await kam())[1];
-    if (jak == 'kolecko') await p.evaluate(() => dispatchEvent(new WheelEvent('wheel', { deltaY: 420 })));
+    await step(1);
+    const y0 = (await whereTo())[1];
+    if (how == 'wheel') await p.evaluate(() => dispatchEvent(new WheelEvent('wheel', { deltaY: 420 })));
     else {
-      await prst('pointerdown', 150);
-      // hned první tah přes 12 bodů: pomalý první snímek by se jinak vzal jako podržení prstu (420 ms skutečného času)
+      await finger('pointerdown', 150);
+      // the first drag right over 12 pixels: a slow first frame would otherwise be taken as holding the finger (420 ms of real time)
       for (let i = 2; i < 10; i++) {
-        await prst('pointermove', 150 - i * 7);
-        await krok(1);
+        await finger('pointermove', 150 - i * 7);
+        await step(1);
       }
-      if (jak == 'prst') await prst('pointerup', 87);
+      if (how == 'finger') await finger('pointerup', 87);
     }
-    await krok(1);
+    await step(1);
     let n = 0;
-    while ((await kam())[0] && n++ < 600) await krok(1);
-    const [jede, y] = await kam(),
-      a = await krok(1);
-    let jine = 0;
-    // mezitím se na pozadí chystají sousední obrazy a ani jejich dokončení nesmí být vidět
+    while ((await whereTo())[0] && n++ < 600) await step(1);
+    const [moves, y] = await whereTo(),
+      a = await step(1);
+    let diffPercent = 0;
+    // meanwhile the neighbouring pictures are prepared in the background and finishing them must not be visible either
     for (let i = 0; i < 6; i++) {
-      if ((await krok(12)) !== a) jine++;
+      if ((await step(12)) !== a) diffPercent++;
     }
-    const posun = Math.hypot(...y.map((v, i) => v - y0[i]));
-    const ok = !jede && !jine && !ch.length && posun > 5;
+    const shift = Math.hypot(...y.map((v, i) => v - y0[i]));
+    const ok = !moves && !diffPercent && !ch.length && shift > 5;
     console.log(
-      ok ? 'OK   ' : 'CHYBA',
-      jak.padEnd(8),
-      `posun ${posun.toFixed(1)}, zastavení po ${n} snímcích, změněných fotek ${jine}/6`,
+      ok ? 'OK   ' : 'ERROR',
+      how.padEnd(8),
+      `shift ${shift.toFixed(1)}, stop after ${n} frames, changed photos ${diffPercent}/6`,
       ch.join(' | '),
     );
     return ok;
@@ -75,7 +75,7 @@ async function jeden(jak) {
     await b.close();
   }
 }
-const J = process.argv.slice(2).length ? process.argv.slice(2) : ['kolecko', 'prst', 'drzi'],
-  V = await Promise.all(J.map((j) => jeden(j).catch((e) => console.log('CHYBA', j, e.message.slice(0, 300)))));
+const J = process.argv.slice(2).length ? process.argv.slice(2) : ['wheel', 'finger', 'holds'],
+  V = await Promise.all(J.map((j) => one(j).catch((e) => console.log('ERROR', j, e.message.slice(0, 300)))));
 srv.close();
 process.exit(V.every(Boolean) ? 0 : 1);

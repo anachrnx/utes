@@ -6,7 +6,9 @@ Everything on GitHub is written in **English**: PR titles and descriptions, comm
 
 `README.md` is in English too. PR titles end up in `CHANGELOG.md`, so the changelog is English.
 
-The app speaks Czech and English. Every text a player reads or hears lives in `src/texts.js`, in both languages: whole sentences with `{values}`, and plural forms where the wording depends on a count. The build fails on a missing translation, and `npm run test:english` looks for Czech left in the English page. The terms are `PODMINKY.md` (Czech, the version that applies) and `PODMINKY.en.md`; change them together. Code comments and identifiers stay Czech.
+The app speaks Czech and English. Every text a player reads or hears lives in `src/texts.js`, in both languages: whole sentences with `{values}`, and plural forms where the wording depends on a count. The build fails on a missing translation, and `npm run test:english` looks for Czech left in the English page. The terms are `TERMS.cs.md` (Czech, the version that applies) and `TERMS.en.md`; change them together.
+
+Everything else is English: identifiers, string ids, DOM ids and CSS classes, address hashes and parameters, storage keys, data keys, file names, comments, script and test messages. Czech is only what a player reads in the Czech version (`src/texts.js`, the Czech half of `data/film-scripts.json` and `data/narration/narration.json`), the Czech terms, and the names Útes and Čeština.
 
 ## Versioning
 
@@ -23,7 +25,7 @@ The app speaks Czech and English. Every text a player reads or hears lives in `s
 | Revert | `revert:` | patch | patch |
 | Nothing a player would notice | `refactor:`, `docs:`, `chore:`, `test:`, `build:`, `ci:`, `style:` | none | none |
 
-Incompatible means a player loses something: saved progress or settings (`localStorage` keys `utes`, `utes-panel`) no longer load, a URL (`#hra`, `#noc`…) disappears, or the `nastaveni.js` format changes.
+Incompatible means a player loses something: saved progress or settings (`localStorage` keys `utes`, `utes-panel`) no longer load, a URL (`#game`, `#night`…) disappears, or the `settings.js` format changes.
 
 Move to 1.0.0 only when the owner asks for it (footer `Release-As: 1.0.0`).
 
@@ -37,7 +39,7 @@ Move to 1.0.0 only when the owner asks for it (footer `Release-As: 1.0.0`).
 
 | Good | Bad |
 |---|---|
-| `feat: jellyfish drift in swarms and glow at night` | `feat: rewrite meduzy.js` |
+| `feat: jellyfish drift in swarms and glow at night` | `feat: rewrite jellyfish.js` |
 | `fix: sea urchin spines no longer poke through corals` | `fix: urchins` |
 | `perf: later visits load faster` | `perf: hash assets` |
 
@@ -76,7 +78,7 @@ The Menu shows the version and the build commit: between releases staging runs a
 - A release ships **everything** in `main`; a single change cannot be released on its own. Do not merge what is not ready for players, or revert it before the release.
 - A preview lives at `https://pr-<number>.utes.pages.dev`; the PR links it as "View deployment". It is public and stays up after the PR is merged or closed.
 - To put production back to an older version, see "Going back to an older version" in `infra/README.md`.
-- Open PRs as **drafts**. A draft gets no preview. Mark it ready when there is something to try, and say in the description what to look at, with the address hash if there is one (e.g. `#noc`).
+- Open PRs as **drafts**. A draft gets no preview. Mark it ready when there is something to try, and say in the description what to look at, with the address hash if there is one (e.g. `#night`).
 - Push finished work once, not commit by commit: every push to a ready PR deploys again.
 - Put changes that do not touch the site (docs, tests, CI) into their own PR. One changed file in `src/` is enough to deploy on every later push.
 - The paths that trigger a deploy are in `.github/workflows/web.yml`. When the build starts reading a new file, add it there.
@@ -95,7 +97,7 @@ The repository and its Actions logs are public.
 The iPhone Duo is the main target device. Check every change to the picture, controls or menu on it:
 
 1. `node tests/webkit-viewports.mjs` opens `web/` in Playwright WebKit at the outer (382×580 @3×) and both inner sizes (669×819, 951×537) and takes seconds. `DUO` in `tests/browser-pool.mjs` holds the presets for other tests.
-2. `npm run sim:check -- --hash=noc` opens it in Safari in the iOS simulator. It is needed only for what Playwright cannot show: how Safari clips the page under its own controls and safe areas. It takes a screenshot and, with `--video=8`, a video.
+2. `npm run sim:check -- --hash=night` opens it in Safari in the iOS simulator. It is needed only for what Playwright cannot show: how Safari clips the page under its own controls and safe areas. It takes a screenshot and, with `--video=8`, a video.
 3. The inner display is also checked on the owner's real phone (the simulator cannot unfold, see below).
 
 - **Never run `simctl boot` yourself.** `scripts/sim-check.mjs` always shuts the simulator down, also after an error, Ctrl+C or a kill. A forgotten simulator burns a whole core for hours.
@@ -105,8 +107,8 @@ The iPhone Duo is the main target device. Check every change to the picture, con
 - Do not judge speed there: other running simulators slow it down.
 - The simulator cannot be unfolded. Checked 2026-12-29 on iOS 27.1 and Xcode 27: `simctl` has no fold or hinge command, `simctl io <device> screenConfig --display=3 power on` does nothing visible (the inner display stays black and the device once shut down), the device profile has no fold feature, and the runtime has no hinge code (only `hinge-samples.csv`, test data from a real phone). Do not spend time on it again; the inner display is checked on the real phone.
 - Outer display, Safari: screen 466×678 pt, page window 382×580 pt (Safari keeps the right and bottom strips for its controls, the reef shows through under them); `io screenshot --display=1` is 1398×2034 px.
-- Inner display, Safari, measured on the real phone 2026-12-29 (`screen.width`/`screen.height` stay 466×678 after unfolding, only the page window changes): portrait 669×819 pt, landscape 951×537 pt. Safari keeps 132 pt of the 951 or 669 pt height for its bars and nothing from the sides. Both count as `ipad` (`duo=false`); portrait gives the `spodek` layout (sheet), landscape `bok` (side panel). At the `plna` picture quality the unfolded portrait canvas (2007×2457 px) runs at about 50 fps; `auto` steps the quality down instead.
-- `?vykon` opens a panel that lists screen, page window, `innerWidth`/`innerHeight`, `visualViewport`, orientation, device class and layout. **Copy** puts them into the clipboard. This is how the inner display is measured on the real phone.
+- Inner display, Safari, measured on the real phone 2026-12-29 (`screen.width`/`screen.height` stay 466×678 after unfolding, only the page window changes): portrait 669×819 pt, landscape 951×537 pt. Safari keeps 132 pt of the 951 or 669 pt height for its bars and nothing from the sides. Both count as `ipad` (`duo=false`); portrait gives the `bottom` layout (sheet), landscape `side` (side panel). At the `full` picture quality the unfolded portrait canvas (2007×2457 px) runs at about 50 fps; `auto` steps the quality down instead.
+- `?perf` opens a panel that lists screen, page window, `innerWidth`/`innerHeight`, `visualViewport`, orientation, device class and layout. **Copy** puts them into the clipboard. This is how the inner display is measured on the real phone.
 
 ### Test pages for the owner
 
@@ -154,7 +156,7 @@ Four tiers, all run by `scripts/test.mjs`:
 
 - Useful options: `--section=life,film`, `--long` (adds the long tests to tier 1), `--only=picking,sound`, `--list` (only prints what would run), `--power=auto|quiet|balanced|turbo` (`auto` is quiet on battery). Do not start test files in parallel by hand: the script shares one budget and one browser, two suites at once cause false failures.
 - The build runs by itself when a browser test needs it and the sources are newer.
-- A bug fix comes with a test that fails without it. For fish movement that is usually a scene in `tests/lab/`; `"znamaChyba": 107` marks a scene that is expected to fail until that issue is fixed.
+- A bug fix comes with a test that fails without it. For fish movement that is usually a scene in `tests/lab/`; `"knownBug": 107` marks a scene that is expected to fail until that issue is fixed.
 - Before an ordinary merge run only the tests the change touches (tier 0 and tier 1). The full suite is for releases. After a later fix, repeat only the affected tests, unless the fix touches shared code such as rendering or the main loop.
 - Delegated agents run the tests of their own change, not the full suite.
 - Never add Playwright, long simulations or a build to `.github/workflows/tests.yml`; it must finish in seconds.
@@ -162,14 +164,14 @@ Four tiers, all run by `scripts/test.mjs`:
 ### Finding and showing a bug
 
 - `npm run dev` serves the page straight from `src/` and `data/` at `http://localhost:3000` and reloads it on save. No build is needed.
-- `#semeno=<n>` makes the reef the same every time, `&skok=<s>` moves it forward by exact steps, `&sleduj=<id or species>` follows an animal, `&debug=sdf,vektory,stopa,hitbox` draws distances, directions, the last 5 s of the path and the real shapes. `tests/stuck-fish.mjs` and `tests/ecosystem.mjs` print such a link for what they find; the browser shows the same reef that ran in Node.
-- `#lab=ryba:kanic&koral=vetev@0,0,0+vetev@1.4,0,0&stav=lov&start=-3,0,0&cil=3,0,0&semeno=42` is empty water with only the listed animals and corals. 1 is 10 cm, 0 is the middle of the picture. The options are described at the top of `src/lab.js`. Keys: Space pauses, `.` and `,` step forward and back.
-- `#lab=reziser&zaber=12` jumps to a shot of the film.
+- `#seed=<n>` makes the reef the same every time, `&jump=<s>` moves it forward by exact steps, `&follow=<id or species>` follows an animal, `&debug=sdf,vectors,trail,hitbox` draws distances, directions, the last 5 s of the path and the real shapes. `tests/stuck-fish.mjs` and `tests/ecosystem.mjs` print such a link for what they find; the browser shows the same reef that ran in Node.
+- `#lab=fish:grouper&coral=branch@0,0,0+branch@1.4,0,0&state=hunt&start=-3,0,0&target=3,0,0&seed=42` is empty water with only the listed animals and corals. 1 is 10 cm, 0 is the middle of the picture. The options are described at the top of `src/lab.js`. Keys: Space pauses, `.` and `,` step forward and back.
+- `#lab=director&shot=12` jumps to a shot of the film.
 - These options work on staging and in PR previews too, so link them in the PR.
-- `npm run lab:find -- --hledej=zasek --druh=kanic` looks for the smallest scene that goes wrong and prints it as a link and a test.
-- `npm run lab:sheet -- kanic` draws one species from all sides, moving, by day and by night in one PNG. Look at it after every change of a model.
-- `?vykon` has **Copy the last 5 s**: input, camera, animals, frame times and errors. Open `#lab=zaznam` and paste the text to play it back.
-- New random numbers come only from `rng('zvuk')` and the other streams in `src/random.js`, never from `Math.random()`; otherwise a seed stops meaning the same reef.
+- `npm run lab:find -- --find=stuck --species=grouper` looks for the smallest scene that goes wrong and prints it as a link and a test.
+- `npm run lab:sheet -- grouper` draws one species from all sides, moving, by day and by night in one PNG. Look at it after every change of a model.
+- `?perf` has **Copy the last 5 s**: input, camera, animals, frame times and errors. Open `#lab=recording` and paste the text to play it back.
+- New random numbers come only from `rng('sound')` and the other streams in `src/random.js`, never from `Math.random()`; otherwise a seed stops meaning the same reef.
 
 ### Video
 
@@ -184,7 +186,7 @@ Four tiers, all run by `scripts/test.mjs`:
 ### Feedback
 
 - With each staging build the owner gets a short list of what to try and sends all comments in one round. Only a serious bug interrupts work in progress.
-- **Always give the owner the complete link**, one per line, e.g. `https://pr-97.utes.pages.dev/#vyzkum`. Never only the hash, `#vyzkum`, or "the preview" or "staging". This holds for every page to try: a preview, staging, production, a test page with `?vykon`, a PR or an issue.
+- **Always give the owner the complete link**, one per line, e.g. `https://pr-97.utes.pages.dev/#research`. Never only the hash, `#research`, or "the preview" or "staging". This holds for every page to try: a preview, staging, production, a test page with `?perf`, a PR or an issue.
 - After each merge write what is done, what is left and what is needed from the owner.
 
 ### When a request conflicts with these rules
@@ -195,4 +197,4 @@ If a request, or the agent's own plan, goes against this file or wastes noticeab
 
 `npm run build` builds the site into `web/` and checks it. After a change to rendering or shaders also run `npm test -- --section=render`; it compares both renderers on 8 scenes, `npm run test:renderers -- --full` on all of them (needed when `webgpu.js` or `glsl-to-wgsl.js` changes). The picture may depend only on where the camera is, never on whether it is moving. `scripts/about.mjs` puts the version, changelog, licence and terms into the Menu.
 
-If you change what the app stores or where it connects, update `PODMINKY.md` and `PODMINKY.en.md`. A new third-party model or other material needs its author and licence in `PODMINKY.md`, `PODMINKY.en.md` and `README.md`.
+If you change what the app stores or where it connects, update `TERMS.cs.md` and `TERMS.en.md`. A new third-party model or other material needs its author and licence in `TERMS.cs.md`, `TERMS.en.md` and `README.md`.

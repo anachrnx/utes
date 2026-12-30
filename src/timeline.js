@@ -1,122 +1,122 @@
-// ---------- časová osa útesu: deterministické přehrání života útesu od prvního korálu
-// Jeden čas řídí věk (DNU), korály (KOR), ryby a hejna (RYBY, HEJNA, MUR) i stav ekosystému (EKO).
-// Prohlížení času nikdy nezapisuje do uloženého postupu v #hra; návrat do přítomnosti (i zavření stránky uprostřed) ho nechá nedotčený.
+// ---------- timeline of the reef: a deterministic playback of the life of the reef from the first coral
+// One time drives the age (DAYS), corals (CORALS), fish and schools (FISH, SCHOOLS, MORAY) and the state of the ecosystem (ECO).
+// Browsing time never writes into the saved progress in #game; going back to the present (even closing the page halfway) leaves it untouched.
 
-// Viditelné texty pohromadě kvůli pozdějšímu přesunu do src/texts.js (#68)
-const OSA_TEXTY = {
+// Visible texts together for a later move to src/texts.js (#68)
+const TIMELINE_TEXTS = {
   cs: {
-    oblast: 'Časová osa útesu',
-    prehrat: 'Přehrát život útesu',
-    pozastavit: 'Pozastavit přehrávání',
-    rychlost: 'Rychlost přehrávání',
-    posuvnik: 'Den života útesu',
-    den: (d) => `${Math.round(d)}. den`,
-    denHodnota: (d) => `${Math.round(d)}. den z ${OSA_MAX_DEN}`,
-    zpet: 'Teď',
-    zpetPopis: 'Vrátit se do přítomnosti',
-    zivy: 'Živě',
-    dnu: (n) => (n < 1 ? 'méně než den' : n == 1 ? '1 den' : n < 5 ? `${n} dny` : `${n} dní`),
-    zasahPopis: (nazev, den, dnu, sila) => `${nazev} · ${den}. den · ${dnu} · ${sila} %`,
-    udalost: {
-      koral: 'Nový korál',
-      prichod: 'Příchod druhu',
-      lov: 'Lov',
-      bourka: 'Bouřka',
-      cisteni: 'Čištění',
+    area: 'Časová osa útesu',
+    playLabel: 'Přehrát život útesu',
+    pauseLabel: 'Pozastavit přehrávání',
+    speed: 'Rychlost přehrávání',
+    slider: 'Den života útesu',
+    day: (d) => `${Math.round(d)}. den`,
+    dayValue: (d) => `${Math.round(d)}. den z ${TIMELINE_MAX_DAY}`,
+    back: 'Teď',
+    backText: 'Vrátit se do přítomnosti',
+    living: 'Živě',
+    daysOf: (n) => (n < 1 ? 'méně než den' : n == 1 ? '1 den' : n < 5 ? `${n} dny` : `${n} dní`),
+    disturbanceText: (title, day, daysOf, power) => `${title} · ${day}. den · ${daysOf} · ${power} %`,
+    event: {
+      coral: 'Nový korál',
+      arrival: 'Příchod druhu',
+      hunt: 'Lov',
+      thunderstorm: 'Bouřka',
+      cleaning: 'Čištění',
       host: 'Vzácný host',
-      nepor: 'Zátěž útesu',
-      obmena: 'Obměna korálů',
+      troublesome: 'Zátěž útesu',
+      turnover: 'Obměna korálů',
     },
-    druhy: {
-      sasanka: 'Sasanka',
-      drobna: 'Chromis',
-      modry: 'Bodlok pestrý',
-      klaun: 'Klaun očkatý',
+    kinds: {
+      anemone: 'Sasanka',
+      chromis: 'Chromis',
+      blueTang: 'Bodlok pestrý',
+      clownfish: 'Klaun očkatý',
       anthias: 'Anthias',
-      klipka: 'Zobec obecný',
-      bleskova: 'Hlubinné hejno',
-      perutyn: 'Perutýn',
-      cistic: 'Čistič',
-      kanic: 'Kanic',
-      murena: 'Muréna',
-      kranas: 'Kranas',
+      butterflyfish: 'Zobec obecný',
+      flashlight: 'Hlubinné hejno',
+      lionfish: 'Perutýn',
+      cleaner: 'Čistič',
+      grouper: 'Kanic',
+      moray: 'Muréna',
+      jack: 'Kranas',
     },
   },
   en: {
-    oblast: 'Reef timeline',
-    prehrat: 'Play reef life',
-    pozastavit: 'Pause playback',
-    rychlost: 'Playback speed',
-    posuvnik: 'Day of reef life',
-    den: (d) => `Day ${Math.round(d)}`,
-    denHodnota: (d) => `Day ${Math.round(d)} of ${OSA_MAX_DEN}`,
-    zpet: 'Now',
-    zpetPopis: 'Return to the present',
-    zivy: 'Live',
-    dnu: (n) => (n < 1 ? 'less than a day' : n == 1 ? '1 day' : `${n} days`),
-    zasahPopis: (nazev, den, dnu, sila) => `${nazev} · day ${den} · ${dnu} · ${sila}%`,
-    udalost: {
-      koral: 'New coral',
-      prichod: 'Species arrival',
-      lov: 'Hunt',
-      bourka: 'Storm',
-      cisteni: 'Cleaning',
+    area: 'Reef timeline',
+    playLabel: 'Play reef life',
+    pauseLabel: 'Pause playback',
+    speed: 'Playback speed',
+    slider: 'Day of reef life',
+    day: (d) => `Day ${Math.round(d)}`,
+    dayValue: (d) => `Day ${Math.round(d)} of ${TIMELINE_MAX_DAY}`,
+    back: 'Now',
+    backText: 'Return to the present',
+    living: 'Live',
+    daysOf: (n) => (n < 1 ? 'less than a day' : n == 1 ? '1 day' : `${n} days`),
+    disturbanceText: (title, day, daysOf, power) => `${title} · day ${day} · ${daysOf} · ${power}%`,
+    event: {
+      coral: 'New coral',
+      arrival: 'Species arrival',
+      hunt: 'Hunt',
+      thunderstorm: 'Storm',
+      cleaning: 'Cleaning',
       host: 'Rare visitor',
-      nepor: 'Reef stress',
-      obmena: 'Coral turnover',
+      troublesome: 'Reef stress',
+      turnover: 'Coral turnover',
     },
-    druhy: {
-      sasanka: 'Anemone',
-      drobna: 'Chromis',
-      modry: 'Blue tang',
-      klaun: 'Clownfish',
+    kinds: {
+      anemone: 'Anemone',
+      chromis: 'Chromis',
+      blueTang: 'Blue tang',
+      clownfish: 'Clownfish',
       anthias: 'Anthias',
-      klipka: 'Butterflyfish',
-      bleskova: 'Deep school',
-      perutyn: 'Lionfish',
-      cistic: 'Cleaner wrasse',
-      kanic: 'Grouper',
-      murena: 'Moray eel',
-      kranas: 'Trevally',
+      butterflyfish: 'Butterflyfish',
+      flashlight: 'Deep school',
+      lionfish: 'Lionfish',
+      cleaner: 'Cleaner wrasse',
+      grouper: 'Grouper',
+      moray: 'Moray eel',
+      jack: 'Trevally',
     },
   },
 };
 
-const OSA_MAX_DEN = 800,
-  OSA_RYCHLOSTI = [0.5, 1, 2, 5, 15], // dní za vteřinu; 1× přehraje prvních 60 dní za minutu
-  OSA_BOURE = [45, 165, 340, 580],
-  OSA_PRICHOD_PAUZA = 0.36, // vteřin mezi příchody jednotlivých zvířat při 1×
-  OSA_KROK_UZLU = 5; // rozestup uložených záchytných dnů ekosystému
+const TIMELINE_MAX_DAY = 800,
+  TIMELINE_SPEEDS = [0.5, 1, 2, 5, 15], // days per second; 1× plays the first 60 days in a minute
+  TIMELINE_STORM = [45, 165, 340, 580],
+  TIMELINE_ARRIVAL_PAUSE = 0.36, // seconds between arrivals of animals at 1×
+  TIMELINE_NODE_STEP = 5; // spacing of the stored checkpoint days of the ecosystem
 
-// Jediné místo napojení na paralelní větve (#55 historie, #56 režim Výzkum a vyzkum-osa, #61 grafy, #68 texty)
-const OSA_NAPOJENI = {
-  jazyk: () => (typeof JAZYK == 'string' && OSA_TEXTY[JAZYK] ? JAZYK : 'cs'),
+// The only place linking to parallel branches (#55 history, #56 Research mode and research-timeline, #61 graphs, #68 texts)
+const TIMELINE_HOOKS = {
+  language: () => (typeof LANG == 'string' && TIMELINE_TEXTS[LANG] ? LANG : 'cs'),
   slot: () => {
-    const el = typeof document != 'undefined' && document.getElementById('vyzkum-osa');
+    const el = typeof document != 'undefined' && document.getElementById('research-timeline');
     return el && el.nodeType === 1 ? el : null;
   },
-  historie: (od, doo) => (typeof ekoHistorie == 'function' ? ekoHistorie(od, doo) : null),
-  oznam: (stav) => {
-    if (typeof panelObnov == 'function') panelObnov();
-    if (typeof vyzkumObnov == 'function') vyzkumObnov(stav);
-    for (const f of OSA.posluchaci)
+  history: (from, until) => (typeof ecoHistory == 'function' ? ecoHistory(from, until) : null),
+  announce: (state) => {
+    if (typeof panelRefresh == 'function') panelRefresh();
+    if (typeof researchRefresh == 'function') researchRefresh(state);
+    for (const f of TIMELINE.listeners)
       try {
-        f(stav);
+        f(state);
       } catch (e) {}
-    if (typeof CustomEvent == 'function') dispatchEvent(new CustomEvent('utes:den', { detail: stav }));
+    if (typeof CustomEvent == 'function') dispatchEvent(new CustomEvent('reef:day', { detail: state }));
   },
-  vzorky: (od = 0, doo = OSA.den) => osaVzorkyDo(od, doo),
+  samples: (from = 0, until = TIMELINE.day) => timelineSamplesTo(from, until),
 };
 
-const osaText = (k) => {
-  const j = OSA_NAPOJENI.jazyk();
-  return (OSA_TEXTY[j] || OSA_TEXTY.cs)[k];
+const timelineText = (k) => {
+  const j = TIMELINE_HOOKS.language();
+  return (TIMELINE_TEXTS[j] || TIMELINE_TEXTS.cs)[k];
 };
 
-// ---------- deterministický stav ekosystému pro libovolný den 0..800
-const OSA_UZLY = [];
+// ---------- deterministic state of the ecosystem for any day 0..800
+const TIMELINE_NODES = [];
 
-const osaKlonEko = (e) => ({
+const timelineCloneEco = (e) => ({
   ...e,
   r: [...e.r],
   sp: e.sp.map((q) => [...q]),
@@ -124,11 +124,11 @@ const osaKlonEko = (e) => ({
   sn: [...e.sn],
   st: [...e.st],
   n: { ...e.n },
-  jz: e.jz.map((q) => [...q]),
+  scar: e.scar.map((q) => [...q]),
 });
 
-const osaEkoZacatek = () => ({
-  ...EKO0(),
+const timelineEcoStart = () => ({
+  ...ECO0(),
   z: 0.42,
   p: 0.34,
   r: Array(12).fill(0.24),
@@ -136,70 +136,70 @@ const osaEkoZacatek = () => ({
   s: 0.62,
   a: 0.55,
   h: 0.58,
-  kal: 0.04,
-  pe: 1,
-  zp: 0,
-  n: { c: 0.35, a: 0.25, h: 0.25, b: 0.45, kan: 0.15, per: 0.15, mur: 0.15, kra: 0.15 },
+  turbidity: 0.04,
+  care: 1,
+  neglect: 0,
+  n: { c: 0.35, a: 0.25, h: 0.25, b: 0.45, groupers: 0.15, lionfishes: 0.15, morays: 0.15, jacks: 0.15 },
 });
 
-function osaVstupProDen(den) {
-  let bour = 0;
-  for (let i = 0; i < OSA_BOURE.length; i++) {
-    const d = Math.abs(den - OSA_BOURE[i]);
+function timelineInputForDay(day) {
+  let storminess = 0;
+  for (let i = 0; i < TIMELINE_STORM.length; i++) {
+    const d = Math.abs(day - TIMELINE_STORM[i]);
     if (d < 2) {
       const q = 1 - d / 2;
-      bour = Math.max(bour, 0.85 * q * q);
+      storminess = Math.max(storminess, 0.85 * q * q);
     }
   }
   return {
-    sv: 0.85 - 0.5 * bour,
-    bour,
-    klaun: den >= 6,
-    zive: false,
-    des: bour > 0.35 ? (bour - 0.35) * 1.1 : 0,
-    rok: Math.cos((den / 365) * 2 * Math.PI - 0.4),
-    den,
-    stin: -1,
+    sv: 0.85 - 0.5 * storminess,
+    storminess,
+    clownfish: day >= 6,
+    live: false,
+    des: storminess > 0.35 ? (storminess - 0.35) * 1.1 : 0,
+    year: Math.cos((day / 365) * 2 * Math.PI - 0.4),
+    day,
+    shadowAt: -1,
   };
 }
 
-function osaPosunEko(e, od, doo) {
-  let t = od;
-  while (t < doo - 1e-6) {
-    const krok = Math.min(0.5, doo - t);
-    // pravidelná péče udrží útes při životě, ale nechá projevit růst, dravce, sezónu i bouřky
-    e.pe = Math.max(e.pe, 0.72);
+function timelineAdvanceEco(e, from, until) {
+  let t = from;
+  while (t < until - 1e-6) {
+    const step = Math.min(0.5, until - t);
+    // regular care keeps the reef alive but lets growth, predators, the season and storms show
+    e.care = Math.max(e.care, 0.72);
     e.s = Math.max(e.s, 0.64);
-    ekoKrok(e, osaVstupProDen(t + krok * 0.5), krok);
-    t += krok;
+    ecoStep(e, timelineInputForDay(t + step * 0.5), step);
+    t += step;
   }
   return e;
 }
 
-function osaEkoProDen(den) {
-  const d = mez(0, OSA_MAX_DEN, +den || 0),
-    u = Math.floor(d / OSA_KROK_UZLU);
-  if (!OSA_UZLY.length) OSA_UZLY[0] = osaEkoZacatek();
-  for (let i = OSA_UZLY.length; i <= u; i++) {
-    const e = osaKlonEko(OSA_UZLY[i - 1]);
-    osaPosunEko(e, (i - 1) * OSA_KROK_UZLU, i * OSA_KROK_UZLU);
-    OSA_UZLY[i] = e;
+function timelineEcoForDay(day) {
+  const d = clampTo(0, TIMELINE_MAX_DAY, +day || 0),
+    u = Math.floor(d / TIMELINE_NODE_STEP);
+  if (!TIMELINE_NODES.length) TIMELINE_NODES[0] = timelineEcoStart();
+  for (let i = TIMELINE_NODES.length; i <= u; i++) {
+    const e = timelineCloneEco(TIMELINE_NODES[i - 1]);
+    timelineAdvanceEco(e, (i - 1) * TIMELINE_NODE_STEP, i * TIMELINE_NODE_STEP);
+    TIMELINE_NODES[i] = e;
   }
-  const e = osaKlonEko(OSA_UZLY[u]);
-  osaPosunEko(e, u * OSA_KROK_UZLU, d);
-  // pokud už existuje živá historie (#55) se vzorkem přesně pro tento den v #hra, lze ji číst přes OSA_NAPOJENI.vzorky
+  const e = timelineCloneEco(TIMELINE_NODES[u]);
+  timelineAdvanceEco(e, u * TIMELINE_NODE_STEP, d);
+  // if there already is a live history (#55) with a sample exactly for this day in #game, it can be read through TIMELINE_HOOKS
   return e;
 }
 
-const OSA_VZORKY_CACHE = { od: null, doo: null, vzorky: null };
-function osaVzorkyDo(od = 0, doo = OSA.den) {
-  const a = Math.max(0, Math.floor(+od || 0)),
-    b = Math.min(OSA_MAX_DEN, Math.ceil(+doo || 0));
-  if (OSA_VZORKY_CACHE.od === a && OSA_VZORKY_CACHE.doo === b && OSA_VZORKY_CACHE.vzorky) return OSA_VZORKY_CACHE.vzorky;
-  const krok = Math.max(1, Math.ceil((b - a) / 80)),
+const TIMELINE_SAMPLE_CACHE = { from: null, until: null, samples: null };
+function timelineSamplesTo(from = 0, until = TIMELINE.day) {
+  const a = Math.max(0, Math.floor(+from || 0)),
+    b = Math.min(TIMELINE_MAX_DAY, Math.ceil(+until || 0));
+  if (TIMELINE_SAMPLE_CACHE.from === a && TIMELINE_SAMPLE_CACHE.until === b && TIMELINE_SAMPLE_CACHE.samples) return TIMELINE_SAMPLE_CACHE.samples;
+  const step = Math.max(1, Math.ceil((b - a) / 80)),
     out = [];
-  for (let d = a; d <= b; d += krok) {
-    const e = osaEkoProDen(d);
+  for (let d = a; d <= b; d += step) {
+    const e = timelineEcoForDay(d);
     out.push([
       d,
       e.z,
@@ -207,149 +207,149 @@ function osaVzorkyDo(od = 0, doo = OSA.den) {
       e.k,
       e.a,
       e.h,
-      e.kal,
-      e.zp,
-      ekoRas(e),
+      e.turbidity,
+      e.neglect,
+      ecoAlgae(e),
       e.n.c,
       e.n.a,
       e.n.h,
       e.n.b,
-      e.n.kan,
-      e.n.per,
-      e.n.mur,
-      e.n.kra,
+      e.n.groupers,
+      e.n.lionfishes,
+      e.n.morays,
+      e.n.jacks,
       e.s,
       e.hl,
     ]);
   }
-  OSA_VZORKY_CACHE.od = a;
-  OSA_VZORKY_CACHE.doo = b;
-  OSA_VZORKY_CACHE.vzorky = out;
+  TIMELINE_SAMPLE_CACHE.from = a;
+  TIMELINE_SAMPLE_CACHE.until = b;
+  TIMELINE_SAMPLE_CACHE.samples = out;
   return out;
 }
 
-// ---------- deterministický seznam zvířat pro libovolný den (odpovídá osazeni() + dravciOsad())
-const osaSemeno = (den, sul = 0) => {
-  const k = Math.round(den * 100) + 1;
-  let h = (Math.imul(k ^ 0x5f356495, 2654435761) ^ Math.imul((sul + 1) ^ 0x27d4eb2d, 2246822519)) >>> 0;
+// ---------- deterministic list of animals for any day (matches settling() + populatePredators())
+const timelineSeed = (day, salt = 0) => {
+  const k = Math.round(day * 100) + 1;
+  let h = (Math.imul(k ^ 0x5f356495, 2654435761) ^ Math.imul((salt + 1) ^ 0x27d4eb2d, 2246822519)) >>> 0;
   h = (h ^ (h >>> 15)) >>> 0;
   h = Math.imul(h, 0x85ebca6b) >>> 0;
   h = (h ^ (h >>> 13)) >>> 0;
   return (h % 2147483646) + 1;
 };
 
-const osaKusu = (den, od, a, b) => Math.round(a + (b - a) * Math.sqrt(mez(0, 1, (den - od) / (OSA_MAX_DEN - od))));
+const fragmentAxis = (day, from, a, b) => Math.round(a + (b - a) * Math.sqrt(clampTo(0, 1, (day - from) / (TIMELINE_MAX_DAY - from))));
 
-// pořadí příchodu jednotlivých ryb a dravců na útes
-const OSA_RYBY_PLAN = [
-  { id: 'zluty:0', od: 0, j: 'zluty', o: () => ({ pasmo: [-46, 26], p: [-26, 6, 12] }) },
-  { id: 'modry:0', od: 3, j: 'modry', o: () => ({ pasmo: [-78, 18], rych: 6.2, p: [-34, -20, 6] }) },
-  { id: 'klaun:0', od: 6, j: 'klaun', o: () => ({ doma: 1, rych: 4.4 }) },
-  { id: 'klaun:1', od: 6, j: 'klaun', o: () => ({ doma: 1, k: 0.8, rych: 4.8 }) },
-  { id: 'klipka:0', od: 10, j: 'klipka', o: () => ({ pasmo: [-100, -8], rych: 3.2, p: [-20, -60, 12] }) },
+// the order in which fish and predators arrive on the reef
+const TIMELINE_FISH_PLAN = [
+  { id: 'yellowTang:0', from: 0, j: 'yellowTang', o: () => ({ bandRange: [-46, 26], p: [-26, 6, 12] }) },
+  { id: 'blueTang:0', from: 3, j: 'blueTang', o: () => ({ bandRange: [-78, 18], rate: 6.2, p: [-34, -20, 6] }) },
+  { id: 'clownfish:0', from: 6, j: 'clownfish', o: () => ({ atHome: 1, rate: 4.4 }) },
+  { id: 'clownfish:1', from: 6, j: 'clownfish', o: () => ({ atHome: 1, k: 0.8, rate: 4.8 }) },
+  { id: 'butterflyfish:0', from: 10, j: 'butterflyfish', o: () => ({ bandRange: [-100, -8], rate: 3.2, p: [-20, -60, 12] }) },
   {
-    id: 'perutyn:0',
-    od: 16,
-    j: 'perutyn',
-    drav: 1,
-    o: () => ({ drav: 1, pasmo: [-46, 6], rych: 3.4, p: [-22, -16, 14], k: 0.95 }),
+    id: 'lionfish:0',
+    from: 16,
+    j: 'lionfish',
+    predatory: 1,
+    o: () => ({ predatory: 1, bandRange: [-46, 6], rate: 3.4, p: [-22, -16, 14], k: 0.95 }),
   },
   {
-    id: 'cistic:0',
-    od: 18,
-    j: 'cistic',
-    vyz: () => !!STAN,
-    o: () => ({ cist: 1, rych: 5, pasmo: [-40, 10], p: STAN.p.map((v, i) => v + STAN.n[i] * 6) }),
+    id: 'cleaner:0',
+    from: 18,
+    j: 'cleaner',
+    research: () => !!STATIONS,
+    o: () => ({ cleaned: 1, rate: 5, bandRange: [-40, 10], p: STATIONS.p.map((v, i) => v + STATIONS.n[i] * 6) }),
   },
-  { id: 'kanic:0', od: 20, j: 'kanic', drav: 1, o: () => ({ drav: 1, pasmo: [-40, 8], rych: 5, p: [-24, -4, 16] }) },
+  { id: 'grouper:0', from: 20, j: 'grouper', predatory: 1, o: () => ({ predatory: 1, bandRange: [-40, 8], rate: 5, p: [-24, -4, 16] }) },
   {
-    id: 'kranas:0',
-    od: 34,
-    j: 'kranas',
-    drav: 1,
-    o: () => ({ drav: 1, pasmo: [-90, 20], rych: 14, mimo: true, p: [-100, 0, -40], pt: 60 + rn() * 60 }),
+    id: 'jack:0',
+    from: 34,
+    j: 'jack',
+    predatory: 1,
+    o: () => ({ predatory: 1, bandRange: [-90, 20], rate: 14, outside: true, p: [-100, 0, -40], pt: 60 + rn() * 60 }),
   },
-  { id: 'zluty:1', od: 120, j: 'zluty', o: () => ({ pasmo: [-70, 10], k: 0.86, p: [-30, -34, 10] }) },
+  { id: 'yellowTang:1', from: 120, j: 'yellowTang', o: () => ({ bandRange: [-70, 10], k: 0.86, p: [-30, -34, 10] }) },
   {
-    id: 'klaun:2',
-    od: 160,
-    j: 'klaun',
-    mladeK: (d) => 0.42 + 0.3 * ss(160, 260, d),
-    o: (d) => ({ doma: 1, k: 0.42 + 0.3 * ss(160, 260, d), rych: 5 }),
+    id: 'clownfish:2',
+    from: 160,
+    j: 'clownfish',
+    juvenileK: (d) => 0.42 + 0.3 * ss(160, 260, d),
+    o: (d) => ({ atHome: 1, k: 0.42 + 0.3 * ss(160, 260, d), rate: 5 }),
   },
-  { id: 'klipka:1', od: 200, j: 'klipka', o: () => ({ pasmo: [-110, -30], rych: 3.1, k: 0.92, p: [-16, -70, 12] }) },
+  { id: 'butterflyfish:1', from: 200, j: 'butterflyfish', o: () => ({ bandRange: [-110, -30], rate: 3.1, k: 0.92, p: [-16, -70, 12] }) },
   {
-    id: 'perutyn:1',
-    od: 260,
-    j: 'perutyn',
-    drav: 1,
-    o: () => ({ drav: 1, pasmo: [-104, -58], rych: 3.2, p: [-20, -80, 10], k: 0.85, druhy: 1 }),
+    id: 'lionfish:1',
+    from: 260,
+    j: 'lionfish',
+    predatory: 1,
+    o: () => ({ predatory: 1, bandRange: [-104, -58], rate: 3.2, p: [-20, -80, 10], k: 0.85, kinds: 1 }),
   },
-  { id: 'modry:1', od: 300, j: 'modry', o: () => ({ pasmo: [-90, 6], k: 0.85, rych: 6.4, p: [-36, -50, 6] }) },
+  { id: 'blueTang:1', from: 300, j: 'blueTang', o: () => ({ bandRange: [-90, 6], k: 0.85, rate: 6.4, p: [-36, -50, 6] }) },
   {
-    id: 'kanic:1',
-    od: 400,
-    j: 'kanic',
-    drav: 1,
-    o: () => ({ drav: 1, pasmo: [-96, -44], rych: 4.8, p: [-22, -66, 12], k: 0.82, druhy: 1 }),
-  },
-  {
-    id: 'klaun:3',
-    od: 420,
-    j: 'klaun',
-    mladeK: (d) => 0.4 + 0.3 * ss(420, 520, d),
-    o: (d) => ({ doma: 1, k: 0.4 + 0.3 * ss(420, 520, d), rych: 5.2 }),
+    id: 'grouper:1',
+    from: 400,
+    j: 'grouper',
+    predatory: 1,
+    o: () => ({ predatory: 1, bandRange: [-96, -44], rate: 4.8, p: [-22, -66, 12], k: 0.82, kinds: 1 }),
   },
   {
-    id: 'kranas:1',
-    od: 520,
-    j: 'kranas',
-    drav: 1,
-    o: () => ({ drav: 1, pasmo: [-90, 20], rych: 14, mimo: true, k: 0.9, druhy: 1, p: [-104, 4, -44], pt: 60 }),
+    id: 'clownfish:3',
+    from: 420,
+    j: 'clownfish',
+    juvenileK: (d) => 0.4 + 0.3 * ss(420, 520, d),
+    o: (d) => ({ atHome: 1, k: 0.4 + 0.3 * ss(420, 520, d), rate: 5.2 }),
+  },
+  {
+    id: 'jack:1',
+    from: 520,
+    j: 'jack',
+    predatory: 1,
+    o: () => ({ predatory: 1, bandRange: [-90, 20], rate: 14, outside: true, k: 0.9, kinds: 1, p: [-104, 4, -44], pt: 60 }),
   },
 ];
 
-const OSA_HEJNA_PLAN = [
+const TIMELINE_SCHOOL_PLAN = [
   {
-    j: 'drobna',
-    od: 2,
+    j: 'chromis',
+    from: 2,
     a: 8,
     b: 22,
     e: 'c',
-    o: () => ({ c: [-30, 14, -14], R: [15, 7, 9], rych: 6.5, pasmo: [-14, 26] }),
+    o: () => ({ c: [-30, 14, -14], R: [15, 7, 9], rate: 6.5, bandRange: [-14, 26] }),
   },
   {
     j: 'anthias',
-    od: 8,
+    from: 8,
     a: 4,
     b: 11,
     e: 'a',
-    o: () => ({ c: [-14, -6, 4], R: [11, 6, 7], rych: 6, pasmo: [-46, 8], od: 60 }),
+    o: () => ({ c: [-14, -6, 4], R: [11, 6, 7], rate: 6, bandRange: [-46, 8], from: 60 }),
   },
   {
-    j: 'bleskova',
-    od: 14,
+    j: 'flashlight',
+    from: 14,
     a: 6,
     b: 16,
     e: 'h',
-    o: () => ({ c: [-10, -104, -6], R: [17, 8, 10], rych: 6, pasmo: [-128, -92], hlub: true }),
+    o: () => ({ c: [-10, -104, -6], R: [17, 8, 10], rate: 6, bandRange: [-128, -92], deepColor: true }),
   },
 ];
 
-// deterministické stanoviště dravce: nezávisí na poloze kamery ani viditelnosti
-function osaStanoviste(F) {
-  if (!ANK || !ANK.length) return null;
+// deterministic post of a predator: it does not depend on the camera position or visibility
+function timelineSpot(F) {
+  if (!REEF_DETAILS || !REEF_DETAILS.length) return null;
   let b = null,
     bs = -1e9;
   for (let i = 0; i < 200; i++) {
-    const a = ANK[(rn() * ANK.length) | 0];
-    if (a.p[1] < F.pasmo[0] || a.p[1] > F.pasmo[1] || a.p[2] < -20 || a.n[2] < 0 || Math.abs(a.p[0] + 2) > 20) continue;
-    const p = posun(a.p, a.n, F.dl * 0.75),
-      o = odstup(...p);
-    if (o < F.dl * 0.45 || o > F.dl * 1.2 || (SAS && SAS.v && vzdal(p, SAS.p) < 15 + F.dl)) continue;
-    if (STAN && vzdal(p, STAN.p) < 12 + F.dl * 0.5) continue;
-    if (RYBY.some((G) => G !== F && G.drav && G.sta && vzdal(p, G.sta.p) < 26)) continue;
-    const l = vzdal(p, F.p),
+    const a = REEF_DETAILS[(rn() * REEF_DETAILS.length) | 0];
+    if (a.p[1] < F.bandRange[0] || a.p[1] > F.bandRange[1] || a.p[2] < -20 || a.n[2] < 0 || Math.abs(a.p[0] + 2) > 20) continue;
+    const p = addScaled(a.p, a.n, F.len * 0.75),
+      o = clearance(...p);
+    if (o < F.len * 0.45 || o > F.len * 1.2 || (ANEMONE && ANEMONE.v && dist(p, ANEMONE.p) < 15 + F.len)) continue;
+    if (STATIONS && dist(p, STATIONS.p) < 12 + F.len * 0.5) continue;
+    if (FISH.some((G) => G !== F && G.predatory && G.headTurn && dist(p, G.headTurn.p) < 26)) continue;
+    const l = dist(p, F.p),
       s = -a.O * 0.5 - Math.abs(l - 24) * 0.012 + rn() * 0.5;
     if (s > bs) {
       bs = s;
@@ -360,807 +360,807 @@ function osaStanoviste(F) {
   return { p: b, yaw: b[0] > -2 ? 2.9 + rn() * 0.2 : rn() < 0.5 ? 0.15 + rn() * 0.2 : 2.9 };
 }
 
-function osaVytvorRybu(pol, den, prichod) {
-  const F = nova(pol.j, { ...pol.o(den), osaId: pol.id });
-  if (F.doma && SAS) {
-    const cil = [SAS.p[0] + rn() * 4 - 2, SAS.p[1] + 9 + rn() * 3, SAS.p[2] + 4];
-    if (prichod) {
-      F.p = [SAS.p[0] - 28, SAS.p[1] + 10, SAS.p[2] + 8];
+function timelineCreateFish(plan, day, arrival) {
+  const F = addFish(plan.j, { ...plan.o(day), timelineId: plan.id });
+  if (F.atHome && ANEMONE) {
+    const target = [ANEMONE.p[0] + rn() * 4 - 2, ANEMONE.p[1] + 9 + rn() * 3, ANEMONE.p[2] + 4];
+    if (arrival) {
+      F.p = [ANEMONE.p[0] - 28, ANEMONE.p[1] + 10, ANEMONE.p[2] + 8];
       F.f = [1, 0, 0];
-      F.cil = cil;
-    } else F.p = cil;
-  } else if (F.drav && !F.mimo) {
-    const s = osaStanoviste(F);
+      F.target = target;
+    } else F.p = target;
+  } else if (F.predatory && !F.outside) {
+    const s = timelineSpot(F);
     if (s) {
-      F.sta = s;
-      if (prichod) {
+      F.headTurn = s;
+      if (arrival) {
         F.p = [-68, s.p[1], Math.max(8, s.p[2])];
         F.f = [1, 0, 0];
-        priprav(F);
+        prepareFish(F);
       } else {
         F.p = [...s.p];
-        priprav(F);
+        prepareFish(F);
         F.yaw = F.vy = s.yaw;
       }
     }
-  } else if (prichod && !F.mimo) {
-    const cil = [...F.p];
-    F.p = [-68, cil[1], Math.max(8, cil[2])];
+  } else if (arrival && !F.outside) {
+    const target = [...F.p];
+    F.p = [-68, target[1], Math.max(8, target[2])];
     F.f = [1, 0, 0];
-    F.cil = cil;
-    priprav(F);
+    F.target = target;
+    prepareFish(F);
   }
   return F;
 }
 
-function osaVytvorHejno(pl, den, kolik) {
-  const m = osaKusu(den, pl.od, pl.a, pl.b),
+function timelineCreateSchool(pl, day, howMany) {
+  const m = fragmentAxis(day, pl.from, pl.a, pl.b),
     o = pl.o();
-  o.c = volno(o.c, o.R[1] + 3);
+  o.c = freeSpace(o.c, o.R[1] + 3);
   const h = { j: pl.j, M: m, c: [...o.c], w: null, t: 0, ...o, F: [] };
-  for (let i = 0; i < kolik; i++) {
-    const F = hejnuNova(h, pl.j == 'anthias' && !i ? 'anthiasM' : pl.j);
-    F.por = (F.fz * 7.31) % 1;
+  for (let i = 0; i < howMany; i++) {
+    const F = schoolAdd(h, pl.j == 'anthias' && !i ? 'anthiasM' : pl.j);
+    F.rank = (F.fz * 7.31) % 1;
     h.F.push(F);
   }
   return h;
 }
 
-// ---------- stav časové osy a ochrana uloženého postupu v #hra
-const OSA = {
-  prohlizi: false, // true při prohlížení nebo přehrávání; blokuje jakýkoli zápis do #hra
-  prehrava: false,
-  den: DNU,
-  vykreslenDen: DNU,
-  rychlost: 1,
-  pritomnost: null, // kompletní záloha živého útesu před vstupem do časové osy
-  prichodT: 0,
-  prekresT: 0,
-  snimekMs: 16.7,
-  adapt: 1, // zvětšuje krok při pomalém vykreslování (Duo), aby obraz necukal
-  tahne: false,
-  tahT: 0,
-  koren: null,
+// ---------- state of the timeline and protection of the saved progress in #game
+const TIMELINE = {
+  browsing: false, // true while browsing or playing; blocks any write into #game
+  isPlaying: false,
+  day: DAYS,
+  drawnDay: DAYS,
+  speed: 1,
+  presentTime: null, // a complete backup of the live reef before entering the timeline
+  arrivalT: 0,
+  redrawT: 0,
+  frameMs: 16.7,
+  adapt: 1, // makes the step larger when drawing is slow (Duo) so that the picture does not stutter
+  pulls: false,
+  dragT: 0,
+  root: null,
   ui: null,
-  posledniDenUi: -1,
-  posledniJevUi: '',
-  hledaniSlotuT: 0,
-  posluchaci: [],
+  lastUiDay: -1,
+  lastUiEvent: '',
+  slotSearchT: 0,
+  listeners: [],
 };
 
-const osaProhlizi = () => OSA.prohlizi;
+const timelineBrowsing = () => TIMELINE.browsing;
 
-function osaZalohujPritomnost() {
-  if (OSA.pritomnost) return;
-  OSA.pritomnost = {
+function timelineBackupPresent() {
+  if (TIMELINE.presentTime) return;
+  TIMELINE.presentTime = {
     st: JSON.parse(JSON.stringify(ST)),
-    dnu: DNU,
-    eko: osaKlonEko(EKO),
-    ekoRych,
-    rozd: ROZD,
-    poc: { ...POC },
-    bour: BOUR,
-    uvod: UVOD,
-    ukaz: UKAZ,
+    daysOf: DAYS,
+    eco: timelineCloneEco(ECO),
+    ecoSpeed,
+    timeShift: TIME_SHIFT,
+    weather: { ...WEATHER },
+    storminess: STORM,
+    intro: INTRO,
+    show: SHOWCASE,
     sr: sR,
-    korDelka: KOR.length,
-    ryby: RYBY.slice(),
-    hejna: HEJNA.slice(),
-    mur: MUR,
-    lov: LOV,
-    kli: KLI,
-    akce: AKCE,
-    chci: CHCI,
+    coralLength: CORALS.length,
+    fishes: FISH.slice(),
+    schools: SCHOOLS.slice(),
+    morays: MORAY,
+    hunt: HUNT,
+    calmState: CALM,
+    action: ACTION,
+    wanted: WANTED,
     host: HOST,
-    hostKdy,
-    hostKdo,
-    hostZapsat,
-    nepo: NEPO,
-    zrna: ZRNA.slice(),
+    hostWhen,
+    hostWho,
+    hostRecord,
+    trouble: TROUBLE,
+    grains: FOOD_GRAINS.slice(),
   };
-  OSA.prohlizi = true;
+  TIMELINE.browsing = true;
 }
 
-// návrat do přítomnosti jedním klepnutím: obnoví přesně živý stav útesu i ST před prohlížením
-function osaNavrat() {
-  OSA.prehrava = false;
-  if (!OSA.pritomnost) {
-    OSA.prohlizi = false;
-    osaObnovUi(true);
+// back to the present with one tap: restores exactly the live state of the reef and ST from before browsing
+function timelineReturn() {
+  TIMELINE.isPlaying = false;
+  if (!TIMELINE.presentTime) {
+    TIMELINE.browsing = false;
+    timelineRefreshUi(true);
     return false;
   }
-  const z = OSA.pritomnost;
-  OSA.pritomnost = null;
-  OSA.prohlizi = false;
+  const z = TIMELINE.presentTime;
+  TIMELINE.presentTime = null;
+  TIMELINE.browsing = false;
   for (const k in ST) delete ST[k];
   Object.assign(ST, z.st);
-  DNU = z.dnu;
-  EKO = z.eko;
-  ekoRych = z.ekoRych;
-  ROZD = z.rozd;
-  POC = z.poc;
-  BOUR = z.bour;
-  UVOD = z.uvod;
-  UKAZ = z.ukaz;
+  DAYS = z.daysOf;
+  ECO = z.eco;
+  ecoSpeed = z.ecoSpeed;
+  TIME_SHIFT = z.timeShift;
+  WEATHER = z.weather;
+  STORM = z.storminess;
+  INTRO = z.intro;
+  SHOWCASE = z.show;
   sR = z.sr;
-  if (KOR.length > z.korDelka) KOR.length = z.korDelka;
-  rust();
-  KUL = KOUL();
-  cervDen = -1;
-  if (typeof cervUmisti == 'function') cervUmisti();
-  koliM = '';
-  RYBY.length = 0;
-  RYBY.push(...z.ryby);
-  HEJNA.length = 0;
-  HEJNA.push(...z.hejna);
-  MUR = z.mur;
-  LOV = z.lov;
-  KLI = z.kli;
-  AKCE = z.akce;
-  CHCI = z.chci;
+  if (CORALS.length > z.coralLength) CORALS.length = z.coralLength;
+  growth();
+  COLLISION_FIELD = GET_COLLISION_FIELD();
+  wormDay = -1;
+  if (typeof placeWorm == 'function') placeWorm();
+  colliderMatrix = '';
+  FISH.length = 0;
+  FISH.push(...z.fishes);
+  SCHOOLS.length = 0;
+  SCHOOLS.push(...z.schools);
+  MORAY = z.morays;
+  HUNT = z.hunt;
+  CALM = z.calmState;
+  ACTION = z.action;
+  WANTED = z.wanted;
   HOST = z.host;
-  hostKdy = z.hostKdy;
-  hostKdo = z.hostKdo;
-  hostZapsat = z.hostZapsat;
-  NEPO = z.nepo;
-  ZRNA.length = 0;
-  ZRNA.push(...z.zrna);
-  EKV = ekoVid();
-  JIZVY = EKV.jz;
-  OSA.den = DNU;
-  OSA.vykreslenDen = DNU;
-  if (typeof zadej == 'function') zadej(Ld, 0.35);
-  if (!H.has('stav') && typeof noveSvetlo == 'function') noveSvetlo(0.4);
-  osaObnovUi(true);
-  OSA_NAPOJENI.oznam(osaStav());
+  hostWhen = z.hostWhen;
+  hostWho = z.hostWho;
+  hostRecord = z.hostRecord;
+  TROUBLE = z.trouble;
+  FOOD_GRAINS.length = 0;
+  FOOD_GRAINS.push(...z.grains);
+  ECO_VIEW = ecoSnapshot();
+  SCARS = ECO_VIEW.scar;
+  TIMELINE.day = DAYS;
+  TIMELINE.drawnDay = DAYS;
+  if (typeof submitDraw == 'function') submitDraw(Ld, 0.35);
+  if (!H.has('state') && typeof newLight == 'function') newLight(0.4);
+  timelineRefreshUi(true);
+  TIMELINE_HOOKS.announce(timelineState());
   return true;
 }
 
-// ---------- hlavní funkce: nastaví celý útes na zadaný den
-// plynule: false (výchozí) = deterministický skok pro tahání posuvníkem a testy (stejný den -> stejný útes)
-// plynule: true = přehrání dopředu bez mazání ryb, zvířata připlouvají po jednom
-function utesNaDen(den, volby = {}) {
-  const cil = mez(0, OSA_MAX_DEN, Math.round((+den || 0) * 100) / 100),
-    plynule = !!volby.plynule,
-    bezPrekresleni = !!volby.bezPrekresleni;
-  if (!OSA.prohlizi) osaZalohujPritomnost();
+// ---------- main function: sets the whole reef to the given day
+// smoothly: false (default) = a deterministic jump for dragging the slider and tests (same day -> same reef)
+// smoothly: true = playing forward without deleting fish, animals arrive one by one
+function reefToDay(day, choices = {}) {
+  const target = clampTo(0, TIMELINE_MAX_DAY, Math.round((+day || 0) * 100) / 100),
+    smoothly = !!choices.smoothly,
+    withoutRedraw = !!choices.withoutRedraw;
+  if (!TIMELINE.browsing) timelineBackupPresent();
 
-  // deterministická podoba korálů a ekosystému
-  if (OSA.pritomnost && KOR.length > OSA.pritomnost.korDelka) KOR.length = OSA.pritomnost.korDelka;
-  DNU = cil;
-  rust();
-  KUL = KOUL();
-  cervDen = -1;
-  if (typeof cervUmisti == 'function') cervUmisti();
-  koliM = '';
+  // deterministic look of corals and the ecosystem
+  if (TIMELINE.presentTime && CORALS.length > TIMELINE.presentTime.coralLength) CORALS.length = TIMELINE.presentTime.coralLength;
+  DAYS = target;
+  growth();
+  COLLISION_FIELD = GET_COLLISION_FIELD();
+  wormDay = -1;
+  if (typeof placeWorm == 'function') placeWorm();
+  colliderMatrix = '';
 
-  EKO = osaEkoProDen(cil);
-  EKV = ekoVid();
-  JIZVY = EKV.jz;
-  BOUR = osaVstupProDen(cil).bour;
-  UVOD = false;
-  UKAZ = null;
+  ECO = timelineEcoForDay(target);
+  ECO_VIEW = ecoSnapshot();
+  SCARS = ECO_VIEW.scar;
+  STORM = timelineInputForDay(target).storminess;
+  INTRO = false;
+  SHOWCASE = null;
 
-  if (!plynule) {
-    // deterministické osazení pro přesný den: nezávisí na předchozím stavu ani na poloze kamery
-    LOV = null;
-    KLI = null;
-    AKCE = null;
-    CHCI = null;
+  if (!smoothly) {
+    // deterministic population for an exact day: it does not depend on the previous state or the camera position
+    HUNT = null;
+    CALM = null;
+    ACTION = null;
+    WANTED = null;
     HOST = null;
-    NEPO = null;
-    ZRNA.length = 0;
-    RYBY.length = 0;
-    HEJNA.length = 0;
-    MUR = null;
+    TROUBLE = null;
+    FOOD_GRAINS.length = 0;
+    FISH.length = 0;
+    SCHOOLS.length = 0;
+    MORAY = null;
 
-    const puvodniSr = sR;
-    sR = osaSemeno(cil, 1);
-    if (!H.has('prehlidka')) {
-      for (let i = 0; i < OSA_RYBY_PLAN.length; i++) {
-        const pol = OSA_RYBY_PLAN[i];
-        if (cil < pol.od || (pol.vyz && !pol.vyz())) continue;
-        sR = osaSemeno(cil, 10 + i);
-        RYBY.push(osaVytvorRybu(pol, cil, false));
+    const originalSr = sR;
+    sR = timelineSeed(target, 1);
+    if (!H.has('tour')) {
+      for (let i = 0; i < TIMELINE_FISH_PLAN.length; i++) {
+        const plan = TIMELINE_FISH_PLAN[i];
+        if (target < plan.from || (plan.research && !plan.research())) continue;
+        sR = timelineSeed(target, 10 + i);
+        FISH.push(timelineCreateFish(plan, target, false));
       }
-      for (let i = 0; i < OSA_HEJNA_PLAN.length; i++) {
-        const pl = OSA_HEJNA_PLAN[i];
-        if (cil < pl.od) continue;
-        sR = osaSemeno(cil, 100 + i);
-        const m = osaKusu(cil, pl.od, pl.a, pl.b),
-          kolik = Math.max(3, Math.round(m * EKO.n[pl.e]));
-        HEJNA.push(osaVytvorHejno(pl, cil, kolik));
+      for (let i = 0; i < TIMELINE_SCHOOL_PLAN.length; i++) {
+        const pl = TIMELINE_SCHOOL_PLAN[i];
+        if (target < pl.from) continue;
+        sR = timelineSeed(target, 100 + i);
+        const m = fragmentAxis(target, pl.from, pl.a, pl.b),
+          howMany = Math.max(3, Math.round(m * ECO.n[pl.e]));
+        SCHOOLS.push(timelineCreateSchool(pl, target, howMany));
       }
-      if (cil >= 26 && DIRY.length) {
-        sR = osaSemeno(cil, 200);
-        MUR = murNova(0);
+      if (target >= 26 && HOLES.length) {
+        sR = timelineSeed(target, 200);
+        MORAY = morayNew(0);
       }
     }
-    sR = puvodniSr;
+    sR = originalSr;
   } else {
-    // dorůstání mláďat klaunů a aktualizace cílových počtů hejn bez mazání stávajících ryb
-    for (let i = 0; i < OSA_RYBY_PLAN.length; i++) {
-      const pol = OSA_RYBY_PLAN[i];
-      if (!pol.mladeK) continue;
-      const F = RYBY.find((r) => r.osaId == pol.id);
+    // young clownfish growing up and updating the target counts of schools without deleting existing fish
+    for (let i = 0; i < TIMELINE_FISH_PLAN.length; i++) {
+      const plan = TIMELINE_FISH_PLAN[i];
+      if (!plan.juvenileK) continue;
+      const F = FISH.find((r) => r.timelineId == plan.id);
       if (F) {
-        F.k = pol.mladeK(cil);
-        F.dl = 6.6 * F.d.vel * F.k;
+        F.k = plan.juvenileK(target);
+        F.len = 6.6 * F.d.sizeF * F.k;
       }
     }
-    for (let i = 0; i < OSA_HEJNA_PLAN.length; i++) {
-      const pl = OSA_HEJNA_PLAN[i],
-        h = HEJNA.find((q) => q.j == pl.j);
-      if (h) h.M = osaKusu(cil, pl.od, pl.a, pl.b);
+    for (let i = 0; i < TIMELINE_SCHOOL_PLAN.length; i++) {
+      const pl = TIMELINE_SCHOOL_PLAN[i],
+        h = SCHOOLS.find((q) => q.j == pl.j);
+      if (h) h.M = fragmentAxis(target, pl.from, pl.a, pl.b);
     }
   }
 
-  if (!volby.zachovejCas) OSA.den = cil;
-  OSA.vykreslenDen = cil;
-  if (!bezPrekresleni && typeof zadej == 'function') {
-    const dur = volby.dur ?? (plynule ? 0.35 : 0.25);
-    zadej(Ld, dur);
-    if (!H.has('stav') && typeof noveSvetlo == 'function') noveSvetlo(dur + 0.1);
+  if (!choices.keepTime) TIMELINE.day = target;
+  TIMELINE.drawnDay = target;
+  if (!withoutRedraw && typeof submitDraw == 'function') {
+    const dur = choices.dur ?? (smoothly ? 0.35 : 0.25);
+    submitDraw(Ld, dur);
+    if (!H.has('state') && typeof newLight == 'function') newLight(dur + 0.1);
   }
-  osaObnovUi(false);
-  OSA_NAPOJENI.oznam(osaStav());
-  return osaStav();
+  timelineRefreshUi(false);
+  TIMELINE_HOOKS.announce(timelineState());
+  return timelineState();
 }
 
-// během přehrávání připlouvá nejvýš jedno nové zvíře najednou
-function osaDoplnZvirata(den, dt) {
-  if (H.has('prehlidka')) return false;
-  if ((OSA.prichodT -= dt) > 0) return false;
-  const pauza = OSA_PRICHOD_PAUZA / mez(0.5, 4, OSA.rychlost);
-  const puvodniSr = sR;
+// while playing at most one new animal arrives at a time
+function timelineFillAnimals(day, dt) {
+  if (H.has('tour')) return false;
+  if ((TIMELINE.arrivalT -= dt) > 0) return false;
+  const pause = TIMELINE_ARRIVAL_PAUSE / clampTo(0.5, 4, TIMELINE.speed);
+  const originalSr = sR;
 
-  // 1. jednotlivé ryby a dravci
-  for (let i = 0; i < OSA_RYBY_PLAN.length; i++) {
-    const pol = OSA_RYBY_PLAN[i];
-    if (den < pol.od || (pol.vyz && !pol.vyz())) continue;
-    if (RYBY.some((F) => F.osaId == pol.id)) continue;
-    sR = osaSemeno(pol.od, 10 + i);
-    const F = osaVytvorRybu(pol, den, true);
-    RYBY.push(F);
-    sR = puvodniSr;
-    OSA.prichodT = pauza;
+  // 1. single fish and predators
+  for (let i = 0; i < TIMELINE_FISH_PLAN.length; i++) {
+    const plan = TIMELINE_FISH_PLAN[i];
+    if (day < plan.from || (plan.research && !plan.research())) continue;
+    if (FISH.some((F) => F.timelineId == plan.id)) continue;
+    sR = timelineSeed(plan.from, 10 + i);
+    const F = timelineCreateFish(plan, day, true);
+    FISH.push(F);
+    sR = originalSr;
+    TIMELINE.arrivalT = pause;
     return true;
   }
 
-  // 2. muréna v díře
-  if (den >= 26 && !MUR && DIRY.length) {
-    sR = osaSemeno(26, 200);
-    MUR = murNova(0);
-    sR = puvodniSr;
-    OSA.prichodT = pauza;
+  // 2. the moray in its hole
+  if (day >= 26 && !MORAY && HOLES.length) {
+    sR = timelineSeed(26, 200);
+    MORAY = morayNew(0);
+    sR = originalSr;
+    TIMELINE.arrivalT = pause;
     return true;
   }
 
-  // 3. hejna: založit a pak připlouvat po jedné rybce z volné vody
-  for (let i = 0; i < OSA_HEJNA_PLAN.length; i++) {
-    const pl = OSA_HEJNA_PLAN[i];
-    if (den < pl.od) continue;
-    let h = HEJNA.find((q) => q.j == pl.j);
+  // 3. schools: found them and then let them arrive one fish at a time from open water
+  for (let i = 0; i < TIMELINE_SCHOOL_PLAN.length; i++) {
+    const pl = TIMELINE_SCHOOL_PLAN[i];
+    if (day < pl.from) continue;
+    let h = SCHOOLS.find((q) => q.j == pl.j);
     if (!h) {
-      sR = osaSemeno(pl.od, 100 + i);
-      h = osaVytvorHejno(pl, den, 0);
-      HEJNA.push(h);
+      sR = timelineSeed(pl.from, 100 + i);
+      h = timelineCreateSchool(pl, day, 0);
+      SCHOOLS.push(h);
     }
-    h.M = osaKusu(den, pl.od, pl.a, pl.b);
-    const cil = Math.max(3, Math.round(h.M * EKO.n[pl.e])),
-      zivych = h.F.filter((F) => !F.pryc).length;
-    if (zivych < cil) {
-      sR = osaSemeno(pl.od + zivych * 0.1, 300 + i * 31 + zivych);
-      const druhJ = pl.j == 'anthias' && !h.F.some((F) => F.n == 'anthiasM') ? 'anthiasM' : pl.j,
-        F = hejnuNova(h, druhJ);
+    h.M = fragmentAxis(day, pl.from, pl.a, pl.b);
+    const target = Math.max(3, Math.round(h.M * ECO.n[pl.e])),
+      livingCount = h.F.filter((F) => !F.gone).length;
+    if (livingCount < target) {
+      sR = timelineSeed(pl.from + livingCount * 0.1, 300 + i * 31 + livingCount);
+      const speciesJ = pl.j == 'anthias' && !h.F.some((F) => F.n == 'anthiasM') ? 'anthiasM' : pl.j,
+        F = schoolAdd(h, speciesJ);
       F.kc = F.k;
       F.k *= 0.55;
-      F.p = [-93, mez(-110, 20, h.c[1]), -40];
-      F.por = (F.fz * 7.31) % 1;
+      F.p = [-93, clampTo(-110, 20, h.c[1]), -40];
+      F.rank = (F.fz * 7.31) % 1;
       h.F.push(F);
-      sR = puvodniSr;
-      OSA.prichodT = pauza * 0.7;
+      sR = originalSr;
+      TIMELINE.arrivalT = pause * 0.7;
       return true;
     }
-    if (zivych > cil + 1 && !h.kryt) {
-      const F = h.F.filter((q) => !q.pryc && !tedLovi(q)).at(-1);
+    if (livingCount > target + 1 && !h.cover) {
+      const F = h.F.filter((q) => !q.gone && !huntsNow(q)).at(-1);
       if (F) {
-        F.pryc = true;
-        F.por = 9;
+        F.gone = true;
+        F.rank = 9;
       }
     }
   }
-  sR = puvodniSr;
+  sR = originalSr;
   return false;
 }
 
-// ---------- události pro značky na časové ose
-function osaUdalosti() {
-  const seznam = [],
-    pridano = new Set(),
-    pridej = (den, typ, popis, zdroj = 'utes') => {
-      const k = `${Math.round(den * 2)}:${typ}`;
-      if (pridano.has(k) || den < 0 || den > OSA_MAX_DEN) return;
-      pridano.add(k);
-      seznam.push({ den, typ, popis, zdroj });
+// ---------- events for the marks on the timeline
+function timelineEvents() {
+  const list = [],
+    wasAdded = new Set(),
+    add = (day, type, description, source = 'reef') => {
+      const k = `${Math.round(day * 2)}:${type}`;
+      if (wasAdded.has(k) || day < 0 || day > TIMELINE_MAX_DAY) return;
+      wasAdded.add(k);
+      list.push({ day, type, description, source });
     };
-  const jazyk = OSA_NAPOJENI.jazyk(),
-    zasT = typeof ZASAHY_TEXTY != 'undefined' ? ZASAHY_TEXTY[jazyk] || ZASAHY_TEXTY.cs : null;
-  const pridejZasah = (typ, start, delka, sila, zdroj = 'zasah') => {
-    if (!isFinite(start) || start < 0 || start > OSA_MAX_DEN) return;
-    if (seznam.some((x) => x.typ == 'zasah' && x.druh == typ && Math.abs(x.den - start) < 0.11)) return;
-    const tx = zasT && zasT.druhy && zasT.druhy[typ],
-      nazev = tx ? tx.nazev : typ,
-      delkaDni = Math.max(0, +delka || 0),
-      konec = Math.min(OSA_MAX_DEN, start + delkaDni),
-      silaPct = Math.round(Math.min(1, Math.max(0, +sila || 0)) * 100),
-      dnuTxt = zasT && typeof zasT.dnu == 'function' ? zasT.dnu(Math.round(delkaDni)) : osaText('dnu')(Math.round(delkaDni)),
-      popis = osaText('zasahPopis')(nazev, Math.round(start), dnuTxt, silaPct);
-    seznam.push({ den: start, typ: 'zasah', druh: typ, nazev, popis, zdroj, konec, delka: delkaDni, sila: silaPct });
+  const language = TIMELINE_HOOKS.language(),
+    disturbanceT = typeof DISTURBANCE_TEXTS != 'undefined' ? DISTURBANCE_TEXTS[language] || DISTURBANCE_TEXTS.cs : null;
+  const addDisturbance = (type, start, duration, power, source = 'disturbance') => {
+    if (!isFinite(start) || start < 0 || start > TIMELINE_MAX_DAY) return;
+    if (list.some((x) => x.type == 'disturbance' && x.species == type && Math.abs(x.day - start) < 0.11)) return;
+    const tx = disturbanceT && disturbanceT.kinds && disturbanceT.kinds[type],
+      title = tx ? tx.title : type,
+      daysLength = Math.max(0, +duration || 0),
+      end = Math.min(TIMELINE_MAX_DAY, start + daysLength),
+      powerPct = Math.round(Math.min(1, Math.max(0, +power || 0)) * 100),
+      daysText = disturbanceT && typeof disturbanceT.daysOf == 'function' ? disturbanceT.daysOf(Math.round(daysLength)) : timelineText('daysOf')(Math.round(daysLength)),
+      description = timelineText('disturbanceText')(title, Math.round(start), daysText, powerPct);
+    list.push({ day: start, type: 'disturbance', species: type, title, description, source, end, duration: daysLength, power: powerPct });
   };
 
-  // zásahy (#60) ze živého útesu i ze zálohy před vstupem do časové osy
-  for (const e of [typeof EKO != 'undefined' ? EKO : null, OSA.pritomnost && OSA.pritomnost.eko]) {
+  // disturbances (#60) from the live reef and from the backup before entering the timeline
+  for (const e of [typeof ECO != 'undefined' ? ECO : null, TIMELINE.presentTime && TIMELINE.presentTime.eco]) {
     if (!e) continue;
-    if (typeof zasahZnackyOsy == 'function') {
+    if (typeof disturbanceTimelineMarkers == 'function') {
       try {
-        for (const q of zasahZnackyOsy(e)) pridejZasah(q.typ, q.start, q.konec - q.start, q.sila, 'zasah');
+        for (const q of disturbanceTimelineMarkers(e)) addDisturbance(q.type, q.start, q.end - q.start, q.power, 'disturbance');
       } catch (x) {}
-    } else if (Array.isArray(e.zasLog)) {
-      for (const q of e.zasLog) pridejZasah(q.typ, q.start, q.delka, q.sila, 'zasah');
+    } else if (Array.isArray(e.disturbanceLog)) {
+      for (const q of e.disturbanceLog) addDisturbance(q.type, q.start, q.duration, q.power, 'disturbance');
     }
   }
 
-  // skutečné zaznamenané události z historie (#55), pokud je připojená
-  const h = OSA_NAPOJENI.historie(0, OSA_MAX_DEN);
-  if (h && Array.isArray(h.udalosti)) {
-    const mapa = {
-      lov: 'lov',
-      uloven: 'lov',
-      bourka: 'bourka',
-      koral: 'koral',
-      novyKoral: 'koral',
-      cisteni: 'cisteni',
+  // real recorded events from the history (#55) if it is connected
+  const h = TIMELINE_HOOKS.history(0, TIMELINE_MAX_DAY);
+  if (h && Array.isArray(h.events)) {
+    const shadowMap = {
+      hunt: 'hunt',
+      hunted: 'hunt',
+      thunderstorm: 'thunderstorm',
+      coral: 'coral',
+      newCoral: 'coral',
+      cleaning: 'cleaning',
       host: 'host',
-      zelva: 'host',
+      turtle: 'host',
       manta: 'host',
-      nepor: 'nepor',
-      hvezda: 'nepor',
-      lahev: 'nepor',
-      sit: 'nepor',
-      hlina: 'nepor',
-      prichod: 'prichod',
+      troublesome: 'troublesome',
+      starfish: 'troublesome',
+      bottle: 'troublesome',
+      net: 'troublesome',
+      silt: 'troublesome',
+      arrival: 'arrival',
     };
-    for (const u of h.udalosti) {
-      const jm = u && u[1];
-      if (typeof jm == 'string' && jm.indexOf('zasah:') === 0) {
+    for (const u of h.events) {
+      const kind = u && u[1];
+      if (typeof kind == 'string' && kind.indexOf('disturbance:') === 0) {
         if (u[2] === 'start' || !u[2]) {
-          const druh = jm.slice(6),
-            d = typeof ZASAHY_DRUHY != 'undefined' ? ZASAHY_DRUHY[druh] : null;
-          pridejZasah(druh, u[0], d ? d.delka : 0, u[5] || 0.5, 'historie');
+          const species = kind.slice(6),
+            d = typeof DISTURBANCE_KINDS != 'undefined' ? DISTURBANCE_KINDS[species] : null;
+          addDisturbance(species, u[0], d ? d.duration : 0, u[5] || 0.5, 'history');
         }
         continue;
       }
-      const typ = mapa[jm];
-      if (!typ) continue;
-      const druhyT = osaText('druhy'),
-        kdo = druhyT[u[2]] || u[2] || '';
-      pridej(u[0], typ, kdo || osaText('udalost')[typ], 'historie');
+      const type = shadowMap[kind];
+      if (!type) continue;
+      const speciesT = timelineText('kinds'),
+        who = speciesT[u[2]] || u[2] || '';
+      add(u[0], type, who || timelineText('event')[type], 'history');
     }
   }
 
-  // klíčové milníky vzniku a života útesu (korály, příchody druhů, bouřky, lovy dravců, obměna)
-  const druhyT = osaText('druhy'),
-    udT = osaText('udalost');
-  pridej(1, 'koral', druhyT.sasanka);
+  // key milestones of the origin and life of the reef (corals, arrivals of species, storms, hunts of predators, renewal)
+  const speciesT = timelineText('kinds'),
+    eventText = timelineText('event');
+  add(1, 'coral', speciesT.anemone);
   for (const d of [2, 10, 25, 44, 100, 200]) {
-    if (KOR.some((c) => !c.hl && c.den == d)) pridej(d, 'koral', udT.koral);
+    if (CORALS.some((c) => !c.hl && c.day == d)) add(d, 'coral', eventText.coral);
   }
   for (const [d, j] of [
-    [2, 'drobna'],
-    [3, 'modry'],
-    [6, 'klaun'],
+    [2, 'chromis'],
+    [3, 'blueTang'],
+    [6, 'clownfish'],
     [8, 'anthias'],
-    [10, 'klipka'],
-    [14, 'bleskova'],
-    [16, 'perutyn'],
-    [18, 'cistic'],
-    [20, 'kanic'],
-    [26, 'murena'],
-    [34, 'kranas'],
+    [10, 'butterflyfish'],
+    [14, 'flashlight'],
+    [16, 'lionfish'],
+    [18, 'cleaner'],
+    [20, 'grouper'],
+    [26, 'moray'],
+    [34, 'jack'],
   ])
-    pridej(d, 'prichod', druhyT[j]);
-  for (const d of OSA_BOURE) pridej(d, 'bourka', udT.bourka);
-  // první lovy zavedených dravců jako orientační značky, pokud ještě nejsou v historii
-  if (!seznam.some((u) => u.typ == 'lov')) {
-    pridej(22, 'lov', `${udT.lov} · ${druhyT.kanic}`);
-    pridej(38, 'lov', `${udT.lov} · ${druhyT.kranas}`);
+    add(d, 'arrival', speciesT[j]);
+  for (const d of TIMELINE_STORM) add(d, 'thunderstorm', eventText.thunderstorm);
+  // first hunts of settled predators as approximate marks if they are not in the history yet
+  if (!list.some((u) => u.type == 'hunt')) {
+    add(22, 'hunt', `${eventText.hunt} · ${speciesT.grouper}`);
+    add(38, 'hunt', `${eventText.hunt} · ${speciesT.jack}`);
   }
-  pridej(200, 'obmena', udT.obmena);
-  seznam.sort((a, b) => a.den - b.den);
-  return seznam;
+  add(200, 'turnover', eventText.turnover);
+  list.sort((a, b) => a.day - b.day);
+  return list;
 }
 
-const osaStav = () => ({
-  den: OSA.den,
-  vykreslenDen: OSA.vykreslenDen,
-  maxDen: OSA_MAX_DEN,
-  prohlizi: OSA.prohlizi,
-  prehrava: OSA.prehrava,
-  rychlost: OSA.rychlost,
-  adapt: OSA.adapt,
-  eko: EKO,
+const timelineState = () => ({
+  day: TIMELINE.day,
+  drawnDay: TIMELINE.drawnDay,
+  maxDen: TIMELINE_MAX_DAY,
+  browsing: TIMELINE.browsing,
+  isPlaying: TIMELINE.isPlaying,
+  speed: TIMELINE.speed,
+  adapt: TIMELINE.adapt,
+  eco: ECO,
 });
 
-// ---------- přehrávání a adaptivní krok (plynulé i na iPhonu Duo)
-function osaPrehraj(odDne) {
-  if (odDne !== undefined) {
-    utesNaDen(odDne, { plynule: false });
-  } else if (!OSA.prohlizi || OSA.den >= OSA_MAX_DEN - 0.05) {
-    // od prvního korálu
-    utesNaDen(0, { plynule: false });
+// ---------- playing and an adaptive step (smooth even on the iPhone Duo)
+function timelinePlay(sinceDay) {
+  if (sinceDay !== undefined) {
+    reefToDay(sinceDay, { smoothly: false });
+  } else if (!TIMELINE.browsing || TIMELINE.day >= TIMELINE_MAX_DAY - 0.05) {
+    // from the first coral
+    reefToDay(0, { smoothly: false });
   }
-  OSA.prehrava = true;
-  OSA.prichodT = 0;
-  OSA.prekresT = 0;
-  osaObnovUi(true);
+  TIMELINE.isPlaying = true;
+  TIMELINE.arrivalT = 0;
+  TIMELINE.redrawT = 0;
+  timelineRefreshUi(true);
 }
 
-function osaPozastav() {
-  if (!OSA.prehrava) return;
-  OSA.prehrava = false;
-  // dotáhne poslední krok korálů na přesný zobrazený den
-  if (Math.abs(OSA.den - OSA.vykreslenDen) > 0.05) utesNaDen(Math.round(OSA.den), { plynule: true });
-  else osaObnovUi(true);
+function timelinePause() {
+  if (!TIMELINE.isPlaying) return;
+  TIMELINE.isPlaying = false;
+  // brings the last step of the corals to the exact day shown
+  if (Math.abs(TIMELINE.day - TIMELINE.drawnDay) > 0.05) reefToDay(Math.round(TIMELINE.day), { smoothly: true });
+  else timelineRefreshUi(true);
 }
 
-function osaPrepni() {
-  if (OSA.prehrava) osaPozastav();
-  else osaPrehraj();
+function timelineToggle() {
+  if (TIMELINE.isPlaying) timelinePause();
+  else timelinePlay();
 }
 
-function osaRychlost(v) {
+function timelineSpeed(v) {
   if (v === undefined) {
-    const i = OSA_RYCHLOSTI.indexOf(OSA.rychlost);
-    OSA.rychlost = OSA_RYCHLOSTI[(i + 1) % OSA_RYCHLOSTI.length];
+    const i = TIMELINE_SPEEDS.indexOf(TIMELINE.speed);
+    TIMELINE.speed = TIMELINE_SPEEDS[(i + 1) % TIMELINE_SPEEDS.length];
   } else {
-    OSA.rychlost = mez(0.25, 30, +v || 1);
+    TIMELINE.speed = clampTo(0.25, 30, +v || 1);
   }
-  osaObnovUi(true);
-  return OSA.rychlost;
+  timelineRefreshUi(true);
+  return TIMELINE.speed;
 }
 
-// volá se v krok(dt) jednou za snímek; při vypnuté ose skoro nic nedělá
-function osaKrok(dt) {
-  if (!OSA.koren) {
-    if ((OSA.hledaniSlotuT -= dt) <= 0) {
-      OSA.hledaniSlotuT = 0.5;
-      const sl = OSA_NAPOJENI.slot();
-      if (sl) osaPripoj(sl);
+// called in step(dt) once per frame; with the timeline off it does almost nothing
+function timelineStep(dt) {
+  if (!TIMELINE.root) {
+    if ((TIMELINE.slotSearchT -= dt) <= 0) {
+      TIMELINE.slotSearchT = 0.5;
+      const sl = TIMELINE_HOOKS.slot();
+      if (sl) timelineAttach(sl);
     }
-    if (!OSA.prohlizi) return;
+    if (!TIMELINE.browsing) return;
   }
 
-  // měření času snímku bez alokací pro adaptivní velikost kroku
+  // measuring the frame time without allocations for an adaptive step size
   const ms = dt * 1000;
-  if (ms > 1 && ms < 250) OSA.snimekMs = OSA.snimekMs * 0.9 + ms * 0.1;
-  const cilMs = typeof hz == 'number' ? Math.max(16.7, hz) : 16.7;
-  if (OSA.snimekMs > cilMs * 1.35) OSA.adapt = Math.min(5, OSA.adapt + dt * 0.8);
-  else if (OSA.snimekMs < cilMs * 1.1) OSA.adapt = Math.max(1, OSA.adapt - dt * 0.25);
+  if (ms > 1 && ms < 250) TIMELINE.frameMs = TIMELINE.frameMs * 0.9 + ms * 0.1;
+  const targetMs = typeof hz == 'number' ? Math.max(16.7, hz) : 16.7;
+  if (TIMELINE.frameMs > targetMs * 1.35) TIMELINE.adapt = Math.min(5, TIMELINE.adapt + dt * 0.8);
+  else if (TIMELINE.frameMs < targetMs * 1.1) TIMELINE.adapt = Math.max(1, TIMELINE.adapt - dt * 0.25);
 
-  if (OSA.tahne && OSA.tahT > 0) {
-    OSA.tahT -= dt;
-    if (OSA.tahT <= 0 && Math.abs(OSA.den - OSA.vykreslenDen) > 0.01) {
-      utesNaDen(Math.round(OSA.den), { plynule: false, dur: 0.12 });
+  if (TIMELINE.pulls && TIMELINE.dragT > 0) {
+    TIMELINE.dragT -= dt;
+    if (TIMELINE.dragT <= 0 && Math.abs(TIMELINE.day - TIMELINE.drawnDay) > 0.01) {
+      reefToDay(Math.round(TIMELINE.day), { smoothly: false, dur: 0.12 });
     }
   }
 
-  if (!OSA.prehrava) return;
+  if (!TIMELINE.isPlaying) return;
 
-  // plynulý posun času přehrávání
-  const dalsi = Math.min(OSA_MAX_DEN, OSA.den + dt * OSA.rychlost);
-  OSA.den = dalsi;
+  // a smooth advance of the playback time
+  const next = Math.min(TIMELINE_MAX_DAY, TIMELINE.day + dt * TIMELINE.speed);
+  TIMELINE.day = next;
 
-  // zvířata připlouvají po jednom bez zadrhávání obrazu
-  osaDoplnZvirata(dalsi, dt);
+  // animals arrive one by one without stuttering
+  timelineFillAnimals(next, dt);
 
-  // překreslení korálů a ekosystému respektuje rozpracované dlaždice a výkon zařízení (větší krok místo cukání)
-  OSA.prekresT -= dt;
-  const rozdil = dalsi - OSA.vykreslenDen,
-    minKrok = Math.max(0.5, 0.9 * OSA.adapt * Math.max(1, OSA.rychlost * 0.45)),
-    volnoNaObraz = !prace && !PROL && !pohyb && !dr;
+  // redrawing corals and the ecosystem respects tiles in progress and the power of the device (a larger step instead of stuttering)
+  TIMELINE.redrawT -= dt;
+  const difference = next - TIMELINE.drawnDay,
+    minStep = Math.max(0.5, 0.9 * TIMELINE.adapt * Math.max(1, TIMELINE.speed * 0.45)),
+    freeToScreen = !workNow && !CROSSFADE && !motionActive && !dr;
 
-  if (dalsi >= OSA_MAX_DEN) {
-    utesNaDen(OSA_MAX_DEN, { plynule: true, dur: 0.3 });
-    OSA.prehrava = false;
-    osaObnovUi(true);
+  if (next >= TIMELINE_MAX_DAY) {
+    reefToDay(TIMELINE_MAX_DAY, { smoothly: true, dur: 0.3 });
+    TIMELINE.isPlaying = false;
+    timelineRefreshUi(true);
     return;
   }
 
-  if (rozdil >= minKrok && OSA.prekresT <= 0 && (volnoNaObraz || rozdil >= minKrok * 2.5)) {
-    const krokDen = Math.min(OSA_MAX_DEN, Math.floor(dalsi));
-    if (krokDen > OSA.vykreslenDen) {
-      utesNaDen(krokDen, { plynule: true, zachovejCas: true, dur: Math.min(0.45, 0.35 / Math.max(1, OSA.rychlost * 0.35)) });
-      OSA.prekresT = 0.55 * OSA.adapt;
+  if (difference >= minStep && TIMELINE.redrawT <= 0 && (freeToScreen || difference >= minStep * 2.5)) {
+    const stepDay = Math.min(TIMELINE_MAX_DAY, Math.floor(next));
+    if (stepDay > TIMELINE.drawnDay) {
+      reefToDay(stepDay, { smoothly: true, keepTime: true, dur: Math.min(0.45, 0.35 / Math.max(1, TIMELINE.speed * 0.35)) });
+      TIMELINE.redrawT = 0.55 * TIMELINE.adapt;
     }
   } else {
-    // jen lehká aktualizace zobrazeného dne na posuvníku
-    osaObnovUi(false);
+    // only a light update of the day shown on the slider
+    timelineRefreshUi(false);
   }
 }
 
-// ---------- ovládání časové osy v elementu #vyzkum-osa (vytvoří si ho samo za adresou #osa)
-const OSA_IKONY = {
-  hraj: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.5 18.5 12 7.5 18.5z" fill="currentColor" stroke="none"/></svg>',
-  pauza: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5.5" width="4" height="13" rx="1.4" fill="currentColor" stroke="none"/><rect x="13.5" y="5.5" width="4" height="13" rx="1.4" fill="currentColor" stroke="none"/></svg>',
+// ---------- controls of the timeline in the element #research-timeline (it creates it itself for the address #timeline)
+const TIMELINE_ICONS = {
+  play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.5 18.5 12 7.5 18.5z" fill="currentColor" stroke="none"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5.5" width="4" height="13" rx="1.4" fill="currentColor" stroke="none"/><rect x="13.5" y="5.5" width="4" height="13" rx="1.4" fill="currentColor" stroke="none"/></svg>',
 };
 
-const OSA_CSS = `#vyzkum-osa.osa-samostatna{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100vw - 156px));z-index:7;pointer-events:none}
-.duo #vyzkum-osa.osa-samostatna{position:absolute;left:12px;top:calc(var(--vh) - 12px);bottom:auto;right:auto;width:calc(var(--vw) - 24px);transform:translateY(-100%)}
-@media(max-width:599px){#vyzkum-osa.osa-samostatna{left:max(10px,env(safe-area-inset-left));right:max(72px,calc(env(safe-area-inset-right) + 64px));width:auto;transform:none;bottom:max(12px,env(safe-area-inset-bottom))}:is([data-zar=mac],[data-zar=win],[data-zar=linux]) #vyzkum-osa.osa-samostatna{left:12px;right:12px;bottom:62px}}
-@media(max-height:480px){#vyzkum-osa.osa-samostatna{bottom:max(8px,env(safe-area-inset-bottom))}}
-.osa-pruh{--pena:#eef8fa;--tlum:rgba(226,243,247,.78);--zluta:#ffd23f;--plo:rgba(214,240,247,.14);--klid:cubic-bezier(.22,.9,.24,1);pointer-events:auto;width:100%;box-sizing:border-box;padding:8px 14px 6px;border-radius:22px;color:var(--pena);font:13.5px/18px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04) 55%,rgba(255,255,255,.08)),rgba(7,38,54,.68);-webkit-backdrop-filter:blur(22px) saturate(1.65);backdrop-filter:blur(22px) saturate(1.65);box-shadow:inset 0 1px .5px rgba(255,255,255,.36),inset 0 0 0 .5px rgba(214,242,248,.22),0 10px 30px rgba(1,14,24,.34)}
-.osa-pruh *{box-sizing:border-box}.osa-pruh :where(button,input){font:inherit;color:inherit;margin:0;touch-action:manipulation}.osa-pruh :where(button){border:0;background:none;padding:0;cursor:pointer}
-.osa-pruh :focus-visible{outline:2px solid var(--zluta);outline-offset:2px}
-.osa-horni{display:flex;align-items:center;gap:8px;min-height:34px}
-.osa-hraj{position:relative;flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.16);transition:transform .18s var(--klid),background-color .18s}
-.osa-hraj::after{content:"";position:absolute;inset:-5px}.osa-hraj:active{transform:scale(.92)}.osa-hraj svg{width:17px;height:17px;display:block}
-.osa-rych{position:relative;flex:none;height:30px;min-width:44px;padding:0 10px;border-radius:15px;background:var(--plo);font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;transition:transform .18s var(--klid),background-color .18s}
-.osa-rych::after{content:"";position:absolute;inset:-7px -2px}.osa-rych:active{transform:scale(.94)}
-.osa-popis{flex:1 1 auto;min-width:0;display:flex;align-items:baseline;gap:6px;overflow:hidden}
-.osa-den{flex:none;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-.osa-jev{min-width:0;font-size:12px;color:var(--tlum);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.osa-ted{position:relative;flex:none;height:30px;padding:0 12px;border-radius:15px;font-size:12.5px;font-weight:600;background:var(--plo);color:var(--tlum);transition:transform .18s var(--klid),background-color .18s,color .18s}
-.osa-ted::after{content:"";position:absolute;inset:-7px -2px}.osa-ted:active{transform:scale(.94)}
-.osa-ted[data-zpet="1"]{background:rgba(255,210,63,.2);color:var(--zluta);box-shadow:inset 0 0 0 1px rgba(255,210,63,.45)}
-.osa-stopa{position:relative;height:34px;display:flex;align-items:center}
-.osa-linka{position:absolute;left:10px;right:10px;height:5px;border-radius:3px;background:rgba(214,240,247,.22);pointer-events:none;overflow:hidden}
-.osa-linka i{display:block;height:100%;width:var(--f,0%);border-radius:3px;background:linear-gradient(90deg,#7be0c3,var(--zluta))}
-.osa-znacky{position:absolute;left:10px;right:10px;top:50%;height:0;pointer-events:none}
-.osa-znacky span{position:absolute;top:-5px;width:4px;height:10px;margin-left:-2px;border-radius:2px;opacity:.88}
-.osa-znacky span[data-t="koral"]{background:#7be0c3;height:8px;top:-4px;opacity:.75}
-.osa-znacky span[data-t="prichod"]{background:#ffd23f}
-.osa-znacky span[data-t="bourka"]{background:#7ab8ff;height:12px;top:-6px}
-.osa-znacky span[data-t="lov"]{background:#ff8a5c;height:11px;top:-5.5px}
-.osa-znacky span[data-t="cisteni"]{background:#9ce6f5}
-.osa-znacky span[data-t="host"]{background:#ffe57f;height:12px;top:-6px}
-.osa-znacky span[data-t="nepor"]{background:#f07088}
-.osa-znacky span[data-t="obmena"]{background:#b8a6ff}
-.osa-znacky .osa-zasah{position:absolute;top:-6px;height:12px;min-width:6px;padding:0;margin:0;border:0;border-radius:3px;background:#f07088;opacity:.88;pointer-events:auto;cursor:pointer;z-index:2;box-shadow:0 0 0 1px rgba(4,24,38,.35)}
-.osa-znacky .osa-zasah::after{content:"";position:absolute;inset:-8px -4px}
-.osa-znacky .osa-zasah:active{opacity:1}
-.osa-pos{position:relative;z-index:1;-webkit-appearance:none;appearance:none;width:100%;height:34px;background:none;cursor:pointer;touch-action:none}
-.osa-pos::-webkit-slider-runnable-track{height:5px;background:none}.osa-pos::-moz-range-track{height:5px;background:none}
-.osa-pos::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7.5px;border:0;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 14%,rgba(255,255,255,0) 30%),radial-gradient(circle,#dff3f7 55%,#fff 100%);box-shadow:0 2px 8px rgba(1,18,30,.45);transition:transform .18s var(--klid)}
-.osa-pos::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 14%,rgba(255,255,255,0) 30%),radial-gradient(circle,#dff3f7 55%,#fff 100%);box-shadow:0 2px 8px rgba(1,18,30,.45)}
-.osa-pos:active::-webkit-slider-thumb{transform:scale(1.18)}
-@media(hover:hover){.osa-hraj:hover,.osa-rych:hover,.osa-ted:hover{background:rgba(214,240,247,.26)}.osa-ted[data-zpet="1"]:hover{background:rgba(255,210,63,.3)}}
-@media(max-height:480px){.osa-pruh{padding:5px 12px 4px;border-radius:18px}.osa-stopa,.osa-pos{height:28px}}
-@media(prefers-reduced-motion:reduce){.osa-pruh *,.osa-pruh *::before{transition-duration:.01s!important}}
-@media(prefers-reduced-transparency:reduce){.osa-pruh{background:#0a3a50;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid rgba(226,248,252,.38)}}`;
+const TIMELINE_CSS = `#research-timeline.timeline-standalone{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100vw - 156px));z-index:7;pointer-events:none}
+.duo #research-timeline.timeline-standalone{position:absolute;left:12px;top:calc(var(--vh) - 12px);bottom:auto;right:auto;width:calc(var(--vw) - 24px);transform:translateY(-100%)}
+@media(max-width:599px){#research-timeline.timeline-standalone{left:max(10px,env(safe-area-inset-left));right:max(72px,calc(env(safe-area-inset-right) + 64px));width:auto;transform:none;bottom:max(12px,env(safe-area-inset-bottom))}:is([data-device=mac],[data-device=win],[data-device=linux]) #research-timeline.timeline-standalone{left:12px;right:12px;bottom:62px}}
+@media(max-height:480px){#research-timeline.timeline-standalone{bottom:max(8px,env(safe-area-inset-bottom))}}
+.timeline-bar{--foam:#eef8fa;--mutedText:rgba(226,243,247,.78);--yellow:#ffd23f;--plate:rgba(214,240,247,.14);--calm:cubic-bezier(.22,.9,.24,1);pointer-events:auto;width:100%;box-sizing:border-box;padding:8px 14px 6px;border-radius:22px;color:var(--foam);font:13.5px/18px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04) 55%,rgba(255,255,255,.08)),rgba(7,38,54,.68);-webkit-backdrop-filter:blur(22px) saturate(1.65);backdrop-filter:blur(22px) saturate(1.65);box-shadow:inset 0 1px .5px rgba(255,255,255,.36),inset 0 0 0 .5px rgba(214,242,248,.22),0 10px 30px rgba(1,14,24,.34)}
+.timeline-bar *{box-sizing:border-box}.timeline-bar :where(button,input){font:inherit;color:inherit;margin:0;touch-action:manipulation}.timeline-bar :where(button){border:0;background:none;padding:0;cursor:pointer}
+.timeline-bar :focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+.timeline-upper{display:flex;align-items:center;gap:8px;min-height:34px}
+.timeline-play{position:relative;flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.16);transition:transform .18s var(--calm),background-color .18s}
+.timeline-play::after{content:"";position:absolute;inset:-5px}.timeline-play:active{transform:scale(.92)}.timeline-play svg{width:17px;height:17px;display:block}
+.timeline-rate{position:relative;flex:none;height:30px;min-width:44px;padding:0 10px;border-radius:15px;background:var(--plate);font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;transition:transform .18s var(--calm),background-color .18s}
+.timeline-rate::after{content:"";position:absolute;inset:-7px -2px}.timeline-rate:active{transform:scale(.94)}
+.timeline-description{flex:1 1 auto;min-width:0;display:flex;align-items:baseline;gap:6px;overflow:hidden}
+.timeline-day{flex:none;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.timeline-event{min-width:0;font-size:12px;color:var(--mutedText);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.timeline-now{position:relative;flex:none;height:30px;padding:0 12px;border-radius:15px;font-size:12.5px;font-weight:600;background:var(--plate);color:var(--mutedText);transition:transform .18s var(--calm),background-color .18s,color .18s}
+.timeline-now::after{content:"";position:absolute;inset:-7px -2px}.timeline-now:active{transform:scale(.94)}
+.timeline-now[data-back="1"]{background:rgba(255,210,63,.2);color:var(--yellow);box-shadow:inset 0 0 0 1px rgba(255,210,63,.45)}
+.timeline-trail{position:relative;height:34px;display:flex;align-items:center}
+.timeline-line{position:absolute;left:10px;right:10px;height:5px;border-radius:3px;background:rgba(214,240,247,.22);pointer-events:none;overflow:hidden}
+.timeline-line i{display:block;height:100%;width:var(--f,0%);border-radius:3px;background:linear-gradient(90deg,#7be0c3,var(--yellow))}
+.timeline-markers{position:absolute;left:10px;right:10px;top:50%;height:0;pointer-events:none}
+.timeline-markers span{position:absolute;top:-5px;width:4px;height:10px;margin-left:-2px;border-radius:2px;opacity:.88}
+.timeline-markers span[data-t="coral"]{background:#7be0c3;height:8px;top:-4px;opacity:.75}
+.timeline-markers span[data-t="arrival"]{background:#ffd23f}
+.timeline-markers span[data-t="thunderstorm"]{background:#7ab8ff;height:12px;top:-6px}
+.timeline-markers span[data-t="hunt"]{background:#ff8a5c;height:11px;top:-5.5px}
+.timeline-markers span[data-t="cleaning"]{background:#9ce6f5}
+.timeline-markers span[data-t="host"]{background:#ffe57f;height:12px;top:-6px}
+.timeline-markers span[data-t="troublesome"]{background:#f07088}
+.timeline-markers span[data-t="turnover"]{background:#b8a6ff}
+.timeline-markers .timeline-disturbance{position:absolute;top:-6px;height:12px;min-width:6px;padding:0;margin:0;border:0;border-radius:3px;background:#f07088;opacity:.88;pointer-events:auto;cursor:pointer;z-index:2;box-shadow:0 0 0 1px rgba(4,24,38,.35)}
+.timeline-markers .timeline-disturbance::after{content:"";position:absolute;inset:-8px -4px}
+.timeline-markers .timeline-disturbance:active{opacity:1}
+.timeline-pos{position:relative;z-index:1;-webkit-appearance:none;appearance:none;width:100%;height:34px;background:none;cursor:pointer;touch-action:none}
+.timeline-pos::-webkit-slider-runnable-track{height:5px;background:none}.timeline-pos::-moz-range-track{height:5px;background:none}
+.timeline-pos::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7.5px;border:0;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 14%,rgba(255,255,255,0) 30%),radial-gradient(circle,#dff3f7 55%,#fff 100%);box-shadow:0 2px 8px rgba(1,18,30,.45);transition:transform .18s var(--calm)}
+.timeline-pos::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 14%,rgba(255,255,255,0) 30%),radial-gradient(circle,#dff3f7 55%,#fff 100%);box-shadow:0 2px 8px rgba(1,18,30,.45)}
+.timeline-pos:active::-webkit-slider-thumb{transform:scale(1.18)}
+@media(hover:hover){.timeline-play:hover,.timeline-rate:hover,.timeline-now:hover{background:rgba(214,240,247,.26)}.timeline-now[data-back="1"]:hover{background:rgba(255,210,63,.3)}}
+@media(max-height:480px){.timeline-bar{padding:5px 12px 4px;border-radius:18px}.timeline-trail,.timeline-pos{height:28px}}
+@media(prefers-reduced-motion:reduce){.timeline-bar *,.timeline-bar *::before{transition-duration:.01s!important}}
+@media(prefers-reduced-transparency:reduce){.timeline-bar{background:#0a3a50;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid rgba(226,248,252,.38)}}`;
 
-let osaStylPridan = false;
+let timelineStyleAdded = false;
 
-function osaNejblizsiJev(den, udalosti) {
-  let nej = null,
-    nejD = 2.5;
-  for (let i = 0; i < udalosti.length; i++) {
-    const d = Math.abs(udalosti[i].den - den);
-    if (d <= nejD) {
-      nejD = d;
-      nej = udalosti[i];
+function timelineNearestEvent(day, events) {
+  let best = null,
+    bestD = 2.5;
+  for (let i = 0; i < events.length; i++) {
+    const d = Math.abs(events[i].day - day);
+    if (d <= bestD) {
+      bestD = d;
+      best = events[i];
     }
   }
-  return nej;
+  return best;
 }
 
-function osaVykresliZnacky() {
-  if (!OSA.ui) return;
-  const ud = osaUdalosti(),
+function timelineDrawMarkers() {
+  if (!TIMELINE.ui) return;
+  const ud = timelineEvents(),
     esc = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-  OSA.ui.udalosti = ud;
-  OSA.ui.znacky.innerHTML = ud
+  TIMELINE.ui.events = ud;
+  TIMELINE.ui.markers.innerHTML = ud
     .map((u) => {
-      if (u.typ == 'zasah') {
-        const l = Math.max(0, Math.min(100, (u.den / OSA_MAX_DEN) * 100)),
-          k = Math.max(l, Math.min(100, (u.konec / OSA_MAX_DEN) * 100)),
+      if (u.type == 'disturbance') {
+        const l = Math.max(0, Math.min(100, (u.day / TIMELINE_MAX_DAY) * 100)),
+          k = Math.max(l, Math.min(100, (u.end / TIMELINE_MAX_DAY) * 100)),
           w = Math.max(0.55, k - l),
-          popis = esc(u.popis);
-        return `<button type="button" class="osa-zasah" data-t="zasah" data-zasah="${esc(u.druh)}" data-den="${u.den}" style="left:${l.toFixed(2)}%;width:${w.toFixed(2)}%" title="${popis}" aria-label="${popis}"></button>`;
+          description = esc(u.description);
+        return `<button type="button" class="timeline-disturbance" data-t="disturbance" data-disturbance="${esc(u.species)}" data-day="${u.day}" style="left:${l.toFixed(2)}%;width:${w.toFixed(2)}%" title="${description}" aria-label="${description}"></button>`;
       }
-      const p = ((u.den / OSA_MAX_DEN) * 100).toFixed(2);
-      return `<span data-t="${u.typ}" aria-hidden="true" style="left:${p}%" title="${esc(osaText('den')(u.den) + ' · ' + u.popis)}"></span>`;
+      const p = ((u.day / TIMELINE_MAX_DAY) * 100).toFixed(2);
+      return `<span data-t="${u.type}" aria-hidden="true" style="left:${p}%" title="${esc(timelineText('day')(u.day) + ' · ' + u.description)}"></span>`;
     })
     .join('');
 }
 
-function osaObnovUi(vse) {
-  const ui = OSA.ui;
+function timelineRefreshUi(all) {
+  const ui = TIMELINE.ui;
   if (!ui) return;
-  const d = Math.round(OSA.den),
-    pct = `${((OSA.den / OSA_MAX_DEN) * 100).toFixed(2)}%`;
-  ui.vypln.style.setProperty('--f', pct);
-  if (!OSA.tahne && ui.pos.value != d) ui.pos.value = d;
-  const zpet = !!OSA.prohlizi,
-    zpetTxt = zpet ? osaText('zpet') : osaText('zivy'),
-    zpetAria = zpet ? osaText('zpetPopis') : osaText('zivy');
-  if (ui.ted.dataset.zpet != String(zpet ? 1 : 0) || ui.ted.textContent != zpetTxt) {
-    ui.ted.dataset.zpet = zpet ? '1' : '0';
-    ui.ted.textContent = zpetTxt;
-    ui.ted.setAttribute('aria-label', zpetAria);
+  const d = Math.round(TIMELINE.day),
+    pct = `${((TIMELINE.day / TIMELINE_MAX_DAY) * 100).toFixed(2)}%`;
+  ui.fill.style.setProperty('--f', pct);
+  if (!TIMELINE.pulls && ui.pos.value != d) ui.pos.value = d;
+  const back = !!TIMELINE.browsing,
+    backText = back ? timelineText('back') : timelineText('living'),
+    backAria = back ? timelineText('backText') : timelineText('living');
+  if (ui.now.dataset.back != String(back ? 1 : 0) || ui.now.textContent != backText) {
+    ui.now.dataset.back = back ? '1' : '0';
+    ui.now.textContent = backText;
+    ui.now.setAttribute('aria-label', backAria);
   }
-  ui.ted.disabled = !zpet;
-  if (vse || d !== OSA.posledniDenUi) {
-    OSA.posledniDenUi = d;
-    ui.den.textContent = osaText('den')(d);
-    ui.pos.setAttribute('aria-valuetext', osaText('denHodnota')(d));
-    const jev = osaNejblizsiJev(OSA.den, ui.udalosti || []),
-      txt = jev ? `· ${jev.popis}` : '';
-    if (txt !== OSA.posledniJevUi) {
-      OSA.posledniJevUi = txt;
-      ui.jev.textContent = txt;
+  ui.now.disabled = !back;
+  if (all || d !== TIMELINE.lastUiDay) {
+    TIMELINE.lastUiDay = d;
+    ui.day.textContent = timelineText('day')(d);
+    ui.pos.setAttribute('aria-valuetext', timelineText('dayValue')(d));
+    const happening = timelineNearestEvent(TIMELINE.day, ui.events || []),
+      txt = happening ? `· ${happening.description}` : '';
+    if (txt !== TIMELINE.lastUiEvent) {
+      TIMELINE.lastUiEvent = txt;
+      ui.happening.textContent = txt;
     }
   }
-  if (!vse) return;
-  ui.hraj.innerHTML = OSA.prehrava ? OSA_IKONY.pauza : OSA_IKONY.hraj;
-  ui.hraj.setAttribute('aria-label', OSA.prehrava ? osaText('pozastavit') : osaText('prehrat'));
-  ui.hraj.setAttribute('aria-pressed', String(OSA.prehrava));
-  ui.rych.textContent = OSA.rychlost + '×';
-  ui.rych.setAttribute('aria-label', `${osaText('rychlost')}: ${OSA.rychlost}×`);
+  if (!all) return;
+  ui.play.innerHTML = TIMELINE.isPlaying ? TIMELINE_ICONS.pause : TIMELINE_ICONS.play;
+  ui.play.setAttribute('aria-label', TIMELINE.isPlaying ? timelineText('pauseLabel') : timelineText('playLabel'));
+  ui.play.setAttribute('aria-pressed', String(TIMELINE.isPlaying));
+  ui.rate.textContent = TIMELINE.speed + '×';
+  ui.rate.setAttribute('aria-label', `${timelineText('speed')}: ${TIMELINE.speed}×`);
 }
 
-// Klepnutí nebo Enter na značce zásahu skočí na jeho začátek a ukáže jeho popis v pruhu osy.
-function osaZasahDen(den) {
-  const d = +den;
+// A tap or Enter on the mark of a disturbance jumps to its start and shows its description in the bar of the timeline.
+function timelineDisturbanceDay(day) {
+  const d = +day;
   if (!isFinite(d)) return false;
-  if (OSA.prehrava) {
-    OSA.prehrava = false;
-    osaObnovUi(true);
+  if (TIMELINE.isPlaying) {
+    TIMELINE.isPlaying = false;
+    timelineRefreshUi(true);
   }
-  return utesNaDen(Math.max(0, Math.min(OSA_MAX_DEN, d)), { plynule: false, dur: 0.2 });
+  return reefToDay(Math.max(0, Math.min(TIMELINE_MAX_DAY, d)), { smoothly: false, dur: 0.2 });
 }
 
-function osaPripoj(cil) {
-  const koren = cil || OSA_NAPOJENI.slot();
-  if (!koren || OSA.koren === koren) return koren;
-  if (!osaStylPridan && typeof document != 'undefined' && document.head) {
+function timelineAttach(target) {
+  const root = target || TIMELINE_HOOKS.slot();
+  if (!root || TIMELINE.root === root) return root;
+  if (!timelineStyleAdded && typeof document != 'undefined' && document.head) {
     const st = document.createElement('style');
-    st.id = 'osa-styl';
-    st.textContent = OSA_CSS;
+    st.id = 'timeline-style';
+    st.textContent = TIMELINE_CSS;
     document.head.append(st);
-    osaStylPridan = true;
+    timelineStyleAdded = true;
   }
-  OSA.koren = koren;
-  OSA.den = DNU;
-  OSA.vykreslenDen = DNU;
-  koren.innerHTML = `<section class="osa-pruh" role="region" aria-label="${osaText('oblast')}">
-<div class="osa-horni">
-<button type="button" class="osa-hraj" id="osa_hraj" aria-label="${osaText('prehrat')}" aria-pressed="false">${OSA_IKONY.hraj}</button>
-<button type="button" class="osa-rych" id="osa_rych" aria-label="${osaText('rychlost')}: 1×">1×</button>
-<div class="osa-popis"><span class="osa-den" id="osa_den"></span><span class="osa-jev" id="osa_jev" aria-live="polite"></span></div>
-<button type="button" class="osa-ted" id="osa_ted" data-zpet="0" disabled>${osaText('zivy')}</button>
+  TIMELINE.root = root;
+  TIMELINE.day = DAYS;
+  TIMELINE.drawnDay = DAYS;
+  root.innerHTML = `<section class="timeline-bar" role="region" aria-label="${timelineText('area')}">
+<div class="timeline-upper">
+<button type="button" class="timeline-play" id="timeline_play" aria-label="${timelineText('playLabel')}" aria-pressed="false">${TIMELINE_ICONS.play}</button>
+<button type="button" class="timeline-rate" id="timeline_rate" aria-label="${timelineText('speed')}: 1×">1×</button>
+<div class="timeline-description"><span class="timeline-day" id="timeline_day"></span><span class="timeline-event" id="timeline_event" aria-live="polite"></span></div>
+<button type="button" class="timeline-now" id="timeline_now" data-back="0" disabled>${timelineText('living')}</button>
 </div>
-<div class="osa-stopa">
-<div class="osa-linka" aria-hidden="true"><i id="osa_vypln"></i></div>
-<div class="osa-znacky" id="osa_znacky"></div>
-<input type="range" class="osa-pos" id="osa_pos" min="0" max="${OSA_MAX_DEN}" step="1" value="${Math.round(DNU)}" aria-label="${osaText('posuvnik')}">
+<div class="timeline-trail">
+<div class="timeline-line" aria-hidden="true"><i id="timeline_fill"></i></div>
+<div class="timeline-markers" id="timeline_markers"></div>
+<input type="range" class="timeline-pos" id="timeline_pos" min="0" max="${TIMELINE_MAX_DAY}" step="1" value="${Math.round(DAYS)}" aria-label="${timelineText('slider')}">
 </div>
 </section>`;
 
-  const pruh = koren.firstElementChild;
-  OSA.ui = {
-    pruh,
-    hraj: pruh.querySelector('#osa_hraj'),
-    rych: pruh.querySelector('#osa_rych'),
-    den: pruh.querySelector('#osa_den'),
-    jev: pruh.querySelector('#osa_jev'),
-    ted: pruh.querySelector('#osa_ted'),
-    vypln: pruh.querySelector('#osa_vypln'),
-    znacky: pruh.querySelector('#osa_znacky'),
-    pos: pruh.querySelector('#osa_pos'),
-    udalosti: [],
+  const stripe = root.firstElementChild;
+  TIMELINE.ui = {
+    stripe,
+    play: stripe.querySelector('#timeline_play'),
+    rate: stripe.querySelector('#timeline_rate'),
+    day: stripe.querySelector('#timeline_day'),
+    happening: stripe.querySelector('#timeline_event'),
+    now: stripe.querySelector('#timeline_now'),
+    fill: stripe.querySelector('#timeline_fill'),
+    markers: stripe.querySelector('#timeline_markers'),
+    pos: stripe.querySelector('#timeline_pos'),
+    events: [],
   };
 
-  // tažení po ose nesmí posouvat kameru ani krmit ryby; tah zahájený na útesu ale pustíme dokončit
-  for (const e of ['pointerdown', 'wheel', 'keydown']) pruh.addEventListener(e, (x) => x.stopPropagation());
+  // dragging along the timeline must not move the camera or feed fish; but a drag that started on the reef is allowed to finish
+  for (const e of ['pointerdown', 'wheel', 'keydown']) stripe.addEventListener(e, (x) => x.stopPropagation());
   for (const e of ['pointermove', 'pointerup', 'pointercancel'])
-    pruh.addEventListener(e, (x) => {
+    stripe.addEventListener(e, (x) => {
       if (!dr) x.stopPropagation();
     });
 
-  const ui = OSA.ui;
-  ui.hraj.onclick = () => osaPrepni();
-  ui.rych.onclick = () => osaRychlost();
-  ui.ted.onclick = () => osaNavrat();
-  pruh.addEventListener('click', (e) => {
-    const b = e.target && typeof e.target.closest == 'function' ? e.target.closest('.osa-zasah') : null;
+  const ui = TIMELINE.ui;
+  ui.play.onclick = () => timelineToggle();
+  ui.rate.onclick = () => timelineSpeed();
+  ui.now.onclick = () => timelineReturn();
+  stripe.addEventListener('click', (e) => {
+    const b = e.target && typeof e.target.closest == 'function' ? e.target.closest('.timeline-disturbance') : null;
     if (!b) return;
     e.preventDefault();
     e.stopPropagation();
-    osaZasahDen(b.dataset.den);
+    timelineDisturbanceDay(b.dataset.day);
   });
 
   ui.pos.addEventListener('pointerdown', () => {
-    OSA.tahne = true;
-    if (OSA.prehrava) OSA.prehrava = false;
-    osaObnovUi(true);
+    TIMELINE.pulls = true;
+    if (TIMELINE.isPlaying) TIMELINE.isPlaying = false;
+    timelineRefreshUi(true);
   });
-  const konecTahu = () => {
-    if (!OSA.tahne) return;
-    OSA.tahne = false;
-    OSA.tahT = 0;
-    utesNaDen(+ui.pos.value, { plynule: false, dur: 0.2 });
+  const dragEnd = () => {
+    if (!TIMELINE.pulls) return;
+    TIMELINE.pulls = false;
+    TIMELINE.dragT = 0;
+    reefToDay(+ui.pos.value, { smoothly: false, dur: 0.2 });
   };
-  ui.pos.addEventListener('pointerup', konecTahu);
-  ui.pos.addEventListener('pointercancel', konecTahu);
+  ui.pos.addEventListener('pointerup', dragEnd);
+  ui.pos.addEventListener('pointercancel', dragEnd);
 
   ui.pos.oninput = (e) => {
     const v = +e.target.value;
-    if (OSA.prehrava) {
-      OSA.prehrava = false;
-      osaObnovUi(true);
+    if (TIMELINE.isPlaying) {
+      TIMELINE.isPlaying = false;
+      timelineRefreshUi(true);
     }
-    OSA.den = v;
-    if (OSA.tahne) {
-      // při živém tažení aktualizuj čtení hned, těžké překreslení dávkuj nejvýš co ~120 ms
-      osaObnovUi(false);
-      if (OSA.tahT <= 0) {
-        utesNaDen(v, { plynule: false, dur: 0.1 });
-        OSA.tahT = 0.12;
+    TIMELINE.day = v;
+    if (TIMELINE.pulls) {
+      // while dragging live, update the reading right away and do the heavy redrawing at most every ~120 ms
+      timelineRefreshUi(false);
+      if (TIMELINE.dragT <= 0) {
+        reefToDay(v, { smoothly: false, dur: 0.1 });
+        TIMELINE.dragT = 0.12;
       }
     } else {
-      // klávesnice nebo přímá změna hodnoty
-      utesNaDen(v, { plynule: false, dur: 0.2 });
+      // keyboard or a direct change of the value
+      reefToDay(v, { smoothly: false, dur: 0.2 });
     }
   };
   ui.pos.onchange = (e) => {
-    OSA.tahne = false;
-    OSA.tahT = 0;
-    utesNaDen(+e.target.value, { plynule: false, dur: 0.2 });
+    TIMELINE.pulls = false;
+    TIMELINE.dragT = 0;
+    reefToDay(+e.target.value, { smoothly: false, dur: 0.2 });
   };
 
-  pruh.addEventListener('keydown', (e) => {
-    if (e.key == ' ' && e.target !== ui.hraj && e.target !== ui.rych && e.target !== ui.ted && !(e.target && e.target.classList && e.target.classList.contains('osa-zasah'))) {
+  stripe.addEventListener('keydown', (e) => {
+    if (e.key == ' ' && e.target !== ui.play && e.target !== ui.rate && e.target !== ui.now && !(e.target && e.target.classList && e.target.classList.contains('timeline-disturbance'))) {
       e.preventDefault();
-      osaPrepni();
+      timelineToggle();
     } else if (e.key == 'PageUp') {
       e.preventDefault();
-      utesNaDen(Math.min(OSA_MAX_DEN, Math.round(OSA.den) + 10), { plynule: false });
+      reefToDay(Math.min(TIMELINE_MAX_DAY, Math.round(TIMELINE.day) + 10), { smoothly: false });
     } else if (e.key == 'PageDown') {
       e.preventDefault();
-      utesNaDen(Math.max(0, Math.round(OSA.den) - 10), { plynule: false });
+      reefToDay(Math.max(0, Math.round(TIMELINE.day) - 10), { smoothly: false });
     } else if (e.key == 'Home') {
       e.preventDefault();
-      utesNaDen(0, { plynule: false });
+      reefToDay(0, { smoothly: false });
     } else if (e.key == 'End') {
       e.preventDefault();
-      utesNaDen(OSA_MAX_DEN, { plynule: false });
+      reefToDay(TIMELINE_MAX_DAY, { smoothly: false });
     }
   });
 
-  osaVykresliZnacky();
-  osaObnovUi(true);
-  return koren;
+  timelineDrawMarkers();
+  timelineRefreshUi(true);
+  return root;
 }
 
-// automatické připojení: buď do existujícího #vyzkum-osa (#56), nebo při testovací adrese #osa do vlastního prvku
+// automatic attachment: either into the existing #research-timeline (#56), or into its own element for the test address #timeline
 {
-  const slot = OSA_NAPOJENI.slot();
-  if (slot) osaPripoj(slot);
-  else if (H.has('osa') && typeof document != 'undefined' && document.body) {
+  const slot = TIMELINE_HOOKS.slot();
+  if (slot) timelineAttach(slot);
+  else if (H.has('timeline') && typeof document != 'undefined' && document.body) {
     const d = document.createElement('div');
-    d.id = 'vyzkum-osa';
-    d.className = 'osa-samostatna';
+    d.id = 'research-timeline';
+    d.className = 'timeline-standalone';
     document.body.append(d);
-    osaPripoj(d);
+    timelineAttach(d);
   } else if (typeof MutationObserver == 'function' && typeof document != 'undefined' && document.body && document.body.nodeType === 1) {
-    const poz = new MutationObserver(() => {
-      const s = OSA_NAPOJENI.slot();
+    const watcher = new MutationObserver(() => {
+      const s = TIMELINE_HOOKS.slot();
       if (s) {
-        poz.disconnect();
-        osaPripoj(s);
+        watcher.disconnect();
+        timelineAttach(s);
       }
     });
-    poz.observe(document.body, { childList: true, subtree: true });
+    watcher.observe(document.body, { childList: true, subtree: true });
   }
 }

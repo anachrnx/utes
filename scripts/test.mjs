@@ -1,26 +1,26 @@
-// Testy ve čtyřech stupních. Souběh hlídá jediný společný rozpočet, takže se vlákna útesů nenásobí s počtem testů.
-//   npm run test:unit                    stupeň 0: jen Node, bez prohlížeče a bez sestavení, do 3 s. Běží i na GitHubu
-//   npm test                             stupeň 1: stupeň 0 a testy částí hry, které změnil git diff proti main
-//   npm test -- --section=life,film      totéž pro vyjmenované části; --long přidá i testy delší než 40 s
-//   npm run test:full                    stupeň 2: všechno, před sloučením a před vydáním
-//   node scripts/test.mjs --only=picking,sound      jen vyjmenované testy
-// Volby: --power=auto|quiet|balanced|turbo (auto: na baterii quiet, ze zásuvky balanced), --list jen vypíše, co by běželo.
-// Stupeň 3 je útes v ruce: #lab= v prohlížeči, simulátor (npm run sim:check) a skutečný telefon.
+// Tests in four tiers. A single shared budget controls how many run at once, so reef threads do not multiply with the number of tests.
+//   npm run test:unit                    tier 0: only Node, no browser and no build, under 3 s. Runs on GitHub too
+//   npm test                             tier 1: tier 0 and the tests of the parts of the game that git diff against main touches
+//   npm test -- --section=life,film      the same for the listed parts; --long adds the tests longer than 40 s
+//   npm run test:full                    tier 2: everything, before a release
+//   node scripts/test.mjs --only=picking,sound      only the listed tests
+// Options: --power=auto|quiet|balanced|turbo (auto: quiet on battery, balanced when plugged in), --list only prints what would run.
+// Tier 3 is the reef in your hand: #lab= in the browser, the simulator (npm run sim:check) and a real phone.
 import { spawn, execFileSync } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
-const KORE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-process.chdir(KORE);
+const REPO_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+process.chdir(REPO_ROOT);
 
-// druh: node = jen procesor; utes = vlákna s útesem (tests/live-reef.mjs); web = prohlížeč.
-// s = kolik vteřin trvá na Apple M5 Pro v režimu balanced, nejdelší jdou první
-const T = (druh, s, casti = [], o = {}) => ({ druh, s, casti, ...o });
-export const TESTY = {
-  // stupeň 0
+// kind: node = processor only; reef = threads with a reef (tests/live-reef.mjs); web = browser.
+// s = how many seconds it takes on an Apple M5 Pro in balanced mode, the longest go first
+const T = (species, s, parts = [], o = {}) => ({ species, s, parts, ...o });
+export const TESTS = {
+  // tier 0
   texts: T('unit', 1),
-  narace: T('unit', 1),
+  narration: T('unit', 1),
   'webgpu-methods': T('unit', 1),
   'glsl-wgsl': T('unit', 1),
   'camera-limits': T('unit', 1),
@@ -32,21 +32,21 @@ export const TESTY = {
   random: T('unit', 1),
   lab: T('unit', 1),
   'lab-rewind': T('unit', 2),
-  // útes v Node
-  ecosystem: T('utes', 130, ['life']),
-  'stuck-fish': T('utes', 115, ['life']),
-  'rare-events': T('utes', 20, ['life']),
-  director: T('utes', 37, ['film']),
-  'film-all-shots': T('utes', 11, ['film', 'life']),
-  'film-full': T('utes', 420, ['film']),
+  // reef in Node
+  ecosystem: T('reef', 130, ['life']),
+  'stuck-fish': T('reef', 115, ['life']),
+  'rare-events': T('reef', 20, ['life']),
+  director: T('reef', 37, ['film']),
+  'film-all-shots': T('reef', 11, ['film', 'life']),
+  'film-full': T('reef', 420, ['film']),
   'big-fish': T('web', 22, ['film', 'life']),
   'manta-fish': T('web', 9, ['film', 'life']),
   narrator: T('web', 19, ['film', 'ui']),
-  'film-transitions': T('utes', 20, ['film']),
+  'film-transitions': T('reef', 20, ['film']),
   lenses: T('node', 2, ['camera', 'life']),
-  timeline: T('utes', 2, ['ui', 'life']),
+  timeline: T('reef', 2, ['ui', 'life']),
   research: T('node', 4, ['ui']),
-  // prohlížeč
+  // browser
   'compare-renderers': T('web', 24, ['render'], { args: ['--smoke'] }),
   'webgl-fallback': T('web', 7, ['render']),
   'change-while-loading': T('web', 3, ['render', 'ui']),
@@ -63,149 +63,149 @@ export const TESTY = {
   sound: T('web', 23, ['ui']),
   'webkit-viewports': T('web', 3, ['ui']),
   'lab-browser': T('web', 17, ['life', 'perf']),
-  'history-cost': T('web', 200, ['perf', 'life']), // měření ceny historie, na kontrolu pohledem
+  'history-cost': T('web', 200, ['perf', 'life']), // measures the cost of history, to be checked by eye
   'frame-parts': T('web', 62, ['perf']),
 };
-// nové soubory v tests/ se spustí i bez zápisu sem, jen až ve stupni 2
-const POMOCNE = new Set(['live-reef', 'browser-pool', 'repro', 'stuck-probe']);
+// new files in tests/ run even without an entry here, but only in tier 2
+const HELPERS = new Set(['live-reef', 'browser-pool', 'repro', 'stuck-probe']);
 for (const f of fs.readdirSync('tests').filter((f) => f.endsWith('.mjs'))) {
   const j = f.slice(0, -4);
-  if (TESTY[j] || POMOCNE.has(j)) continue;
+  if (TESTS[j] || HELPERS.has(j)) continue;
   const s = fs.readFileSync('tests/' + f, 'utf8');
-  TESTY[j] = T(/chromium|webkit/.test(s) ? 'web' : /live-reef/.test(s) ? 'utes' : 'node', 30);
+  TESTS[j] = T(/chromium|webkit/.test(s) ? 'web' : /live-reef/.test(s) ? 'reef' : 'node', 30);
 }
 
-export const CASTI = ['life', 'render', 'camera', 'film', 'ui', 'perf'];
-// který soubor patří do které části; platí první shoda. Co se nenajde, nemá vlastní testy (dokumentace, infra)
-const MAPA = [
-  [/^src\/(director|film-|narrator)|^data\/(film-scripts|narace)|^docs\/film\/shots|^scripts\/(narace|validate)/, ['film']],
+export const PARTS = ['life', 'render', 'camera', 'film', 'ui', 'perf'];
+// which file belongs to which part; the first match counts. What is not found has no tests of its own (documentation, infra)
+const MAP = [
+  [/^src\/(director|film-|narrator)|^data\/(film-scripts|narration)|^docs\/film\/shots|^scripts\/(narration|validate)/, ['film']],
   [/^src\/(webgpu|glsl|gl\b|generated|materials|postprocess|light|render-targets|shadows|tiles|scheduler|edge-color|frame\.|sky|above-water|whole-reef)/, ['render']],
   [/^src\/(fish|anemone|corals|coral-spawning|plankton|jellyfish|hazards|moray|turtle|manta)\.js/, ['life', 'render']],
   [/^src\/(life|needs|fish-movement|collisions|critters|predator|reef-behaviors|visitors|rare-events|ecosystem|disturbances|random|lab)|^data\/.*\.(bin|json)|^tests\/lab\//, ['life']],
   [/^src\/(camera|free-camera|lenses|picking|viewport)/, ['camera']],
   [/^src\/(performance-overlay|frame-parts|pipeline-diag|saving-mode)/, ['perf']],
-  [/^src\/(texts|layout|menu|panel|research|timeline|atlas|creature-card|loader|loading-screen|sound|music|unpack)|^PODMINKY|^scripts\/(texts|about|loading-screen)/, ['ui']],
+  [/^src\/(texts|layout|menu|panel|research|timeline|atlas|creature-card|loader|loading-screen|sound|music|unpack)|^TERMS\.|^scripts\/(texts|about|loading-screen)/, ['ui']],
   [/^src\/core\.js/, ['life', 'render', 'camera']],
   [/^scripts\/(build|pack|assets|presets)|^data\/.*\.jpg/, ['render', 'ui']],
-  [/^src\//, CASTI],
+  [/^src\//, PARTS],
 ];
-export const castiSouboru = (f) => (MAPA.find(([r]) => r.test(f)) || [, []])[1];
+export const fileParts = (f) => (MAP.find(([r]) => r.test(f)) || [, []])[1];
 
-// testy, které přímo nebo přes jiný společný soubor načítají některý ze změněných
-export function zavisle(soubory) {
-  const zdroj = Object.fromEntries([...Object.keys(TESTY), ...POMOCNE].map((j) => [j, fs.existsSync(`tests/${j}.mjs`) ? fs.readFileSync(`tests/${j}.mjs`, 'utf8') : ''])),
-    vse = new Set(soubory.map((f) => (f.match(/^tests\/([\w-]+)\.mjs$/) || [])[1]).filter((j) => POMOCNE.has(j)));
-  for (const p of vse) for (const j in zdroj) if (zdroj[j].includes(`./${p}.mjs`)) vse.add(j); // Set se při průchodu smí prodlužovat
-  return new Set([...vse].filter((j) => TESTY[j]));
+// tests that load one of the changed files directly or through another shared file
+export function dependent(fileList) {
+  const source = Object.fromEntries([...Object.keys(TESTS), ...HELPERS].map((j) => [j, fs.existsSync(`tests/${j}.mjs`) ? fs.readFileSync(`tests/${j}.mjs`, 'utf8') : ''])),
+    all = new Set(fileList.map((f) => (f.match(/^tests\/([\w-]+)\.mjs$/) || [])[1]).filter((j) => HELPERS.has(j)));
+  for (const p of all) for (const j in source) if (source[j].includes(`./${p}.mjs`)) all.add(j); // a Set may grow while it is being walked through
+  return new Set([...all].filter((j) => TESTS[j]));
 }
 
-const vystup = (p, a) => {
+const output = (p, a) => {
   try {
     return execFileSync(p, a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
   } catch (e) {
     return '';
   }
 };
-// změny proti main i to, co ještě není v commitu
-export function zmenene() {
-  const zaklad = ['origin/main', 'main'].map((v) => vystup('git', ['merge-base', 'HEAD', v]).trim()).find(Boolean) || 'HEAD';
+// changes against main and also what is not committed yet
+export function changed() {
+  const basis = ['origin/main', 'main'].map((v) => output('git', ['merge-base', 'HEAD', v]).trim()).find(Boolean) || 'HEAD';
   return [
     ...new Set(
-      [vystup('git', ['diff', '--name-only', zaklad]), vystup('git', ['ls-files', '--others', '--exclude-standard'])].join('\n').split('\n').filter(Boolean),
+      [output('git', ['diff', '--name-only', basis]), output('git', ['ls-files', '--others', '--exclude-standard'])].join('\n').split('\n').filter(Boolean),
     ),
   ];
 }
 
-// kolik jednotek práce smí běžet najednou: test v Node 1, útes tolik, kolik dostane vláken, prohlížeč 2
-const JADER = os.availableParallelism(),
-  VYKON = {
-    quiet: { rozpocet: Math.min(3, JADER), web: 1, utes: 2 },
-    balanced: { rozpocet: Math.max(2, Math.min(8, Math.floor(JADER / 2))), web: 2, utes: 4 },
-    turbo: { rozpocet: Math.max(2, JADER - 2), web: 3, utes: 6 },
+// how many units of work may run at once: a Node test 1, a reef as many as it gets threads, a browser 2
+const CORES = os.availableParallelism(),
+  POWER = {
+    quiet: { budget: Math.min(3, CORES), web: 1, reef: 2 },
+    balanced: { budget: Math.max(2, Math.min(8, Math.floor(CORES / 2))), web: 2, reef: 4 },
+    turbo: { budget: Math.max(2, CORES - 2), web: 3, reef: 6 },
   };
-export const vykonZ = (v) => {
-  if (VYKON[v]) return v;
-  if (v != 'auto') throw Error('neznámý --power=' + v);
-  return process.platform == 'darwin' && /Battery Power/.test(vystup('pmset', ['-g', 'batt'])) ? 'quiet' : 'balanced';
+export const powerFrom = (v) => {
+  if (POWER[v]) return v;
+  if (v != 'auto') throw Error('unknown --power=' + v);
+  return process.platform == 'darwin' && /Battery Power/.test(output('pmset', ['-g', 'batt'])) ? 'quiet' : 'balanced';
 };
 
-const DLOUHY = 40; // s
-const LIMIT = 15; // minut na jeden test, i na počítači, kde zrovna běží něco dalšího
-const deti = new Set();
-const zabij = (d) => {
+const LONG_MS = 40; // s
+const LIMIT = 15; // minutes for one test, even on a computer that is busy with something else
+const childList = new Set();
+const killAll = (d) => {
   try {
-    process.kill(-d.pid, 'SIGKILL'); // i s vnuky, třeba s prohlížečem
+    process.kill(-d.pid, 'SIGKILL'); // with grandchildren too, such as a browser
   } catch (e) {}
 };
-function spust(jm, t, env) {
+function launch(kind, t, env) {
   return new Promise((ok) => {
-    const zac = Date.now(),
-      d = spawn(process.execPath, ['tests/' + jm + '.mjs', ...(t.args || [])], { env: { ...process.env, ...env }, detached: true });
-    let ven = '',
-      vcas = true;
-    deti.add(d);
-    for (const p of [d.stdout, d.stderr]) p.on('data', (x) => (ven += x));
-    const kon = setTimeout(() => ((vcas = false), zabij(d)), LIMIT * 60000);
-    d.on('close', (kod) => {
-      clearTimeout(kon);
-      deti.delete(d);
-      ok({ jm, ok: kod === 0, s: (Date.now() - zac) / 1000, ven: vcas ? ven : ven + '\nneskončil do ' + LIMIT + ' minut' });
+    const startedAt = Date.now(),
+      d = spawn(process.execPath, ['tests/' + kind + '.mjs', ...(t.args || [])], { env: { ...process.env, ...env }, detached: true });
+    let out = '',
+      inTime = true;
+    childList.add(d);
+    for (const p of [d.stdout, d.stderr]) p.on('data', (x) => (out += x));
+    const ending = setTimeout(() => ((inTime = false), killAll(d)), LIMIT * 60000);
+    d.on('close', (code) => {
+      clearTimeout(ending);
+      childList.delete(d);
+      ok({ kind, ok: code === 0, s: (Date.now() - startedAt) / 1000, out: inTime ? out : out + '\ndid not finish within ' + LIMIT + ' minutes' });
     });
   });
 }
 
-// web/ a utes-web.html starší než zdroje se před testy v prohlížeči sestaví znovu
-function sestav() {
-  const nej = (d) => Math.max(...fs.readdirSync(d, { withFileTypes: true }).map((e) => (e.isDirectory() ? nej(path.join(d, e.name)) : fs.statSync(path.join(d, e.name)).mtimeMs)));
-  const zdroje = Math.max(...['src', 'data', 'scripts', 'icons'].map(nej), ...['package.json', 'CHANGELOG.md', 'PODMINKY.md', 'PODMINKY.en.md', 'docs/film/shots.json'].filter(fs.existsSync).map((f) => fs.statSync(f).mtimeMs));
-  if (['utes-web.html', 'web/index.html'].every((f) => fs.existsSync(f) && fs.statSync(f).mtimeMs > zdroje)) return;
-  const zac = Date.now();
+// web/ and utes-web.html older than the sources are rebuilt before the browser tests
+function assemble() {
+  const best = (d) => Math.max(...fs.readdirSync(d, { withFileTypes: true }).map((e) => (e.isDirectory() ? best(path.join(d, e.name)) : fs.statSync(path.join(d, e.name)).mtimeMs)));
+  const sources = Math.max(...['src', 'data', 'scripts', 'icons'].map(best), ...['package.json', 'CHANGELOG.md', 'TERMS.cs.md', 'TERMS.en.md', 'docs/film/shots.json'].filter(fs.existsSync).map((f) => fs.statSync(f).mtimeMs));
+  if (['utes-web.html', 'web/index.html'].every((f) => fs.existsSync(f) && fs.statSync(f).mtimeMs > sources)) return;
+  const startedAt = Date.now();
   execFileSync('npm', ['run', '--silent', 'build'], { stdio: ['ignore', 'ignore', 'inherit'] });
-  console.log(`sestaveno za ${((Date.now() - zac) / 1000).toFixed(1)} s`);
+  console.log(`built in ${((Date.now() - startedAt) / 1000).toFixed(1)} s`);
 }
 
-// celou sadu smí mít na počítači rozběhnutou jen jeden worktree, ostatní počkají
-const ZAMEK = path.join(os.tmpdir(), 'utes-test-full.lock');
-// soubor vznikne odkazem, tedy rovnou i s číslem procesu; prázdný zámek by jiný worktree bral jako opuštěný
-async function zamkni() {
-  const muj = `${ZAMEK}.${process.pid}`,
-    cti = (f) => {
+// only one worktree on the computer may run the full suite, the others wait
+const LOCK_FILE = path.join(os.tmpdir(), 'utes-test-full.lock');
+// the file is created by linking, so it has the process number right away; another worktree would take an empty lock for an abandoned one
+async function lockIt() {
+  const mine = `${LOCK_FILE}.${process.pid}`,
+    readSaved = (f) => {
       try {
         return +fs.readFileSync(f, 'utf8');
       } catch (e) {
         return 0;
       }
     };
-  fs.writeFileSync(muj, String(process.pid));
+  fs.writeFileSync(mine, String(process.pid));
   process.on('exit', () => {
-    fs.rmSync(muj, { force: true });
-    if (cti(ZAMEK) == process.pid) fs.rmSync(ZAMEK, { force: true });
+    fs.rmSync(mine, { force: true });
+    if (readSaved(LOCK_FILE) == process.pid) fs.rmSync(LOCK_FILE, { force: true });
   });
-  for (let rekl = false; ; ) {
+  for (let told = false; ; ) {
     try {
-      fs.linkSync(muj, ZAMEK);
+      fs.linkSync(mine, LOCK_FILE);
       return;
     } catch (e) {
       if (e.code != 'EEXIST') throw e;
-      const pid = cti(ZAMEK);
-      let zije = pid > 0;
+      const pid = readSaved(LOCK_FILE);
+      let alive = pid > 0;
       try {
-        if (zije) process.kill(pid, 0);
+        if (alive) process.kill(pid, 0);
       } catch (e2) {
-        zije = e2.code == 'EPERM';
+        alive = e2.code == 'EPERM';
       }
-      if (!zije) {
-        // opuštěný zámek se odsune stranou; kdyby ho mezitím získal někdo jiný, vrátí se mu
-        const stary = muj + '.stary';
+      if (!alive) {
+        // an abandoned lock is moved aside; if somebody else got it in the meantime, it is given back
+        const old = mine + '.old';
         try {
-          fs.renameSync(ZAMEK, stary);
-          if (cti(stary) != pid) fs.linkSync(stary, ZAMEK);
+          fs.renameSync(LOCK_FILE, old);
+          if (readSaved(old) != pid) fs.linkSync(old, LOCK_FILE);
         } catch (e2) {}
-        fs.rmSync(stary, { force: true });
+        fs.rmSync(old, { force: true });
         continue;
       }
-      if (!rekl) console.log(`čekám, až doběhne celá sada v jiném worktree (proces ${pid})`);
-      rekl = true;
+      if (!told) console.log(`waiting for the full suite in another worktree to finish (process ${pid})`);
+      told = true;
       await new Promise((r) => setTimeout(r, 2000));
     }
   }
@@ -213,101 +213,101 @@ async function zamkni() {
 
 async function main() {
   const A = process.argv.slice(2),
-    hodnota = (k) => (A.find((a) => a.startsWith(`--${k}=`)) || '').split('=')[1],
-    stupen = A.find((a) => ['unit', 'changed', 'full'].includes(a)) || 'changed',
-    jen = hodnota('only'),
-    zac = Date.now();
-  let casti = [],
-    vyber = Object.keys(TESTY).filter((j) => TESTY[j].druh == 'unit');
-  if (jen) {
-    vyber = jen.split(',');
-    const nejsou = vyber.filter((j) => !TESTY[j]);
-    if (nejsou.length) throw Error('takový test není: ' + nejsou);
-  } else if (stupen == 'full') {
-    vyber = Object.keys(TESTY);
-    TESTY['compare-renderers'].args = ['--full'];
-    TESTY['compare-renderers'].s = 229;
-  } else if (stupen == 'changed') {
-    const soubory = zmenene();
-    casti = hodnota('section') ? hodnota('section').split(',') : CASTI.filter((c) => soubory.some((f) => castiSouboru(f).includes(c)));
-    const spatne = casti.filter((c) => !CASTI.includes(c));
-    if (spatne.length) throw Error(`neznámá část ${spatne}, jsou: ${CASTI}`);
-    // co trvá déle než DLOUHY, počká na celou sadu, ať je npm test do půl minuty; --long je přidá
-    // změněný společný soubor (tests/browser-pool.mjs…) patří ke všem testům, které ho používají
-    const pouzivaji = hodnota('section') ? new Set() : zavisle(soubory),
-      patri = Object.keys(TESTY).filter((j) => TESTY[j].druh != 'unit' && (pouzivaji.has(j) || TESTY[j].casti.some((c) => casti.includes(c))));
-    vyber.push(...patri.filter((j) => TESTY[j].s <= DLOUHY || A.includes('--long')));
-    // samy testy, které se změnily
-    for (const f of hodnota('section') ? [] : soubory) {
+    value = (k) => (A.find((a) => a.startsWith(`--${k}=`)) || '').split('=')[1],
+    resolutionLevel = A.find((a) => ['unit', 'changed', 'full'].includes(a)) || 'changed',
+    only = value('only'),
+    startedAt = Date.now();
+  let parts = [],
+    pick = Object.keys(TESTS).filter((j) => TESTS[j].species == 'unit');
+  if (only) {
+    pick = only.split(',');
+    const absent = pick.filter((j) => !TESTS[j]);
+    if (absent.length) throw Error('there is no such test: ' + absent);
+  } else if (resolutionLevel == 'full') {
+    pick = Object.keys(TESTS);
+    TESTS['compare-renderers'].args = ['--full'];
+    TESTS['compare-renderers'].s = 229;
+  } else if (resolutionLevel == 'changed') {
+    const fileList = changed();
+    parts = value('section') ? value('section').split(',') : PARTS.filter((c) => fileList.some((f) => fileParts(f).includes(c)));
+    const wrong = parts.filter((c) => !PARTS.includes(c));
+    if (wrong.length) throw Error(`unknown section ${wrong}, there are: ${PARTS}`);
+    // what takes longer than LONG_MS waits for the full suite, so that npm test is done in half a minute; --long adds it
+    // a changed shared file (tests/browser-pool.mjs…) belongs to all tests that use it
+    const usedBy = value('section') ? new Set() : dependent(fileList),
+      belongs = Object.keys(TESTS).filter((j) => TESTS[j].species != 'unit' && (usedBy.has(j) || TESTS[j].parts.some((c) => parts.includes(c))));
+    pick.push(...belongs.filter((j) => TESTS[j].s <= LONG_MS || A.includes('--long')));
+    // only tests that changed
+    for (const f of value('section') ? [] : fileList) {
       const j = (f.match(/^tests\/([\w-]+)\.mjs$/) || [])[1];
-      if (TESTY[j]) vyber.push(j);
+      if (TESTS[j]) pick.push(j);
     }
-    if (soubory.some((f) => /^src\/(webgpu|glsl-to-wgsl)\.js$/.test(f)) && casti.includes('render')) TESTY['compare-renderers'].args = ['--full'];
-    vyber = [...new Set(vyber)];
-    console.log(`části: ${casti.join(', ') || 'žádná, stačí stupeň 0'}`);
-    const zbyva = patri.filter((j) => !vyber.includes(j));
-    if (zbyva.length) console.log(`na celou sadu zbývá: ${zbyva.join(', ')}`);
+    if (fileList.some((f) => /^src\/(webgpu|glsl-to-wgsl)\.js$/.test(f)) && parts.includes('render')) TESTS['compare-renderers'].args = ['--full'];
+    pick = [...new Set(pick)];
+    console.log(`sections: ${parts.join(', ') || 'none, tier 0 is enough'}`);
+    const remaining = belongs.filter((j) => !pick.includes(j));
+    if (remaining.length) console.log(`left for the full suite: ${remaining.join(', ')}`);
   }
-  if (A.includes('--list')) return console.log(vyber.join('\n'));
+  if (A.includes('--list')) return console.log(pick.join('\n'));
 
-  const jmVykon = vykonZ(hodnota('power') || 'auto'),
-    P = stupen == 'unit' && !jen ? { rozpocet: Math.max(2, Math.min(8, JADER)), web: 0, utes: 1 } : VYKON[jmVykon],
-    prohlizec = vyber.some((j) => TESTY[j].druh == 'web'),
+  const powerName = powerFrom(value('power') || 'auto'),
+    P = resolutionLevel == 'unit' && !only ? { budget: Math.max(2, Math.min(8, CORES)), web: 0, reef: 1 } : POWER[powerName],
+    browser = pick.some((j) => TESTS[j].species == 'web'),
     env = {};
-  if (stupen == 'full' && !jen) await zamkni();
+  if (resolutionLevel == 'full' && !only) await lockIt();
   let pool = null,
-    konci = false; // při ukončení se z fronty nesmí spustit další test
-  const uklid = async () => {
-    konci = true;
-    const zbyle = [...deti].map((d) => new Promise((r) => d.once('close', r)));
-    for (const d of deti) zabij(d);
-    await Promise.race([Promise.all(zbyle), new Promise((r) => setTimeout(r, 5000).unref())]);
+    isEnding = false; // when stopping, no further test may start from the queue
+  const cleanUp = async () => {
+    isEnding = true;
+    const leftOver = [...childList].map((d) => new Promise((r) => d.once('close', r)));
+    for (const d of childList) killAll(d);
+    await Promise.race([Promise.all(leftOver), new Promise((r) => setTimeout(r, 5000).unref())]);
     await pool?.close().catch(() => {});
   };
-  for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => uklid().then(() => process.exit(130)));
+  for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => cleanUp().then(() => process.exit(130)));
   try {
-    if (prohlizec) {
-      sestav();
+    if (browser) {
+      assemble();
       const { chromium, PREP } = await import('../tests/browser-pool.mjs');
       pool = await chromium.launchServer({ args: PREP });
       env.UTES_BROWSER_WS = pool.wsEndpoint();
     }
-    if (stupen != 'unit') console.log(`${vyber.length} testů, výkon ${jmVykon}: nejvýš ${P.rozpocet} jednotek a ${P.web} prohlížečové testy naráz`);
-    const cena = (t) => Math.min(P.rozpocet, t.druh == 'web' ? 2 : t.druh == 'utes' ? P.utes : 1),
-      fronta = [...vyber].sort((a, b) => TESTY[b].s - TESTY[a].s),
-      vysl = [];
-    let volno = P.rozpocet,
-      webu = 0;
-    await new Promise((hotovo) => {
-      const dal = () => {
-        if (konci) return;
-        for (let i = 0; i < fronta.length; i++) {
-          const j = fronta[i],
-            t = TESTY[j],
-            c = cena(t);
-          if (c > volno || (t.druh == 'web' && webu >= P.web)) continue;
-          fronta.splice(i--, 1);
-          volno -= c;
-          if (t.druh == 'web') webu++;
-          spust(j, t, { ...env, LIVE_REEF_WORKERS: String(t.druh == 'utes' ? c : 1) }).then((v) => {
-            if (konci) return;
-            volno += c;
-            if (t.druh == 'web') webu--;
-            vysl.push(v);
-            console.log(`${v.ok ? 'ok   ' : 'CHYBA'} ${j} ${v.s.toFixed(1)} s`);
-            if (!v.ok) console.log(v.ven.trim().split('\n').slice(-15).map((r) => '      ' + r.slice(0, 260)).join('\n'));
-            dal();
+    if (resolutionLevel != 'unit') console.log(`${pick.length} tests, power ${powerName}: at most ${P.budget} units and ${P.web} browser tests at once`);
+    const cost = (t) => Math.min(P.budget, t.species == 'web' ? 2 : t.species == 'reef' ? P.reef : 1),
+      queueList = [...pick].sort((a, b) => TESTS[b].s - TESTS[a].s),
+      resultVec = [];
+    let free = P.budget,
+      webCount = 0;
+    await new Promise((finished) => {
+      const farther = () => {
+        if (isEnding) return;
+        for (let i = 0; i < queueList.length; i++) {
+          const j = queueList[i],
+            t = TESTS[j],
+            c = cost(t);
+          if (c > free || (t.species == 'web' && webCount >= P.web)) continue;
+          queueList.splice(i--, 1);
+          free -= c;
+          if (t.species == 'web') webCount++;
+          launch(j, t, { ...env, LIVE_REEF_WORKERS: String(t.species == 'reef' ? c : 1) }).then((v) => {
+            if (isEnding) return;
+            free += c;
+            if (t.species == 'web') webCount--;
+            resultVec.push(v);
+            console.log(`${v.ok ? 'ok   ' : 'ERROR'} ${j} ${v.s.toFixed(1)} s`);
+            if (!v.ok) console.log(v.out.trim().split('\n').slice(-15).map((r) => '      ' + r.slice(0, 260)).join('\n'));
+            farther();
           });
         }
-        if (vysl.length == vyber.length) hotovo();
+        if (resultVec.length == pick.length) finished();
       };
-      dal();
+      farther();
     });
-    const zle = vysl.filter((v) => !v.ok).map((v) => v.jm);
-    console.log(`${zle.length ? 'NEPROŠLO: ' + zle.join(', ') : 'VŠE PROŠLO'} (${vysl.length} testů, ${((Date.now() - zac) / 1000).toFixed(1)} s)`);
-    process.exitCode = zle.length ? 1 : 0;
+    const bad = resultVec.filter((v) => !v.ok).map((v) => v.kind);
+    console.log(`${bad.length ? 'FAILED: ' + bad.join(', ') : 'ALL PASSED'} (${resultVec.length} tests, ${((Date.now() - startedAt) / 1000).toFixed(1)} s)`);
+    process.exitCode = bad.length ? 1 : 0;
   } finally {
-    await uklid();
+    await cleanUp();
   }
 }
 if (import.meta.main)

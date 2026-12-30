@@ -1,51 +1,51 @@
-// ---------- plocha: jak velké je plátno (w,h) a kolik z něj je okno stránky (vw,vh), v bodech CSS
-// Běží v hlavičce stránky před prvním vykreslením (vkládá ho scripts/build.mjs), takže tu ještě není body ani plátno: velikosti dává přes třídu duo a proměnné na <html>, styly jsou v sestavení.
-// Vnější displej iPhonu Duo: Safari dá stránce jen část obrazovky, vpravo a dole má ovládání. Pod něj pustí obsah, jen když je dokument větší než okno, takže plátno přesahuje až k okraji skla.
-// Stránka má proto minimum-scale=1 (scripts/build.mjs): jinak ji gesto prstů zmenší, aby se přesah vešel do okna, a kolem útesu zůstanou prázdné pruhy.
-// Okno se měří přes clientWidth, innerWidth by se přesahem mohlo zvětšit. Poměr stran obrazovky odliší Duo od jiných iPhonů se zvětšenou stránkou; po rozevření je okno širší než screen.width a přesah zmizí
+// ---------- area: how large the canvas is (w,h) and how much of it is the page window (vw,vh), in CSS pixels
+// It runs in the head of the page before the first paint (inserted by scripts/build.mjs), so there is no body or canvas here yet: sizes are given through the class duo and variables on <html>, the styles are in the build.
+// Outer display of the iPhone Duo: Safari gives the page only a part of the screen, its controls are on the right and at the bottom. It lets the content under them only when the document is larger than the window, so the canvas reaches to the edge of the glass.
+// That is why the page has minimum-scale=1 (scripts/build.mjs): otherwise a pinch would shrink it so that the overscan fits the window, and empty strips would stay around the reef.
+// The window is measured through clientWidth, innerWidth could grow with the overscan. The aspect ratio of the screen tells the Duo from other iPhones with a zoomed page; after unfolding the window is wider than screen.width and the overscan disappears
 const PL = {
     w: innerWidth,
     h: innerHeight,
     vw: innerWidth,
     vh: innerHeight,
     duo: false,
-    zar: '',
-    roz: 'spodek',
-    orientace: 'vyska',
+    device: '',
+    layout: 'bottom',
+    orientation: 'height',
     panelMax: 0,
     panelW: 0,
   },
   UA = navigator.userAgent,
-  JE_IPHONE = /iPhone/.test(UA),
-  JE_IPAD = /iPad/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1),
-  JE_ANDROID = /Android/.test(UA),
-  JE_MAC = !JE_IPHONE && !JE_IPAD && /Macintosh|Mac OS X/.test(UA),
-  JE_WIN = /Windows/.test(UA),
-  PANEL_VYCHOZI_SIRKA = 384,
-  MIN_BOK_SIRKA = 640,
-  MIN_BOK_VYSKA = 520;
-// Čisté rozhodnutí o rozložení podle zařízení, orientace a dostupného místa.
-// Na šířku na rozevřeném Duu, tabletu a dost velkém počítači dává panel vedle útesu ('bok'),
-// jinde tabuli zespodu ('spodek'). Útesu vždy zůstane alespoň polovina šířky okna.
-function vyberRozlozeni(v) {
+  IS_IPHONE = /iPhone/.test(UA),
+  IS_IPAD = /iPad/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1),
+  IS_ANDROID = /Android/.test(UA),
+  IS_MAC = !IS_IPHONE && !IS_IPAD && /Macintosh|Mac OS X/.test(UA),
+  IS_WIN = /Windows/.test(UA),
+  PANEL_DEFAULT_WIDTH = 384,
+  MIN_SIDE_WIDTH = 640,
+  MIN_SIDE_HEIGHT = 520;
+// A pure decision about the layout by device, orientation and available space.
+// In landscape on an unfolded Duo, a tablet and a computer that is large enough it puts the panel beside the reef ('side'),
+// elsewhere a sheet from the bottom ('bottom'). At least half of the window width always stays for the reef.
+function pickLayout(v) {
   const vw = Math.max(0, Number(v && v.vw) || 0),
     vh = Math.max(0, Number(v && v.vh) || 0),
-    naSirku = vw > vh,
-    orientace = naSirku ? 'sirka' : 'vyska',
-    zar = (v && v.zar) || '',
-    maly = Boolean(v && v.duo) || zar === 'duo' || zar === 'iphone' || zar === 'android',
-    bok = !maly && naSirku && vw >= MIN_BOK_SIRKA && vh >= MIN_BOK_VYSKA,
-    panelW = bok ? Math.min(PANEL_VYCHOZI_SIRKA, Math.floor(vw / 2)) : 0;
-  return { rezim: bok ? 'bok' : 'spodek', orientace, panelW };
+    landscape = vw > vh,
+    orientation = landscape ? 'width' : 'height',
+    device = (v && v.device) || '',
+    small = Boolean(v && v.duo) || device === 'duo' || device === 'iphone' || device === 'android',
+    side = !small && landscape && vw >= MIN_SIDE_WIDTH && vh >= MIN_SIDE_HEIGHT,
+    panelW = side ? Math.min(PANEL_DEFAULT_WIDTH, Math.floor(vw / 2)) : 0;
+  return { mode: side ? 'side' : 'bottom', orientation, panelW };
 }
-function zmerOkno() {
+function measureWindow() {
   const e = document.documentElement,
     vw = e.clientWidth,
     vh = e.clientHeight,
     dx = screen.width - vw,
     dy = screen.height - vh,
     duo =
-      JE_IPHONE &&
+      IS_IPHONE &&
       screen.width / screen.height > 0.6 &&
       screen.width < screen.height &&
       dx >= 40 &&
@@ -62,36 +62,36 @@ function zmerOkno() {
   }
   PL.vw = duo ? vw : innerWidth;
   PL.vh = duo ? vh : innerHeight;
-  const velke = PL.vw >= 600,
-    zar = duo
+  const big = PL.vw >= 600,
+    device = duo
       ? 'duo'
-      : JE_IPHONE || JE_IPAD
-        ? velke
+      : IS_IPHONE || IS_IPAD
+        ? big
           ? 'ipad'
           : 'iphone'
-        : JE_ANDROID
-          ? velke
-            ? 'android-velky'
+        : IS_ANDROID
+          ? big
+            ? 'android-large'
             : 'android'
-          : JE_MAC
+          : IS_MAC
             ? 'mac'
-            : JE_WIN
+            : IS_WIN
               ? 'win'
               : 'linux';
-  if (zar != PL.zar) {
-    PL.zar = zar;
-    e.dataset.zar = zar;
+  if (device != PL.device) {
+    PL.device = device;
+    e.dataset.device = device;
   }
-  const roz = vyberRozlozeni({ vw: PL.vw, vh: PL.vh, sw: screen.width, sh: screen.height, duo, zar });
-  PL.roz = roz.rezim;
-  if (e.dataset.roz != roz.rezim) e.dataset.roz = roz.rezim;
-  PL.orientace = roz.orientace;
-  PL.panelMax = roz.panelW;
-  const bokW = roz.rezim === 'bok' && e.classList.contains('bok-panel') ? roz.panelW : 0;
-  PL.panelW = bokW;
-  PL.w = duo ? screen.width : Math.max(1, innerWidth - bokW);
+  const layout = pickLayout({ vw: PL.vw, vh: PL.vh, sw: screen.width, sh: screen.height, duo, device });
+  PL.layout = layout.mode;
+  if (e.dataset.layout != layout.mode) e.dataset.layout = layout.mode;
+  PL.orientation = layout.orientation;
+  PL.panelMax = layout.panelW;
+  const sideW = layout.mode === 'side' && e.classList.contains('side-panel') ? layout.panelW : 0;
+  PL.panelW = sideW;
+  PL.w = duo ? screen.width : Math.max(1, innerWidth - sideW);
   PL.h = duo ? screen.height : innerHeight;
-  if (e.style.getPropertyValue('--panel-w') != roz.panelW + 'px') e.style.setProperty('--panel-w', roz.panelW + 'px');
+  if (e.style.getPropertyValue('--panel-w') != layout.panelW + 'px') e.style.setProperty('--panel-w', layout.panelW + 'px');
   if (duo)
     for (const k of ['w', 'h', 'vw', 'vh'])
       if (e.style.getPropertyValue('--' + k) != PL[k] + 'px') e.style.setProperty('--' + k, PL[k] + 'px');
@@ -99,6 +99,6 @@ function zmerOkno() {
 addEventListener('scroll', () => {
   if (PL.duo && (scrollX || scrollY)) scrollTo(0, 0);
 });
-// Měří se hned a při každé změně okna, ne až u prvního snímku: načítání trvá vteřiny a teprve větší dokument pustí obsah pod ovládání Safari
-zmerOkno();
-addEventListener('resize', zmerOkno);
+// It is measured right away and on every change of the window, not at the first frame: loading takes seconds and only a larger document lets the content under the Safari controls
+measureWindow();
+addEventListener('resize', measureWindow);

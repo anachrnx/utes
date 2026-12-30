@@ -1,62 +1,62 @@
-// Spustí celý útes v Node bez prohlížeče a bez kreslení: WebGL i stránku nahrazují atrapy,
-// takže běží jen život útesu a dvacet minut se odehraje za pár desítek vteřin. Používá ho třeba tests/ecosystem.mjs.
-// Kód bere rovnou ze src/ a sítě z data/, sestavovat není potřeba. LIVE_REEF_HTML=utes-web.html (nebo volba html) pustí hotové sestavení.
+// Runs the whole reef in Node without a browser and without drawing: mocks replace WebGL and the page,
+// so only the life of the reef runs and twenty minutes play out in a few tens of seconds. tests/ecosystem.mjs uses it, for example.
+// It takes the code straight from src/ and the meshes from data/, no build is needed. LIVE_REEF_HTML=utes-web.html (or the option html) runs a finished build.
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import { fileURLToPath } from 'url';
 import { Worker, isMainThread, parentPort, workerData } from 'worker_threads';
-const KORE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'),
+const REPO_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'),
   HTML = process.env.LIVE_REEF_HTML ? path.resolve(process.env.LIVE_REEF_HTML) : null;
-// zdroje složené jako stránka, ale bez zabalených dat a obrázků; v jednom vlákně se skládají jen jednou
-let zeZdroju = null;
-const nactiZdroje = async () => {
-  if (isMainThread) process.chdir(KORE);
-  const { page, sit } = await import('../scripts/build.mjs'),
+// sources put together like the page, but without packed data and images; in one thread they are put together only once
+let fromSources = null;
+const loadSources = async () => {
+  if (isMainThread) process.chdir(REPO_ROOT);
+  const { page, meshOf } = await import('../scripts/build.mjs'),
     { MESHES } = await import('../scripts/assets.mjs');
-  const surove = Object.fromEntries(Object.keys(MESHES).map((n) => [n, sit(n)]));
-  return { html: page({ files: {}, web: null, layouts: {}, surova: true }), surove };
+  const raw = Object.fromEntries(Object.keys(MESHES).map((n) => [n, meshOf(n)]));
+  return { html: page({ files: {}, web: null, layouts: {}, isRaw: true }), raw };
 };
 
-// atrapa, na které jde cokoli zavolat, přečíst i nastavit
-const atrapa = (vlastni = {}) => {
+// a mock on which anything can be called, read and set
+const mock = (custom = {}) => {
   const f = function () {};
   return new Proxy(f, {
     get: (_, k) => {
-      if (k in vlastni) return vlastni[k];
+      if (k in custom) return custom[k];
       if (k === Symbol.toPrimitive) return () => 0;
       if (k === Symbol.iterator) return [][Symbol.iterator].bind([]);
       if (k === 'then') return undefined;
-      return (vlastni[k] = atrapa());
+      return (custom[k] = mock());
     },
-    set: (_, k, v) => ((vlastni[k] = v), true),
+    set: (_, k, v) => ((custom[k] = v), true),
     has: () => true,
-    apply: () => atrapa(),
-    construct: () => atrapa(),
+    apply: () => mock(),
+    construct: () => mock(),
   });
 };
-const JEN_WEBGPU = /^(jadro|spustRoury|zaznamRour|roury|vynechane|pripravRoury|dokresleno)$/;
-// kontext WebGL2: konstanty jsou čísla, shadery vždy projdou a uniformy se vyčtou z jejich textu
-const jadro = () => {
-  const vlastni = {
+const WEBGPU_ONLY = /^(engine|launchPipelines|pipelineRecord|pipelines|omitted|preparePipelines|drawnDone)$/;
+// WebGL2 context: constants are numbers, shaders always pass and uniforms are read from their text
+const engine = () => {
+  const custom = {
     ACTIVE_UNIFORMS: 2,
     TIMEOUT_EXPIRED: 3,
     getExtension: () => ({}),
-    createShader: () => ({ zdroj: '' }),
-    shaderSource: (s, t) => (s.zdroj = t),
+    createShader: () => ({ source: '' }),
+    shaderSource: (s, t) => (s.source = t),
     createProgram: () => ({ U: [], S: [] }),
     attachShader: (p, s) => {
-      p.S.push(s.zdroj);
-      for (const m of s.zdroj.matchAll(/\buniform\s+(?:(?:high|medium|low)p\s+)?\w+\s+([^;]+);/g))
+      p.S.push(s.source);
+      for (const m of s.source.matchAll(/\buniform\s+(?:(?:high|medium|low)p\s+)?\w+\s+([^;]+);/g))
         for (const j of m[1].split(',')) p.U.push(j.trim().replace(/\[.*/, ''));
     },
-    getProgramParameter: (p, co) => (co == 2 ? p.U.length : 1),
+    getProgramParameter: (p, what) => (what == 2 ? p.U.length : 1),
     getActiveUniform: (p, i) => ({ name: p.U[i], type: 1 }),
     getUniformLocation: () => 0,
   };
-  return new Proxy(vlastni, {
+  return new Proxy(custom, {
     get: (o, k) => {
-      if (k in o || typeof k != 'string' || JEN_WEBGPU.test(k)) return o[k];
+      if (k in o || typeof k != 'string' || WEBGPU_ONLY.test(k)) return o[k];
       if (/^[A-Z0-9_]+$/.test(k)) return 1;
       if (/^(getShaderParameter|getParameter|checkFramebufferStatus|clientWaitSync)$/.test(k)) return () => 1;
       if (/InfoLog$/.test(k)) return () => '';
@@ -66,25 +66,25 @@ const jadro = () => {
   });
 };
 
-// sin, exp a podobné se zaokrouhlí jako v prohlížeči se #semeno= (src/random.js), jinak by tam stejné semeno dalo jiný příběh
+// sin, exp and the like are rounded as in the browser with #seed= (src/random.js), otherwise the same seed would give another story there
 const MATH = Object.create(null, Object.getOwnPropertyDescriptors(Math));
 for (const f of ['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'exp', 'expm1', 'log', 'log2', 'log10', 'pow', 'hypot', 'cbrt', 'sinh', 'cosh', 'tanh']) {
-  const puvodni = Math[f];
-  MATH[f] = (a, b, ...c) => Math.fround(b === undefined ? puvodni(a) : puvodni(a, b, ...c));
+  const original = Math[f];
+  MATH[f] = (a, b, ...c) => Math.fround(b === undefined ? original(a) : original(a, b, ...c));
 }
-// adresa je část za #, kod se vloží na konec útesu a vidí všechno uvnitř; co přiřadí do window.VEN, to se vrátí
-export async function spustUtes(adresa, kod, { semeno = 1, html = HTML, okno: navic = {} } = {}) {
-  const zdroj = html ? null : await (zeZdroju ||= nactiZdroje()),
-    s = html ? fs.readFileSync(html, 'utf8') : zdroj.html,
-    skripty = [...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]),
-    konec = 'requestAnimationFrame(smycka)})';
-  if (skripty.length != 3 || !skripty.at(-1).endsWith(konec)) throw Error('sestavení se změnilo');
-  if (zdroj) skripty[1] = 'const SOUBORY={},STAZENO={...window.SUROVE};'; // místo stahování
-  skripty[skripty.length - 1] =
-    skripty.at(-1).slice(0, -konec.length) + kod + '\n;window.HOTOVO()}).catch(e=>window.HOTOVO(e))';
-  const D0 = 1798000000000 + semeno * 7919;
-  let nahoda = semeno * 48271;
-  const cas = class extends Date {
+// the address is the part after #, the code is put at the end of the reef and sees everything inside; what it assigns to window.OUT_DIR is returned
+export async function launchReef(address, code, { seed = 1, html = HTML, window: extra = {} } = {}) {
+  const source = html ? null : await (fromSources ||= loadSources()),
+    s = html ? fs.readFileSync(html, 'utf8') : source.html,
+    scriptTags = [...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]),
+    end = 'requestAnimationFrame(mainLoop)})';
+  if (scriptTags.length != 3 || !scriptTags.at(-1).endsWith(end)) throw Error('the build has changed');
+  if (source) scriptTags[1] = 'const FILES={},DOWNLOADED={...window.RAW_FILES};'; // instead of downloading
+  scriptTags[scriptTags.length - 1] =
+    scriptTags.at(-1).slice(0, -end.length) + code + '\n;window.DONE()}).catch(e=>window.DONE(e))';
+  const D0 = 1798000000000 + seed * 7919;
+  let randomNumber = seed * 48271;
+  const time = class extends Date {
     constructor(...a) {
       a.length ? super(...a) : super(D0);
     }
@@ -93,91 +93,91 @@ export async function spustUtes(adresa, kod, { semeno = 1, html = HTML, okno: na
     }
   };
   const math = Object.create(null, Object.getOwnPropertyDescriptors(MATH));
-  math.random = () => (nahoda = (nahoda * 16807) % 2147483647) / 2147483647;
-  const g = jadro(),
-    platno = () =>
-      atrapa({
+  math.random = () => (randomNumber = (randomNumber * 16807) % 2147483647) / 2147483647;
+  const g = engine(),
+    canvas = () =>
+      mock({
         width: 960,
         height: 600,
         clientWidth: 960,
         clientHeight: 600,
         getContext: (k) =>
-          k == '2d' ? atrapa({ getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }) : g,
+          k == '2d' ? mock({ getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }) : g,
       }),
-    prvky = new Map(),
-    prvek = (id) => (prvky.has(id) || prvky.set(id, id == 'c' ? platno() : atrapa({ value: '0' })), prvky.get(id));
-  let hotovo,
-    bezi = true;
-  const cekej = new Promise((ok, ne) => (hotovo = (e) => ((bezi = false), e ? ne(e) : ok())));
-  // USPORA=1 (0, auto) před příkazem pustí útes v daném režimu úspor
-  const okno = {
+    elems = new Map(),
+    elem = (id) => (elems.has(id) || elems.set(id, id == 'c' ? canvas() : mock({ value: '0' })), elems.get(id));
+  let finished,
+    running = true;
+  const wait = new Promise((ok, ne) => (finished = (e) => ((running = false), e ? ne(e) : ok())));
+  // SAVING=1 (0, auto) before the command runs the reef in that saving mode
+  const window = {
     performance: { now: () => 1000 },
-    Date: cas,
+    Date: time,
     Math: math,
     innerWidth: 960,
     innerHeight: 600,
     devicePixelRatio: 1,
     screen: { width: 960, height: 600 },
     navigator: { userAgent: 'node', maxTouchPoints: 0, language: 'cs' },
-    location: { hash: '#' + adresa, search: '?webgl' + (process.env.USPORA ? '&uspora=' + process.env.USPORA : ''), protocol: 'file:', href: 'file:///utes', reload() {} },
+    location: { hash: '#' + address, search: '?webgl' + (process.env.SAVING ? '&saving=' + process.env.SAVING : ''), protocol: 'file:', href: 'file:///utes', reload() {} },
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     matchMedia: () => ({ matches: false, addEventListener() {} }),
-    getComputedStyle: () => atrapa(),
-    fetch: () => Promise.reject(Error('bez sítě')),
+    getComputedStyle: () => mock(),
+    fetch: () => Promise.reject(Error('without a network')),
     addEventListener() {},
     dispatchEvent() {},
     scrollTo() {},
-    // po načtení už se nic samo neděje, čas posouvá jen vložený kód
-    requestAnimationFrame: (f) => (bezi && setImmediate(() => f(1000)), 1),
-    setTimeout: (f) => (bezi && setImmediate(f), 1),
+    // after loading nothing happens by itself, only the inserted code moves time
+    requestAnimationFrame: (f) => (running && setImmediate(() => f(1000)), 1),
+    setTimeout: (f) => (running && setImmediate(f), 1),
     clearTimeout() {},
     setInterval: () => 0,
     clearInterval() {},
-    AudioContext: atrapa(),
-    HOTOVO: hotovo,
-    // útes si data smí přepsat (#lab=), proto kopie
-    SUROVE: zdroj && Object.fromEntries(Object.entries(zdroj.surove).map(([n, u]) => [n, new Uint8Array(u)])),
-    ...navic,
-    document: atrapa({
+    AudioContext: mock(),
+    DONE: finished,
+    // the reef may overwrite its data (#lab=), hence a copy
+    RAW_FILES: source && Object.fromEntries(Object.entries(source.raw).map(([n, u]) => [n, new Uint8Array(u)])),
+    ...extra,
+    document: mock({
       images: [],
       hidden: false,
-      getElementById: prvek,
-      createElement: (t) => (t == 'canvas' ? platno() : atrapa()),
+      getElementById: elem,
+      createElement: (t) => (t == 'canvas' ? canvas() : mock()),
       querySelectorAll: () => [],
       addEventListener() {},
     }),
   };
-  okno.window = okno.self = okno;
-  // jedna funkce místo vm: globály jsou její parametry a kód běží stejně rychle jako v prohlížeči
-  new Function(...Object.keys(okno), skripty.join('\n'))(...Object.values(okno));
-  await cekej;
-  return okno.VEN;
+  window.window = window.self = window;
+  // one function instead of vm: the globals are its parameters and the code runs as fast as in a browser
+  new Function(...Object.keys(window), scriptTags.join('\n'))(...Object.values(window));
+  await wait;
+  return window.OUT_DIR;
 }
 
-// totéž ve vlastním vlákně: útesy na sobě nezávisejí, takže jich běží několik najednou.
-// Kolik, řekne scripts/test.mjs v LIVE_REEF_WORKERS, aby se vlákna nenásobila s počtem souběžných testů; samostatný test jich smí mít čtyři
-const NARAZ = Math.max(1, +process.env.LIVE_REEF_WORKERS || Math.min(4, os.availableParallelism() - 1)),
-  fronta = [];
-let bezicich = 0;
-const dalsi = () => {
-  if (bezicich >= NARAZ || !fronta.length) return;
-  const { uloha, ok, ne } = fronta.shift();
-  bezicich++;
-  let hotovo = false;
-  const w = new Worker(new URL(import.meta.url), { workerData: { utes: uloha } });
-  w.once('message', (v) => ((hotovo = true), ok(v), w.terminate()));
+// the same in its own thread: reefs do not depend on each other, so several run at once.
+// scripts/test.mjs says how many in LIVE_REEF_WORKERS, so that threads do not multiply with the number of parallel tests; a test alone may have four
+const AT_ONCE = Math.max(1, +process.env.LIVE_REEF_WORKERS || Math.min(4, os.availableParallelism() - 1)),
+  queueList = [];
+let runningCount = 0;
+const next = () => {
+  if (runningCount >= AT_ONCE || !queueList.length) return;
+  const { taskOf, ok, ne } = queueList.shift();
+  runningCount++;
+  let finished = false;
+  const w = new Worker(new URL(import.meta.url), { workerData: { reef: taskOf } });
+  w.once('message', (v) => ((finished = true), ok(v), w.terminate()));
   w.once('error', ne);
   w.once('exit', () => {
-    if (!hotovo) ne(Error('útes skončil bez výsledku'));
-    bezicich--;
-    dalsi();
+    if (!finished) ne(Error('the reef ended without a result'));
+    runningCount--;
+    next();
   });
 };
-export const spustVedle = (...uloha) =>
+export const launchBeside = (...taskOf) =>
   new Promise((ok, ne) => {
-    if (isMainThread) process.chdir(KORE); // sestavení čte soubory podle složky a vlákno si ji změnit nesmí
-    fronta.push({ uloha, ok, ne });
-    dalsi();
+    if (isMainThread) process.chdir(REPO_ROOT); // the build reads files relative to the folder and a thread must not change it
+    queueList.push({ taskOf, ok, ne });
+    next();
   });
-if (!isMainThread && workerData?.utes) parentPort.postMessage(await spustUtes(...workerData.utes));
+if (!isMainThread && workerData?.reef) parentPort.postMessage(await launchReef(...workerData.reef));

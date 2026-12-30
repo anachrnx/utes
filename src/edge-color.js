@@ -1,26 +1,26 @@
-// ---------- barva okraje na vnějším displeji iPhonu Duo
-// pojistka: kam Safari obsah nepustí, tam dá barvu pozadí stránky. Bere se průměr obrazu u pravého okraje okna; čte se přes buffer až příště, ať to nebrzdí
+// ---------- edge colour on the outer display of the iPhone Duo
+// a safety net: where Safari does not let the content, it puts the background colour of the page. The average of the picture at the right edge of the window is taken; it is read through a buffer only next time so that it does not slow things down
 let okB = null,
   okN = 0,
   okT = 0,
   okK = 0;
-function barvaOkraje(d) {
+function edgeColor(d) {
   const c = [0, 0, 0];
   for (let i = 0; i < d.length; i++) if (i % 4 < 3) c[i % 4] += (d[i] / d.length) * 4;
   document.documentElement.style.backgroundColor = document.body.style.backgroundColor = `rgb(${c.map(Math.round)})`;
 }
-function okraj() {
+function margin() {
   const t = performance.now();
   if (!PL.duo || t - okT < (okK > 2 ? 1500 : 120)) return;
   okT = t;
   okK++;
-  // jádro na WebGPU čtení přes buffer nemá: hotové plátno se zmenší na pár bodů, až se snímek na konci úlohy odešle
-  if (gl.jadro) {
+  // the WebGPU engine cannot read through a buffer: the finished canvas is shrunk to a few points once the frame is submitted at the end of the task
+  if (gl.engine) {
     okN = 1;
     queueMicrotask(() => {
       okB = okB || new OffscreenCanvas(1, 8).getContext('2d', { willReadFrequently: true });
       okB.drawImage(cv, Math.min(W - 2, Math.round((W * PL.vw) / PL.w)), 0, 2, Hh, 0, 0, 1, 8);
-      barvaOkraje(okB.getImageData(0, 0, 1, 8).data);
+      edgeColor(okB.getImageData(0, 0, 1, 8).data);
     });
     return;
   }
@@ -29,7 +29,7 @@ function okraj() {
   if (okN) {
     const d = new Uint8Array(okN * 4);
     gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, d);
-    barvaOkraje(d);
+    edgeColor(d);
   }
   okN = Hh;
   gl.bufferData(gl.PIXEL_PACK_BUFFER, okN * 4, gl.STREAM_READ);

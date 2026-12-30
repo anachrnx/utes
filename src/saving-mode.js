@@ -1,87 +1,87 @@
-// ---------- úspory: co se smí ubrat z obrazu, paměti a práce procesoru. Zvířata, ekosystém a uložený postup jsou ve všech režimech stejné.
-// plna: obraz bez úspor, na počítači výchozí.
-// auto: výchozí na telefonu. Od začátku šetří jen to, co není vidět; viditelné úspory přidává po stupních, až když telefon opravdu vynechává snímky.
-// uspora: všechno naráz, volí se v Menu.
-// Všechny hodnoty jsou jen tady, ostatní soubory je čtou z REZ. Režim i stupeň se dá měnit za běhu (kromě textury), žádný shader na nich nezávisí
-const PLNA = {
-    uspora: false,
-    hustota: 0, // nejvíc bodů plátna na bod CSS, 0 = bez stropu
-    textury: 1, // velikost pečených textur korálu a kůží ryb; vznikají při startu, takže změna platí až po dalším načtení. Proto nesmí být ve stupních
-    napul: false, // kaustika a stín ryb se střídají, každý vychází na druhý snímek
-    rozhled: 1, // kolikrát delší dobu ryba pluje, než se znovu rozhodne, kudy je volno
-    obkrok: 1, // medúzy v pozadí a dotyky s útesem se počítají jednou za tolik kroků
-    dalKrok: 1, // zvířata mimo záběr žijí jednou za tolik kroků, s nasčítaným časem
-    dalStin: false, // za zvíře mimo záběr platí jen to, jehož stín do záběru také nedopadne
-    okno: 150, // z kolika snímků se pozná, že stroj nestíhá
-    pomalych: 22, // kolik z nich smí být pomalých
-    vRade: 1, // kolik špatných oken po sobě musí přijít, než se ubere: jedno zaseknutí ještě nic neznamená
-    cil: 0, // nejkratší snímek v ms, který se po stroji chce; 0 = tolik, kolik umí displej
-    skok: 1, // o kolik stupňů se smí sejít naráz, když je pomalá víc než polovina snímků
-    cekani: 24, // po kolika klidných oknech se zkusí ostřejší obraz
-    pamatuj: false, // příště začít na stupni, na kterém se to naposledy ustálilo
-    klidFps: 0, // strop snímků, když se obrazu nikdo nedotýká; 0 = bez stropu
-    klidPo: 0, // po kolika vteřinách bez dotyku
-    stupne: [{ mer: 0.8 }, { mer: 0.68 }, { mer: 0.56 }, { mer: 0.45 }], // co se postupně ubírá, když stroj nestíhá; mer je rozlišení
+// ---------- savings: what may be taken away from the picture, memory and processor work. Animals, the ecosystem and the saved progress are the same in all modes.
+// full: a picture without savings, the default on a computer.
+// auto: the default on a phone. From the start it saves only what cannot be seen; visible savings are added step by step only when the phone really drops frames.
+// saving: everything at once, chosen in the Menu.
+// All values are only here, the other files read them from SAVING. The mode and the step can change at run time (except the texture), no shader depends on them
+const FULL = {
+    saving: false,
+    density: 0, // the most canvas pixels per CSS pixel, 0 = no ceiling
+    textures: 1, // size of the baked textures of the coral and fish skins; they are made at the start, so a change holds only after the next load. That is why it must not be in the steps
+    halved: false, // the caustics and the fish shadow take turns, each comes every other frame
+    lookout: 1, // how many times longer a fish swims before it decides again where the way is free
+    everyOther: 1, // jellyfish in the background and contacts with the reef are computed once in this many steps
+    farStep: 1, // animals outside the shot live once in this many steps, with the time added up
+    farShadow: false, // only an animal whose shadow does not fall into the shot either counts as outside the shot
+    window: 150, // from how many frames it is recognised that the machine cannot keep up
+    slowCount: 22, // how many of them may be slow
+    inRow: 1, // how many bad windows in a row have to come before something is taken away: a single freeze means nothing yet
+    target: 0, // the shortest frame in ms asked of the machine; 0 = as many as the display can do
+    jump: 1, // how many steps it may go down at once when more than half of the frames are slow
+    waiting: 24, // after how many calm windows a sharper picture is tried
+    memorize: false, // start next time on the step where it last settled
+    calmFps: 0, // ceiling of frames when nobody touches the picture; 0 = no ceiling
+    calmAfter: 0, // after how many seconds without a touch
+    degrees: [{ scale: 0.8 }, { scale: 0.68 }, { scale: 0.56 }, { scale: 0.45 }], // what is gradually taken away when the machine cannot keep up; the scale is the resolution
   },
-  HLIDAT = { okno: 60, pomalych: 9, vRade: 2, cil: 1000 / 60, skok: 2, pamatuj: true },
-  VIDET = { napul: true, rozhled: 2, obkrok: 2, dalStin: false },
-  REZIMY = {
-    plna: PLNA,
+  WATCH = { window: 60, slowCount: 9, inRow: 2, target: 1000 / 60, jump: 2, memorize: true },
+  VISIBLE = { halved: true, lookout: 2, everyOther: 2, farShadow: false },
+  MODES = {
+    full: FULL,
     auto: {
-      ...PLNA,
-      ...HLIDAT,
-      dalKrok: 4,
-      dalStin: true,
-      cekani: 180,
-      // první stupeň nemění rozlišení, takže se kvůli němu útes nechystá znovu
-      stupne: [
-        { mer: 0.8 },
-        { mer: 0.8, ...VIDET },
-        { mer: 0.68, ...VIDET },
-        { mer: 0.56, ...VIDET },
-        { mer: 0.45, ...VIDET },
+      ...FULL,
+      ...WATCH,
+      farStep: 4,
+      farShadow: true,
+      waiting: 180,
+      // the first step does not change the resolution, so the reef is not prepared again because of it
+      degrees: [
+        { scale: 0.8 },
+        { scale: 0.8, ...VISIBLE },
+        { scale: 0.68, ...VISIBLE },
+        { scale: 0.56, ...VISIBLE },
+        { scale: 0.45, ...VISIBLE },
       ],
     },
-    uspora: {
-      ...PLNA,
-      ...HLIDAT,
-      ...VIDET,
-      uspora: true,
-      hustota: 1.5,
-      textury: 0.625, // stejný poměr jako strop hustoty na 3× displeji: na bod obrazu připadne stejně detailu jako v plné kvalitě
-      dalKrok: 4,
-      cekani: 60,
-      klidFps: 30,
-      klidPo: 20,
+    saving: {
+      ...FULL,
+      ...WATCH,
+      ...VISIBLE,
+      saving: true,
+      density: 1.5,
+      textures: 0.625, // the same ratio as the density ceiling on a 3× display: a pixel of the picture gets as much detail as at full quality
+      farStep: 4,
+      waiting: 60,
+      calmFps: 30,
+      calmAfter: 20,
     },
   },
-  USP_URL = new URLSearchParams(location.search).get('uspora'); // ?uspora=1, 0 nebo auto platí nad zařízením i nad Menu, pro zkoušky
-for (const [jm, r] of Object.entries(REZIMY)) {
-  r.jm = jm;
-  r.S = r.stupne.map((s) => ({ ...r, ...s }));
+  SAVING_URL = new URLSearchParams(location.search).get('saving'); // ?saving=1, 0 or auto goes over the device and the Menu, for testing
+for (const [kind, r] of Object.entries(MODES)) {
+  r.kind = kind;
+  r.S = r.degrees.map((s) => ({ ...r, ...s }));
 }
-// v: '' automaticky podle zařízení, '1' úsporně, '0' plná kvalita; 'auto' chování telefonu i na počítači
-const rezimZ = (v) => {
-  const u = ['1', '0', 'auto'].includes(USP_URL) ? USP_URL : v;
+// v: '' automatically by the device, '1' saving, '0' full quality; 'auto' the behaviour of a phone on a computer too
+const modeFrom = (v) => {
+  const u = ['1', '0', 'auto'].includes(SAVING_URL) ? SAVING_URL : v;
   return u == '1'
-    ? REZIMY.uspora
-    : u == 'auto' || (!u && (JE_IPHONE || JE_ANDROID || JE_IPAD))
-      ? REZIMY.auto
-      : REZIMY.plna;
+    ? MODES.saving
+    : u == 'auto' || (!u && (IS_IPHONE || IS_ANDROID || IS_IPAD))
+      ? MODES.auto
+      : MODES.full;
 };
-// volba z Menu je potřeba hned při startu, dřív než panel.js načte ostatní nastavení
-const ulozenaUspora = () => {
+// the choice from the Menu is needed right at the start, before panel.js loads the other settings
+const savedSaving = () => {
   try {
-    return (JSON.parse(localStorage.getItem('utes-panel')) || {}).uspora || '';
+    return (JSON.parse(localStorage.getItem('utes-panel')) || {}).saving || '';
   } catch (e) {
     return '';
   }
 };
-let REZIM = rezimZ(ulozenaUspora()),
-  REZ = REZIM.S[0]; // hodnoty režimu na právě platném stupni
-// rozlišení plátna na stupni i; strop hustoty posune všechny stupně stejným poměrem
-const stupen = (i) => {
-  const m = REZIM.S[i].mer,
-    m0 = REZIM.S[0].mer;
-  return REZIM.hustota ? (Math.min(m0, REZIM.hustota / devicePixelRatio) * m) / m0 : m;
+let MODE = modeFrom(savedSaving()),
+  SAVING = MODE.S[0]; // values of the mode at the step that holds right now
+// resolution of the canvas at step i; the density ceiling shifts all steps by the same ratio
+const resolutionLevel = (i) => {
+  const m = MODE.S[i].scale,
+    m0 = MODE.S[0].scale;
+  return MODE.density ? (Math.min(m0, MODE.density / devicePixelRatio) * m) / m0 : m;
 };

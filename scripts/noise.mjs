@@ -1,4 +1,4 @@
-// šum a tvar útesu (jednotky cm; x doprava, y nahoru, z k divákovi; korál sedí v počátku)
+// noise and the shape of the reef (units cm; x right, y up, z towards the viewer; the coral sits at the origin)
 const pm = new Uint8Array(512);
 {
   let s = 1337;
@@ -58,7 +58,7 @@ export function sum(x, y, z) {
     )
   );
 }
-export function bunky(x, y, z) {
+export function cells(x, y, z) {
   const X = Math.floor(x),
     Y = Math.floor(y),
     Z = Math.floor(z);
@@ -90,8 +90,8 @@ const el = (x, y, z, cx, cy, cz, a, b, c) => {
     k = Math.hypot(p, q, r);
   return k < 1e-6 ? -Math.min(a, b, c) : (k * (k - 1)) / Math.hypot(p / a, q / b, r / c);
 };
-export function hrubost(x, y, z) {
-  // hladký základ: stěna, římsa pod korálem, boule
+export function roughness(x, y, z) {
+  // smooth base: wall, ledge under the coral, bulge
   const o = sum(y * 0.006 + 3, z * 0.004, 1.7) * 46 + sum(y * 0.017, z * 0.013 + 9, 5.1) * 20;
   let d = (-(x - 43 - o * (z < -60 ? 1 : Math.max(0, -z) / 60)) * 3.6 + (z + 6)) / 3.736;
   d = sm(d, el(x, y, z, 6, -15.5, -6, 27, 14.5, 21), 14);
@@ -110,26 +110,26 @@ export function hrubost(x, y, z) {
   }
   return d;
 }
-export function utes(x, y, z, uroven = 9) {
-  let d = hrubost(x, y, z);
+export function reef(x, y, z, level = 9) {
+  let d = roughness(x, y, z);
   if (Math.abs(d) > 11) return d;
   const wx = x + sum(x * 0.09, y * 0.09, z * 0.09 + 7) * 4,
     wy = y + sum(x * 0.09 + 31, y * 0.09, z * 0.09) * 4,
     wz = z + sum(x * 0.09, y * 0.09 + 17, z * 0.09) * 4;
-  const kl = Math.min(1, Math.max(0, (Math.hypot(x, z) - 5) / 9)); // u paty korálu klidněji
+  const kl = Math.min(1, Math.max(0, (Math.hypot(x, z) - 5) / 9)); // calmer at the foot of the coral
   d -= sum(wx * 0.055, wy * 0.055, wz * 0.055) * 6.5 * (0.35 + 0.65 * kl);
-  if (uroven < 2) return d;
-  const [a, b] = bunky(wx * 0.115, wy * 0.13, wz * 0.115);
+  if (level < 2) return d;
+  const [a, b] = cells(wx * 0.115, wy * 0.13, wz * 0.115);
   d -= (0.55 - a) * 4.6 * (0.3 + 0.7 * kl);
-  d += Math.max(0, 0.17 - (b - a)) * 9 * (0.3 + 0.7 * kl); // spáry mezi hlavami
-  if (uroven < 3) return d;
-  const [c] = bunky(wx * 0.31 + 5, wy * 0.31, wz * 0.31);
+  d += Math.max(0, 0.17 - (b - a)) * 9 * (0.3 + 0.7 * kl); // gaps between the heads
+  if (level < 3) return d;
+  const [c] = cells(wx * 0.31 + 5, wy * 0.31, wz * 0.31);
   d -= (0.5 - c) * 1.7;
   d -= sum(x * 0.42, y * 0.42, z * 0.42) * 1.0;
   const n = sum(x * 0.17 + 40, y * 0.17, z * 0.17);
-  if (n > 0.22) d += (n - 0.22) * 7 * kl; // jeskyňky
-  if (uroven < 4) return d;
+  if (n > 0.22) d += (n - 0.22) * 7 * kl; // small caves
+  if (level < 4) return d;
   d -= sum(x * 0.95, y * 0.95, z * 0.95) * 0.55;
-  d -= (0.5 - bunky(x * 0.72, y * 0.72, z * 0.72)[0]) * 0.85;
+  d -= (0.5 - cells(x * 0.72, y * 0.72, z * 0.72)[0]) * 0.85;
   return d;
 }

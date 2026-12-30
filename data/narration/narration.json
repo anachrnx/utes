@@ -1,6 +1,6 @@
 {
- "poznamka": "Namluvení titulků filmu. Soubory vznikly mimo build, viz scripts/narace.mjs a issue #110.",
- "radky": [
+ "note": "Namluvení titulků filmu. Soubory vznikly mimo build, viz scripts/narace.mjs a issue #110.",
+ "rows": [
   {
    "id": 0,
    "cs": "Anthiasové se stahují k sobě.",

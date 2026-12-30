@@ -1,17 +1,17 @@
-// tvary korálů: místní souřadnice v cm, pata v y=0, růst vzhůru; každý vrací pole vzdáleností nebo rovnou síť
-import { sum, bunky } from './noise.mjs';
-const nah = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
+// coral shapes: local coordinates in cm, foot at y=0, growing up; each returns a distance field or a mesh directly
+import { sum, cells } from './noise.mjs';
+const upMask = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const sm = (a, b, k) => {
   const h = Math.max(k - Math.abs(a - b), 0) / k;
   return Math.min(a, b) - h * h * k * 0.25;
 };
-const VET = [];
+const BRANCHES = [];
 {
-  const r = nah(4711);
-  const rost = (p, d, l, w, g) => {
+  const r = upMask(4711);
+  const grow = (p, d, l, w, g) => {
     const q = [p[0] + d[0] * l, p[1] + d[1] * l, p[2] + d[2] * l],
       w2 = w * 0.8;
-    VET.push([...p, ...q, w, w2, g]);
+    BRANCHES.push([...p, ...q, w, w2, g]);
     if (g >= 4) {
       return;
     }
@@ -27,7 +27,7 @@ const VET = [];
       let e = [0, 1, 2].map((k) => d[k] + (u[k] * Math.cos(a) + v[k] * Math.sin(a)) * s);
       e[1] += 0.28;
       const h = Math.hypot(...e);
-      rost(
+      grow(
         q,
         e.map((x) => x / h),
         l * (0.8 + r() * 0.22),
@@ -36,9 +36,9 @@ const VET = [];
       );
     }
   };
-  rost([0, -1.2, 0], [0, 1, 0], 2.2, 0.85, 0);
+  grow([0, -1.2, 0], [0, 1, 0], 2.2, 0.85, 0);
 }
-const kap = (x, y, z, c) => {
+const droplets = (x, y, z, c) => {
   const ax = c[0],
     ay = c[1],
     az = c[2],
@@ -52,13 +52,13 @@ const kap = (x, y, z, c) => {
   return Math.hypot(px - bx * t, py - by * t, pz - bz * t) - (c[6] + (c[7] - c[6]) * t);
 };
 export const SDF = {
-  vetev: {
+  branch: {
     m: [-9.5, 9.5, -1.8, 11, -9.5, 9.5],
     h: 0.23,
     f(x, y, z) {
       let d = 9;
-      for (const c of VET) {
-        const e = kap(x, y, z, c);
+      for (const c of BRANCHES) {
+        const e = droplets(x, y, z, c);
         if (e < 2) d = sm(d, e, 0.35);
         else if (e < d) d = e;
       }
@@ -67,8 +67,8 @@ export const SDF = {
     e(x, y, z) {
       let s = 0,
         b = 9;
-      for (const c of VET) {
-        const e = Math.abs(kap(x, y, z, c));
+      for (const c of BRANCHES) {
+        const e = Math.abs(droplets(x, y, z, c));
         if (e < b) {
           b = e;
           const q = Math.hypot(x - c[3], y - c[4], z - c[5]);
@@ -78,7 +78,7 @@ export const SDF = {
       return [0.5 + sum(x * 0.4, y * 0.4, z * 0.4) * 0.6, 0, s, Math.min(1, Math.max(0, y / 9))];
     },
   },
-  mozek: {
+  brain: {
     m: [-8.4, 8.4, -2, 7.6, -8.4, 8.4],
     h: 0.19,
     l(x, y, z) {
@@ -97,7 +97,7 @@ export const SDF = {
       return [this.l(x, y, z), 0, 0, 0.5 + sum(x * 0.2, y * 0.2, z * 0.2) * 0.7];
     },
   },
-  talir: {
+  plate: {
     m: [-9.8, 9.8, -1.6, 9.6, -9.8, 9.8],
     h: 0.21,
     D: [
@@ -135,7 +135,7 @@ export const SDF = {
       return [Math.min(1, o), 0, Math.max(0, Math.min(1, (o - 0.82) * 5)), 0.5];
     },
   },
-  houba: {
+  sponge: {
     m: [-5.6, 5.6, -1.4, 12.6, -5.6, 5.6],
     h: 0.21,
     T: [
@@ -149,7 +149,7 @@ export const SDF = {
       let d = 9,
         v = -9;
       for (const [a, c, sx, h, sz, w] of this.T) {
-        const e = kap(x, y, z, [a * 0.35, -1, c * 0.35, a + sx, h, c + sz, w * 0.8, w]);
+        const e = droplets(x, y, z, [a * 0.35, -1, c * 0.35, a + sx, h, c + sz, w * 0.8, w]);
         d = sm(d, Math.max(e, y - h), 0.7);
         v = Math.max(
           v,
@@ -169,8 +169,8 @@ export const SDF = {
     },
   },
 };
-// trubičky podél lomené čáry → síť
-function trubka(M, B, W, strany, e) {
+// tubes along a polyline → mesh
+function tube(M, B, W, sides, e) {
   const o = M.P.length / 3,
     n = B.length;
   let u = null;
@@ -186,8 +186,8 @@ function trubka(M, B, W, strany, e) {
     const m = Math.hypot(...t) || 1;
     u = t.map((x) => x / m);
     const v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
-    for (let j = 0; j < strany; j++) {
-      const f = (j / strany) * 6.2832,
+    for (let j = 0; j < sides; j++) {
+      const f = (j / sides) * 6.2832,
         c = Math.cos(f),
         s = Math.sin(f),
         N = [0, 1, 2].map((k) => u[k] * c + v[k] * s);
@@ -197,17 +197,17 @@ function trubka(M, B, W, strany, e) {
     }
   }
   for (let i = 0; i < n - 1; i++)
-    for (let j = 0; j < strany; j++) {
-      const a = o + i * strany + j,
-        b = o + i * strany + ((j + 1) % strany);
-      M.I.push(a, b, a + strany, b, b + strany, a + strany);
+    for (let j = 0; j < sides; j++) {
+      const a = o + i * sides + j,
+        b = o + i * sides + ((j + 1) % sides);
+      M.I.push(a, b, a + sides, b, b + sides, a + sides);
     }
 }
 export const SITE = {
-  vejir() {
+  fan() {
     const M = { P: [], N: [], E: [], I: [] },
-      r = nah(33);
-    const rost = (p, a, l, w, g) => {
+      r = upMask(33);
+    const grow = (p, a, l, w, g) => {
       const B = [p],
         W = [w];
       let q = p,
@@ -219,18 +219,18 @@ export const SITE = {
         W.push(w * (1 - 0.09 * i));
       }
       const h = g / 10;
-      trubka(M, B, W, g > 4 ? 4 : 6, (t) => [0.4 + r() * 0.2, Math.min(1, q[1] / 22), h, h]);
+      tube(M, B, W, g > 4 ? 4 : 6, (t) => [0.4 + r() * 0.2, Math.min(1, q[1] / 22), h, h]);
       if (g >= 10 || Math.hypot(q[0] * 1.05, q[1] - 8.5) > 11.5 + r() * 2) return;
       const s = 0.3 + r() * 0.18;
-      rost(q, b * 0.93 - s, l * (0.86 + r() * 0.1), w * 0.82, g + 1);
-      rost(q, b * 0.93 + s * (0.8 + r() * 0.4), l * (0.86 + r() * 0.1), w * 0.82, g + 1);
+      grow(q, b * 0.93 - s, l * (0.86 + r() * 0.1), w * 0.82, g + 1);
+      grow(q, b * 0.93 + s * (0.8 + r() * 0.4), l * (0.86 + r() * 0.1), w * 0.82, g + 1);
     };
-    rost([0, -1, 0], 0, 3.0, 0.3, 0);
+    grow([0, -1, 0], 0, 3.0, 0.3, 0);
     return M;
   },
-  klobouk() {
+  mushroom() {
     const M = { P: [], N: [], E: [], I: [] },
-      r = nah(57),
+      r = upMask(57),
       Rr = (f) => 5.4 * (1 + 0.13 * Math.sin(f * 3 + 1) + 0.09 * Math.sin(f * 5 + 2) + 0.05 * Math.sin(f * 9)),
       H = (x, z) => {
         const q = Math.hypot(x, z),
@@ -289,14 +289,14 @@ export const SITE = {
         W.push([0.085, 0.075, 0.075, 0.17, 0.05][j]);
       }
       const c = 0.35 + 0.4 * r();
-      trubka(M, B, W, 5, (t) => [c + 0.25 * t, t * 0.25, t > 0.6 ? 1 : 0, t]);
+      tube(M, B, W, 5, (t) => [c + 0.25 * t, t * 0.25, t > 0.6 ? 1 : 0, t]);
     }
     return M;
   },
-  sasanka() {
+  anemone() {
     const M = { P: [], N: [], E: [], I: [] },
-      r = nah(91);
-    trubka(
+      r = upMask(91);
+    tube(
       M,
       [
         [0, -1, 0],
@@ -330,7 +330,7 @@ export const SITE = {
         W.push(0.27 * (1 - 0.35 * t) * (j == 6 ? 1.22 : j == 7 ? 0.5 : 1));
       }
       const n = r();
-      trubka(M, B, W, 7, (t) => [n, t, t > 0.8 ? 1 : 0, t]);
+      tube(M, B, W, 7, (t) => [n, t, t > 0.8 ? 1 : 0, t]);
     }
     return M;
   },

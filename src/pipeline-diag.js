@@ -1,10 +1,10 @@
-// ---------- měření rour na WebGPU (?roury nebo ?roury=stare): potvrdí příčinu i opravu na skutečném telefonu.
-// Bez ?roury v adrese se nespustí nic a pro běžné hráče se nic nemění.
-if (new URLSearchParams(location.search).has('roury')) {
+// ---------- measuring pipelines on WebGPU (?pipelines or ?pipelines=old): confirms both the cause and the fix on a real phone.
+// Without ?pipelines in the address nothing runs and nothing changes for ordinary players.
+if (new URLSearchParams(location.search).has('pipelines')) {
   const Q = new URLSearchParams(location.search),
-    STARE = Q.get('roury') == 'stare',
+    OLD_SHAPES = Q.get('pipelines') == 'old',
     CH = [],
-    zapisCh = (k, a) => {
+    writeMusic = (k, a) => {
       CH.push(
         k +
           ' ' +
@@ -18,66 +18,66 @@ if (new URLSearchParams(location.search).has('roury')) {
   for (const k of ['error', 'warn']) {
     const o = console[k].bind(console);
     console[k] = (...a) => {
-      zapisCh(k, a);
+      writeMusic(k, a);
       o(...a);
     };
   }
-  addEventListener('error', (e) => zapisCh('ERR', [e.message + ' :' + (e.lineno || 0)]));
-  addEventListener('unhandledrejection', (e) => zapisCh('REJ', [e.reason]));
+  addEventListener('error', (e) => writeMusic('ERR', [e.message + ' :' + (e.lineno || 0)]));
+  addEventListener('unhandledrejection', (e) => writeMusic('REJ', [e.reason]));
 
-  // bez rozmazaného pozadí: počítalo by se každý snímek a zkreslilo by měření
+  // without a blurred background: it would be computed in every frame and distort the measurement
   const st = document.createElement('style');
   st.textContent =
-    '#roury-m{position:fixed;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));z-index:99;max-width:min(400px,calc(100vw - 16px));padding:8px 10px;border-radius:10px;background:rgba(3,18,28,.92);color:#d7eef4;font:11px/1.35 ui-monospace,Menlo,monospace}' +
-    '#roury-m pre{margin:0 0 6px;white-space:pre-wrap;word-break:break-word;max-height:38vh;overflow:auto;font:inherit}' +
-    '#roury-m .b{display:flex;gap:6px;flex-wrap:wrap}' +
-    '#roury-m button{font:600 12px/1 system-ui;padding:7px 10px;border:0;border-radius:7px;background:#78d2e2;color:#03121c;cursor:pointer}' +
-    '#roury-m button.v{background:rgba(215,238,244,.16);color:#d7eef4}';
+    '#pipelines-m{position:fixed;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));z-index:99;max-width:min(400px,calc(100vw - 16px));padding:8px 10px;border-radius:10px;background:rgba(3,18,28,.92);color:#d7eef4;font:11px/1.35 ui-monospace,Menlo,monospace}' +
+    '#pipelines-m pre{margin:0 0 6px;white-space:pre-wrap;word-break:break-word;max-height:38vh;overflow:auto;font:inherit}' +
+    '#pipelines-m .b{display:flex;gap:6px;flex-wrap:wrap}' +
+    '#pipelines-m button{font:600 12px/1 system-ui;padding:7px 10px;border:0;border-radius:7px;background:#78d2e2;color:#03121c;cursor:pointer}' +
+    '#pipelines-m button.v{background:rgba(215,238,244,.16);color:#d7eef4}';
   document.head.append(st);
 
   const box = document.createElement('div');
-  box.id = 'roury-m';
+  box.id = 'pipelines-m';
   box.innerHTML = `<pre id="rm-t">${tx('diag.loading')}</pre><div class="b"><button id="rm-k">${tx('diag.copy')}</button><button id="rm-z" class="v">${tx('diag.test')}</button><button id="rm-p" class="v"></button></div>`;
   document.body.append(box);
   for (const e of ['pointerdown', 'pointermove', 'pointerup', 'wheel'])
     box.addEventListener(e, (x) => x.stopPropagation());
 
-  const pre = document.getElementById('rm-t'),
+  const preEl = document.getElementById('rm-t'),
     btnK = document.getElementById('rm-k'),
-    btnZ = document.getElementById('rm-z'),
+    btnRecord = document.getElementById('rm-z'),
     btnP = document.getElementById('rm-p');
-  btnP.textContent = STARE ? tx('diag.tryFix') : tx('diag.tryOld');
+  btnP.textContent = OLD_SHAPES ? tx('diag.tryFix') : tx('diag.tryOld');
   btnP.onclick = () => {
     const u = new URL(location.href);
-    u.searchParams.set('roury', STARE ? '1' : 'stare');
+    u.searchParams.set('pipelines', OLD_SHAPES ? '1' : 'old');
     location.href = u.href;
   };
 
   let gpuInfo = '';
-  if (!gl.jadro) {
+  if (!gl.engine) {
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
     gpuInfo = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
-  } else gpuInfo = gl.roury.adapter || '';
+  } else gpuInfo = gl.pipelines.adapter || '';
 
   const M = {
-    od: 0,
+    from: 0,
     sn: 0,
     max: 0,
     n50: 0,
     n100: 0,
-    dlouhe: [], // { t, ms, sync, async, pms, vynech, akce }
-    akce: tx('diag.idle'),
+    longFrames: [], // { t, ms, sync, async, pms, skipped, action }
+    action: tx('diag.idle'),
   };
   let posU = 0,
-    zkBezi = false;
+    trialRunning = false;
 
-  const zprava = () => {
-    const r = gl.roury,
-      beziS = M.od ? ((performance.now() - M.od) / 1000).toFixed(1) : '0.0',
-      nac = r ? Math.round(r.nacteniMs) : Math.round(M.od),
-      radky = [
-        tx('diag.title', { mode: STARE ? tx('diag.modeOld') : tx('diag.modeFix') }),
-        tx('diag.build', { build: O_APLIKACI.verze + (O_APLIKACI.commit ? ' (' + O_APLIKACI.commit + ')' : '') }),
+  const message = () => {
+    const r = gl.pipelines,
+      runningSince = M.from ? ((performance.now() - M.from) / 1000).toFixed(1) : '0.0',
+      loadedMs = r ? Math.round(r.loadMs) : Math.round(M.from),
+      rows = [
+        tx('diag.title', { mode: OLD_SHAPES ? tx('diag.modeOld') : tx('diag.modeFix') }),
+        tx('diag.build', { build: ABOUT_APP.version + (ABOUT_APP.commit ? ' (' + ABOUT_APP.commit + ')' : '') }),
         tx('diag.address', { address: location.pathname + location.search + location.hash }),
         tx('diag.device', { device: navigator.userAgent }),
         tx('diag.display', {
@@ -85,47 +85,47 @@ if (new URLSearchParams(location.search).has('roury')) {
           dpr: devicePixelRatio,
           window: innerWidth + '×' + innerHeight,
           canvas: W + '×' + Hh,
-          scale: MERIT,
+          scale: RES_SCALE,
           duo: PL.duo ? 1 : 0,
         }),
-        tx('diag.renderer', { renderer: (gl.jadro || 'WebGL2') + (gpuInfo ? ' (' + gpuInfo + ')' : '') }),
-        tx('perf.age', { n: DNU }),
-        tx('diag.loadTime', { ms: nac }),
+        tx('diag.renderer', { renderer: (gl.engine || 'WebGL2') + (gpuInfo ? ' (' + gpuInfo + ')' : '') }),
+        tx('perf.age', { n: DAYS }),
+        tx('diag.loadTime', { ms: loadedMs }),
       ];
     if (r) {
-      radky.push(
+      rows.push(
         tx('diag.pipesLoad', {
-          sync: r.pred.sync,
-          async: r.pred.async,
-          prep: Math.round(r.pripravaMs),
-          total: Math.round(r.pred.ms),
+          sync: r.before.sync,
+          async: r.before.async,
+          prep: Math.round(r.prepMs),
+          total: Math.round(r.before.ms),
         }),
         tx('diag.pipesAfter', {
-          sync: r.po.sync,
-          async: r.po.async,
-          ms: Math.round(r.po.ms),
-          skipped: gl.vynechane || 0,
+          sync: r.after.sync,
+          async: r.after.async,
+          ms: Math.round(r.after.ms),
+          skipped: gl.omitted || 0,
         }),
       );
     }
-    radky.push(tx('diag.afterLoad', { s: beziS, frames: M.sn, max: Math.round(M.max), n50: M.n50, n100: M.n100 }));
-    radky.push(CASTI.souhrn());
-    if (M.dlouhe.length) {
-      radky.push(tx('diag.longFrames'));
-      for (const x of CASTI.nejdelsi(M.dlouhe))
-        radky.push(tx('diag.longFrame', { ...x, skipped: x.vynech, action: x.akce }), CASTI.radek(x.casti));
+    rows.push(tx('diag.afterLoad', { s: runningSince, frames: M.sn, max: Math.round(M.max), n50: M.n50, n100: M.n100 }));
+    rows.push(PARTS.summary());
+    if (M.longFrames.length) {
+      rows.push(tx('diag.longFrames'));
+      for (const x of PARTS.longest(M.longFrames))
+        rows.push(tx('diag.longFrame', { ...x, skipped: x.omit, action: x.action }), PARTS.row(x.parts));
     }
-    if (r && r.udalosti.some((u) => u.po)) {
-      const po = r.udalosti.filter((u) => u.po);
-      radky.push(tx('diag.created', { n: po.length }));
-      for (const u of po.slice(0, 25))
-        radky.push(`  +${((u.t - r.nacteniMs) / 1000).toFixed(2)}s: ${u.typ} ${u.ms} ms (${u.jm})`);
+    if (r && r.events.some((u) => u.after)) {
+      const after = r.events.filter((u) => u.after);
+      rows.push(tx('diag.created', { n: after.length }));
+      for (const u of after.slice(0, 25))
+        rows.push(`  +${((u.t - r.loadMs) / 1000).toFixed(2)}s: ${u.type} ${u.ms} ms (${u.kind})`);
     }
-    radky.push(tx('diag.errors', { list: CH.length ? '\n  ' + CH.join('\n  ') : tx('diag.none') }));
-    return radky.join('\n');
+    rows.push(tx('diag.errors', { list: CH.length ? '\n  ' + CH.join('\n  ') : tx('diag.none') }));
+    return rows.join('\n');
   };
 
-  const kopiruj = async (text) => {
+  const copyTex = async (text) => {
     let ok = false;
     try {
       await navigator.clipboard.writeText(text);
@@ -144,95 +144,95 @@ if (new URLSearchParams(location.search).has('roury')) {
     btnK.textContent = ok ? tx('diag.copied') : tx('diag.copyFailed');
     setTimeout(() => (btnK.textContent = tx('diag.copy')), 2500);
   };
-  btnK.onclick = () => kopiruj(zprava());
+  btnK.onclick = () => copyTex(message());
 
-  // krátká automatická zkouška (~20 s): přivolá hosty, dravce, události, noc i bouři
-  btnZ.onclick = async () => {
-    if (zkBezi) return;
-    zkBezi = true;
-    btnZ.textContent = tx('diag.running');
-    const cekej = (ms) => new Promise((r) => setTimeout(r, ms)),
-      krok = async (jm, f, ms = 1600) => {
-        M.akce = jm;
+  // a short automatic test (~20 s): calls guests, predators, events, night and a storm
+  btnRecord.onclick = async () => {
+    if (trialRunning) return;
+    trialRunning = true;
+    btnRecord.textContent = tx('diag.running');
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms)),
+      step = async (kind, f, ms = 1600) => {
+        M.action = kind;
         try {
           f();
         } catch (e) {
-          zapisCh('ZK', [jm, e]);
+          writeMusic('ZK', [kind, e]);
         }
-        await cekej(ms);
+        await wait(ms);
       };
-    await krok('posun', () => {
-      kam.cx = 0.5;
-      kam.cy = -22;
+    await step('shift', () => {
+      whereTo.cx = 0.5;
+      whereTo.cy = -22;
     });
-    await krok(
-      'kareta',
+    await step(
+      'seaTurtle',
       () => {
         HOST = null;
-        hostKdo = 'zelva';
-        hostKdy = T;
+        hostWho = 'turtle';
+        hostWhen = T;
       },
       2500,
     );
-    await krok(
+    await step(
       'manta',
       () => {
         HOST = null;
-        hostKdo = 'manta';
-        hostKdy = T;
+        hostWho = 'manta';
+        hostWhen = T;
       },
       2500,
     );
-    for (const d of ['kanic', 'perutyn', 'kranas', 'murena']) await krok('lov:' + d, () => lovHned(d), 1800);
-    for (const v of ['hvezda', 'lahev', 'sit']) await krok('vec:' + v, () => neporNova(v), 1600);
-    await krok('host:pomec', () => privolejRybu('pomec'), 1600);
-    await krok(
-      'noc+meduzy',
+    for (const d of ['grouper', 'lionfish', 'jack', 'moray']) await step('hunt:' + d, () => huntNow(d), 1800);
+    for (const v of ['starfish', 'bottle', 'net']) await step('vec:' + v, () => troubleNew(v), 1600);
+    await step('host:coralButterfly', () => summonFish('coralButterfly'), 1600);
+    await step(
+      'night+jellyfish',
       () => {
-        ROZD += 12 * 3600e3;
-        SVIT = 1;
-        noveSvetlo(0.5);
-        zadej(Ld, 0.5);
-        kam.cx = 0;
-        kam.cy = -60;
+        TIME_SHIFT += 12 * 3600e3;
+        GLOW = 1;
+        newLight(0.5);
+        submitDraw(Ld, 0.5);
+        whereTo.cx = 0;
+        whereTo.cy = -60;
       },
       2600,
     );
-    await krok(
-      'hloubka+boure',
+    await step(
+      'depth+storm',
       () => {
-        POC = { mraky: 1, dest: 6, vitr: 60, mam: true, pevne: true };
-        kam.cy = -108;
+        WEATHER = { clouds: 1, rain: 6, wind: 60, have: true, fixed: true };
+        whereTo.cy = -108;
       },
       2200,
     );
-    M.akce = tx('diag.done');
-    btnZ.textContent = tx('diag.again');
-    zkBezi = false;
+    M.action = tx('diag.done');
+    btnRecord.textContent = tx('diag.again');
+    trialRunning = false;
   };
 
-  const vykresli = CASTI.mer('panel', () => {
-    const r = gl.roury,
-      radky = [
+  const drawAll = PARTS.scale('panel', () => {
+    const r = gl.pipelines,
+      rows = [
         tx('diag.short.head', {
-          mode: STARE ? tx('diag.short.old') : tx('diag.short.fix'),
-          renderer: gl.jadro || 'WebGL2',
+          mode: OLD_SHAPES ? tx('diag.short.old') : tx('diag.short.fix'),
+          renderer: gl.engine || 'WebGL2',
           canvas: W + '×' + Hh,
         }),
         r
           ? tx('diag.short.loadFull', {
-              ms: Math.round(r.nacteniMs),
-              sync: r.pred.sync,
-              async: r.pred.async,
-              prep: Math.round(r.pripravaMs),
+              ms: Math.round(r.loadMs),
+              sync: r.before.sync,
+              async: r.before.async,
+              prep: Math.round(r.prepMs),
             })
-          : tx('diag.short.load', { ms: Math.round(M.od) }),
+          : tx('diag.short.load', { ms: Math.round(M.from) }),
         r
           ? tx('diag.short.after', {
-              sync: r.po.sync,
-              async: r.po.async,
-              ms: Math.round(r.po.ms),
-              skipped: gl.vynechane || 0,
+              sync: r.after.sync,
+              async: r.after.async,
+              ms: Math.round(r.after.ms),
+              skipped: gl.omitted || 0,
             })
           : '',
         tx('diag.short.frames', {
@@ -240,51 +240,51 @@ if (new URLSearchParams(location.search).has('roury')) {
           max: Math.round(M.max),
           n50: M.n50,
           n100: M.n100,
-          action: M.akce,
+          action: M.action,
         }),
       ].filter(Boolean);
-    if (M.dlouhe.length) {
-      const x = M.dlouhe.at(-1);
-      radky.push(tx('diag.short.last', { ...x, action: x.akce }));
+    if (M.longFrames.length) {
+      const x = M.longFrames.at(-1);
+      rows.push(tx('diag.short.last', { ...x, action: x.action }));
     }
-    if (CH.length) radky.push(tx('diag.errorsLive') + '\n' + CH.slice(-4).join('\n'));
-    pre.textContent = radky.join('\n');
+    if (CH.length) rows.push(tx('diag.errorsLive') + '\n' + CH.slice(-4).join('\n'));
+    preEl.textContent = rows.join('\n');
   });
 
-  const tik = (t) => {
-    requestAnimationFrame(tik);
-    if (gl.roury ? !gl.roury.nacteno : !SNIM) return;
-    if (!M.od) {
-      M.od = t;
-      vykresli();
+  const tick = (t) => {
+    requestAnimationFrame(tick);
+    if (gl.pipelines ? !gl.pipelines.loaded : !FRAME_NO) return;
+    if (!M.from) {
+      M.from = t;
+      drawAll();
       return;
     }
-    const s = gl.roury ? gl.roury.snimek : { sync: 0, async: 0, ms: 0, vynech: 0 };
-    if (gl.roury) gl.roury.snimek = { sync: 0, async: 0, ms: 0, vynech: 0 };
-    const c = CASTI.snimek;
-    if (!c || c.skryto) return; // odchod ze Safari není zaseknutí
+    const s = gl.pipelines ? gl.pipelines.renderFrame : { sync: 0, async: 0, ms: 0, omit: 0 };
+    if (gl.pipelines) gl.pipelines.renderFrame = { sync: 0, async: 0, ms: 0, omit: 0 };
+    const c = PARTS.renderFrame;
+    if (!c || c.hiddenBy) return; // leaving Safari is not a freeze
     const d = c.ms;
     M.sn++;
     if (d > M.max) M.max = d;
-    if (d > CASTI.DLOUHY) {
+    if (d > PARTS.LONG_MS) {
       M.n50++;
       if (d > 100) M.n100++;
-      M.dlouhe.push({
-        t: ((t - M.od) / 1000).toFixed(1),
+      M.longFrames.push({
+        t: ((t - M.from) / 1000).toFixed(1),
         ms: Math.round(d),
         sync: s.sync,
         async: s.async,
         pms: Math.round(s.ms),
-        vynech: s.vynech,
-        akce: M.akce,
-        casti: c,
+        omit: s.omit,
+        action: M.action,
+        parts: c,
       });
-      if (M.dlouhe.length > 400) M.dlouhe.shift();
+      if (M.longFrames.length > 400) M.longFrames.shift();
     }
     if (t - posU > 400) {
       posU = t;
-      vykresli();
+      drawAll();
     }
   };
-  requestAnimationFrame(tik);
+  requestAnimationFrame(tick);
 }

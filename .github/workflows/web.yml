@@ -1,9 +1,9 @@
-# Náhled pro každý PR, který mění web, a staging z main. Ostrý web nasazuje release.yml.
+# A preview for every PR that changes the site, and staging from main. The live site is deployed by release.yml.
 name: Web
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
-    # package.json tu chybí schválně: mění ho release PR od robota, a tomu se běh nemá vůbec založit (viz pr-title.yml).
+    # package.json is missing here on purpose: the robot's release PR changes it, and no run should be created for that one (see pr-title.yml).
     paths:
       - src/**
       - data/**
@@ -11,8 +11,8 @@ on:
       - icons/**
       - scripts/**
       - LICENSE
-      - PODMINKY.md
-      - PODMINKY.en.md
+      - TERMS.cs.md
+      - TERMS.en.md
       - .github/deploy/**
       - .github/workflows/deploy.yml
       - .github/workflows/web.yml
@@ -25,8 +25,8 @@ on:
       - icons/**
       - scripts/**
       - LICENSE
-      - PODMINKY.md
-      - PODMINKY.en.md
+      - TERMS.cs.md
+      - TERMS.en.md
       - package.json
       - .github/deploy/**
       - .github/workflows/deploy.yml
@@ -37,8 +37,8 @@ concurrency:
   group: web-${{ github.event.pull_request.number || 'staging' }}
   cancel-in-progress: true
 jobs:
-  nahled:
-    # Rozpracované PR náhled nemají. PR z forku nedostane token, tak se ani nezkouší.
+  preview:
+    # Draft PRs get no preview. A PR from a fork does not get the token, so it is not even tried.
     if: >-
       github.event_name == 'pull_request' && !github.event.pull_request.draft &&
       github.event.pull_request.head.repo.full_name == github.repository

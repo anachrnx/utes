@@ -1,98 +1,98 @@
-// Ověří, kdy a jak se ubírá z obrazu: node tests/saving-mode.mjs
-// Spouští skutečný src/saving-mode.js a hlídání plynulosti ze src/life.js bez prohlížeče, na vymyšlených délkách snímků.
+// Checks when and how the picture is reduced: node tests/saving-mode.mjs
+// It runs the real src/saving-mode.js and the smoothness watch from src/life.js without a browser, on made-up frame lengths.
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/'),
-  cti = (f) => fs.readFileSync(SRC + f, 'utf8'),
-  zivot = cti('life.js'),
-  od = zivot.indexOf('// ---- plynulost:'),
-  po = zivot.indexOf('// ---- hlavní smyčka');
-if (od < 0 || po < od) throw Error('src/life.js se změnil: chybí hlídání plynulosti');
-const otevri = ({ telefon = true, volba = '', url = '', sirka = 669, pamet = {} } = {}) => {
-  if (volba) pamet['utes-panel'] = JSON.stringify({ uspora: volba });
+  readSaved = (f) => fs.readFileSync(SRC + f, 'utf8'),
+  lifeOf = readSaved('life.js'),
+  from = lifeOf.indexOf('// ---- smoothness:'),
+  needState = lifeOf.indexOf('// ---- main loop');
+if (from < 0 || needState < from) throw Error('src/life.js has changed: the smoothness watch is missing');
+const open = ({ phone = true, choice = '', url = '', width = 669, storedMemory = {} } = {}) => {
+  if (choice) storedMemory['utes-panel'] = JSON.stringify({ saving: choice });
   const localStorage = {
-    getItem: (k) => pamet[k] ?? null,
-    setItem: (k, v) => (pamet[k] = String(v)),
-    removeItem: (k) => delete pamet[k],
+    getItem: (k) => storedMemory[k] ?? null,
+    setItem: (k, v) => (storedMemory[k] = String(v)),
+    removeItem: (k) => delete storedMemory[k],
   };
   return new Function(
     'localStorage',
-    'JE_IPHONE',
+    'IS_IPHONE',
     'location',
     'PL',
-    `let MERIT=0,MERPEV=0,FPS=0,pohyb=false,dr=null,prace=null,chci=null,posVst=0;
-    const JE_ANDROID=false,JE_IPAD=false,devicePixelRatio=3,KUZE_POZDEJI=[],H=new Map(),pocitej=()=>{},
-    document={hidden:false},mez=(a,b,x)=>Math.max(a,Math.min(b,x));
-    ${cti('saving-mode.js')};
-    ${zivot.slice(od, po)};
-    return {hlidej,PL,hybe:(x)=>(pohyb=x),stav:()=>({rezim:REZIM.jm,stupen:merI,mer:MERIT,REZ,stupne:REZIM.S})}`,
-  )(localStorage, telefon, { search: url }, { vw: sirka });
+    `let RES_SCALE=0,RESOLUTION_FIXED=0,FPS=0,motionActive=false,dr=null,workNow=null,wanted=null,lastInputT=0;
+    const IS_ANDROID=false,IS_IPAD=false,devicePixelRatio=3,SKINS_LATER=[],H=new Map(),calculate=()=>{},
+    document={hidden:false},clampTo=(a,b,x)=>Math.max(a,Math.min(b,x));
+    ${readSaved('saving-mode.js')};
+    ${lifeOf.slice(from, needState)};
+    return {watchIt,PL,moves:(x)=>(motionActive=x),state:()=>({mode:MODE.kind,resolutionLevel:measuredIdx,scale:RES_SCALE,SAVING,degrees:MODE.S})}`,
+  )(localStorage, phone, { search: url }, { vw: width });
 };
-let chyb = 0;
-const over = (jm, ok, co = '') => {
-  console.log(`${ok ? 'ok   ' : 'CHYBA'} ${jm}${co === '' ? '' : ': ' + co}`);
-  if (!ok) chyb++;
+let errorCount = 0;
+const over = (kind, ok, what = '') => {
+  console.log(`${ok ? 'ok   ' : 'ERROR'} ${kind}${what === '' ? '' : ': ' + what}`);
+  if (!ok) errorCount++;
 };
-// s vteřin snímků, f(i) je délka i-tého v ms; vrátí, po kolika vteřinách se stupeň poprvé změnil
-const bez = (u, s, f) => {
-  const s0 = u.stav().stupen;
-  let zmena = 0;
+// s seconds of frames, f(i) is the length of the i-th in ms; returns after how many seconds the step first changed
+const without = (u, s, f) => {
+  const s0 = u.state().resolutionLevel;
+  let change = 0;
   for (let i = 0, t = 0; t < s * 1000; i++) {
     const d = f(i);
     t += d;
-    u.hlidej(d);
-    if (!zmena && u.stav().stupen != s0) zmena = t / 1000;
+    u.watchIt(d);
+    if (!change && u.state().resolutionLevel != s0) change = t / 1000;
   }
-  return zmena;
+  return change;
 };
-const plynule = () => 1000 / 60,
-  safari = (i) => (i % 3 ? 14 : 22), // kolísání Safari na 60 Hz
-  mirne = (i) => (i % 4 ? 1000 / 60 : 100 / 3), // vynechaný každý čtvrtý snímek
-  silne = () => 100 / 3;
-const popis = (u) => `${u.stav().rezim}, stupeň ${u.stav().stupen}, rozlišení ${u.stav().mer.toFixed(2)}`;
+const smoothly = () => 1000 / 60,
+  safari = (i) => (i % 3 ? 14 : 22), // jitter of Safari at 60 Hz
+  mild = (i) => (i % 4 ? 1000 / 60 : 100 / 3), // every fourth frame dropped
+  strong = () => 100 / 3;
+const description = (u) => `${u.state().mode}, step ${u.state().resolutionLevel}, resolution ${u.state().scale.toFixed(2)}`;
 {
-  const u = otevri();
-  over('telefon začíná v automatickém režimu v plném rozlišení', u.stav().rezim == 'auto' && u.stav().mer == 0.8);
-  const { napul, rozhled, obkrok, textury, hustota, klidFps } = u.stav().REZ;
-  over('a bez jediné viditelné úspory', !napul && rozhled == 1 && obkrok == 1 && textury == 1 && !hustota && !klidFps);
-  bez(u, 600, plynule);
-  bez(u, 600, safari);
-  over('telefon, který stíhá, zůstane na plném obrazu', u.stav().stupen == 0, popis(u));
-  bez(u, 300, (i) => (i % 900 == 400 ? 302 : i % 100 == 7 ? 39 : 1000 / 60));
-  over('ojedinělá zaseknutí obraz nezmění', u.stav().stupen == 0, popis(u));
+  const u = open();
+  over('a phone starts in the automatic mode at full resolution', u.state().mode == 'auto' && u.state().scale == 0.8);
+  const { halved, lookout, everyOther, textures, density, calmFps } = u.state().SAVING;
+  over('and without a single visible saving', !halved && lookout == 1 && everyOther == 1 && textures == 1 && !density && !calmFps);
+  without(u, 600, smoothly);
+  without(u, 600, safari);
+  over('a phone that keeps up stays at the full picture', u.state().resolutionLevel == 0, description(u));
+  without(u, 300, (i) => (i % 900 == 400 ? 302 : i % 100 == 7 ? 39 : 1000 / 60));
+  over('single freezes do not change the picture', u.state().resolutionLevel == 0, description(u));
 }
 {
-  const pamet = {},
-    u = otevri({ pamet }),
-    z = bez(u, 5, mirne);
-  over('vynechané snímky uberou do 4 vteřin', z > 0 && z < 4, `${z.toFixed(1)} s, ${popis(u)}`);
-  over('první stupeň nemění rozlišení', u.stav().stupen == 1 && u.stav().mer == 0.8);
-  bez(u, 30, plynule);
-  over('stupeň se zapamatuje', otevri({ pamet }).stav().stupen == 1);
-  over('druhý displej má svůj', otevri({ pamet, sirka: 380 }).stav().stupen == 0);
-  over('plná kvalita se jím neřídí', otevri({ pamet, volba: '0' }).stav().mer == 0.8);
-  bez(u, 300, plynule);
-  over('po minutách klidu se obraz zase zlepší', u.stav().stupen == 0, popis(u));
+  const storedMemory = {},
+    u = open({ storedMemory }),
+    z = without(u, 5, mild);
+  over('dropped frames take something away within 4 seconds', z > 0 && z < 4, `${z.toFixed(1)} s, ${description(u)}`);
+  over('the first step does not change the resolution', u.state().resolutionLevel == 1 && u.state().scale == 0.8);
+  without(u, 30, smoothly);
+  over('the step is remembered', open({ storedMemory }).state().resolutionLevel == 1);
+  over('the other display has its own', open({ storedMemory, width: 380 }).state().resolutionLevel == 0);
+  over('full quality does not follow it', open({ storedMemory, choice: '0' }).state().scale == 0.8);
+  without(u, 300, smoothly);
+  over('after minutes of calm the picture improves again', u.state().resolutionLevel == 0, description(u));
 }
 {
-  const u = otevri();
-  bez(u, 5, silne);
-  over('při velkém zpoždění jde o dva stupně naráz', u.stav().stupen >= 2, popis(u));
+  const u = open();
+  without(u, 5, strong);
+  over('with a large delay it goes down two steps at once', u.state().resolutionLevel >= 2, description(u));
 }
 {
-  const u = otevri();
-  u.hybe(true);
-  bez(u, 60, silne);
-  over('při posouvání se nic nemění', u.stav().stupen == 0);
+  const u = open();
+  u.moves(true);
+  without(u, 60, strong);
+  over('nothing changes while moving', u.state().resolutionLevel == 0);
 }
-for (const s of otevri().stav().stupne) over('stupeň nesahá na textury', s.textury == 1, `rozlišení ${s.mer}`);
+for (const s of open().state().degrees) over('a step does not touch textures', s.textures == 1, `resolution ${s.scale}`);
 {
-  const u = otevri({ volba: '1' }),
-    r = u.stav().REZ;
-  over('Úsporně zapne všechno hned', r.napul && r.textury < 1 && r.dalKrok > 1 && u.stav().mer == 0.5, popis(u));
+  const u = open({ choice: '1' }),
+    r = u.state().SAVING;
+  over('Saving turns everything on at once', r.halved && r.textures < 1 && r.farStep > 1 && u.state().scale == 0.5, description(u));
 }
-over('počítač má plnou kvalitu', otevri({ telefon: false }).stav().rezim == 'plna');
-over('?uspora=auto zkusí telefon na počítači', otevri({ telefon: false, url: '?uspora=auto' }).stav().rezim == 'auto');
-over('Plná kvalita platí i na telefonu', otevri({ volba: '0' }).stav().rezim == 'plna');
-process.exit(chyb ? 1 : 0);
+over('a computer has full quality', open({ phone: false }).state().mode == 'full');
+over('?saving=auto tries a phone on a computer', open({ phone: false, url: '?saving=auto' }).state().mode == 'auto');
+over('Full quality holds on a phone too', open({ choice: '0' }).state().mode == 'full');
+process.exit(errorCount ? 1 : 0);

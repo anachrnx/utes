@@ -1,6 +1,6 @@
-// Ověří, že zpráva z ?roury a ?vykon řekne, co běželo v dlouhém snímku.
-// Uměle zdrží odeslání grafice, kód mimo hru a změnu světla a hledá je ve zkopírované zprávě.
-// Potřebuje Playwright s Chromem a sestavený utes-web.html (npm run build): node tests/frame-parts.mjs
+// Checks that the report from ?pipelines and ?perf says what ran in a long frame.
+// It artificially delays sending to the graphics, code outside the game and a change of light, and looks for them in the copied report.
+// Needs Playwright with Chrome and a built utes-web.html (npm run build): node tests/frame-parts.mjs
 import { chromium } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
@@ -8,13 +8,13 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { PREP } from './compare-renderers.mjs';
 
-const K = 'requestAnimationFrame(smycka)})</script>',
-  zdroj = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../utes-web.html'), 'utf8');
-if (!zdroj.includes(K) || !zdroj.includes('PEC = 4096')) throw Error('sestavení se změnilo');
+const K = 'requestAnimationFrame(mainLoop)})</script>',
+  source = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../utes-web.html'), 'utf8');
+if (!source.includes(K) || !source.includes('BAKE = 4096')) throw Error('the build has changed');
 const F = Buffer.from(
-  zdroj
-    .replace('PEC = 4096', 'PEC = 512')
-    .replace(K, `window.__t={sn:()=>SNIM,noc:()=>{ROZD+=12*3600e3;SVIT=1;noveSvetlo(0.2)},casti:()=>!!CASTI};` + K),
+  source
+    .replace('BAKE = 4096', 'BAKE = 512')
+    .replace(K, `window.__t={sn:()=>FRAME_NO,night:()=>{TIME_SHIFT+=12*3600e3;GLOW=1;newLight(0.2)},parts:()=>!!PARTS};` + K),
 );
 const srv = http.createServer((q, r) => {
   r.statusCode = /^\/(\?|$)/.test(q.url) ? 200 : 404;
@@ -23,95 +23,95 @@ const srv = http.createServer((q, r) => {
 });
 await new Promise((r) => srv.listen(0, r));
 
-// spustí se dřív než hra, takže zdržení leží uvnitř jejího měření
-const HAK = () => {
-  const cekej = (ms) => {
+// it starts before the game, so the delay lies inside its measurement
+const HOOK = () => {
+  const wait = (ms) => {
     const t = performance.now();
     while (performance.now() - t < ms);
   };
-  let zdrz = 0;
+  let delayBy = 0;
   if (window.GPUQueue) {
     const s0 = GPUQueue.prototype.submit;
     GPUQueue.prototype.submit = function (...a) {
-      if (zdrz) cekej(zdrz);
-      zdrz = 0;
+      if (delayBy) wait(delayBy);
+      delayBy = 0;
       return s0.apply(this, a);
     };
-    window.__puvodniSubmit = GPUQueue.prototype.submit;
+    window.__originalSubmit = GPUQueue.prototype.submit;
   }
   const st = window.setTimeout.bind(window);
-  window.__zdrzGrafiku = (ms) => (zdrz = ms);
-  window.__zdrzMimo = (ms) => st(() => cekej(ms), 0);
-  Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => (window.__zprava = t) } });
+  window.__delayGpu = (ms) => (delayBy = ms);
+  window.__delayOutside = (ms) => st(() => wait(ms), 0);
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => (window.__message = t) } });
 };
 
-let zle = 0;
-const over = (jm, ok, co = '') => {
-  console.log(`${ok ? 'ok   ' : 'CHYBA'} ${jm}${ok || !co ? '' : ': ' + co}`);
-  if (!ok) zle++;
+let bad = 0;
+const over = (kind, ok, what = '') => {
+  console.log(`${ok ? 'ok   ' : 'ERROR'} ${kind}${ok || !what ? '' : ': ' + what}`);
+  if (!ok) bad++;
 };
 const b = await chromium.launch({ args: PREP });
-const otevri = async (dotaz) => {
-  const p = await (await b.newContext({ locale: 'cs-CZ', viewport: { width: 320, height: 200 } })).newPage(),
+const open = async (question) => {
+  const p = await (await b.newContext({ locale: 'en-US', viewport: { width: 320, height: 200 } })).newPage(),
     ch = [];
   p.setDefaultTimeout(100000);
   p.on('pageerror', (e) => ch.push(e.message));
-  await p.addInitScript(HAK);
-  await p.goto(`http://localhost:${srv.address().port}/${dotaz}#cas=2026-12-26T11:30:00&mraky=0&dni=60`);
+  await p.addInitScript(HOOK);
+  await p.goto(`http://localhost:${srv.address().port}/${question}#time=2026-12-26T11:30:00&clouds=0&days=60`);
   await p.waitForFunction(() => window.__t && __t.sn() > 8, null, { polling: 100 });
   return { p, ch };
 };
-// dlouhé snímky ze zprávy: [délka, rozbor]
-const snimky = (z) =>
-  [...z.matchAll(/^ {2}\+[\d.]+s: (\d+) ms.*\n( {6}výpočet .*)$/gm)].map((m) => {
-    const [, js, casti, stalo] = m[2].match(/výpočet (\d+) ms \((.*?)\) \| hlavní vlákno stálo (\d+) ms/);
-    return { ms: +m[1], js: +js, casti, stalo: +stalo, text: m[2] };
+// long frames from the report: [length, breakdown]
+const frameShots = (z) =>
+  [...z.matchAll(/^ {2}\+[\d.]+s: (\d+) ms.*\n( {6}code .*)$/gm)].map((m) => {
+    const [, js, parts, itStood] = m[2].match(/code (\d+) ms \((.*?)\) \| main thread stopped (\d+) ms/);
+    return { ms: +m[1], js: +js, parts, itStood: +itStood, text: m[2] };
   });
-const zkus = async (dotaz, kopie) => {
-  const { p, ch } = await otevri(dotaz);
-  if (dotaz == '?vykon') await p.click('#vykon-b'); // měří minutu
-  await p.evaluate(() => __zdrzGrafiku(700));
+const tryIt = async (question, copy) => {
+  const { p, ch } = await open(question);
+  if (question == '?perf') await p.click('#perf-b'); // it measures for a minute
+  await p.evaluate(() => __delayGpu(700));
   await p.waitForTimeout(2000);
-  await p.evaluate(() => __zdrzMimo(900));
+  await p.evaluate(() => __delayOutside(900));
   await p.waitForTimeout(2000);
-  await p.evaluate(() => __t.noc());
+  await p.evaluate(() => __t.night());
   await p.waitForTimeout(1000);
-  await p.evaluate(() => __zdrzGrafiku(600));
+  await p.evaluate(() => __delayGpu(600));
   await p.waitForTimeout(1500);
-  if (dotaz == '?vykon') await p.waitForFunction(() => !document.getElementById('vykon-b').disabled);
-  await p.click(kopie);
-  await p.waitForFunction(() => window.__zprava);
-  const z = await p.evaluate(() => __zprava),
-    S = snimky(z);
-  if (process.env.UKAZ) console.log(z);
-  over(dotaz + ' běží na WebGPU', /WebGPU/.test(z));
+  if (question == '?perf') await p.waitForFunction(() => !document.getElementById('perf-b').disabled);
+  await p.click(copy);
+  await p.waitForFunction(() => window.__message);
+  const z = await p.evaluate(() => __message),
+    S = frameShots(z);
+  if (process.env.SHOWCASE) console.log(z);
+  over(question + ' runs on WebGPU', /WebGPU/.test(z));
   over(
-    dotaz + ' pojmenuje zdržení uvnitř hry',
-    S.some((s) => s.ms >= 650 && /^odeslání grafice (6[5-9]\d|[789]\d\d)/.test(s.casti)),
+    question + ' names a delay inside the game',
+    S.some((s) => s.ms >= 650 && /^sending to GPU (6[5-9]\d|[789]\d\d)/.test(s.parts)),
     z,
   );
   over(
-    dotaz + ' pozná stání mimo kód hry',
-    S.some((s) => s.ms >= 850 && s.stalo >= 850 && s.js < s.ms - 700),
+    question + ' recognises a stop outside the code of the game',
+    S.some((s) => s.ms >= 850 && s.itStood >= 850 && s.js < s.ms - 700),
     z,
   );
   over(
-    dotaz + ' řekne, jak dlouho předtím se změnilo světlo',
-    S.some((s) => /odeslání grafice [5-9]\d\d/.test(s.casti) && /od světla [0-3]\.\d s/.test(s.text)),
+    question + ' says how long before it the light changed',
+    S.some((s) => /sending to GPU [5-9]\d\d/.test(s.parts) && /since light [0-3]\.\d s/.test(s.text)),
     z,
   );
-  over(dotaz + ' má průměr a počty změn', /Průměrný snímek: výpočet [\d.]+ ms, grafika [\d.]+ ms \| změn světla [1-9]/.test(z), z);
-  over(dotaz + ' popíše kameru', S.length > 0 && S.every((s) => /dílů \d+ \| kamera: pohyb [01], prstů \d, volná [01], čeká [01] \|/.test(s.text)), z);
-  over(dotaz + ' bez chyb stránky', !ch.length, ch.join(' | '));
+  over(question + ' has the average and the numbers of changes', /Average frame: code [\d.]+ ms, GPU [\d.]+ ms \| changes of light [1-9]/.test(z), z);
+  over(question + ' describes the camera', S.length > 0 && S.every((s) => /pieces \d+ \| camera: moving [01], fingers \d, free [01], waiting [01] \|/.test(s.text)), z);
+  over(question + ' without page errors', !ch.length, ch.join(' | '));
   await p.context().close();
 };
-const bez = async () => {
-  const { p, ch } = await otevri('');
-  const r = await p.evaluate(() => [__t.casti(), !window.GPUQueue || GPUQueue.prototype.submit === __puvodniSubmit]);
-  over('bez parametru v adrese se nic neměří', !r[0] && r[1] && !ch.length, JSON.stringify(r) + ch.join(' | '));
+const without = async () => {
+  const { p, ch } = await open('');
+  const r = await p.evaluate(() => [__t.parts(), !window.GPUQueue || GPUQueue.prototype.submit === __originalSubmit]);
+  over('without the parameter in the address nothing is measured', !r[0] && r[1] && !ch.length, JSON.stringify(r) + ch.join(' | '));
   await p.context().close();
 };
-for (const r of await Promise.allSettled([zkus('?roury', '#rm-k'), bez(), zkus('?vykon', '#vykon-k')])) if (r.reason) over('běh testu', false, r.reason.message);
+for (const r of await Promise.allSettled([tryIt('?pipelines', '#rm-k'), without(), tryIt('?perf', '#perf-k')])) if (r.reason) over('running the test', false, r.reason.message);
 await b.close();
 srv.close();
-process.exit(zle ? 1 : 0);
+process.exit(bad ? 1 : 0);

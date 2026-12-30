@@ -1,109 +1,109 @@
-// Porovná obě jádra (WebGL2 a WebGPU) na stejných scénách: node tests/compare-renderers.mjs [--smoke | --full | scéna ...]
-// --smoke projde jen osm scén, které pokryjí hlavní cesty kreslení (na PR); --full a běh bez voleb všechny.
-// Stojí na zmrazeném čase (#t=…) a na falešných hodinách, takže obě strany dostanou tytéž snímky a rozdíl je jen v jádru.
-// Kontroluje se obraz po pixelech a po každém snímku i přesný stav života (polohy a natočení ryb, kamera, čas).
-// Potřebuje Playwright s Chromem a sestavený utes-web.html (npm run build). Výstup: tests/output/
+// Compares both engines (WebGL2 and WebGPU) on the same scenes: node tests/compare-renderers.mjs [--smoke | --full | scene ...]
+// --smoke goes only through eight scenes that cover the main drawing paths (on a PR); --full and a run without options go through all.
+// It stands on frozen time (#t=…) and on a fake clock, so both sides get the same frames and the difference is only in the engine.
+// It checks the picture by pixels and after every frame the exact state of life too (positions and directions of fish, camera, time).
+// Needs Playwright with Chrome and a built utes-web.html (npm run build). Output: tests/output/
 import { chromium, PREP, PREP_SW } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-const TADY = path.dirname(fileURLToPath(import.meta.url)),
-  VEN = process.env.VEN || TADY + '/output',
-  PEC = process.env.PEC || '2048'; // pečení textury korálu je na procesoru pomalé; PEC = 4096 je plná kvalita
-fs.mkdirSync(VEN, { recursive: true });
-const D = 'stav=0&dni=60',
-  kolo = (n) => ({ kolo: n }),
-  tuk = (x, y) => ({ tuk: [x, y] });
-// h: adresa za #, n: kolik snímků, co: co se kdy stane (kolečko, klepnutí, velikost okna, manta posunutá do záběru), foto: po kolikátém snímku se fotí
-export const SCENY = {
-  den: { jm: 'Poledne', h: 't=20&' + D },
-  cely: { jm: 'Celý útes, široký displej (#cely)', h: 't=20&' + D + '&oddal=1', okno: [960, 600] },
-  celyVysoky: { jm: 'Celý útes, vysoký displej (#cely)', h: 't=20&' + D + '&oddal=1', okno: [430, 620] },
-  kameraVlevo: { jm: 'Volná kamera, −45°', h: 't=20&' + D, n: 90, co: { 2: { klavesa: ['ArrowLeft', 23] } } },
-  kameraVpravo: { jm: 'Volná kamera, +45°', h: 't=20&' + D, n: 90, co: { 2: { klavesa: ['ArrowRight', 23] } } },
-  kameraBlizko: { jm: 'Volná kamera, detail', h: 't=20&' + D, n: 90, co: { 2: { kolecko: -70, ctrl: true } } },
-  zatazeno: { jm: 'Zataženo', h: 't=20&stav=1&dni=60' },
-  zapad: { jm: 'Západ slunce', h: 't=20&stav=2&dni=60' },
-  mesic: { jm: 'Úplněk, vysunuté polypy', h: 't=20&stav=3&dni=60&kam=0,-30' },
-  hloubka: { jm: 'Hloubka za novu, svítící ryby', h: 't=20&stav=4&dni=60&kam=0,-108' },
-  hladina: { jm: 'Pohled k hladině', h: 't=20&' + D + '&kam=0,36' },
-  boure: {
-    jm: 'Bouřka, déšť na hladině',
-    h: 'cas=2026-06-20T14:00:00&mraky=1&dest=5&vitr=55&dni=60&kam=0,30&mer=1',
+const HERE = path.dirname(fileURLToPath(import.meta.url)),
+  OUT_DIR = process.env.OUT_DIR || HERE + '/output',
+  BAKE = process.env.BAKE || '2048'; // baking the coral texture on the processor is slow; BAKE = 4096 is full quality
+fs.mkdirSync(OUT_DIR, { recursive: true });
+const D = 'state=0&days=60',
+  wheelBy = (n) => ({ wheelBy: n }),
+  tapAt = (x, y) => ({ tapAt: [x, y] });
+// h: address after #, n: how many frames, action: what happens when (wheel, tap, window size, manta moved into the shot), photo: after which frame the picture is taken
+export const SCENES = {
+  day: { kind: 'Noon', h: 't=20&' + D },
+  entire: { kind: 'Whole reef, wide display (#entire)', h: 't=20&' + D + '&zoomOut=1', window: [960, 600] },
+  wholeTall: { kind: 'Whole reef, tall display (#entire)', h: 't=20&' + D + '&zoomOut=1', window: [430, 620] },
+  cameraLeft: { kind: 'Free camera, −45°', h: 't=20&' + D, n: 90, what: { 2: { keyName: ['ArrowLeft', 23] } } },
+  cameraRight: { kind: 'Free camera, +45°', h: 't=20&' + D, n: 90, what: { 2: { keyName: ['ArrowRight', 23] } } },
+  cameraNear: { kind: 'Free camera, close-up', h: 't=20&' + D, n: 90, what: { 2: { wheel: -70, ctrl: true } } },
+  overcast: { kind: 'Overcast', h: 't=20&state=1&days=60' },
+  sunset: { kind: 'Sunset', h: 't=20&state=2&days=60' },
+  moon: { kind: 'Full moon, polyps out', h: 't=20&state=3&days=60&at=0,-30' },
+  depth: { kind: 'The deep at new moon, flashlight fish', h: 't=20&state=4&days=60&at=0,-108' },
+  surface: { kind: 'View towards the surface', h: 't=20&' + D + '&at=0,36' },
+  storm: {
+    kind: 'Storm, rain on the surface',
+    h: 'time=2026-06-20T14:00:00&clouds=1&rain=5&wind=55&days=60&at=0,30&scale=1',
     n: 20,
   },
-  zpustly: { jm: 'Zpustlý útes, vybělené korály a řasy', h: 'cas=2026-12-26T11:30:00&mraky=0&dni=60&pust=60' },
-  stary: { jm: 'Starý útes, 190 dní', h: 't=20&stav=0&dni=190&kam=0,-20' },
-  prvni: { jm: 'První den, nový útes', h: 't=20&stav=0&dni=0&uvod=1' },
-  zelva: { jm: 'Kareta', h: 'stav=0&dni=190&zelva=.01&host=16.5', n: 40 },
-  manta: { jm: 'Manta', h: 'cas=2026-12-26T11:30:00&mraky=0&dni=60&manta=.01', n: 40, co: { 10: { manta: 0.55 } } },
-  beleni: {
-    jm: 'Devátý den silného oteplení, vybělené korály',
-    h: 'cas=2026-12-26T11:30:00&mraky=0&dni=60&zasah=otepleni&sila=1&zasdny=9',
-    n: 60, // zásah se spustí až po načtení a obraz i světlo se půl vteřiny prolínají
+  neglected: { kind: 'Neglected reef, bleached corals and algae', h: 'time=2026-12-26T11:30:00&clouds=0&days=60&neglectDays=60' },
+  old: { kind: 'Old reef, 190 days', h: 't=20&state=0&days=190&at=0,-20' },
+  first: { kind: 'First day, new reef', h: 't=20&state=0&days=0&intro=1' },
+  turtle: { kind: 'Turtle', h: 'state=0&days=190&turtle=.01&host=16.5', n: 40 },
+  manta: { kind: 'Manta', h: 'time=2026-12-26T11:30:00&clouds=0&days=60&manta=.01', n: 40, what: { 10: { manta: 0.55 } } },
+  bleaching: {
+    kind: 'Ninth day of strong warming, bleached corals',
+    h: 'time=2026-12-26T11:30:00&clouds=0&days=60&disturbance=warming&power=1&disturbanceDays=9',
+    n: 60, // the disturbance starts only after loading and the picture and light fade for half a second
   },
-  hvezda: { jm: 'Trnová koruna', h: 'cas=2026-12-26T11:30:00&mraky=0&dni=60&nep=hvezda&kam=0,-30', n: 20 },
-  sit: { jm: 'Rybářská síť', h: 'cas=2026-12-26T11:30:00&mraky=0&dni=60&nep=sit', n: 20 },
-  lahev: { jm: 'Lahev', h: 'cas=2026-12-26T11:30:00&mraky=0&dni=60&nep=lahev', n: 20 },
-  treni: { jm: 'Tření korálů', h: 'stav=3&dni=60&treni=1', n: 60 },
-  posun: {
-    jm: 'Uprostřed posouvání stěny',
+  starfish: { kind: 'Crown-of-thorns starfish', h: 'time=2026-12-26T11:30:00&clouds=0&days=60&trouble=starfish&at=0,-30', n: 20 },
+  net: { kind: 'Fishing net', h: 'time=2026-12-26T11:30:00&clouds=0&days=60&trouble=net', n: 20 },
+  bottle: { kind: 'Bottle', h: 'time=2026-12-26T11:30:00&clouds=0&days=60&trouble=bottle', n: 20 },
+  spawning: { kind: 'Coral spawning', h: 'state=3&days=60&spawning=1', n: 60 },
+  shift: {
+    kind: 'In the middle of moving the wall',
     h: D,
     n: 40,
-    co: { 8: kolo(300), 14: kolo(300), 22: kolo(300), 28: kolo(300) },
+    what: { 8: wheelBy(300), 14: wheelBy(300), 22: wheelBy(300), 28: wheelBy(300) },
   },
-  krmeni: { jm: 'Krmení ryb klepnutím', h: D, n: 90, co: { 4: tuk(0.45, 0.5), 30: tuk(0.4, 0.45) } },
-  pohyb: { jm: 'Dvě vteřiny plavání', h: D, n: 120 },
-  meduzy: { jm: 'Medúzy ve dne', h: D + '&kam=0,-20', n: 20, okno: [480, 300] },
-  meduzynoc: {
-    jm: 'Svítící medúzy v noci',
-    h: 'cas=2027-01-07T23:30:00&mraky=0&dni=60&kam=0,-60',
+  feeding: { kind: 'Feeding fish with a tap', h: D, n: 90, what: { 4: tapAt(0.45, 0.5), 30: tapAt(0.4, 0.45) } },
+  motion: { kind: 'Two seconds of swimming', h: D, n: 120 },
+  jellyfish: { kind: 'Jellyfish by day', h: D + '&at=0,-20', n: 20, window: [480, 300] },
+  jellyfishNight: {
+    kind: 'Glowing jellyfish at night',
+    h: 'time=2027-01-07T23:30:00&clouds=0&days=60&at=0,-60',
     n: 20,
-    okno: [480, 300],
+    window: [480, 300],
   },
-  kryt: { jm: 'Úkryt hejna', h: D + '&uskaly=kryt', n: 150, okno: [480, 300] },
-  murena: { jm: 'Muréna v díře a při lovu', h: D + '&lov=murena', n: 30, okno: [480, 300] },
-  dravci: { jm: 'Dravci a hejno anthias', h: D + '&prehlidka=kanic,perutyn,kranas,anthiasM', n: 12 },
-  lov: { jm: 'Lov kanice', h: D + '&lov=kanic&kam=0,-20', n: 110, okno: [480, 300] },
-  naraz: { jm: 'Náraz do korálu', h: D + '&uskaly=naraz', n: 700, okno: [480, 300] },
-  okno: { jm: 'Po změně velikosti okna', h: 't=20&' + D, n: 4, co: { 2: { okno: [700, 520] } } },
-  navsteva: { jm: 'Ryby na přivolání', h: 't=20&' + D + '&prehlidka=pomec,beloprsy,ploskozubec' },
-  retina: { jm: 'Retina displej (2×)', h: 't=20&' + D, okno: [480, 300], dpr: 2 },
-  cockaZdravi: { jm: 'Čočka zdraví korálů', h: 't=20&' + D + '&zdravi=1' },
-  cockaRasy: { jm: 'Čočka řas', h: 't=20&' + D + '&rasy=1' },
-  nad: { jm: 'Nad hladinou v poledne', h: 't=20&' + D + '&nad=6' },
-  nadryba: { jm: 'Nad hladinou, ryba ve skoku a ptáci', h: 't=12.6&' + D + '&nad=6' },
-  nadzapad: { jm: 'Nad hladinou při západu', h: 't=48.95&stav=2&dni=60&nad=6' },
-  rez: { jm: 'Kamera přesně na hladině', h: 't=20&' + D + '&nad=0' },
-  podhladinou: { jm: 'Těsně pod hladinou', h: 't=20&' + D + '&nad=-1.8' },
+  cover: { kind: 'Shelter of a school', h: D + '&atRock=cover', n: 150, window: [480, 300] },
+  moray: { kind: 'Moray in its hole and hunting', h: D + '&hunt=moray', n: 30, window: [480, 300] },
+  predators: { kind: 'Predators and a school of anthias', h: D + '&tour=grouper,lionfish,jack,anthiasM', n: 12 },
+  hunt: { kind: 'Grouper hunting', h: D + '&hunt=grouper&at=0,-20', n: 110, window: [480, 300] },
+  collision: { kind: 'Collision with a coral', h: D + '&atRock=collision', n: 700, window: [480, 300] },
+  window: { kind: 'After a change of the window size', h: 't=20&' + D, n: 4, what: { 2: { window: [700, 520] } } },
+  visit: { kind: 'Fish called from the menu', h: 't=20&' + D + '&tour=coralButterfly,powderTang,parrotfish' },
+  retina: { kind: 'Retina display (2×)', h: 't=20&' + D, window: [480, 300], dpr: 2 },
+  lensHealth: { kind: 'Coral health lens', h: 't=20&' + D + '&health=1' },
+  lensAlgae: { kind: 'Algae lens', h: 't=20&' + D + '&algae=1' },
+  above: { kind: 'Above the surface at noon', h: 't=20&' + D + '&above=6' },
+  aboveFish: { kind: 'Above the surface, a jumping fish and birds', h: 't=12.6&' + D + '&above=6' },
+  aboveSunset: { kind: 'Above the surface at sunset', h: 't=48.95&state=2&days=60&above=6' },
+  cutView: { kind: 'Camera exactly on the surface', h: 't=20&' + D + '&above=0' },
+  underSurface: { kind: 'Just below the surface', h: 't=20&' + D + '&above=-1.8' },
 };
-export const SMOKE = ['den', 'mesic', 'boure', 'cely', 'kameraBlizko', 'manta', 'kryt', 'nad'];
-// volná kamera na ±45° v jiných hloubkách a vzdálenostech (#52); že v obraze není díra, hlídá tests/camera-angles.mjs
-Object.assign(SCENY, {
-  kameraVlevoDole: {
-    jm: 'Volná kamera, −45° u dna',
-    h: 't=20&' + D + '&kam=0,-108',
+export const SMOKE = ['day', 'moon', 'storm', 'entire', 'cameraNear', 'manta', 'cover', 'above'];
+// the free camera at ±45° at other depths and distances (#52); tests/camera-angles.mjs watches that there is no hole in the picture
+Object.assign(SCENES, {
+  cameraLeftBottom: {
+    kind: 'Free camera, −45° at the bottom',
+    h: 't=20&' + D + '&at=0,-108',
     n: 90,
-    co: { 2: { klavesa: ['ArrowLeft', 23] } },
+    what: { 2: { keyName: ['ArrowLeft', 23] } },
   },
-  kameraVlevoCely: {
-    jm: 'Volná kamera, −45°, celý útes',
+  cameraLeftWhole: {
+    kind: 'Free camera, −45°, whole reef',
     h: 't=20&' + D,
     n: 240,
-    co: { 2: { klavesa: ['ArrowLeft', 23] }, 4: { kolecko: 300, ctrl: true } },
+    what: { 2: { keyName: ['ArrowLeft', 23] }, 4: { wheel: 300, ctrl: true } },
   },
-  kameraVpravoCely: {
-    jm: 'Volná kamera, +45°, celý útes',
+  cameraRightWhole: {
+    kind: 'Free camera, +45°, whole reef',
     h: 't=20&' + D,
     n: 240,
-    co: { 2: { klavesa: ['ArrowRight', 23] }, 4: { kolecko: 300, ctrl: true } },
+    what: { 2: { keyName: ['ArrowRight', 23] }, 4: { wheel: 300, ctrl: true } },
   },
 });
-// USPORA=1 (0, auto) před příkazem pustí zkoušku v daném režimu; jinak platí režim podle zařízení, na počítači plná kvalita
-export const REZIM = process.env.USPORA ? 'uspora=' + process.env.USPORA : '';
-export const ZAC = () => {
-  // falešné hodiny a ruční snímky
+// SAVING=1 (0, auto) before the command runs the test in that mode; otherwise the mode follows the device, full quality on a computer
+export const MODE = process.env.SAVING ? 'saving=' + process.env.SAVING : '';
+export const BEGIN = () => {
+  // fake clock and manual frames
   const D0 = 1798000000000;
   let t = 1000;
   Date.now = () => D0 + Math.round(t);
@@ -124,119 +124,119 @@ export const ZAC = () => {
     q.push(f);
     return 1;
   };
-  window.__cekaj = () => q.length;
-  window.__casy = [];
-  const pravy = Performance.prototype.now;
-  window.__krok = async (foto) => {
+  window.__wait = () => q.length;
+  window.__times = [];
+  const right = Performance.prototype.now;
+  window.__step = async (photo) => {
     t += 1000 / 60;
     const l = q;
     q = [];
-    const a = pravy.call(performance);
+    const a = right.call(performance);
     for (const f of l) f(t);
     await null;
     await null;
-    __casy.push(pravy.call(performance) - a);
-    const o = foto ? document.getElementById('c').toDataURL('image/png') : null;
-    if (window.__zar) await __zar.queue.onSubmittedWorkDone();
-    return [o, __stav()];
+    __times.push(right.call(performance) - a);
+    const o = photo ? document.getElementById('c').toDataURL('image/png') : null;
+    if (window.__device) await __device.queue.onSubmittedWorkDone();
+    return [o, __state()];
   };
   if (window.GPUAdapter) {
     const o = GPUAdapter.prototype.requestDevice;
     GPUAdapter.prototype.requestDevice = async function (x) {
-      return (window.__zar = await o.call(this, x));
+      return (window.__device = await o.call(this, x));
     };
   }
 };
 export { PREP };
-export const stranka = () => {
-  let s = fs.readFileSync(TADY + '/../utes-web.html', 'utf8');
-  const k = 'requestAnimationFrame(smycka)})</script>';
-  if (!s.includes(k) || !s.includes('PEC = 4096')) throw Error('sestavení se změnilo');
+export const page = () => {
+  let s = fs.readFileSync(HERE + '/../utes-web.html', 'utf8');
+  const k = 'requestAnimationFrame(mainLoop)})</script>';
+  if (!s.includes(k) || !s.includes('BAKE = 4096')) throw Error('the build has changed');
   return s
-    .replace('PEC = 4096', 'PEC = ' + PEC)
+    .replace('BAKE = 4096', 'BAKE = ' + BAKE)
     .replace(
       k,
-      `window.__jadro=gl.jadro||'WebGL2';window.__manta=u=>{HOST.u=u};window.__stav=()=>JSON.stringify([T,TK,kam.x,kam.y,[...VP],RYBY.map(F=>[F.p,F.f,F.PLV,F.OH,F.fl]),HEJNA.map(h=>h.F.map(F=>[F.p,F.f,F.PLV])),ZRNA.map(z=>z.p),HOST&&[HOST.p,HOST.t],NEPO&&[NEPO.typ,NEPO.p],MERIT,OBRAZY.map(m=>[m.klic,m.vyd,m.hot])]);` +
+      `window.__engine=gl.engine||'WebGL2';window.__manta=u=>{HOST.u=u};window.__state=()=>JSON.stringify([T,TK,whereTo.x,whereTo.y,[...VP],FISH.map(F=>[F.p,F.f,F.SWIM,F.OH,F.fl]),SCHOOLS.map(h=>h.F.map(F=>[F.p,F.f,F.SWIM])),FOOD_GRAINS.map(z=>z.p),HOST&&[HOST.p,HOST.t],TROUBLE&&[TROUBLE.type,TROUBLE.p],RES_SCALE,PICTURES.map(m=>[m.key,m.issued,m.hot])]);` +
         k,
     );
 };
-// jeden prohlížeč na celý běh, scéna má vlastní okno
-const BEZI = new Map(),
-  prohlizec = (args) => {
+// one browser for the whole run, a scene has its own window
+const RUNNING = new Map(),
+  browser = (args) => {
     const k = args.join();
-    if (!BEZI.has(k)) BEZI.set(k, chromium.launch({ args }));
-    return BEZI.get(k);
+    if (!RUNNING.has(k)) RUNNING.set(k, chromium.launch({ args }));
+    return RUNNING.get(k);
   };
-async function jedno(jmeno, jadro, port) {
-  const S = SCENY[jmeno],
-    // Při dvojnásobném rozlišení se jádra na Metalu liší víc, než mez dovoluje: zatím procesorem.
-    b = await prohlizec(S.dpr ? PREP_SW : PREP),
+async function oneThing(name, engine, port) {
+  const S = SCENES[name],
+    // At double resolution the engines differ on Metal more than the limit allows: by the processor for now.
+    b = await browser(S.dpr ? PREP_SW : PREP),
     ch = [];
   let p;
   try {
-    const okno = S.okno || [960, 600];
-    p = await b.newPage({ viewport: { width: okno[0], height: okno[1] }, deviceScaleFactor: S.dpr || 1 });
+    const windowEl = S.window || [960, 600];
+    p = await b.newPage({ viewport: { width: windowEl[0], height: windowEl[1] }, deviceScaleFactor: S.dpr || 1 });
     p.setDefaultTimeout(6e5);
     p.on('console', (m) => {
       const t = m.text();
       if (m.type() == 'error' && !/404/.test(t)) ch.push(t.slice(0, 300));
     });
     p.on('pageerror', (e) => ch.push(e.message));
-    await p.addInitScript(ZAC);
+    await p.addInitScript(BEGIN);
     await p.goto(
-      `http://localhost:${port}/?${jadro == 'webgl' ? 'webgl&' : ''}${REZIM}#${S.h}${/mer=/.test(S.h) ? '' : '&mer=1'}`,
+      `http://localhost:${port}/?${engine == 'webgl' ? 'webgl&' : ''}${MODE}#${S.h}${/scale=/.test(S.h) ? '' : '&scale=1'}`,
     );
-    await p.waitForFunction(() => window.__cekaj && __cekaj() && window.__stav, null, { polling: 100 });
-    const kdo = await p.evaluate(() => __jadro),
+    await p.waitForFunction(() => window.__wait && __wait() && window.__state, null, { polling: 100 });
+    const who = await p.evaluate(() => __engine),
       n = S.n || 3,
       st = [];
-    let foto;
+    let photo;
     for (let i = 1; i <= n; i++) {
-      const c = (S.co || {})[i];
-      if (c?.okno) await p.setViewportSize({ width: c.okno[0], height: c.okno[1] });
+      const c = (S.what || {})[i];
+      if (c?.window) await p.setViewportSize({ width: c.window[0], height: c.window[1] });
       const r = await p.evaluate(
         async ([c, f]) => {
           if (c?.manta) __manta(c.manta);
-          if (c?.kolo) dispatchEvent(new WheelEvent('wheel', { deltaY: c.kolo }));
-          if (c?.kolecko) 
-            dispatchEvent(new WheelEvent('wheel', { deltaY: c.kolecko, ctrlKey: !!c.ctrl, cancelable: true }));
-          // jeden tah prstem patří původní kameře a otočí ji jen o pár stupňů, na ±45° vedou šipky
-          for (let i = 0; i < (c?.klavesa?.[1] || 0); i++)
-            dispatchEvent(new KeyboardEvent('keydown', { key: c.klavesa[0], cancelable: true }));
-          if (c?.tuk) {
+          if (c?.wheelBy) dispatchEvent(new WheelEvent('wheel', { deltaY: c.wheelBy }));
+          if (c?.wheel) 
+            dispatchEvent(new WheelEvent('wheel', { deltaY: c.wheel, ctrlKey: !!c.ctrl, cancelable: true }));
+          // one finger drag belongs to the original camera and turns it only a few degrees, the arrows lead to ±45°
+          for (let i = 0; i < (c?.keyName?.[1] || 0); i++)
+            dispatchEvent(new KeyboardEvent('keydown', { key: c.keyName[0], cancelable: true }));
+          if (c?.tapAt) {
             const o = {
-              clientX: c.tuk[0] * innerWidth,
-              clientY: c.tuk[1] * innerHeight,
+              clientX: c.tapAt[0] * innerWidth,
+              clientY: c.tapAt[1] * innerHeight,
               isPrimary: true,
               bubbles: true,
             };
             dispatchEvent(new PointerEvent('pointerdown', o));
             dispatchEvent(new PointerEvent('pointerup', o));
           }
-          return __krok(f);
+          return __step(f);
         },
         [c, i == n],
       );
       st.push(r[1]);
-      if (r[0]) foto = Buffer.from(r[0].split(',')[1], 'base64');
+      if (r[0]) photo = Buffer.from(r[0].split(',')[1], 'base64');
     }
     await new Promise((r) => setTimeout(r, 300));
-    const cas = await p.evaluate(
-      () => __casy.slice(-10).sort((a, b) => a - b)[Math.floor(Math.min(10, __casy.length) / 2)],
+    const time = await p.evaluate(
+      () => __times.slice(-10).sort((a, b) => a - b)[Math.floor(Math.min(10, __times.length) / 2)],
     );
-    fs.writeFileSync(`${VEN}/${jmeno}-${jadro}.png`, foto);
-    return { kdo, st, ch, cas };
+    fs.writeFileSync(`${OUT_DIR}/${name}-${engine}.png`, photo);
+    return { who, st, ch, time };
   } finally {
     await p?.close();
   }
 }
-// rozdíl dvou PNG počítá prohlížeč, aby nebyla potřeba žádná knihovna
-async function rozdil(jmeno) {
-  const b = await prohlizec(PREP),
+// the browser computes the difference of two PNGs so that no library is needed
+async function difference(name) {
+  const b = await browser(PREP),
     p = await b.newPage();
   try {
     const
-      U = (j) => 'data:image/png;base64,' + fs.readFileSync(`${VEN}/${jmeno}-${j}.png`).toString('base64');
+      U = (j) => 'data:image/png;base64,' + fs.readFileSync(`${OUT_DIR}/${name}-${j}.png`).toString('base64');
     const r = await p.evaluate(
       async (u) => {
         const N = async (s) => {
@@ -251,7 +251,7 @@ async function rozdil(jmeno) {
             return x.getImageData(0, 0, c.width, c.height);
           },
           [a, b] = [await N(u[0]), await N(u[1])];
-        if (a.width != b.width || a.height != b.height) return { chyba: 'jiná velikost' };
+        if (a.width != b.width || a.height != b.height) return { error: 'different size' };
         let s = 0,
           mx = 0,
           n2 = 0,
@@ -292,22 +292,22 @@ async function rozdil(jmeno) {
           .slice(0, 4)
           .map((i) => ({ x: (i % bw) * B + B / 2, y: ((i / bw) | 0) * B + B / 2, v: +bl[i].toFixed(1) }));
         return {
-          prumer: pr,
+          average: pr,
           psnr: mse ? 10 * Math.log10(65025 / mse) : 99,
           max: mx,
-          nad2: n2 / n,
-          nad8: n8 / n,
-          mista: top,
+          over2: n2 / n,
+          over8: n8 / n,
+          places: top,
           w: a.width,
           h: a.height,
-          obr: c.toDataURL('image/png'),
+          image: c.toDataURL('image/png'),
         };
       },
       [U('webgl'), U('webgpu')],
     );
-    if (r.obr) {
-      fs.writeFileSync(`${VEN}/${jmeno}-rozdil.png`, Buffer.from(r.obr.split(',')[1], 'base64'));
-      delete r.obr;
+    if (r.image) {
+      fs.writeFileSync(`${OUT_DIR}/${name}-difference.png`, Buffer.from(r.image.split(',')[1], 'base64'));
+      delete r.image;
     }
     return r;
   } finally {
@@ -316,7 +316,7 @@ async function rozdil(jmeno) {
 }
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) == fileURLToPath(import.meta.url)) {
-  const F = Buffer.from(stranka()),
+  const F = Buffer.from(page()),
     srv = http.createServer((q, r) => {
       if (/^\/(\?|$)/.test(q.url)) {
         r.setHeader('content-type', 'text/html');
@@ -329,47 +329,47 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) == fileURLToPath(import.
   await new Promise((r) => srv.listen(0, r));
   const port = srv.address().port;
   const A = process.argv.slice(2),
-    J = A.includes('--smoke') ? SMOKE : A.includes('--full') || !A.length ? Object.keys(SCENY) : A;
-  let spatne = 0;
+    J = A.includes('--smoke') ? SMOKE : A.includes('--full') || !A.length ? Object.keys(SCENES) : A;
+  let wrong = 0;
   for (const j of J) {
     try {
-      const [a, b] = [await jedno(j, 'webgl', port), await jedno(j, 'webgpu', port)],
-        r = await rozdil(j),
+      const [a, b] = [await oneThing(j, 'webgl', port), await oneThing(j, 'webgpu', port)],
+        r = await difference(j),
         k = a.st.findIndex((x, i) => x !== b.st[i]);
       Object.assign(r, {
-        jmeno: j,
-        popis: SCENY[j].jm,
-        adresa: SCENY[j].h,
-        snimku: a.st.length,
-        stavStejny: k < 0 && a.st.length == b.st.length,
-        chyby: [...a.ch, ...b.ch],
-        jadra: [a.kdo, b.kdo],
-        js: [a.cas, b.cas],
-        pec: +PEC,
+        name: j,
+        description: SCENES[j].kind,
+        address: SCENES[j].h,
+        frameCount: a.st.length,
+        sameState: k < 0 && a.st.length == b.st.length,
+        errors: [...a.ch, ...b.ch],
+        engines: [a.who, b.who],
+        js: [a.time, b.time],
+        pec: +BAKE,
       });
       r.ok =
-        !r.chyba &&
-        r.stavStejny &&
-        !r.chyby.length &&
-        a.kdo == 'WebGL2' &&
-        b.kdo == 'WebGPU' &&
-        r.prumer < 1 &&
-        r.nad8 < 0.005;
-      fs.writeFileSync(`${VEN}/${j}.json`, JSON.stringify(r, null, 1));
-      if (!r.ok) spatne++;
+        !r.error &&
+        r.sameState &&
+        !r.errors.length &&
+        a.who == 'WebGL2' &&
+        b.who == 'WebGPU' &&
+        r.average < 1 &&
+        r.over8 < 0.005;
+      fs.writeFileSync(`${OUT_DIR}/${j}.json`, JSON.stringify(r, null, 1));
+      if (!r.ok) wrong++;
       console.log(
-        r.ok ? 'OK   ' : 'CHYBA',
+        r.ok ? 'OK   ' : 'ERROR',
         j.padEnd(9),
-        r.chyba ||
-          `průměr ${r.prumer.toFixed(3)}/255  PSNR ${r.psnr.toFixed(1)} dB  >8: ${(r.nad8 * 100).toFixed(3)} %  max ${r.max}  stav ${r.stavStejny ? 'shodný' : 'JINÝ od snímku ' + (k + 1)}  snímků ${r.snimku}  JS ${a.cas.toFixed(1)}/${b.cas.toFixed(1)} ms`,
-        r.chyby.slice(0, 3).join(' | '),
+        r.error ||
+          `average ${r.average.toFixed(3)}/255  PSNR ${r.psnr.toFixed(1)} dB  >8: ${(r.over8 * 100).toFixed(3)} %  max ${r.max}  state ${r.sameState ? 'identical' : 'DIFFERENT from frame ' + (k + 1)}  frames ${r.frameCount}  JS ${a.time.toFixed(1)}/${b.time.toFixed(1)} ms`,
+        r.errors.slice(0, 3).join(' | '),
       );
     } catch (e) {
-      spatne++;
-      console.log('CHYBA', j, e.message.slice(0, 400));
+      wrong++;
+      console.log('ERROR', j, e.message.slice(0, 400));
     }
   }
-  for (const b of BEZI.values()) await (await b).close();
+  for (const b of RUNNING.values()) await (await b).close();
   srv.close();
-  process.exit(spatne ? 1 : 0);
+  process.exit(wrong ? 1 : 0);
 }

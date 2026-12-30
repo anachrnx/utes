@@ -1,144 +1,144 @@
-// Laboratoř a vývojový server v prohlížeči: node tests/lab-browser.mjs
-// Hlavní zkouška: adresa se semenem a přetočením ukáže v prohlížeči přesně ten útes, který běžel v Node (odkazy Repro).
+// The lab and the development server in the browser: node tests/lab-browser.mjs
+// Main test: an address with a seed and rewind shows in the browser exactly the reef that ran in Node (the Repro links).
 import fs from 'fs';
 import path from 'path';
 import { chromium, PREP } from './browser-pool.mjs';
-import { spustDev } from '../scripts/dev.mjs';
-import { spustUtes } from './live-reef.mjs';
-const VEN = process.env.OBRAZKY; // složka na snímky ke kontrole okem
-let chyb = 0;
-const over = (jm, ok, co = '') => {
-  console.log(`${ok ? 'ok   ' : 'CHYBA'} ${jm}${co ? ': ' + co : ''}`);
-  if (!ok) chyb++;
+import { launchDev } from '../scripts/dev.mjs';
+import { launchReef } from './live-reef.mjs';
+const OUT_DIR = process.env.SCREENSHOTS; // a folder for pictures to be checked by eye
+let errorCount = 0;
+const over = (kind, ok, what = '') => {
+  console.log(`${ok ? 'ok   ' : 'ERROR'} ${kind}${what ? ': ' + what : ''}`);
+  if (!ok) errorCount++;
 };
-const dev = await spustDev(0),
+const dev = await launchDev(0),
   b = await chromium.launch({ args: PREP });
-const otevri = async (adresa, hledat = '?webgl', okno = { width: 900, height: 600 }) => {
-  const p = await b.newPage({ viewport: okno, locale: 'en-US' });
+const open = async (address, searchFor = '?webgl', windowEl = { width: 900, height: 600 }) => {
+  const p = await b.newPage({ viewport: windowEl, locale: 'en-US' });
   p.setDefaultTimeout(20000);
-  p.chyby = [];
-  p.on('pageerror', (e) => p.chyby.push(e.message));
-  p.on('console', (m) => m.type() == 'error' && !/404/.test(m.text()) && p.chyby.push(m.text().slice(0, 200)));
-  // co je uvnitř útesu, je vidět jen přes tohle okénko
+  p.errors = [];
+  p.on('pageerror', (e) => p.errors.push(e.message));
+  p.on('console', (m) => m.type() == 'error' && !/404/.test(m.text()) && p.errors.push(m.text().slice(0, 200)));
+  // what is inside the reef can be seen only through this peephole
   await p.route((u) => u.pathname == '/', async (r) => {
     const o = await r.fetch();
-    await r.fulfill({ response: o, body: (await o.text()).replace('requestAnimationFrame(smycka)})</script>', 'window.__lab={LAB,hoste:()=>[HOST&&[HOST.kdo,HOST.p],MUR&&["murena",MUR.hl]],koralu:()=>KOR.map(c=>c.jm+c.p.map(Math.round)).join(),ryby:()=>JSON.stringify(RYBY.map(F=>F.p)),sr:()=>sR,T:()=>T,jadro:()=>gl.jadro||"WebGL2"};$&') });
+    await r.fulfill({ response: o, body: (await o.text()).replace('requestAnimationFrame(mainLoop)})</script>', 'window.__lab={LAB,hosts:()=>[HOST&&[HOST.who,HOST.p],MORAY&&["moray",MORAY.hl]],coralCount:()=>CORALS.map(c=>c.kind+c.p.map(Math.round)).join(),fishes:()=>JSON.stringify(FISH.map(F=>F.p)),sr:()=>sR,T:()=>T,engine:()=>gl.engine||"WebGL2"};$&') });
   });
-  await p.goto(`${dev.url}/${hledat}#${adresa}`);
+  await p.goto(`${dev.url}/${searchFor}#${address}`);
   await p.waitForFunction(() => window.__lab, null, { timeout: 20000 });
   return p;
 };
-const foto = async (p, jm) => VEN && (fs.mkdirSync(VEN, { recursive: true }), await p.screenshot({ path: path.join(VEN, jm + '.png') }));
+const photo = async (p, kind) => OUT_DIR && (fs.mkdirSync(OUT_DIR, { recursive: true }), await p.screenshot({ path: path.join(OUT_DIR, kind + '.png') }));
 try {
   {
-    const D = 'stav=0&dni=60',
-      node = await spustUtes(D, 'UVOD=false;for(let i=0;i<1200;i++){T+=1/60;TK+=1/60;krokZivota(1/60)}window.VEN=[JSON.stringify(RYBY.map(F=>F.p)),sR]', { semeno: 3 });
-    for (const hledat of ['?webgl', '']) {
-      const p = await otevri(`semeno=3&${D}&skok=20&pauza=1&sleduj=1&debug=vektory,stopa,sdf`, hledat);
-      await p.waitForFunction(() => __lab.LAB.kroku >= 1200);
+    const D = 'state=0&days=60',
+      node = await launchReef(D, 'INTRO=false;for(let i=0;i<1200;i++){T+=1/60;TK+=1/60;lifeStep(1/60)}window.OUT_DIR=[JSON.stringify(FISH.map(F=>F.p)),sR]', { seed: 3 });
+    for (const searchFor of ['?webgl', '']) {
+      const p = await open(`seed=3&${D}&jump=20&pause=1&follow=1&debug=vectors,trail,sdf`, searchFor);
+      await p.waitForFunction(() => __lab.LAB.stepCount >= 1200);
       await p.waitForTimeout(500);
-      const v = await p.evaluate(() => [__lab.ryby(), __lab.sr(), __lab.jadro()]);
-      over(`Repro: 20 s útesu je v prohlížeči (${v[2]}) přesně jako v Node`, v[0] == node[0] && v[1] == node[1]);
-      over('bez chyb', !p.chyby.length, p.chyby.slice(0, 2).join(' | '));
-      await foto(p, 'repro' + (hledat ? '-webgl' : '-webgpu'));
+      const v = await p.evaluate(() => [__lab.fishes(), __lab.sr(), __lab.engine()]);
+      over(`Repro: 20 s of the reef in the browser (${v[2]}) are exactly the same as in Node`, v[0] == node[0] && v[1] == node[1]);
+      over('without errors', !p.errors.length, p.errors.slice(0, 2).join(' | '));
+      await photo(p, 'repro' + (searchFor ? '-webgl' : '-webgpu'));
       await p.close();
     }
   }
   {
-    const p = await otevri('lab=ryba:kanic&koral=vetev@0,0,0+vetev@1.4,0,0&stav=lov&start=-3,0,0&cil=3,0,0&semeno=42&debug=sdf,vektory,stopa,hitbox');
-    await p.waitForFunction(() => __lab.LAB.kroku > 120);
+    const p = await open('lab=fish:grouper&coral=branch@0,0,0+branch@1.4,0,0&state=hunt&start=-3,0,0&target=3,0,0&seed=42&debug=sdf,vectors,trail,hitbox');
+    await p.waitForFunction(() => __lab.LAB.stepCount > 120);
     await p.keyboard.press('Space');
-    const a = await p.evaluate(() => [__lab.LAB.kroku, __lab.ryby()]);
+    const a = await p.evaluate(() => [__lab.LAB.stepCount, __lab.fishes()]);
     await p.waitForTimeout(400);
-    over('mezerník zastaví čas', a[0] == (await p.evaluate(() => __lab.LAB.kroku)));
+    over('space stops time', a[0] == (await p.evaluate(() => __lab.LAB.stepCount)));
     for (let i = 0; i < 5; i++) await p.keyboard.press('.');
-    const c = await p.evaluate(() => [__lab.LAB.kroku, __lab.ryby()]);
-    over('tečka jde o krok dál', c[0] == a[0] + 5 && c[1] != a[1]);
+    const c = await p.evaluate(() => [__lab.LAB.stepCount, __lab.fishes()]);
+    over('the dot goes one step further', c[0] == a[0] + 5 && c[1] != a[1]);
     for (let i = 0; i < 5; i++) await p.keyboard.press(',');
-    const d = await p.evaluate(() => [__lab.LAB.kroku, __lab.ryby()]);
-    over('čárka vrátí přesně předchozí stav', d[0] == a[0] && d[1] == a[1]);
-    await foto(p, 'lab');
-    over('bez chyb', !p.chyby.length, p.chyby.slice(0, 2).join(' | '));
+    const d = await p.evaluate(() => [__lab.LAB.stepCount, __lab.fishes()]);
+    over('the comma returns exactly the previous state', d[0] == a[0] && d[1] == a[1]);
+    await photo(p, 'lab');
+    over('without errors', !p.errors.length, p.errors.slice(0, 2).join(' | '));
     await p.close();
   }
   {
-    const p = await otevri('lab=reziser&zaber=9');
-    await p.waitForFunction(() => window.REZISER.stav().zaberId == 'z09', null, { timeout: 20000 });
+    const p = await open('lab=director&shot=9');
+    await p.waitForFunction(() => window.DIRECTOR.state().shotId == 'z09', null, { timeout: 20000 });
     await p.locator('#lab-s button[data-n="24"]').click();
-    await p.waitForFunction(() => window.REZISER.stav().zaberId == 'z24', null, { timeout: 20000 });
-    over('režisér skočí na záběr 24', true);
+    await p.waitForFunction(() => window.DIRECTOR.state().shotId == 'z24', null, { timeout: 20000 });
+    over('the director jumps to shot 24', true);
     await p.waitForTimeout(800);
-    await foto(p, 'reziser');
-    over('bez chyb', !p.chyby.length, p.chyby.slice(0, 2).join(' | '));
+    await photo(p, 'director');
+    over('without errors', !p.errors.length, p.errors.slice(0, 2).join(' | '));
     await p.close();
   }
   {
-    // záznamník: skutečné gesto s ?vykon, zkopírovaný text, přehrání v laboratoři
-    const p = await otevri('stav=0&dni=60', '?webgl&vykon');
-    await p.evaluate(() => (navigator.clipboard.writeText = async (x) => ((window.__poloha = __lab.ryby()), (window.__text = x))));
-    await p.waitForTimeout(5000); // déle, než kolik záznam drží, ať je vidět, že staré zahazuje
+    // flight recorder: a real gesture with ?perf, the copied text, playback in the lab
+    const p = await open('state=0&days=60', '?webgl&perf');
+    await p.evaluate(() => (navigator.clipboard.writeText = async (x) => ((window.__position = __lab.fishes()), (window.__text = x))));
+    await p.waitForTimeout(5000); // longer than the recording holds, to show that it drops the old part
     await p.mouse.move(700, 400);
     await p.mouse.down();
     await p.mouse.move(700, 250, { steps: 8 });
     await p.mouse.up();
-    await p.evaluate(() => console.error('zkušební chyba'));
+    await p.evaluate(() => console.error('test error'));
     await p.waitForTimeout(1200);
-    await foto(p, 'zaznam-nahravka');
-    await p.locator('#vykon-z').click();
+    await photo(p, 'recording-source');
+    await p.locator('#perf-z').click();
     await p.waitForFunction(() => window.__text);
-    const [text, poloha] = await p.evaluate(() => [__text, __poloha]),
+    const [text, position] = await p.evaluate(() => [__text, __position]),
       D = JSON.parse(text.split('\n').find((r) => r.startsWith('UTES1:')).slice(6)),
-      adresa = text.match(/https?:\/\/\S+#(lab=zaznam\S*)/)[1];
-    over('záznam má dotyky, kameru, snímky, ryby a chybu', D.vstupy.some((x) => x[1] == 'down') && D.kamera.length > 3 && D.snimky.length > 5 && D.snimky.at(-1)[0] - D.snimky[0][0] > 4000 && D.zvirata.length > 10 && text.includes('zkušební chyba'), `${(text.length / 1024).toFixed(0)} kB, ${D.zvirata.length} zvířat, ${D.vstupy.length} vstupů`);
-    over('záznam drží jen posledních 5 s', D.vzorky.at(-1) > 4000 && D.vzorky.at(-1) <= 5300 && D.snimky[0][0] >= -300, `${D.vzorky.at(-1)} ms`);
+      address = text.match(/https?:\/\/\S+#(lab=recording\S*)/)[1];
+    over('the recording has touches, the camera, frames, fish and the error', D.inputs.some((x) => x[1] == 'down') && D.camera.length > 3 && D.frameShots.length > 5 && D.frameShots.at(-1)[0] - D.frameShots[0][0] > 4000 && D.animals.length > 10 && text.includes('test error'), `${(text.length / 1024).toFixed(0)} kB, ${D.animals.length} animals, ${D.inputs.length} inputs`);
+    over('the recording holds only the last 5 s', D.samples.at(-1) > 4000 && D.samples.at(-1) <= 5300 && D.frameShots[0][0] >= -300, `${D.samples.at(-1)} ms`);
     await p.close();
-    const q = await otevri(adresa);
-    await q.locator('#lab-x').fill('nesmysl');
-    over('cizí text laboratoř odmítne', (await q.locator('#lab-x').getAttribute('placeholder')).includes('no recording'));
+    const q = await open(address);
+    await q.locator('#lab-x').fill('nonsense');
+    over('the lab refuses a foreign text', (await q.locator('#lab-x').getAttribute('placeholder')).includes('no recording'));
     await q.locator('#lab-x').fill(text);
-    await q.waitForFunction(() => __lab.LAB.zaznam);
-    const konec = await q.evaluate(() => {
-      const [, D] = __lab.LAB.zaznam;
-      while (__lab.LAB.zaznam[0] < D.vzorky.at(-1) - 40) __lab.LAB.krok(false);
-      return __lab.ryby();
+    await q.waitForFunction(() => __lab.LAB.recording);
+    const end = await q.evaluate(() => {
+      const [, D] = __lab.LAB.recording;
+      while (__lab.LAB.recording[0] < D.samples.at(-1) - 40) __lab.LAB.step(false);
+      return __lab.fishes();
     });
-    const A = JSON.parse(poloha),
-      B = JSON.parse(konec),
-      blizko = A.filter((a) => B.some((b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 6)).length;
-    over('přehrání skončí s rybami tam, kde byly', blizko >= A.length * 0.8, `${blizko} z ${A.length} do 6 cm`);
+    const A = JSON.parse(position),
+      B = JSON.parse(end),
+      close = A.filter((a) => B.some((b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 6)).length;
+    over('the playback ends with the fish where they were', close >= A.length * 0.8, `${close} z ${A.length} to 6 cm`);
     await q.waitForTimeout(1500);
-    await foto(q, 'zaznam-prehrani');
-    over('bez chyb', !q.chyby.length, q.chyby.slice(0, 2).join(' | '));
+    await photo(q, 'recording-replay');
+    over('without errors', !q.errors.length, q.errors.slice(0, 2).join(' | '));
     await q.close();
   }
   {
-    // záznam z laboratoře: přehrání postaví stejnou scénu a ukáže i želvu a murénu, které nejsou mezi rybami
-    const p = await otevri('lab=zelva+murena+ryba:klipka&koral=vetev@-1,0,0&skala=1&start=-3,0,0&cil=3,0,0&semeno=2', '?webgl&vykon');
-    await p.evaluate(() => (navigator.clipboard.writeText = async (x) => ((window.__stav = [__lab.hoste(), __lab.koralu()]), (window.__text = x))));
+    // a recording from the lab: the playback builds the same scene and shows the turtle and moray too, which are not among the fish
+    const p = await open('lab=turtle+moray+fish:butterflyfish&coral=branch@-1,0,0&rock=1&start=-3,0,0&target=3,0,0&seed=2', '?webgl&perf');
+    await p.evaluate(() => (navigator.clipboard.writeText = async (x) => ((window.__state = [__lab.hosts(), __lab.coralCount()]), (window.__text = x))));
     await p.waitForTimeout(3000);
-    await p.evaluate(() => document.querySelector('#vykon-z').click()); // lišta laboratoře může tlačítko zakrývat
+    await p.evaluate(() => document.querySelector('#perf-z').click()); // the lab bar may cover the button
     await p.waitForFunction(() => window.__text);
-    const [text, [hoste, koralu]] = await p.evaluate(() => [__text, __stav]);
-    await foto(p, 'zaznam-hoste');
+    const [text, [hosts, coralCount]] = await p.evaluate(() => [__text, __state]);
+    await photo(p, 'recording-hosts');
     await p.close();
-    const q = await otevri(text.match(/https?:\/\/\S+#(lab=zaznam\S*)/)[1]);
-    const radek = text.split('\n').find((r) => r.startsWith('UTES1:'));
-    const vadne = await q.evaluate((r) => ['UTES1:null', 'UTES1:{"v":1,"zvirata":[],"vzorky":[0,200]}', r.replace('"snimky":[[', '"snimky":[[null,')].map((t) => __lab.LAB.nahraj(t)), radek);
-    over('neúplný záznam laboratoř odmítne', vadne.every((v) => v === false), vadne.join(', '));
+    const q = await open(text.match(/https?:\/\/\S+#(lab=recording\S*)/)[1]);
+    const row = text.split('\n').find((r) => r.startsWith('UTES1:'));
+    const faulty = await q.evaluate((r) => ['UTES1:null', 'UTES1:{"v":1,"animals":[],"samples":[0,200]}', r.replace('"frames":[[', '"frames":[[null,')].map((t) => __lab.LAB.uploadTo(t)), row);
+    over('the lab refuses an incomplete recording', faulty.every((v) => v === false), faulty.join(', '));
     await q.locator('#lab-x').fill(text);
-    await q.waitForFunction(() => __lab.LAB.zaznam);
+    await q.waitForFunction(() => __lab.LAB.recording);
     const [h2, k2] = await q.evaluate(() => {
-      const [, D] = __lab.LAB.zaznam;
-      while (__lab.LAB.zaznam[0] < D.vzorky.at(-1) - 40) __lab.LAB.krok(false);
-      return [__lab.hoste(), __lab.koralu()];
+      const [, D] = __lab.LAB.recording;
+      while (__lab.LAB.recording[0] < D.samples.at(-1) - 40) __lab.LAB.step(false);
+      return [__lab.hosts(), __lab.coralCount()];
     });
-    over('v přehrání jsou želva i muréna na svém místě', hoste.every((h, i) => h && h2[i] && h[0] == h2[i][0] && Math.hypot(...h[1].map((v, j) => v - h2[i][1][j])) < 6), JSON.stringify([hoste, h2]).slice(0, 200));
-    over('v přehrání stojí stejný korál', koralu == k2 && koralu.includes('vetev'));
-    await q.waitForFunction(() => __lab.LAB.vykresleno);
+    over('the turtle and the moray are in their places in the playback', hosts.every((h, i) => h && h2[i] && h[0] == h2[i][0] && Math.hypot(...h[1].map((v, j) => v - h2[i][1][j])) < 6), JSON.stringify([hosts, h2]).slice(0, 200));
+    over('the same coral stands in the playback', coralCount == k2 && coralCount.includes('branch'));
+    await q.waitForFunction(() => __lab.LAB.wasDrawn);
     await q.waitForTimeout(1500);
-    await foto(q, 'prehrani-hoste');
-    // místo korálu na obrazovce: bez něj je tam šedá skála a voda, s ním zelené větve
-    const zelena = (b64) =>
+    await photo(q, 'replay-hosts');
+    // the place of the coral on the screen: without it there is grey rock and water, with it green branches
+    const green = (b64) =>
       q.evaluate(async (b) => {
         const i = await createImageBitmap(await (await fetch('data:image/png;base64,' + b)).blob()),
           c = new OffscreenCanvas(i.width, i.height).getContext('2d');
@@ -148,15 +148,15 @@ try {
         for (let k = 0; k < d.length; k += 4) if (d[k + 1] > d[k] * 1.25 && d[k + 1] > d[k + 2] * 1.15) n++;
         return n / (d.length / 4);
       }, b64.toString('base64'));
-    const podil = await zelena(await q.screenshot({ clip: { x: 320, y: 290, width: 130, height: 80 } }));
-    over('korál ze záznamu je i na obraze', podil > 0.15, `${(podil * 100).toFixed(0)} % zelené`);
-    over('bez chyb', !q.chyby.length, q.chyby.slice(0, 2).join(' | '));
+    const ratio = await green(await q.screenshot({ clip: { x: 320, y: 290, width: 130, height: 80 } }));
+    over('the coral from the recording is in the picture too', ratio > 0.15, `${(ratio * 100).toFixed(0)} % green`);
+    over('without errors', !q.errors.length, q.errors.slice(0, 2).join(' | '));
     await q.close();
   }
 } catch (e) {
-  over('zkouška doběhla', false, e.message.slice(0, 300));
+  over('the test finished', false, e.message.slice(0, 300));
 } finally {
   await b.close();
-  dev.zavri();
+  dev.close();
 }
-process.exit(chyb ? 1 : 0);
+process.exit(errorCount ? 1 : 0);

@@ -1,10 +1,10 @@
 {
-  "nazev": "Pomec obepluje vějíř, neprojde skrz",
-  "adresa": "lab=ryba:pomec&koral=vejir@0,0,0,1&start=-1.5,0,-0.6&cil=1.5,0,0.6&semeno=5",
-  "sekund": 15,
-  "meze": {
-    "zasek": 2,
-    "hloubka": 1.5,
-    "dosla": 1
+  "title": "The butterflyfish swims around the sea fan, not through it",
+  "address": "lab=fish:coralButterfly&coral=fan@0,0,0,1&start=-1.5,0,-0.6&target=1.5,0,0.6&seed=5",
+  "seconds": 15,
+  "bounds": {
+    "stuck": 2,
+    "depth": 1.5,
+    "arrived": 1
   }
 }
