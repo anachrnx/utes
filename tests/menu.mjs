@@ -114,6 +114,17 @@ const zkousky = {
       );
     }
   },
+  async 'přepínač skupin zůstává pod prstem'(p) {
+    await p.click('#pb');
+    await p.click('#z_atlas');
+    const y = [];
+    for (const k of ['visitors', 'fish', 'corals', 'invertebrates']) {
+      await p.locator(`#p_sk label:has([value=${k}])`).click();
+      await p.waitForTimeout(700);
+      y.push(await p.evaluate(() => Math.round(document.getElementById('p_sk').getBoundingClientRect().y)));
+    }
+    over('nehne se, ať je seznam jakkoli dlouhý', new Set(y).size == 1, y);
+  },
   async 'karta tvora vede na jeho popis'(p) {
     await p.evaluate(() => __atlas('plz'));
     const m = await p.evaluate(() => {
