@@ -247,7 +247,8 @@ function layers() {
     for (const s of a == b ? [a] : [a, b]) {
       const m = imageZ(keyOf(s, c), v),
         n = imageZ(keyOf(s, d), v);
-      if (m && n) V.push({ a: m, b: n, q: r, al: (s == a ? 1 : h(q)) * (CROSSFADE && v == CROSSFADE.b ? h(CROSSFADE.t) : 1) });
+      if (m && n)
+        V.push({ a: m, b: n, q: r, al: (s == a ? 1 : h(q)) * (CROSSFADE && v == CROSSFADE.b ? h(CROSSFADE.t) : 1) });
     }
   return V;
 }

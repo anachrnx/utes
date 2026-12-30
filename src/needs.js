@@ -115,7 +115,8 @@ function toShelter(F) {
 function needCan(F, what) {
   if (what == 'loneliness') return !!F.small;
   if (what == 'tiredness') return !F.small && !F.atHome && !F.cleaned;
-  if (what == 'parasites') return !F.small && !F.atHome && !F.cleaned && !F.predatory && !F.eel && !F.juvenile && !!STATIONS && DAYS >= 18;
+  if (what == 'parasites')
+    return !F.small && !F.atHome && !F.cleaned && !F.predatory && !F.eel && !F.juvenile && !!STATIONS && DAYS >= 18;
   return true;
 }
 function needDecide(F, P) {
@@ -151,7 +152,8 @@ function needThreat(F, P, d) {
       if (l < 22 && HUNT.phase != 'swallows') s = Math.max(s, P.fear + 0.24 * d);
     } else if (l < 8 + F.len) s = Math.max(s, 0.35);
   }
-  if (MORAY && !MORAY.isHidden && dist(MORAY.hl, F.p) < 10) s = Math.max(s, HUNT && HUNT.D === MORAY ? P.fear + 0.24 * d : 0.35);
+  if (MORAY && !MORAY.isHidden && dist(MORAY.hl, F.p) < 10)
+    s = Math.max(s, HUNT && HUNT.D === MORAY ? P.fear + 0.24 * d : 0.35);
   return s;
 }
 function needAnimal(F, d) {
@@ -172,12 +174,16 @@ function needAnimal(F, d) {
   else if (h && h.deepColor && night) z -= 0.012; // the deep school hunts plankton in the dark
   P.hunger = clampTo(0, 1, P.hunger + z * d);
   // fear: it drops faster in shelter and between branches, more slowly on the way there, so that the fish does not give up halfway
-  P.fear *= Math.exp(-d * ((F.shelterSpot && F.shelterSpot.arrived) || (h && h.cover) ? 0.2 : F.shelterSpot ? 0.05 : 0.11));
+  P.fear *= Math.exp(
+    -d * ((F.shelterSpot && F.shelterSpot.arrived) || (h && h.cover) ? 0.2 : F.shelterSpot ? 0.05 : 0.11),
+  );
   const s = needThreat(F, P, d);
   if (s > P.fear) frighten(F, s / (Q.shy || 1));
   // tiredness: night animals rest by day, the others at night
   const nocturnal = F.predatory ? F.n != 'grouper' : F.eel || (h && h.deepColor),
-    lie = sleeps || (nocturnal ? !hunting && tempo < 0.8 && (!night || F.predatory || F.eel) : night && (F.atHome || F.cleaned));
+    lie =
+      sleeps ||
+      (nocturnal ? !hunting && tempo < 0.8 && (!night || F.predatory || F.eel) : night && (F.atHome || F.cleaned));
   z = lie
     ? sleeps
       ? -0.012
@@ -188,7 +194,8 @@ function needAnimal(F, d) {
   P.parasites = clampTo(0, 1, P.parasites + (CALM && CALM.arrived && CALM.F === F ? -0.06 : Q.parasites) * d);
   // company
   if (h && h.V) {
-    const farAway = !F.gone && !h.cover && !F.coralSpot && !sleeps && dist(F.p, h.V.p) > Math.max(h.R[0], h.R[2]) * 1.5 + 8;
+    const farAway =
+      !F.gone && !h.cover && !F.coralSpot && !sleeps && dist(F.p, h.V.p) > Math.max(h.R[0], h.R[2]) * 1.5 + 8;
     P.loneliness = clampTo(0, 1, P.loneliness + (farAway ? 0.1 : -0.12) * d);
   }
   needDecide(F, P);
@@ -222,7 +229,9 @@ function needState(F, P) {
   if (A) return needSet(P, 'curiosity', 'curiosity');
   if (F.eel) {
     if (F.state == 'swim') return needSet(P, 'wandering', 'curiosity');
-    return c == 'hunger' ? needSet(P, 'ambush', 'hunger') : needSet(P, 'rest', c == 'tiredness' ? 'tiredness' : 'satiety');
+    return c == 'hunger'
+      ? needSet(P, 'ambush', 'hunger')
+      : needSet(P, 'rest', c == 'tiredness' ? 'tiredness' : 'satiety');
   }
   if (F.cleaned)
     return night
@@ -245,7 +254,9 @@ function needState(F, P) {
   if (F.atHome && night) return needSet(P, 'rest', 'night');
   if (F.predatory && !(F.n == 'grouper' && night)) {
     if (F.n == 'jack') return c == 'hunger' ? needSet(P, 'food', 'hunger') : needSet(P, 'wandering', 'comfort');
-    return c == 'hunger' ? needSet(P, 'ambush', 'hunger') : needSet(P, 'rest', c == 'tiredness' ? 'tiredness' : 'satiety');
+    return c == 'hunger'
+      ? needSet(P, 'ambush', 'hunger')
+      : needSet(P, 'rest', c == 'tiredness' ? 'tiredness' : 'satiety');
   }
   if (toShelter(F) == 1) return needSet(P, 'sleep', night ? 'night' : 'tiredness');
   if (c == 'hunger' || F.grazing) return needSet(P, 'food', 'hunger');

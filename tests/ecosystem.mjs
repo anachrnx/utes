@@ -407,8 +407,8 @@ cast(async (over, live) => {
     immediately += o.immediately;
     needState += o.needState;
   }
-  over('danger overrides everything else right away', immediately == n, `${immediately} z ${n}`);
-  over('a frightened fish hides', cover >= n * 0.7, `${cover} z ${n}`);
+  over('danger overrides everything else right away', immediately == n, `${immediately} of ${n}`);
+  over('a frightened fish hides', cover >= n * 0.7, `${cover} of ${n}`);
   over('the fear goes away again', !needState, `afraid ${needState}`);
 });
 cast(async (over, live) => {
@@ -430,7 +430,7 @@ cast(async (over, live) => {
     sleeps += o.sleeps;
     fresh += o.fresh;
   }
-  over('a tired fish falls asleep even by day, a rested one does not', sleeps >= n * 0.7 && !fresh, `${sleeps} z ${n}`);
+  over('a tired fish falls asleep even by day, a rested one does not', sleeps >= n * 0.7 && !fresh, `${sleeps} of ${n}`);
 });
 cast(async (over, live) => {
   const o = await live(

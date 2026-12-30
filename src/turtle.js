@@ -45,7 +45,8 @@ const ZE = (() => {
   };
 })();
 let ZT = null;
-const turtleTex = () => ZT || (ZT = [imageTex('z0', true), imageTex('z1'), imageTex('z2', true), imageTex('z3'), imageTex('z4', true)]);
+const turtleTex = () =>
+  ZT || (ZT = [imageTex('z0', true), imageTex('z1'), imageTex('z2', true), imageTex('z3'), imageTex('z4', true)]);
 const kv = (a, b, t) => {
     let s = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -1 : 1;
     const r = [0, 1, 2, 3].map((i) => a[i] + (b[i] * s - a[i]) * t),

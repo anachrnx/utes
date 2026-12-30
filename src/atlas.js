@@ -77,7 +77,8 @@ const drawingFish = (n) => {
     x0 = D.UPPER[0][0],
     x1 = D.UPPER.at(-1)[0],
     X = Array.from({ length: 25 }, (_, i) => x0 + ((x1 - x0) * i) / 24),
-    body = 'M' + [...X.map((x) => b(x, hunger(D.UPPER, x))), ...X.reverse().map((x) => b(x, hunger(D.LOWER, x)))].join('L'),
+    body =
+      'M' + [...X.map((x) => b(x, hunger(D.UPPER, x))), ...X.reverse().map((x) => b(x, hunger(D.LOWER, x)))].join('L'),
     finGlsl = (P, c) =>
       `<path d="M${[...P.map((q) => b(q[3], q[4])), ...[...P].reverse().map((q) => b(q[1], q[2]))].join('L')}z" fill="${c}"${K.rim ? ` stroke="${K.rim}" stroke-width="12"` : ''}/>`,
     [ox, oy, or] = D.eye,
@@ -93,7 +94,8 @@ const ATLAS_DRAWINGS = {
   worm: '<path d="M15 30V24h2v6z" fill="#cdbf9a"/><path d="M8 3 2.500 12h2L1.500 18h3L2 24h12l-2.500-6h3l-3-6h2z" transform="translate(1 1)" fill="#3f8ef0"/><path d="M24 3l-5.500 9h2l-3 6h3L18 24h12l-2.500-6h3l-3-6h2z" transform="translate(0 1)" fill="#f2b32a"/>',
   shrimp:
     '<path d="M25 12C28 6 30 4 31 2M25 12c2-5 1-8 1-10" stroke="#f3efe8" stroke-width=".9" fill="none"/><path d="M12 20l-2 7M16 21l-1 7M20 20l1 7M23 18l3 6" stroke="#f0b08a" stroke-width="1.300" stroke-linecap="round"/><path d="M2 24c1-7 7-13 15-14 6-1 10 1 11 4-2 4-6 6-11 6-6 0-9 1-12 5z" fill="#f2b98a"/><path d="M3 21c3-6 8-10 14-11 6-1 9 1 11 3-3 0-6 0-10 1C11 15 7 18 3 21z" fill="#d8342a"/><path d="M7 17c5-4 10-6 18-5" stroke="#fff" stroke-width="1.500" fill="none"/><circle cx="25" cy="13.500" r="1" fill="#1a1210"/>',
-  snail: '<path d="M3 26c3-3 22-3 27 0 0 2-3 3-6 3H6c-2 0-3-1-3-3z" fill="#7d7348"/><path d="M27 25l3-5M25 25l1-5" stroke="#7d7348" stroke-width="1.500" stroke-linecap="round"/><path d="M15 4 26 26H4z" fill="#d9c4a4" stroke="#d9c4a4" stroke-width="2" stroke-linejoin="round"/><path d="M12.500 9.500l5.500 1M10 15l11 1.500M7 21l17 1.500" stroke="#8c2f28" stroke-width="2.600" stroke-linecap="round" stroke-dasharray="2.500 3"/>',
+  snail:
+    '<path d="M3 26c3-3 22-3 27 0 0 2-3 3-6 3H6c-2 0-3-1-3-3z" fill="#7d7348"/><path d="M27 25l3-5M25 25l1-5" stroke="#7d7348" stroke-width="1.500" stroke-linecap="round"/><path d="M15 4 26 26H4z" fill="#d9c4a4" stroke="#d9c4a4" stroke-width="2" stroke-linejoin="round"/><path d="M12.500 9.500l5.500 1M10 15l11 1.500M7 21l17 1.500" stroke="#8c2f28" stroke-width="2.600" stroke-linecap="round" stroke-dasharray="2.500 3"/>',
   crinoid:
     '<g fill="none" stroke="#e8b530" stroke-width="2.200" stroke-linecap="round"><path d="M16 25C7 24 2 17 5 10c1-2 4-2 4 0M16 25C10 20 8 10 12 4c1-2 3-1 3 1M16 25c6-5 8-15 4-21-1-2-3-1-3 1M16 25c9-1 14-8 11-15-1-2-4-2-4 0"/></g><g fill="none" stroke="#b8501f" stroke-width="1" stroke-linecap="round" stroke-dasharray=".5 2"><path d="M16 25C7 24 2 17 5 10M16 25C10 20 8 10 12 4M16 25c6-5 8-15 4-21M16 25c9-1 14-8 11-15"/></g><path d="M16 25l-4 5M16 25v5M16 25l4 5" stroke="#b8501f" stroke-width="1.500" stroke-linecap="round"/>',
   plankton:
@@ -108,15 +110,18 @@ const ATLAS_DRAWINGS = {
     '<path d="M14 30l1-6h3l1 6z" fill="#7a3a2a"/><path d="M1 13c5-4 25-4 30 0-3 6-9 11-15 11S4 19 1 13z" fill="#a34d36"/><ellipse cx="16" cy="13" rx="15" ry="4" fill="#d3795a"/><path d="M7 12.500h1M12 11.500h1M17 12h1M22 11.500h1M26 13h1M10 14.500h1M15 15h1M20 14.700h1" stroke="#ffd9c4" stroke-width="1.500" stroke-linecap="round"/>',
   mushroom:
     '<path d="M11 30c1-6 1-9 0-13h10c-1 4-1 7 0 13z" fill="#a98452"/><path d="M1 14C2 7 9 4 16 4s14 3 15 10c-2 4-4 1-6 4s-4-1-6 2-4-1-6 1-4-3-6-3-5 0-6-4z" fill="#c9a268"/><path d="M6 11h.1M10 8h.1M14 11h.1M18 7.500h.1M22 10.500h.1M26 12h.1M10 14h.1M18 14.500h.1M23 15h.1" stroke="#f7ecc8" stroke-width="2" stroke-linecap="round"/>',
-  fan:
-    '<path d="M16 30V20M16 24C8 22 4 16 4 9M16 24c8-2 12-8 12-15M16 20C11 16 10 10 11 4M16 20c5-4 6-10 5-16M16 20V3M7 17l4-6M25 17l-4-6M12 14l4-4 4 4M5 12l5-4M27 12l-5-4M11 8l5-3 5 3" fill="none" stroke="#d8453a" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>',
+  fan: '<path d="M16 30V20M16 24C8 22 4 16 4 9M16 24c8-2 12-8 12-15M16 20C11 16 10 10 11 4M16 20c5-4 6-10 5-16M16 20V3M7 17l4-6M25 17l-4-6M12 14l4-4 4 4M5 12l5-4M27 12l-5-4M11 8l5-3 5 3" fill="none" stroke="#d8453a" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>',
   sponge:
     '<path d="M4 29c-1-8-1-12 0-17h7c1 5 1 10 0 17zM12 29c-1-10-1-18 0-24h8c1 6 1 14 0 24zM21 29c-1-6-1-9 0-13h7c1 4 1 7 0 13z" fill="#e0a02c"/><ellipse cx="7.500" cy="12" rx="3.600" ry="1.500" fill="#7a4c0c"/><ellipse cx="16" cy="5" rx="4.100" ry="1.700" fill="#7a4c0c"/><ellipse cx="24.500" cy="16" rx="3.600" ry="1.500" fill="#7a4c0c"/>',
   moray:
     '<path d="M2 29c1-8 6-8 9-6 5 3 9 1 9-4-1-5-6-6-6-11 0-4 5-7 10-6 4 1 6 3 7 5l-7 1 6 3c-2 2-5 2-7 2 0 3 4 5 4 9 0 7-8 11-15 8-4-2-6-1-6 2z" fill="#5f3a20"/><path d="m24 8 7-1-1 1.500-4 .5 4 1.500-1 1z" fill="#fff8ef"/><g fill="#f5ecd2"><circle cx="17" cy="7" r=".9"/><circle cx="18.500" cy="11" r=".9"/><circle cx="22" cy="14.500" r=".9"/><circle cx="24" cy="19" r="1"/><circle cx="21" cy="23.500" r="1"/><circle cx="15.500" cy="25.500" r="1"/><circle cx="10" cy="24.500" r=".9"/><circle cx="5.500" cy="25.500" r=".9"/><circle cx="20" cy="4.500" r=".8"/><circle cx="13" cy="18.500" r=".8"/><circle cx="23" cy="9.500" r=".7"/><circle cx="7.500" cy="27.500" r=".7"/></g><circle cx="24.500" cy="5" r="1.100" fill="#f5ecd2"/><circle cx="24.500" cy="5" r=".700" fill="#13202e"/>',
 };
 const drawingAtlas = (k) =>
-  FISH_DRAWING[k] ? drawingFish(k) : ATLAS_DRAWINGS[k] ? `<svg viewBox="0 0 32 32">${ATLAS_DRAWINGS[k]}</svg>` : DRAWINGS[k];
+  FISH_DRAWING[k]
+    ? drawingFish(k)
+    : ATLAS_DRAWINGS[k]
+      ? `<svg viewBox="0 0 32 32">${ATLAS_DRAWINGS[k]}</svg>`
+      : DRAWINGS[k];
 // from: the day from which the creature lives on the reef (null = only visiting), here: it is here right now, atRock: a button in the Call tab
 const aliveFish = (n) => () => FISH.some((F) => F.n == n && !F.outside && !F.leaving),
   aliveSchool = (n) => () => SCHOOLS.some((h) => h.j == n && h.F.some((F) => !F.outside)),

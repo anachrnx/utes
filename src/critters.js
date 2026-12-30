@@ -9,7 +9,9 @@ const REEF_DETAILS = (() => {
 let sD = 77;
 const dn = () => (sD = (sD * 16807) % 2147483647) / 2147483647; // its own randomness: the small inhabitants live in the same place every time
 const aroundA = (p, r, f = () => true) =>
-  REEF_DETAILS.filter((a) => Math.abs(a.p[1] - p[1]) < r && Math.hypot(a.p[0] - p[0], a.p[1] - p[1], a.p[2] - p[2]) < r && f(a));
+  REEF_DETAILS.filter(
+    (a) => Math.abs(a.p[1] - p[1]) < r && Math.hypot(a.p[0] - p[0], a.p[1] - p[1], a.p[2] - p[2]) < r && f(a),
+  );
 // a place the viewer really sees: neither rock nor any coral hides it, not even once it has grown
 const uncovered = (a) => {
   const o = [-4, a.p[1] + 2, 79],
@@ -630,7 +632,12 @@ const HOLES = (() => {
   for (const a of REEF_DETAILS) {
     if (a.O > 0.64 || a.n[2] < 0.2 || a.p[2] < -20 || a.p[1] > 4 || a.p[1] < -104 || a.p[0] < -16 || a.p[0] > 15)
       continue;
-    if (MZ(...addScaled(a.p, a.n, -9)) > -3 || (STATIONS && dist(a.p, STATIONS.p) < 10) || dist(a.p, ANEMONE.p) < 13 || !uncovered(a))
+    if (
+      MZ(...addScaled(a.p, a.n, -9)) > -3 ||
+      (STATIONS && dist(a.p, STATIONS.p) < 10) ||
+      dist(a.p, ANEMONE.p) < 13 ||
+      !uncovered(a)
+    )
       continue;
     let b = null;
     for (const s of [-1, 1]) {
@@ -719,8 +726,13 @@ const SNAILS = [
   .filter(Boolean);
 const SHRIMPS = STATIONS
   ? (() => {
-      const o = aroundA(STATIONS.p, 17, (a) => a.n[1] > 0.25 && a.n[2] > 0.05 && a.O > 0.5 && a.p[2] > -8 && uncovered(a)).sort(
-        (a, b) => Math.hypot(...a.p.map((v, i) => v - STATIONS.p[i])) - Math.hypot(...b.p.map((v, i) => v - STATIONS.p[i])),
+      const o = aroundA(
+        STATIONS.p,
+        17,
+        (a) => a.n[1] > 0.25 && a.n[2] > 0.05 && a.O > 0.5 && a.p[2] > -8 && uncovered(a),
+      ).sort(
+        (a, b) =>
+          Math.hypot(...a.p.map((v, i) => v - STATIONS.p[i])) - Math.hypot(...b.p.map((v, i) => v - STATIONS.p[i])),
       );
       const b = o[0] && o.find((a) => Math.hypot(...a.p.map((v, i) => v - o[0].p[i])) > 5);
       return [o[0], b].filter(Boolean);
@@ -983,7 +995,11 @@ function behavior(dt) {
   } else if (!film && C && STATIONS && calm && (calmT -= dt) < 0) {
     // next is the one troubled most by parasites; a clean fish has no reason to come
     const k = FISH.filter(
-      (F) => freeSlot(F) && !F.shelterSpot && F.needState.parasites > 0.3 && Math.hypot(...F.p.map((v, i) => v - STATIONS.p[i])) < 70,
+      (F) =>
+        freeSlot(F) &&
+        !F.shelterSpot &&
+        F.needState.parasites > 0.3 &&
+        Math.hypot(...F.p.map((v, i) => v - STATIONS.p[i])) < 70,
     ).sort((a, b) => b.needState.parasites - a.needState.parasites)[0];
     if (k) {
       k.client = true;
@@ -1095,7 +1111,8 @@ function liveBehavior(F, dt) {
 function shelter(F) {
   let b = null,
     bs = -1e9;
-  const visibleNow = FISH.filter((G) => G !== F && G.shelterSpot && Math.abs(G.shelterSpot.p[1] - EYE[1]) < 14).length < 2;
+  const visibleNow =
+    FISH.filter((G) => G !== F && G.shelterSpot && Math.abs(G.shelterSpot.p[1] - EYE[1]) < 14).length < 2;
   for (let i = 0; i < 420; i++) {
     const a = REEF_DETAILS[(rn() * REEF_DETAILS.length) | 0];
     if (a.p[2] < -22 || a.p[1] < F.bandRange[0] - 6 || a.p[1] > F.bandRange[1] + 4 || a.n[2] < -0.1) continue;
@@ -1103,7 +1120,12 @@ function shelter(F) {
       o = clearance(...p);
     if (o < F.len * 0.5 || o > F.len * 0.95) continue;
     if (ANEMONE.v && Math.hypot(...p.map((v, k) => v - ANEMONE.p[k])) < 13 + F.len) continue;
-    if (FISH.some((G) => G !== F && G.shelterSpot && Math.hypot(...p.map((v, k) => v - G.shelterSpot.p[k])) < (F.len + G.len) * 1.4))
+    if (
+      FISH.some(
+        (G) =>
+          G !== F && G.shelterSpot && Math.hypot(...p.map((v, k) => v - G.shelterSpot.p[k])) < (F.len + G.len) * 1.4,
+      )
+    )
       continue;
     const cover = [
       [1, 0, 0],
@@ -1114,7 +1136,9 @@ function shelter(F) {
       cover * 0.5 -
       a.O * 0.8 -
       Math.hypot(...p.map((v, k) => v - F.p[k])) * (atNight() ? 0.014 : 0.045) + // by day it hides near the place where it is
-      (visibleNow && Math.abs(p[1] - EYE[1] + 2) < 13 && Math.abs(p[0] - EYE[0]) < 13 * Math.min(1.6, cv.width / cv.height)
+      (visibleNow &&
+      Math.abs(p[1] - EYE[1] + 2) < 13 &&
+      Math.abs(p[0] - EYE[0]) < 13 * Math.min(1.6, cv.width / cv.height)
         ? 0.9
         : 0);
     if (s > bs) {
@@ -1151,7 +1175,9 @@ function putToSleep() {
 function nest(h, F) {
   if (F.hn !== undefined && F.nestDay == DAYS) return F.hn;
   F.nestDay = DAYS;
-  const K = CORALS.filter((c) => c.v > 0.5 && (c.kind == 'coral' || c.kind == 'branch') && c.p[1] > -34 && c.p[2] > -22);
+  const K = CORALS.filter(
+    (c) => c.v > 0.5 && (c.kind == 'coral' || c.kind == 'branch') && c.p[1] > -34 && c.p[2] > -22,
+  );
   if (!K.length) return (F.hn = null);
   return (F.hn = inBranches(K, (h.from || 0) + h.F.indexOf(F)));
 }

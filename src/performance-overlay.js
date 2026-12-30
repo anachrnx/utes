@@ -105,7 +105,9 @@ if (new URLSearchParams(location.search).has('perf')) {
 
   const message = () => {
     if (!M || !M.finished) {
-      return (M && M.running ? tx('perf.progress', { s: (M.now / 1000).toFixed(1) }) : tx('perf.first')) + '\n' + window();
+      return (
+        (M && M.running ? tx('perf.progress', { s: (M.now / 1000).toFixed(1) }) : tx('perf.first')) + '\n' + window()
+      );
     }
     const rows = [
       tx('perf.title'),

@@ -173,7 +173,11 @@ if (PANEL) {
     });
   // ---- tabs: the sheet stands on the bottom and changes only its height, so the tabs stay under the thumb
   const CONTENT_EL = p.querySelector('.ob'),
-    farther = () => CONTENT_EL.classList.toggle('farther', CONTENT_EL.scrollHeight - CONTENT_EL.clientHeight - CONTENT_EL.scrollTop > 4);
+    farther = () =>
+      CONTENT_EL.classList.toggle(
+        'farther',
+        CONTENT_EL.scrollHeight - CONTENT_EL.clientHeight - CONTENT_EL.scrollTop > 4,
+      );
   CONTENT_EL.onscroll = farther;
   const TABS = [...p.querySelectorAll('[role=tab]')],
     REDUCED_MOTION = matchMedia('(prefers-reduced-motion:reduce)');
@@ -218,7 +222,8 @@ if (PANEL) {
       tab.classList.add('pulls');
     },
     pullUnit = (e) => {
-      if (pullState && pullState.id == e.pointerId) tab.style.transform = `translateY(${Math.max(0, e.clientY - pullState.y)}px)`;
+      if (pullState && pullState.id == e.pointerId)
+        tab.style.transform = `translateY(${Math.max(0, e.clientY - pullState.y)}px)`;
     },
     pullEnd = (e) => {
       if (!pullState || pullState.id != e.pointerId) return;
@@ -338,7 +343,13 @@ if (PANEL) {
                   age($('p_day').value),
                   tx(
                     'reef.' +
-                      (ECO.neglect > 0.5 ? 'ruined' : ECO.k > 0.7 ? 'healthy' : ECO.k > 0.45 ? 'weakening' : 'struggling'),
+                      (ECO.neglect > 0.5
+                        ? 'ruined'
+                        : ECO.k > 0.7
+                          ? 'healthy'
+                          : ECO.k > 0.45
+                            ? 'weakening'
+                            : 'struggling'),
                   ),
                 ]
               : PAGES.has(s)
@@ -427,7 +438,11 @@ if (PANEL) {
       [tx('count.chromis'), 'c', schoolLines('chromis')],
       [tx('count.anthias'), 'a', schoolLines('anthias')],
       [tx('count.deep'), 'h', schoolLines('flashlight')],
-      [tx('count.grazers'), 'b', () => FISH.filter((F) => !F.predatory && !F.atHome && !F.cleaned && !F.leaving && !F.host).length],
+      [
+        tx('count.grazers'),
+        'b',
+        () => FISH.filter((F) => !F.predatory && !F.atHome && !F.cleaned && !F.leaving && !F.host).length,
+      ],
       [tx('count.grouper'), 'groupers', redrawAfter('grouper'), 1],
       [tx('count.lionfish'), 'lionfishes', redrawAfter('lionfish'), 1],
       [tx('count.trevally'), 'jacks', redrawAfter('jack'), 1],

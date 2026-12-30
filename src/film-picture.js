@@ -41,7 +41,17 @@ const FILM_FRAME = (() => {
     m.hot = false;
     m.key = -1; // the picture does not belong to the game grid
     const s = light;
-    return { l: s ? s.l : NOW_LIGHT, scar: s ? s.scar : SCARS, light: s, place, m, K: TILE_ROWS(2), k: 0, view: null, st: false };
+    return {
+      l: s ? s.l : NOW_LIGHT,
+      scar: s ? s.scar : SCARS,
+      light: s,
+      place,
+      m,
+      K: TILE_ROWS(2),
+      k: 0,
+      view: null,
+      st: false,
+    };
   };
   // one part; true = the picture is finished. When the graphics skipped a part (a shader is still compiling), it starts again
   const chunk = (p) => {
@@ -168,7 +178,9 @@ const FILM_FRAME = (() => {
   layers = () => {
     if (!film()) return basis.layers();
     if (!active) return [];
-    return front ? [{ a: front, b: active, q: blendT * blendT * (3 - 2 * blendT), al: 1 }] : [{ a: active, b: active, q: 0, al: 1 }];
+    return front
+      ? [{ a: front, b: active, q: blendT * blendT * (3 - 2 * blendT), al: 1 }]
+      : [{ a: active, b: active, q: 0, al: 1 }];
   };
   return { cut, ready: () => !!active };
 })();

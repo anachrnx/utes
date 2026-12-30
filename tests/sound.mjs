@@ -179,7 +179,7 @@ const Z = [
     },
   ],
   [
-    'a film on a computer: the m key mutes the film, the reef keeps the player\'s volumes',
+    "a film on a computer: the m key mutes the film, the reef keeps the player's volumes",
     { prefs: { sound: 60, music: 0 }, address: '#film' },
     async (p) => {
       await p.waitForFunction(() => DIRECTOR.state().running);

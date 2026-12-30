@@ -173,7 +173,11 @@ const draw = (s, n) => {
   gl.drawElements(gl.TRIANGLES, n || s.m, s.t, 0);
 };
 const CORAL = meshOf(b64(DATA.coral)),
-  REEF_PARTS_MESH = DATA.reef.map((d, i) => ({ ...meshOf(b64(d)), y1: i ? 56 - i * 38.7 + 3 : 80, y0: 56 - (i + 1) * 38.7 - 3 })),
+  REEF_PARTS_MESH = DATA.reef.map((d, i) => ({
+    ...meshOf(b64(d)),
+    y1: i ? 56 - i * 38.7 + 3 : 80,
+    y0: 56 - (i + 1) * 38.7 - 3,
+  })),
   TV = Object.fromEntries(Object.entries(DATA.tv).map(([k, v]) => [k, meshOf(b64(v))])),
   WALL = meshOf(b64(DATA.wall)),
   FAR_WALL = meshOf(b64(DATA.farWall));

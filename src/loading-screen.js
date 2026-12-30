@@ -215,7 +215,11 @@ async function preparePipelinesWebGPU() {
     sinceStart();
   } else {
     for (const [i, p] of P.entries()) {
-      while (PARALLEL_COMPILE && !document.hidden && !gl.getProgramParameter(p.p, PARALLEL_COMPILE.COMPLETION_STATUS_KHR))
+      while (
+        PARALLEL_COMPILE &&
+        !document.hidden &&
+        !gl.getProgramParameter(p.p, PARALLEL_COMPILE.COMPLETION_STATUS_KHR)
+      )
         await new Promise((r) => setTimeout(r, 8));
       p.U;
       ratio((0.3 * i) / P.length);

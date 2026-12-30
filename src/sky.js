@@ -184,7 +184,13 @@ function setWeather(v, initial) {
     return;
   }
   const i = v == 'clearSky' ? 0 : v == 'clouds' ? 1 : v == 'thunderstorm' ? 2 : +v;
-  WEATHER = { clouds: [0, 0.9, 1][i] ?? 0, rain: [0, 0, 6][i] ?? 0, wind: [6, 14, 60][i] ?? 6, have: true, fixed: true };
+  WEATHER = {
+    clouds: [0, 0.9, 1][i] ?? 0,
+    rain: [0, 0, 6][i] ?? 0,
+    wind: [6, 14, 60][i] ?? 6,
+    have: true,
+    fixed: true,
+  };
 }
 async function fetchWeather() {
   if (!HAS_PLACE || H.has('clouds') || WEATHER.fixed || REEF_SETTINGS.weather === false) return;

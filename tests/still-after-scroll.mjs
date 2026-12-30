@@ -25,7 +25,9 @@ async function one(how) {
     p.setDefaultTimeout(6e5);
     p.on('pageerror', (e) => ch.push(e.message));
     await p.addInitScript(BEGIN);
-    await p.goto(`http://localhost:${srv.address().port}/?webgl&${MODE}#t=20&state=0&days=60&without=fish0&scale=1&at=0,-40`);
+    await p.goto(
+      `http://localhost:${srv.address().port}/?webgl&${MODE}#t=20&state=0&days=60&without=fish0&scale=1&at=0,-40`,
+    );
     await p.waitForFunction(() => window.__wait && __wait() && window.__kam, null, { polling: 100 });
     const step = (n) =>
         p.evaluate(async (n) => {

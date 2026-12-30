@@ -108,7 +108,9 @@ if (new URLSearchParams(location.search).has('pipelines')) {
         }),
       );
     }
-    rows.push(tx('diag.afterLoad', { s: runningSince, frames: M.sn, max: Math.round(M.max), n50: M.n50, n100: M.n100 }));
+    rows.push(
+      tx('diag.afterLoad', { s: runningSince, frames: M.sn, max: Math.round(M.max), n50: M.n50, n100: M.n100 }),
+    );
     rows.push(PARTS.summary());
     if (M.longFrames.length) {
       rows.push(tx('diag.longFrames'));

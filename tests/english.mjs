@@ -79,7 +79,9 @@ const open = async (locale, viewport, address = '/?webgl') => {
     ch = [];
   p.setDefaultTimeout(120000);
   p.on('pageerror', (e) => ch.push(e.message));
-  await p.addInitScript(() => localStorage.getItem('utes-panel') || localStorage.setItem('utes-panel', '{"scale":".2"}'));
+  await p.addInitScript(
+    () => localStorage.getItem('utes-panel') || localStorage.setItem('utes-panel', '{"scale":".2"}'),
+  );
   await p.goto(URL_ + address);
   await p.waitForSelector('#pn', { state: 'attached' });
   return { c, p, ch };

@@ -105,7 +105,7 @@ try {
     const A = JSON.parse(position),
       B = JSON.parse(end),
       close = A.filter((a) => B.some((b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 6)).length;
-    over('the playback ends with the fish where they were', close >= A.length * 0.8, `${close} z ${A.length} to 6 cm`);
+    over('the playback ends with the fish where they were', close >= A.length * 0.8, `${close} of ${A.length} to 6 cm`);
     await q.waitForTimeout(1500);
     await photo(q, 'recording-replay');
     over('without errors', !q.errors.length, q.errors.slice(0, 2).join(' | '));

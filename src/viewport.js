@@ -91,7 +91,8 @@ function measureWindow() {
   PL.panelW = sideW;
   PL.w = duo ? screen.width : Math.max(1, innerWidth - sideW);
   PL.h = duo ? screen.height : innerHeight;
-  if (e.style.getPropertyValue('--panel-w') != layout.panelW + 'px') e.style.setProperty('--panel-w', layout.panelW + 'px');
+  if (e.style.getPropertyValue('--panel-w') != layout.panelW + 'px')
+    e.style.setProperty('--panel-w', layout.panelW + 'px');
   if (duo)
     for (const k of ['w', 'h', 'vw', 'vh'])
       if (e.style.getPropertyValue('--' + k) != PL[k] + 'px') e.style.setProperty('--' + k, PL[k] + 'px');

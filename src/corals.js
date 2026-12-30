@@ -215,7 +215,14 @@ const bled = (c) => {
     const i = Math.max(0, Math.min(11, Math.floor((56 - c.p[1]) / 19))),
       x = (0.8 - ECO_VIEW.k + (c.b - 0.5) * 0.16 + Math.max(0, ECO_VIEW.r[i] - 0.5) * 0.25) / 0.36,
       tb = ECO_VIEW.bleach ? Math.min(1.55, ECO_VIEW.bleach * (1.42 + (c.b - 0.5) * 0.28)) : 0;
-    return Math.max(0, Math.min(1, x), tb, 1.5 * (ECO_VIEW.sn[c.i] || 0), 0.9 * (ECO_VIEW.st[c.i] || 0), 0.8 * breaking(ECO_VIEW, c.i));
+    return Math.max(
+      0,
+      Math.min(1, x),
+      tb,
+      1.5 * (ECO_VIEW.sn[c.i] || 0),
+      0.9 * (ECO_VIEW.st[c.i] || 0),
+      0.8 * breaking(ECO_VIEW, c.i),
+    );
   },
   coralSilt = (c) => ECO_VIEW.hl * (1 - (ECO_VIEW.oc[c.i] || 0)); // every coral bleaches at a slightly different moment; one eaten by a starfish or shaded by rubbish on its own as well
 let CAST = WHOLE; // which part of the corals and rock is being drawn

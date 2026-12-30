@@ -69,7 +69,9 @@ let spawningReady = 0;
 function spawningCreate() {
   // how many seeds are drawn depends on the camera; its own stream must not change what the fish do
   const nh = rng('corals'),
-    K = CORALS.filter((c) => c.v && c.kind != 'anemone' && c.kind != 'sponge' && Math.abs(c.p[1] - EYE[1]) < stripVisible(64)),
+    K = CORALS.filter(
+      (c) => c.v && c.kind != 'anemone' && c.kind != 'sponge' && Math.abs(c.p[1] - EYE[1]) < stripVisible(64),
+    ),
     V = K.map((c) => (c.hl ? 6 : c.kind == 'coral' || c.kind == 'branch' ? 2 : 1)),
     sumAll = V.reduce((a, b) => a + b, 0),
     n = Math.round(SPAWNING_N * clampTo(0.35, 1, SETTINGS.particles)),

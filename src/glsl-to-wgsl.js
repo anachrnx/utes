@@ -508,7 +508,9 @@ const glslToWgsl = (() => {
           x.k == 'n' && /^sampler/.test((findBy(x.v) || glob.get(x.v) || {}).t || '') ? { sm: samplerExpr(x) } : V(x),
         );
         if (candidates.length > 1)
-          candidates = candidates.filter((f) => f.p.length == at.length && f.p.every((p, i) => p.t == (at[i].sm || at[i]).t));
+          candidates = candidates.filter(
+            (f) => f.p.length == at.length && f.p.every((p, i) => p.t == (at[i].sm || at[i]).t),
+          );
         const f = candidates[0];
         if (!f || f.p.length != at.length) throw Error('call ' + n);
         prevFn(f);
@@ -790,7 +792,10 @@ const glslToWgsl = (() => {
             O = z;
             if (!pc.length && u.length < 2)
               explanation(`for(;${c ? c.c : ''};${(u[0] || '').replace(/;$/, '')}){${t.join('')}}`);
-            else explanation(`loop{${pc.join('')}${c ? `if(!${c.c}){break;}` : ''}${t.join('')}continuing{${u.join('')}}}`);
+            else
+              explanation(
+                `loop{${pc.join('')}${c ? `if(!${c.c}){break;}` : ''}${t.join('')}continuing{${u.join('')}}}`,
+              );
           });
           const m = l.length == 2 && /^var \w+:[^;]*;$/.test(l[0]) && l[1].startsWith('for(;');
           explanation(m ? `for(${l[0]}${l[1].slice(5)}` : `{${l.join('')}}`);

@@ -37,7 +37,15 @@ const pick = (id, n, m, v) =>
   thingRow = (id, k, n, p) =>
     `<button type="button" id="${id}" aria-label="${p}">${drawingAtlas(k).replace('<svg ', '<svg aria-hidden="true" ')}<span>${n}</span></button>`;
 // fish that can be called; their descriptions are in the atlas
-const FISH_MENU = ['yellowTang', 'blueTang', 'clownfish', 'butterflyfish', 'coralButterfly', 'powderTang', 'parrotfish'];
+const FISH_MENU = [
+  'yellowTang',
+  'blueTang',
+  'clownfish',
+  'butterflyfish',
+  'coralButterfly',
+  'powderTang',
+  'parrotfish',
+];
 const MENU_HTML =
   () => `<button type="button" id="pb" aria-label="${tx('menu.open')}" aria-expanded="false" aria-controls="pt">${MARKERS.menu}<span>${tx('menu.button')}</span></button>
 <section id="pt" role="dialog" tabindex="-1" aria-label="${tx('menu.dialog')}" data-s="more">
@@ -330,9 +338,17 @@ function skyDraw(svg, clock, t0, o) {
     sv = ss(-9, 1, a),
     m = Math.min(1, o.clouds) ** 2 * 0.85 * (0.35 + 0.65 * sv),
     blend = (i, j) =>
-      mixColor(mixColor(mixColor(SKY_ART.night[i][j], SKY_ART.store[i][j], sv), SKY_ART.day[i][j], day), SKY_ART.cloudArt[i][j], m * (0.3 + 0.7 * sv)),
+      mixColor(
+        mixColor(mixColor(SKY_ART.night[i][j], SKY_ART.store[i][j], sv), SKY_ART.day[i][j], day),
+        SKY_ART.cloudArt[i][j],
+        m * (0.3 + 0.7 * sv),
+      ),
     c = [blend(0, 0), blend(0, 1), blend(1, 0), blend(1, 1)];
-  const tone = mixColor(mixColor(mixColor(SKY_ART.night[2], SKY_ART.store[2], sv), SKY_ART.day[2], day), SKY_ART.cloudArt[2], m * 0.7);
+  const tone = mixColor(
+    mixColor(mixColor(SKY_ART.night[2], SKY_ART.store[2], sv), SKY_ART.day[2], day),
+    SKY_ART.cloudArt[2],
+    m * 0.7,
+  );
   if (!W) return tone; // on another tab the colour of the water is enough
   let k = '';
   for (let i = 0; i <= 48; i++) k += (i ? 'L' : 'M') + X(i / 2).toFixed(1) + ' ' + Y(vy(i / 2)).toFixed(1);

@@ -50,12 +50,16 @@ const smoothly = () => 1000 / 60,
   safari = (i) => (i % 3 ? 14 : 22), // jitter of Safari at 60 Hz
   mild = (i) => (i % 4 ? 1000 / 60 : 100 / 3), // every fourth frame dropped
   strong = () => 100 / 3;
-const description = (u) => `${u.state().mode}, step ${u.state().resolutionLevel}, resolution ${u.state().scale.toFixed(2)}`;
+const description = (u) =>
+  `${u.state().mode}, step ${u.state().resolutionLevel}, resolution ${u.state().scale.toFixed(2)}`;
 {
   const u = open();
   over('a phone starts in the automatic mode at full resolution', u.state().mode == 'auto' && u.state().scale == 0.8);
   const { halved, lookout, everyOther, textures, density, calmFps } = u.state().SAVING;
-  over('and without a single visible saving', !halved && lookout == 1 && everyOther == 1 && textures == 1 && !density && !calmFps);
+  over(
+    'and without a single visible saving',
+    !halved && lookout == 1 && everyOther == 1 && textures == 1 && !density && !calmFps,
+  );
   without(u, 600, smoothly);
   without(u, 600, safari);
   over('a phone that keeps up stays at the full picture', u.state().resolutionLevel == 0, description(u));
@@ -86,11 +90,16 @@ const description = (u) => `${u.state().mode}, step ${u.state().resolutionLevel}
   without(u, 60, strong);
   over('nothing changes while moving', u.state().resolutionLevel == 0);
 }
-for (const s of open().state().degrees) over('a step does not touch textures', s.textures == 1, `resolution ${s.scale}`);
+for (const s of open().state().degrees)
+  over('a step does not touch textures', s.textures == 1, `resolution ${s.scale}`);
 {
   const u = open({ choice: '1' }),
     r = u.state().SAVING;
-  over('Saving turns everything on at once', r.halved && r.textures < 1 && r.farStep > 1 && u.state().scale == 0.5, description(u));
+  over(
+    'Saving turns everything on at once',
+    r.halved && r.textures < 1 && r.farStep > 1 && u.state().scale == 0.5,
+    description(u),
+  );
 }
 over('a computer has full quality', open({ phone: false }).state().mode == 'full');
 over('?saving=auto tries a phone on a computer', open({ phone: false, url: '?saving=auto' }).state().mode == 'auto');

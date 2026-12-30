@@ -414,7 +414,8 @@ if (path.resolve(process.argv[1] || '') == fileURLToPath(import.meta.url)) {
         const title = fileList.find((f) =>
           new RegExp(`^film_${j}_${String(r.id).padStart(2, '0')}_[a-z]+_${attempt}\\.wav$`).test(f),
         );
-        if (!title) throw Error(`missing recording for language ${j}, sentence ${r.id}, attempt ${attempt} in folder ${input}`);
+        if (!title)
+          throw Error(`missing recording for language ${j}, sentence ${r.id}, attempt ${attempt} in folder ${input}`);
         const finished = path.join(tmp, `${j}-${r.id}.m4a`);
         encode(path.join(input, title), finished);
         saveRecordingToNarration({

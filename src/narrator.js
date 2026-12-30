@@ -25,10 +25,7 @@ const NARRATOR = (() => {
   }
   const loadList = () =>
       (list ||= downloadFile(NARRATION_LIST, 'json')
-        .then(
-          (n) =>
-            new Map(n.rows.filter((r) => r[LANG] && r.file?.[LANG]).map((r) => [r[LANG], r.file[LANG][0]])),
-        )
+        .then((n) => new Map(n.rows.filter((r) => r[LANG] && r.file?.[LANG]).map((r) => [r[LANG], r.file[LANG][0]])))
         .catch((e) => {
           list = null; // the next subtitle tries again
           throw e;

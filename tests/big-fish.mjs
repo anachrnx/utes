@@ -104,7 +104,11 @@ try {
     );
     if (kind == 'grouper') {
       const e = Math.max(diffPercent(coarse.s, coarse.without), diffPercent(fine.s, fine.without));
-      over(`the urchin behind the grouper (${j}) does not show through it`, e < 0.15, `different ${e.toFixed(2)} % of pixels`);
+      over(
+        `the urchin behind the grouper (${j}) does not show through it`,
+        e < 0.15,
+        `different ${e.toFixed(2)} % of pixels`,
+      );
     }
   }
 } finally {

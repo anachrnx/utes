@@ -140,7 +140,11 @@ for (const kind of Object.keys(WINDOWS)) {
   const B = V.filter((v) => v.kind == kind),
     howMany = (f) => B.filter(f).length,
     ofAll = (what, f, detail = () => '') =>
-      over(`${kind}: ${what}`, howMany(f) == B.length, `${howMany(f)}/${B.length} ${detail(B.find((b) => !f(b)) || B[0])}`);
+      over(
+        `${kind}: ${what}`,
+        howMany(f) == B.length,
+        `${howMany(f)}/${B.length} ${detail(B.find((b) => !f(b)) || B[0])}`,
+      );
   ofAll('the film finishes and goes through all scenes', (v) => v.completed && v.order.length == FILM.scenes.length);
   ofAll(
     'takes 6–9 minutes',
@@ -153,9 +157,12 @@ for (const kind of Object.keys(WINDOWS)) {
     (v) => `${(v.seconds - LENGTH).toFixed(1)} s extra`,
   );
   ofAll('the heroine survives and the strike of the moray is visible', (v) => v.hunt && v.alive);
-  ofAll('the grouper and the manta are in the shot', (v) => v.visibleNow['cleaners-station']?.grouper && v.visibleNow.visitor?.manta);
   ofAll(
-    'the cleaner swims into the client\'s mouth',
+    'the grouper and the manta are in the shot',
+    (v) => v.visibleNow['cleaners-station']?.grouper && v.visibleNow.visitor?.manta,
+  );
+  ofAll(
+    "the cleaner swims into the client's mouth",
     (v) => v.cleaner < -0.5,
     (v) => `head ${(-v.cleaner).toFixed(2)} behind the snout`,
   );
@@ -178,7 +185,15 @@ for (const kind of Object.keys(WINDOWS)) {
 }
 const O = await Promise.all(departures),
   wrong = O.filter((o) => !o.bezel || !good(o.v));
-over(`leaving in the middle of any scene returns the player's reef (${O.length} attempts)`, !wrong.length, wrong.slice(0, 3));
+over(
+  `leaving in the middle of any scene returns the player's reef (${O.length} attempts)`,
+  !wrong.length,
+  wrong.slice(0, 3),
+);
 const d = await day0;
-over('a player without a reef hears another ending', d.end && !/\d/.test(d.t) && d.t.length > 10, d.t.replace(/\n/g, ' '));
+over(
+  'a player without a reef hears another ending',
+  d.end && !/\d/.test(d.t) && d.t.length > 10,
+  d.t.replace(/\n/g, ' '),
+);
 process.exit(errorCount ? 1 : 0);

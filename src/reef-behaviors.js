@@ -141,7 +141,9 @@ const findBy = {
   },
   // a projection of a coral that a fish can pick up speed towards: there has to be some open water in front of it
   *collision(F) {
-    const S = CORALS.filter((c) => c.v > 0.55 && FRAGILE[c.kind] && inImage(c.p) && (!ANEMONE.v || dist(c.p, ANEMONE.p) > 15));
+    const S = CORALS.filter(
+      (c) => c.v > 0.55 && FRAGILE[c.kind] && inImage(c.p) && (!ANEMONE.v || dist(c.p, ANEMONE.p) > 15),
+    );
     let b = null,
       bs = -1e9;
     for (let i = 0; i < 160 && S.length; i++) {
@@ -149,7 +151,8 @@ const findBy = {
       const c = S[(rn() * S.length) | 0],
         B = CORAL_SURFACE[c.kind],
         a = onCoral(c, B[(rn() * B.length) | 0]);
-      if (a.n[2] < -0.1 || !inImage(a.p, 0.7) || dist(a.p, F.p) > 80 || occluders(addScaled(a.p, a.n, 0.8), c)) continue;
+      if (a.n[2] < -0.1 || !inImage(a.p, 0.7) || dist(a.p, F.p) > 80 || occluders(addScaled(a.p, a.n, 0.8), c))
+        continue;
       const o = standStill(F, a);
       if (!o) continue;
       const dr = F.len * 1.6 + 9;
@@ -178,7 +181,11 @@ const findBy = {
     for (let i = 0; i < 260; i++) {
       yield;
       const k = S[(rn() * S.length) | 0],
-        m = [k[0] + (rn() * 2 - 1) * k[3] * 0.6, k[1] + (rn() * 1.5 - 0.9) * k[3] * 0.6, k[2] - k[3] - needed - rn() * 7];
+        m = [
+          k[0] + (rn() * 2 - 1) * k[3] * 0.6,
+          k[1] + (rn() * 1.5 - 0.9) * k[3] * 0.6,
+          k[2] - k[3] - needed - rn() * 7,
+        ];
       if (clearance(...m) < needed || !occluders(m)) continue;
       for (let j = 0; j < 4; j++) {
         const sm = rn() < 0.5 ? 1 : -1,
@@ -476,7 +483,9 @@ const playSounds = {
 function beside(F, A) {
   let K;
   if (A.a.c)
-    K = Array.from({ length: 40 }, () => onCoral(A.a.c, CORAL_SURFACE[A.a.c.kind][(rn() * CORAL_SURFACE[A.a.c.kind].length) | 0]));
+    K = Array.from({ length: 40 }, () =>
+      onCoral(A.a.c, CORAL_SURFACE[A.a.c.kind][(rn() * CORAL_SURFACE[A.a.c.kind].length) | 0]),
+    );
   else K = aroundA(A.a.p, 3.4);
   const N = snout(F);
   for (const q of K.sort(() => rn() - 0.5)) {
@@ -496,7 +505,8 @@ function rockEnd(wait) {
   actionT = wait ?? (FORCED_ACTION ? 1.5 : 8 + rn() * 14);
 }
 // a hungry fish rather nibbles, an itchy one rather scratches, and the one with the greater need goes earlier
-const noteOf = (F, k) => (k == 'nibble' ? 0.4 + 1.6 * F.needState.hunger : k == 'scratching' ? 0.4 + 1.6 * F.needState.parasites : 1),
+const noteOf = (F, k) =>
+    k == 'nibble' ? 0.4 + 1.6 * F.needState.hunger : k == 'scratching' ? 0.4 + 1.6 * F.needState.parasites : 1,
   emergency = (F) => Math.max(F.needState.hunger, APPETITE[F.n].scratching ? F.needState.parasites : 0);
 // finds a fish and a place for the chosen behaviour; unless given, every fish picks by its own taste and needs
 function* rockSearch(what, farther) {
@@ -621,7 +631,11 @@ function liveRockAction(F, dt) {
   }
   if (!A.arrived) {
     const c =
-        A.type == 'nibble' ? addScaled(A.target, A.f, -F.len * 0.9) : A.type == 'scratching' ? addScaled(A.target, A.f, -F.len * 0.6) : A.target,
+        A.type == 'nibble'
+          ? addScaled(A.target, A.f, -F.len * 0.9)
+          : A.type == 'scratching'
+            ? addScaled(A.target, A.f, -F.len * 0.6)
+            : A.target,
       l = dist(c, F.p);
     if (l > (A.type == 'swimThrough' ? F.len * 0.8 : F.len * 0.7 + 1)) {
       // when near and with a free way it heads straight to the place and slows down, otherwise it would circle around it
