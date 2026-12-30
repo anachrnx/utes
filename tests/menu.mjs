@@ -8,7 +8,7 @@ const W = path.join(path.dirname(fileURLToPath(import.meta.url)), '../web');
 const PHONE = { width: 390, height: 844 },
   WIDE = { width: 1280, height: 800 },
   // the variables of the game are inside one function, the test has them exposed
-  EXPOSED = `window.__game=()=>({who:hostWho,when:hostWhen,T,day:DAYS,mode:document.documentElement.dataset.mode,cloud:cloudFrom,blood:SETTINGS.blood,narratorOn:SETTINGS.narratorOn,lab:!!LAB,graph:researchOpened,hunt:HUNT&&HUNT.D.n});window.__atlas=menuAtlas;requestAnimationFrame(mainLoop)`;
+  EXPOSED = `window.__game=()=>({who:hostWho,when:hostWhen,T,day:DAYS,mode:document.documentElement.dataset.mode,cloud:cloudFrom,blood:SETTINGS.blood,narratorOn:SETTINGS.narratorOn,lab:!!LAB,graph:researchOpened,hunt:HUNT&&HUNT.D.n});window.__atlas=menuAtlas;window.__rareSeen=(k)=>{RARE_SEEN[k]={date:'2026-12-30',day:7};rareAtlasShow()};requestAnimationFrame(mainLoop)`;
 let bad = 0;
 const over = (kind, ok, what = '') => {
   if (!ok) bad++;
@@ -114,6 +114,8 @@ const trials = {
       await p.click('#z_atlas');
       await p.click('#p_group label:nth-child(2)');
       await p.click(staysOn ? '#p_manta' : '#p_turtle');
+      const row = await p.evaluate(() => document.querySelector('#pn .swim')?.className);
+      over(`${window.width} px: the whole row of the creature swims, not only its button`, row == 'creature swim', row);
       await p.waitForTimeout(500);
       const s = await state(p);
       over(
@@ -139,7 +141,7 @@ const trials = {
     const m = await p.evaluate(() => {
       const d = document.getElementById('a_snail'),
         r = d.getBoundingClientRect(),
-        o = document.querySelector('#pn .ob').getBoundingClientRect();
+        o = document.querySelector('#pn .content').getBoundingClientRect();
       return [
         d.open,
         r.height > 100 && r.top >= o.top - 1 && r.top < o.bottom,
@@ -147,6 +149,15 @@ const trials = {
       ];
     });
     over('the menu opens at the description', (await opened(p)) && m.join() == 'true,true,invertebrates', m);
+  },
+  async 'a rare event has the date of the first encounter in the Atlas'(p) {
+    const texts = await p.evaluate(() =>
+      ['spawning', 'glow', 'whale'].map((k) => {
+        __rareSeen(k);
+        return document.getElementById('when_' + k)?.textContent;
+      }),
+    );
+    over('the date and the day of the reef are shown', texts.every((t) => /2026-12-30.*7/.test(t)), texts);
   },
   async 'settings, details and back'(p) {
     await p.click('#pb');
@@ -167,14 +178,14 @@ const trials = {
     const after = await p.evaluate(() => [
       document.getElementById('pt').dataset.s,
       document.activeElement.dataset.s,
-      document.querySelector('#pn .ob').scrollTop > 100,
+      document.querySelector('#pn .content').scrollTop > 100,
     ]);
     over(
       'Back leads to the row it left from',
       before == 'conditions' && chosen == 'true' && after.join() == 'settings,conditions,true',
       [before, chosen, ...after],
     );
-    await p.click('#pz');
+    await p.click('#p_reset');
     const n = await state(p);
     over(
       'default settings come back in the switches too',

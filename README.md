@@ -73,7 +73,7 @@ The rest is for the curious and for anyone who wants to get into the code. Útes
 
 ### Renderer
 
-The scene and its shaders (GLSL) exist only once. `src/webgpu.js` offers the reef the same calls as WebGL2 but draws through WebGPU, and `src/glsl-to-wgsl.js` translates the shaders to WGSL at startup. If the browser lacks WebGPU or it fails, the reef starts on WebGL2 by itself. The Picture tab in the menu shows which one is running. Add `?webgl` to the address to force the old one, for example `/?webgl#night`.
+The scene and its shaders (GLSL) exist only once. `src/webgpu.js` offers the reef the same calls as WebGL2 but draws through WebGPU, and `src/glsl-to-wgsl.js` translates the shaders to WGSL at startup. If the browser lacks WebGPU or it fails, the reef starts on WebGL2 by itself. Settings → Picture details in the menu shows which one is running. Add `?webgl` to the address to force the old one, for example `/?webgl#night`.
 
 ```bash
 npm run test:renderers              # both renderers on the same scenes, image pixel by pixel and fish state frame by frame

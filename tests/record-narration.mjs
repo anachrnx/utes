@@ -251,7 +251,7 @@ try {
       `${narratorCode}; return NARRATOR;`,
     );
     const downloaded = [];
-    const vy = fn(
+    const narrator = fn(
       language,
       '/narration.json',
       async (u) => {
@@ -263,7 +263,7 @@ try {
       0.5,
       0.5,
     );
-    vy.follow({ subtitle: language == 'cs' ? 'Pod hladinou začíná ráno.' : 'Below the surface, morning begins.', pause: false });
+    narrator.follow({ subtitle: language == 'cs' ? 'Pod hladinou začíná ráno.' : 'Below the surface, morning begins.', pause: false });
     await new Promise((r) => setTimeout(r, 30));
     return downloaded;
   };

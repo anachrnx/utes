@@ -36,25 +36,25 @@ if (DEV) {
 const DEV_HTML = () => {
   const animals = [...Object.keys(DR).filter((k) => TEXTS.cs['species.' + k]), 'turtle', 'manta', 'moray'],
     choice = (id, n, m) =>
-      `<label class="ra vb"><span>${n}</span><select id="${id}">${m.map(([h, t]) => `<option value="${h}">${t}</option>`).join('')}</select></label>`,
+      `<label class="row choice"><span>${n}</span><select id="${id}">${m.map(([h, t]) => `<option value="${h}">${t}</option>`).join('')}</select></label>`,
     places = (S) =>
       `<div class="chips">${S.map((k) => `<button type="button" class="chip" data-place="${k}">${tx('dev.place.' + k)}</button>`).join('')}</div>`;
-  return `<div class="card machine"><dl id="d_machine"></dl><button type="button" class="tl" id="d_copy">${tx('dev.copy')}</button></div>
+  return `<div class="card machine"><dl id="d_machine"></dl><button type="button" class="button" id="d_copy">${tx('dev.copy')}</button></div>
 <h3>${tx('dev.places')}</h3>${places(DEV_PLACES)}
 <h3>${tx('dev.placesBare')}</h3>${places(DEV_PLACES_BARE)}
 <h3>${tx('dev.scene')}</h3><div class="card">${choice('d_who', tx('dev.who'), [['', tx('dev.wholeReef')], ...animals.map((k) => [k, tx('species.' + k)])])}${choice(
     'd_action',
     tx('dev.does'),
     DEV_BEHAVIOR.map((k) => [k, tx('dev.does.' + k)]),
-  )}${switchRow('d_coral', tx('dev.coral'), true)}<div class="ra sl"><span>${tx('dev.show')}</span><div class="chips">${DEV_DEBUG.map((k) => `<label class="chip"><input type="checkbox" name="d_debug" value="${k}"><span>${tx('dev.show.' + k)}</span></label>`).join('')}</div></div>
-<button type="button" class="tl hl" id="d_scene">${tx('dev.open')}</button></div>
+  )}${switchRow('d_coral', tx('dev.coral'), true)}<div class="row stacked"><span>${tx('dev.show')}</span><div class="chips">${DEV_DEBUG.map((k) => `<label class="chip"><input type="checkbox" name="d_debug" value="${k}"><span>${tx('dev.show.' + k)}</span></label>`).join('')}</div></div>
+<button type="button" class="button primary" id="d_scene">${tx('dev.open')}</button></div>
 <h3>${tx('dev.film')}</h3><div class="card">${choice(
     'd_shot',
     tx('dev.shot'),
     LAB_SHOTS.map((n) => [n, n]),
-  )}<div class="dv"><button type="button" class="tl" id="d_film">${tx('dev.shotOpen')}</button><button type="button" class="tl" id="d_recording">${tx('dev.replay')}</button></div></div>
+  )}<div class="pair"><button type="button" class="button" id="d_film">${tx('dev.shotOpen')}</button><button type="button" class="button" id="d_recording">${tx('dev.replay')}</button></div></div>
 <h3>${tx('dev.measure')}</h3><div class="card">${switchRow('d_perf', tx('dev.perf'))}${switchRow('d_pipelines', tx('dev.pipelines'))}${switchRow('d_gl', tx('dev.webgl'))}</div>
-<div class="foot"><button type="button" class="tl bad" id="d_wipe">${tx('dev.wipe')}</button></div>`;
+<div class="foot"><button type="button" class="button bad" id="d_wipe">${tx('dev.wipe')}</button></div>`;
 };
 // go: opens the address; the same anchor would not reload the page by itself, so always a full load
 const devGo = (anchorText, query = new URLSearchParams(location.search)) => {

@@ -42,7 +42,7 @@ Approved together with the storyboard. They apply in the film only, the reef out
 - The last scene has `yourReef: true`. At its start the film reef is exchanged for the player's, so the previous shot ends and its first one begins under white.
 - The camera pose `"game"` is the place where the player left the reef before the film. It may be only in a scene with `yourReef`. The last shot stands still in it, so the film turns into the game without a cut.
 - `subtitleNoReef` replaces the subtitle for a player whose reef is on day 0.
-- The End button and Esc take the same way, only shorter: glitter covers the picture and the reef returns under it.
+- The Exit film button and Esc take the same way, only shorter: glitter covers the picture and the reef returns under it.
 
 ## Sound
 
