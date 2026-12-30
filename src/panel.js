@@ -472,8 +472,10 @@ if (PANEL) {
   vybPri('p_ry', (v) => (ekoRych = +v));
   $('p_sk').onchange = () => skupina(vyb('p_sk'));
   $('p_grafy').onclick = () => {
+    const g = vyzOtevreny || 'k'; // v úzkém okně přepnutí režimu graf schová, hráč ale klepl právě na něj
     zavri();
     vyzkumNastavRezim('vyzkum');
+    if (vyzOtevreny != g) vyzkumOtevriGraf(g);
   };
   // jazyk se uloží a stránka se načte znovu, texty se skládají jen při stavbě menu
   $('p_jaz').style.setProperty('--i', JAZYK == 'cs' ? 0 : 1);

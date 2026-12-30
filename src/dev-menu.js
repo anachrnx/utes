@@ -5,7 +5,7 @@ const PROSTREDI_Z = (host) =>
       ? 'dev'
       : host == 'utes-staging.mtesar.com' || /^staging\.[\w-]+\.pages\.dev$/.test(host)
         ? 'staging'
-        : /\.pages\.dev$/.test(host)
+        : /^pr-\d+\.[\w-]+\.pages\.dev$/.test(host) // samotné <projekt>.pages.dev je ostrý web
           ? 'preview'
           : 'web',
   PROSTREDI = PROSTREDI_Z(location.hostname),
@@ -17,6 +17,7 @@ const DEV_MISTA = ['hra', 'vyzkum', 'noc', 'hloubka', 'hladina', 'zpustly', 'lov
   DEV_LADENI = ['sdf', 'vektory', 'stopa', 'hitbox'],
   DEV_CHYBY = [];
 if (DEV) {
+  addEventListener('popstate', () => location.reload()); // Zpět po devJdi mění jen adresu, stránku by nechalo být
   const zapis = (t) => DEV_CHYBY.length < 12 && DEV_CHYBY.push(String(t).slice(0, 200));
   addEventListener('error', (e) => zapis(`${e.message} :${e.lineno || 0}`));
   addEventListener('unhandledrejection', (e) => zapis((e.reason && e.reason.message) || e.reason));
@@ -51,18 +52,29 @@ const devJdi = (kotva_, dotaz = new URLSearchParams(location.search)) => {
   location.reload();
 };
 const devMisto = (k) => (WEB ? k : PRESETY[k]);
-// prázdná voda s jedním zvířetem, nebo celý útes se stejným semenem a dnem jako teď
+// co které zvíře v laboratoři umí: loví jen dravci, želva a manta plavou vždycky stejně, muréna z díry jen loví
+const devUmi = (kdo) =>
+  !kdo || kdo == 'zelva' || kdo == 'manta'
+    ? []
+    : kdo == 'murena'
+      ? ['volno', 'lov']
+      : DEV_CHOVANI.filter((k) => k != 'lov' || UTOK[kdo]);
+// prázdná voda s jedním zvířetem (na lov dostane kořist), nebo celý útes se stejným semenem a dnem jako teď
 const devScena = ({ kdo, co, koral, ladit, den, semeno }) => {
   const q = [];
   if (!kdo) q.push(`semeno=${semeno}`, `dni=${den}`);
   else {
-    q.push(`lab=${['zelva', 'manta', 'murena'].includes(kdo) ? '' : 'ryba:'}${kdo}`);
-    if (kdo == 'murena') q.push('skala=1');
+    const umi = devUmi(kdo);
+    q.push(
+      `lab=${['zelva', 'manta', 'murena'].includes(kdo) ? '' : 'ryba:'}${kdo}${umi.includes(co) && co == 'lov' ? '+ryba:klipka' : ''}`,
+    );
+    if (kdo == 'murena') q.push('skala=1', 'start=-1,-2,3');
     else {
       if (koral) q.push('koral=vetev@0,0,0+vetev@1.4,0,0');
       q.push('start=-3,0,0', 'cil=3,0,0');
     }
-    q.push(`stav=${co}`, `semeno=${semeno}`);
+    if (umi.includes(co)) q.push(`stav=${co}`);
+    q.push(`semeno=${semeno}`);
   }
   if (ladit.length) q.push('debug=' + ladit.join());
   return q.join('&') + '&panel=1';
@@ -105,8 +117,12 @@ function devZapoj($, stroj) {
   };
   for (const b of $('s_lab').querySelectorAll('[data-misto]')) b.onclick = () => devJdi(devMisto(b.dataset.misto));
   const cely = () => {
-    for (const i of ['d_co', 'd_kor'])
-      $(i).disabled = !$('d_kdo').value || (i == 'd_kor' && $('d_kdo').value == 'murena');
+    const kdo = $('d_kdo').value,
+      umi = devUmi(kdo);
+    for (const o of $('d_co').options) o.hidden = o.disabled = umi.length > 0 && !umi.includes(o.value);
+    if (umi.length && !umi.includes($('d_co').value)) $('d_co').value = umi[0];
+    $('d_co').disabled = !umi.length;
+    $('d_kor').disabled = !kdo || kdo == 'murena';
   };
   $('d_kdo').onchange = cely;
   cely();

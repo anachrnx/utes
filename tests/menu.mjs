@@ -8,7 +8,7 @@ const W = path.join(path.dirname(fileURLToPath(import.meta.url)), '../web');
 const TELEFON = { width: 390, height: 844 },
   SIROKY = { width: 1280, height: 800 },
   // proměnné hry jsou uvnitř jedné funkce, test si je nechá vystavit
-  OKNO = `window.__hra=()=>({kdo:hostKdo,kdy:hostKdy,T,den:DNU,rezim:document.documentElement.dataset.rezim,mrak:mrakOd,krev:NAS.krev,vypravec:NAS.vypravec,lab:!!LAB});window.__atlas=menuAtlas;requestAnimationFrame(smycka)`;
+  OKNO = `window.__hra=()=>({kdo:hostKdo,kdy:hostKdy,T,den:DNU,rezim:document.documentElement.dataset.rezim,mrak:mrakOd,krev:NAS.krev,vypravec:NAS.vypravec,lab:!!LAB,graf:vyzOtevreny,lov:LOV&&LOV.D.n});window.__atlas=menuAtlas;requestAnimationFrame(smycka)`;
 let zle = 0;
 const over = (jm, ok, co = '') => {
   if (!ok) zle++;
@@ -166,7 +166,12 @@ const zkousky = {
     await p.click('#pb');
     await p.click('#z_koral');
     await p.click('#p_grafy');
-    over('Grafy ve Výzkumu přepnou režim a zavřou menu', (await stav(p)).rezim == 'vyzkum' && !(await otevreno(p)));
+    const g = await stav(p);
+    over(
+      'Grafy ve Výzkumu přepnou režim, zavřou menu a otevřou graf',
+      g.rezim == 'vyzkum' && g.graf == 'k' && (await p.isVisible('#vyz-graf')) && !(await otevreno(p)),
+      g.graf,
+    );
     await p.waitForTimeout(400);
     await p.keyboard.press('Escape');
     await p.evaluate(() => document.getElementById('pb').click());
@@ -192,6 +197,14 @@ const zkousky = {
     over('místo otevře ukázku', (await stav(p)).den == 60);
     await p.click('#pb');
     await p.click('#z_lab');
+    await p.locator('#d_vyk').check({ force: true });
+    await p.waitForSelector('#vykon-m');
+    await p.goBack();
+    await p.waitForFunction(() => window.__hra && !document.getElementById('vykon-m'));
+    await hotovo(p);
+    over('Zpět v prohlížeči vrátí stránku před měřením', p.url().endsWith('?webgl#noc'), p.url());
+    await p.click('#pb');
+    await p.click('#z_lab');
     await p.selectOption('#d_kdo', 'kanic');
     await p.selectOption('#d_co', 'lov');
     await p.locator('#s_lab input[value=vektory]').check({ force: true });
@@ -202,9 +215,10 @@ const zkousky = {
     over(
       'scéna se otevře v laboratoři i s menu',
       (await stav(p)).lab &&
+        (await stav(p)).lov == 'kanic' &&
         (await p.isVisible('#lab-m')) &&
         (await p.isVisible('#pb')) &&
-        /lab=ryba:kanic&koral=.*stav=lov.*debug=vektory/.test(h),
+        /lab=ryba:kanic.ryba:klipka&koral=.*stav=lov.*debug=vektory/.test(h),
       h,
     );
     await p.evaluate(() => localStorage.setItem('utes', '{"dny":7}'));
@@ -242,6 +256,7 @@ await Promise.all([
   (async () => {
     for (const [host, lab] of [
       ['utes.mtesar.com', 0],
+      ['utes.pages.dev', 0], // ostrý web na adrese hostingu
       ['utes-staging.mtesar.com', 1],
       ['pr-97.utes.pages.dev', 1],
     ]) {
