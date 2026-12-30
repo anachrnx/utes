@@ -128,8 +128,8 @@ const VYZ_TEXTY = {
         spotreba: 'Řasy berou živiny z vody.',
       },
       a: {
-        nahoru: 'Sasanka sílí, protože se daří i útesu.',
-        dolu: 'Sasanka slábne, protože se nedaří ani útesu.',
+        nahoru: 'Sasanka sílí.',
+        dolu: 'Sasanka slábne.',
         stal: 'Sasanka ani nesílí, ani neslábne.',
         klauni: 'Klauni sasanku hlídají a přinášejí jí živiny.',
         bezKlaunu: 'Na mladém útesu ještě nežijí klauni, kteří sasance pomáhají.',
@@ -289,8 +289,8 @@ const VYZ_TEXTY = {
         spotreba: 'Algae take nutrients out of the water.',
       },
       a: {
-        nahoru: 'The anemone is getting stronger along with the reef.',
-        dolu: 'The anemone is weakening along with the reef.',
+        nahoru: 'The anemone is getting stronger.',
+        dolu: 'The anemone is weakening.',
         stal: 'The anemone is holding steady.',
         klauni: 'Clownfish guard the anemone and bring it nutrients.',
         bezKlaunu: 'The reef is still too young for clownfish, which help the anemone.',
