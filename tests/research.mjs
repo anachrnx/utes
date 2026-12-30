@@ -265,8 +265,8 @@ const over = (kind, ok, what) => {
       window.OUT_DIR = { front, v, vr, k0, kPo, bleach: ECO.bleach };
     }`,
   );
-  const warmth = o.v.reasons.find(([, t]) => t.includes('Oteplení'));
-  const warmthR = o.vr.reasons.find(([, t]) => t.includes('Oteplení'));
+  const warmth = o.v.reasons.find(([, t]) => /oteplení/i.test(t));
+  const warmthR = o.vr.reasons.find(([, t]) => /oteplení/i.test(t));
   over(
     'corals drop in warming: the trend, target and reason match the simulation',
     o.k0 < 0.7 &&

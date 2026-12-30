@@ -10,5 +10,5 @@ const LEFTOVERS = /\b(gl_\w+\s*\(|texture\s*\(|textureLod\s*\(|uniform\s+(high|m
 const bad = V.filter((x) => x.error || !/@vertex/.test(x.vs) || (x.fs && !/@fragment/.test(x.fs)) || !(x.sizeF > 0) || LEFTOVERS.test(x.vs + (x.fs || '')));
 for (const x of bad) console.log(`ERROR shader ${x.i}: ${x.error || (x.vs + (x.fs || '')).match(LEFTOVERS)?.[0] || 'incomplete result'}`);
 const ok = !bad.length && V.length > 20;
-console.log(`${ok ? 'ok   ' : 'ERROR'} translated ${V.length - bad.length} z ${V.length} programs`);
+console.log(`${ok ? 'ok   ' : 'ERROR'} translated ${V.length - bad.length} of ${V.length} programs`);
 process.exit(ok ? 0 : 1);

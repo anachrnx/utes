@@ -64,7 +64,7 @@ if (new URLSearchParams(location.search).has('perf')) {
     return {
       n,
       fps: 1000 / average(a),
-      jelly: percentile(a, 0.5),
+      median: percentile(a, 0.5),
       p95: percentile(a, 0.95),
       p99: percentile(a, 0.99),
       max,
@@ -77,7 +77,7 @@ if (new URLSearchParams(location.search).has('perf')) {
     s
       ? tx('perf.summary', {
           fps: s.fps.toFixed(1),
-          jelly: ms(s.jelly),
+          median: ms(s.median),
           p95: ms(s.p95),
           p99: ms(s.p99),
           max: ms(s.max),

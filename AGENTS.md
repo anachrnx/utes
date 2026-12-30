@@ -32,7 +32,7 @@ Move to 1.0.0 only when the owner asks for it (footer `Release-As: 1.0.0`).
 ### Commits and PRs
 
 - PR title and commit subject: `type: description` in English, e.g. `feat: rays near the bottom`.
-- **The title is release-note text.** For `feat`, `fix`, `perf` and `revert` it is copied word for word into `CHANGELOG.md` and shown to players in the Menu under "Co je nového". It must make sense on its own to someone who has never seen the code:
+- **The title is release-note text.** For `feat`, `fix`, `perf` and `revert` it is copied word for word into `CHANGELOG.md` and shown to players in the Menu under "What's new". It must make sense on its own to someone who has never seen the code:
   - say what the player sees, hears or can now do, not how it works inside; no file, function or PR names;
   - one change per title, one plain sentence without a full stop, at most 80 characters;
   - no vague titles such as `fix: bug`, `feat: improvements` or `fix: review comments`.

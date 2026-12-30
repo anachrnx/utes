@@ -19,12 +19,12 @@ const open = (ST, PREVIEW = false) =>
     addEventListener=()=>{},document={addEventListener(){}};
     ${src};
     ${srcDisturbances};
-    return {ecoHistory,ecoEvent,ecoCauses,ecoHistorySample,history:ECO_HIST,ECO0,ecoStep,ecoLoad,ecoSave,ecoInput,ecoAlgae,eco:()=>ECO,DISTURBANCE_ORDER,DISTURBANCE_TEXTS,disturbanceAdd,disturbanceExplanation,disturbanceCompareState,disturbanceComparison,disturbanceLaunch,disturbanceTimelineMarkers}`,
+    return {ecoHistory,ecoEvent,ecoCauses,ecoHistorySample,history:ECO_HIST,ECO0,ecoStep,ecoLoad,ecoSave,ecoInput,ecoAlgae,eco:()=>ECO,DISTURBANCE_ORDER,disturbanceAdd,disturbanceExplanation,disturbanceCompareState,disturbanceComparison,disturbanceLaunch,disturbanceTimelineMarkers}`,
   )(ST, PREVIEW);
 const V = { sv: 0.8, storminess: 0, clownfish: true, day: 200 },
   PREDATORS = ['groupers', 'lionfishes', 'morays', 'jacks'],
   PREY = ['c', 'a', 'h', 'b'];
-const { ECO0, ecoStep, ecoAlgae, DISTURBANCE_ORDER, DISTURBANCE_TEXTS, disturbanceAdd, disturbanceExplanation, disturbanceCompareState } = open({
+const { ECO0, ecoStep, ecoAlgae, DISTURBANCE_ORDER, disturbanceAdd, disturbanceExplanation, disturbanceCompareState } = open({
   days: 200,
 });
 let errorCount = 0;
@@ -245,11 +245,23 @@ const without = (e, days, v = V, careLevel = true, f = () => {}) => {
     );
   }
   {
+    // the sentence inflects the disturbance ("Po odlovu dravců"), so the stem of the word is looked for, not the exact title; a new disturbance has to have its own here
+    const STEMS = {
+      warming: /oteplení/i,
+      grazers: /býložravc/i,
+      predators: /dravc/i,
+      nutrients: /splach\S* živin/i,
+      storm: /bouřk/i,
+      starfish: /trnová koruna/i,
+      net: /síť/i,
+      bottle: /lahev/i,
+      silt: /hlína/i,
+    };
     const insert = DISTURBANCE_ORDER.every((type) => {
       const e = ECO0();
       disturbanceAdd(e, type, 0.8, 200);
       const v = disturbanceExplanation(e);
-      return v.causes.some((p) => p.type == type) && v.text.includes(DISTURBANCE_TEXTS.cs.kinds[type].title);
+      return v.causes.some((p) => p.type == type) && !!STEMS[type] && STEMS[type].test(v.text);
     });
     over('the explanation names every disturbance as a cause', insert && disturbanceExplanation(ECO0()).text === '');
   }

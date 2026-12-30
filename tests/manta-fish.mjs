@@ -54,7 +54,7 @@ const METER = `(() => {
 })()`;
 const b = await chromium.launch({ args: PREP });
 const run = async ([seed, w, h, hz]) => {
-  const kind = `seed ${seed}, ${w}×${h}, ${hz} sn/s`,
+  const kind = `seed ${seed}, ${w}×${h}, ${hz} fps`,
     p = await b.newPage({ viewport: { width: w, height: h } });
   p.setDefaultTimeout(180000);
   p.on('pageerror', (e) => over(kind, false, e.message));

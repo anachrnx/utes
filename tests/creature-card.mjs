@@ -374,7 +374,7 @@ try {
       over(
         'on a phone the card is at most half of the height and entirely in the window',
         first.visible && r.height <= 310.5 && r.left >= -1 && r.right <= 431 && r.top >= -1 && r.bottom <= 621,
-        r ? `${Math.round(r.width)}×${Math.round(r.height)} z 430×620` : 'invisible',
+        r ? `${Math.round(r.width)}×${Math.round(r.height)} of 430×620` : 'invisible',
       );
       over('after opening the focus is inside the card', first.inCard && first.active.includes('cc-close'), first.active);
       over('in the bottom layout the card is outside the side panel', first.layout === 'bottom');

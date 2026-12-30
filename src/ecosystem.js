@@ -160,7 +160,7 @@ function ecoCauses(e, v = {}) {
     kinds,
   };
 }
-// scar scars after breaking: [coral, centre of the break 3×, direction 3×, radius, height, freshness 1–0] in the coordinates of the coral
+// scars after breaking: [coral, centre of the break 3×, direction 3×, radius, height, freshness 1–0] in the coordinates of the coral
 // neglect level, care how recently somebody took care, silt in the water, silt on the reef; for every coral how cleaned it is, how much a starfish has eaten, how much rubbish shades it
 const ECO_PER_CORAL = ['oc', 'sn', 'st'],
   seasonal = () => Math.cos(((NOW().getMonth() + NOW().getDate() / 30 - 7.5) / 12) * 2 * Math.PI); // 1 the height of summer, -1 winter
