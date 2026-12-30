@@ -175,7 +175,9 @@ function zvukKrok(dt) {
   AU.dal -= dt;
   // v uspaném zvuku by se praskání hromadilo a po probuzení zaznělo naráz
   if (AU.dal < 0 && hlasC && a.state == 'running' && (!OKO || OKO[1] < 74.5)) {
-    AU.dal = 0.03 + zvN() * (0.16 + 0.5 * h);
+    // zdravý a zarostlý útes praská hustě, mladý nebo zpustlý je slyšet tišeji a řidčeji
+    const zive = mez(0, 1, 0.25 + 0.75 * mez(0, 1, vekSkaly() / 0.42)) * mez(0.35, 1, EKV.k / 0.75);
+    AU.dal = (0.03 + zvN() * (0.16 + 0.5 * h)) * (1 + 3 * (1 - zive));
     const b = a.createBufferSource(),
       B = a.createBuffer(1, (a.sampleRate * 0.012) | 0, a.sampleRate),
       d = B.getChannelData(0);
@@ -183,7 +185,7 @@ function zvukKrok(dt) {
     b.buffer = B;
     const x = a.createGain(),
       p = a.createStereoPanner();
-    x.gain.value = (0.02 + zvN() ** 5 * 0.22) * (1 - 0.55 * h);
+    x.gain.value = (0.02 + zvN() ** 5 * 0.22) * (1 - 0.55 * h) * (0.6 + 0.4 * zive);
     p.pan.value = zvN() * 1.6 - 0.8;
     b.connect(x).connect(p).connect(g);
     b.start();

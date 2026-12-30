@@ -606,6 +606,7 @@ if (PANEL) {
         setTimeout(() => b.classList.remove('plave'), 800);
       }),
     host = (k) => () => {
+      if (HOST && HOST.kdo == k) return; // už tu pluje, podruhé by jen skočil na začátek cesty
       HOST = null;
       hostKdo = k;
       hostKdy = T;

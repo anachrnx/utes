@@ -339,6 +339,8 @@ const BK = [
   [1.0, 0.68, 1.42],
   [1.34, 0.76, 0.5],
 ];
+// skenovaný korál má barvu v obrázku, kolonie se liší jen odstínem, kterým se násobí
+const odstinSkenu = (c) => (c.hl ? BK[0] : BK[Math.floor(c.b * 4) + ((c.b * 4) % 1 >= 0.5 ? 4 : 0)]);
 const POLY = { mozek: [1.25, 0.44], talir: [1.35, 0.34], vetev: [1.75, 0.24], vejir: [2.0, 0.22] };
 const CELE = { k: null, u: null, nc: false };
 const bled = (c) => {
@@ -379,7 +381,7 @@ function koraly(s, jz = EKV.jz) {
         uSh: 0,
         uHli: hliC(c),
         uBle: bled(c),
-        uC1: c.hl ? BK[0] : BK[Math.floor(c.b * 4) + ((c.b * 4) % 1 >= 0.5 ? 4 : 0)],
+        uC1: odstinSkenu(c),
         uPat: c.hl ? 0 : 1,
         ...lomy(c, jz),
       });

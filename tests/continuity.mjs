@@ -53,7 +53,12 @@ const [denik, cas, rust, osa] = await Promise.all([
     for(let i=0;i<60;i++)ekoKrok(EKO,{sv:.8,bour:0,klaun:true,den:DNU},1);
     V.k=EKO.k;V.ub=EKO.ub;ekoRustKoralu();V.slaba=vel();
     for(let i=0;i<160;i++){EKO.pe=1;EKO.s=Math.max(EKO.s,.7);ekoKrok(EKO,{sv:.8,bour:0,klaun:true,den:DNU},1)}
-    ekoRustKoralu();V.vracena=vel();V.zadna=KOR.filter(c=>c.v&&!(c.v>.3)).length;
+    ekoRustKoralu();V.vracena=vel();
+    const d0=DNU;V.vek=[0,60,200,800].map(d=>(DNU=d,vekSkaly()));DNU=60;const k0=EKV.k;EKV.k=.3;V.vekSlaby=vekSkaly();EKV.k=k0;
+    const barvy=()=>KOR.filter(c=>c.bar&&!c.novy).map(c=>c.bar.flat().map(v=>v.toFixed(3)).join());
+    DNU=60;rust();const b1=barvy();DNU=150;rust();V.barvyDrzi=barvy().join()==b1.join();V.barev=new Set(b1).size;V.kolonii=b1.length;DNU=d0;rust();
+    V.barvyMeze=KOR.every(c=>!c.bar||c.bar.flat().every(v=>v>=0&&v<=1.001));
+    V.zadna=KOR.filter(c=>c.v&&!(c.v>.3)).length;
     window.VEN=V`,
   ),
   // ---- časová osa čte názvy, které hra opravdu zapisuje
@@ -89,6 +94,9 @@ over(
 over('ve skutečném čase věk stojí', cas.stoji);
 over('slabý útes zaostává v růstu', rust.ub > 20 && rust.slaba < rust.zdrava * 0.93, `${rust.zdrava.toFixed(1)} → ${rust.slaba.toFixed(1)}, zdraví ${rust.k.toFixed(2)}`);
 over('zdravý útes ztrátu dožene', Math.abs(rust.vracena - rust.zdrava) < rust.zdrava * 0.01 && !rust.zadna, rust.vracena.toFixed(1));
+over('skála s věkem zarůstá', rust.vek[0] == 0 && rust.vek.every((v, i, a) => !i || v > a[i - 1]), rust.vek.map((v) => +v.toFixed(2)));
+over('slabý útes zarůstá pomaleji', rust.vekSlaby < rust.vek[1] * 0.8, rust.vekSlaby.toFixed(2));
+over('korál drží barvu celý život a kolonie se od sebe liší', rust.barvyDrzi && rust.barvyMeze && rust.barev > rust.kolonii * 0.8, `${rust.barev} barev na ${rust.kolonii} kolonií`);
 over(
   'časová osa ukáže všechny druhy událostí a pojmenuje je',
   osa.map((u) => u[1]).join() == 'host,nepor,nepor,koral,lov,host' && osa.every((u) => u[2].includes(' · ')),

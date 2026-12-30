@@ -102,20 +102,11 @@ function zelMatice(m) {
 }
 function hostKrok(dt) {
   if (!HOST && T > hostKdy && !pohyb) {
-    hostKdy = 1e9;
-    zvukJev(hostKdo);
+    const zapsat = hostZapsat;
+    hostZacni(hostKdo);
+    hostZapsat = zapsat; // plánovaná návštěva se do uložených dat zapíše, až když je host opravdu vidět
     ekoUdalost('navstevnik', hostKdo, '', [0, OKO[1], 0], 0.8);
-    HOST = {
-      manta: true,
-      kdo: hostKdo,
-      t: H.has('host') ? +H.get('host') : 0,
-      y: OKO[1] + (hostKdo == 'zelva' ? -2 : 13),
-      fl: 0,
-      MF: new Float32Array(16),
-      rr: hostKdo == 'zelva' ? 29 : 62,
-      p: [0, 0, 0],
-      r: 0,
-    };
+    if (H.has('host')) HOST.t = +H.get('host');
   }
   if (!HOST) return;
   const m = HOST;
