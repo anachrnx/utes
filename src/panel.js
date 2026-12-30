@@ -1,6 +1,7 @@
 // ---------- panel: počítadlo snímků a základní nastavení. Existuje jen při spuštění s panelem, jinak se na obrazovku nic nepíše
 const PANEL = H.has('panel');
-let menuZavri = () => {}; // zavře menu zvenku, třeba když začíná film
+let menuZavri = () => {}, // zavře menu zvenku, třeba když začíná film
+  menuAtlas = () => {}; // otevře menu na popisu tvora
 let pocS = 0,
   pocT = 0,
   pocM = 0,
@@ -178,22 +179,34 @@ if (PANEL) {
   const ZAL = [...p.querySelectorAll('[role=tab]')],
     KLIDNE = matchMedia('(prefers-reduced-motion:reduce)');
   let roste = null;
-  const zaloz = (k, f) => {
-    if (tab.dataset.s == k) return;
-    const a = tab.offsetHeight;
+  // obrazovky s textem a podrobnosti obrazu se otvírají z Nastavení a tlačítko Zpět vede tam, odkud hráč přišel
+  const STRANKY = new Map([
+      ...O_APLIKACI.stranky.map((s) => [s.k, tx(`page.${s.k}.title`)]),
+      ['obraz', tx('picture.title')],
+    ]),
+    POSUN = {}; // kam byla která záložka odrolovaná
+  // f: vybrat i záložku (šipky na klávesnici), kl: přišlo to z klávesnice, takže je vidět rámeček výběru
+  const zaloz = (k, f, kl = false) => {
+    const drive = tab.dataset.s;
+    if (drive == k) return;
+    const a = tab.offsetHeight,
+      strana = STRANKY.has(k);
     if (roste) roste.cancel(); // jinak by se cílová výška změřila uprostřed minulého přechodu
+    POSUN[drive] = OBS.scrollTop;
     tab.dataset.s = k;
     for (const z of ZAL) {
-      const j = z.id == 'z_' + k;
+      const j = z.id == 'z_' + (strana ? 'nast' : k);
       z.setAttribute('aria-selected', j);
       z.tabIndex = j ? 0 : -1;
       if (j && f) z.focus();
     }
     for (const x of OBS.children) x.hidden = x.id != 's_' + k;
-    const strana = STRANKY.has(k);
-    if (strana) ZAL[0].tabIndex = 0;
     $('p_zpet').hidden = !strana;
-    OBS.scrollTop = 0;
+    OBS.scrollTop = strana ? 0 : POSUN[k] || 0;
+    // skryté tlačítko by klávesnici ztratilo: přejde na Zpět a po návratu zase na řádek, ze kterého se odešlo
+    if (strana) $('p_zpet').focus({ preventScroll: true, focusVisible: kl });
+    else if (STRANKY.has(drive) && !f && document.activeElement != $('z_' + k))
+      p.querySelector(`.od[data-s="${drive}"]`).focus({ preventScroll: true, focusVisible: kl });
     ukaz();
     dal();
     if (!KLIDNE.matches && PL.roz != 'bok')
@@ -202,8 +215,7 @@ if (PANEL) {
         easing: 'cubic-bezier(.22,.9,.24,1)',
       });
   };
-  // verze, licence a podmínky mají každá svou obrazovku a tlačítko Zpět
-  for (const b of p.querySelectorAll('button[data-s]')) b.onclick = () => zaloz(b.dataset.s);
+  for (const b of p.querySelectorAll('button[data-s]')) b.onclick = (e) => zaloz(b.dataset.s, false, !e.detail);
   ZAL.forEach((z, i) => {
     z.onclick = () => zaloz(z.id.slice(2));
     z.onkeydown = (e) => {
@@ -211,6 +223,23 @@ if (PANEL) {
       if (d) zaloz(ZAL[(i + d + ZAL.length) % ZAL.length].id.slice(2), true);
     };
   });
+  // skupiny tvorů v záložce Život
+  const skupina = (k) => {
+    vybNa('p_sk', k);
+    for (const [j] of ATLAS_SKUPINY) $('sk_' + j).hidden = j != k;
+    OBS.scrollTop = 0;
+    dal();
+  };
+  // odkaz z karty tvora: otevře menu rovnou na jeho popisu
+  menuAtlas = (k) => {
+    const d = $('a_' + k);
+    if (!d) return;
+    if (!otevreno()) otevri();
+    zaloz('atlas');
+    skupina(d.closest('.sku').id.slice(3));
+    d.open = true;
+    d.scrollIntoView({ block: 'center' });
+  };
   // na telefonu se tabule dá stáhnout dolů za úchyt nebo za záhlaví
   const stahZac = (e) => {
       if (PL.roz != 'spodek' || stah) return;
@@ -255,7 +284,7 @@ if (PANEL) {
       const q = [...$(i).querySelectorAll('input')],
         k = Math.max(
           0,
-          q.findIndex((x) => +x.value == +v && (x.value === '') == (v === '')),
+          q.findIndex((x) => x.value === String(v) || (x.value !== '' && v !== '' && +x.value == +v)),
         );
       q[k].checked = true;
       $(i).style.setProperty('--i', k);
@@ -265,6 +294,7 @@ if (PANEL) {
         vybNa(i, vyb(i));
         f(vyb(i));
       }),
+    prePri = (i, f) => ($(i).onchange = () => f(+$(i).checked)),
     na = (i, v) => {
       const e = $(i);
       e.value = v;
@@ -317,49 +347,40 @@ if (PANEL) {
       k = [hodT(t), t.getDate(), POC.mraky, POC.dest, $('ob').clientWidth, $('ob').clientHeight].join();
     if (k == oblS) return;
     oblS = k;
-    tab.style.setProperty('--voda', `rgba(${oblohaKresli($('ob_k'), t.getHours() + t.getMinutes() / 60, t, POC)},.80)`);
+    tab.style.setProperty('--voda', `rgba(${oblohaKresli($('ob_k'), t.getHours() + t.getMinutes() / 60, t, POC)},.86)`);
   };
-  const STRANKY = new Map(O_APLIKACI.stranky.map((s) => [s.k, tx(`page.${s.k}.title`)]));
+  const VERZE = tx(O_APLIKACI.commit ? 'page.versionBuild' : 'page.version', {
+      version: O_APLIKACI.verze,
+      commit: O_APLIKACI.commit,
+    }),
+    // co stojí v záhlaví které záložky: nadpis a řádek pod ním
+    ZAHLAVI = {
+      more: () => [hodT(TED()), posC ? pocS_() : tx('header.sky', { daytime: doba(TED()), weather: pocS_() })],
+      atlas: () => [
+        tx('atlas.title'),
+        tx('atlas.count', { n: ATLAS_VSE.length, here: ATLAS_VSE.filter((a) => a.tu()).length }),
+      ],
+      koral: () => [
+        stari($('p_den').value),
+        tx('reef.' + (EKO.zp > 0.5 ? 'ruined' : EKO.k > 0.7 ? 'healthy' : EKO.k > 0.45 ? 'weakening' : 'struggling')),
+      ],
+      nast: () => [tx('settings.title'), VERZE],
+      obraz: () => [
+        STRANKY.get('obraz'),
+        tx('value.renderInfo', {
+          fps: fpsS ? Math.round(fpsS) : '…',
+          renderer: gl.jadro || 'WebGL2',
+          width: cv.width,
+          height: cv.height,
+        }),
+      ],
+      lab: () => [
+        tx('lab.title'),
+        `${PROSTREDI} · ${O_APLIKACI.verze}${O_APLIKACI.commit ? ' · ' + O_APLIKACI.commit : ''}`,
+      ],
+    };
   const zahlavi = () => {
-    const s = tab.dataset.s,
-      t = TED();
-    const [a, b] =
-      s == 'more'
-        ? [hodT(t), posC ? pocS_() : tx('header.sky', { daytime: doba(t), weather: pocS_() })]
-        : s == 'ryba'
-          ? [tx('summon.title'), tx('summon.hint')]
-          : s == 'atlas'
-            ? [
-                tx('atlas.title'),
-                tx('atlas.count', { n: ATLAS_VSE.length, here: ATLAS_VSE.filter((a) => a.tu()).length }),
-              ]
-            : s == 'koral'
-              ? [
-                  stari($('p_den').value),
-                  tx(
-                    'reef.' +
-                      (EKO.zp > 0.5 ? 'ruined' : EKO.k > 0.7 ? 'healthy' : EKO.k > 0.45 ? 'weakening' : 'struggling'),
-                  ),
-                ]
-              : STRANKY.has(s)
-                ? [
-                    STRANKY.get(s),
-                    tx(O_APLIKACI.commit ? 'page.versionBuild' : 'page.version', {
-                      version: O_APLIKACI.verze,
-                      commit: O_APLIKACI.commit,
-                    }),
-                  ]
-                : [
-                    fpsS ? tx('value.fps', { n: Math.round(fpsS) }) : tx('picture.title'),
-                    fpsS
-                      ? tx('value.renderInfo', {
-                          renderer: gl.jadro || 'WebGL2',
-                          ms: fpsM.toFixed(0),
-                          width: cv.width,
-                          height: cv.height,
-                        })
-                      : '',
-                  ];
+    const [a, b] = (ZAHLAVI[tab.dataset.s] || (() => [STRANKY.get(tab.dataset.s), VERZE]))();
     $('na_h').textContent = a;
     $('na_p').textContent = b;
   };
@@ -382,8 +403,8 @@ if (PANEL) {
       $('o_zv').textContent = NAS.zvuk ? tx('value.percent', { n: NAS.zvuk }) : tx('sound.off');
       na('p_hu', NAS.hudba);
       $('o_hu').textContent = NAS.hudba ? tx('value.percent', { n: NAS.hudba }) : tx('sound.off');
-      vybNa('p_vy', +NAS.vypravec ? 1 : 0);
-      vybNa('p_kr', +NAS.krev ? 1 : 0);
+      $('p_vy').checked = !!+NAS.vypravec;
+      $('p_kr').checked = !!+NAS.krev;
       vybNa('pf', NAS.fps);
       vybNa('pm', NAS.mer);
       vybNa('p_us', NAS.uspora);
@@ -397,6 +418,7 @@ if (PANEL) {
       atlasUkaz();
       obloha();
       zahlavi();
+      if (tab.dataset.s == 'lab') labUkaz();
     },
     uloz = () => {
       try {
@@ -404,49 +426,55 @@ if (PANEL) {
       } catch (e) {}
       ukaz();
     };
+  const labUkaz = DEV ? devZapoj($, () => ({ fps: fpsS, ms: fpsM })) : () => {};
+  // míry ekosystému v pořadí, v jakém stojí v záložce Stav (menu.js)
   const EK = [
-    [tx('eco.corals'), (e) => e.k],
-    [tx('eco.anemone'), (e) => e.a],
-    [tx('eco.fish'), (e) => e.h],
-    [tx('eco.fed'), (e) => e.s],
-    [tx('eco.plankton'), (e) => e.p],
-    [tx('eco.nutrients'), (e) => e.z],
-    [tx('eco.algae'), ekoRas],
-    [tx('eco.murk'), (e) => e.kal, 1],
-    [tx('eco.silt'), (e) => e.hl, 1],
-    [tx('eco.neglect'), (e) => e.zp, 1],
+    (e) => e.k,
+    (e) => e.a,
+    (e) => e.h,
+    (e) => e.s,
+    (e) => e.p,
+    (e) => e.z,
+    ekoRas,
+    (e) => e.kal,
+    (e) => e.hl,
+    (e) => e.zp,
   ];
-  $('ek').innerHTML = EK.map(
-    ([n, , z], i) => `<div${z ? ' class="zle"' : ''}><span>${n}</span><i><b id="e${i}"></b></i></div>`,
-  ).join('');
-  // početnost druhů: čárka uprostřed proužku by byl běžný stav, plný proužek je přemnožení. Číslo je skutečný počet ryb na útesu
+  // početnost druhů: asi dvě třetiny proužku je běžný stav, plný je přemnožení. Pořadí drží KDO_TU v menu.js. Číslo je skutečný počet ryb na útesu
   const hej = (j) => () => (hejnoJ(j) ? hejnoJ(j).F.filter((F) => !F.pryc).length : 0),
     dra = (j) => () =>
       DNU < DRUHY_D[j].od ? 0 : j == 'murena' ? +jeTu(j) : RYBY.filter((F) => F.n == j && !F.odch).length,
     EN = [
-      [tx('count.chromis'), 'c', hej('drobna')],
-      [tx('count.anthias'), 'a', hej('anthias')],
-      [tx('count.deep'), 'h', hej('bleskova')],
-      [tx('count.grazers'), 'b', () => RYBY.filter((F) => !F.drav && !F.doma && !F.cist && !F.odch && !F.host).length],
-      [tx('count.grouper'), 'kan', dra('kanic'), 1],
-      [tx('count.lionfish'), 'per', dra('perutyn'), 1],
-      [tx('count.trevally'), 'kra', dra('kranas'), 1],
-      [tx('count.moray'), 'mur', dra('murena'), 1],
+      ['c', hej('drobna')],
+      ['a', hej('anthias')],
+      ['h', hej('bleskova')],
+      ['b', () => RYBY.filter((F) => !F.drav && !F.doma && !F.cist && !F.odch && !F.host).length],
+      ['kan', dra('kanic')],
+      ['per', dra('perutyn')],
+      ['kra', dra('kranas')],
+      ['mur', dra('murena')],
     ];
-  $('en').innerHTML = EN.map(
-    ([n, , , d], i) =>
-      `<div${d ? ' class="dr"' : ''}><span>${n} <span id="n${i}"></span></span><i><b id="m${i}"></b></i></div>`,
-  ).join('');
   const ekUkaz = () => {
-    EK.forEach(([, f], i) => ($('e' + i).style.transform = `scaleX(${f(EKO).toFixed(3)})`));
-    EN.forEach(([, k, f], i) => {
-      const p = f();
-      $('n' + i).textContent = p;
-      $('m' + i).style.transform = `scaleX(${p ? mez(0, 1, EKO.n[k] / 1.4).toFixed(3) : 0})`;
+    EK.forEach((f, i) => {
+      const v = f(EKO);
+      $('e' + i).style.transform = `scaleX(${mez(0, 1, v).toFixed(3)})`;
+      $('oe' + i).textContent = tx('value.percent', { n: Math.round(v * 100) });
+    });
+    EN.forEach(([k, f], i) => {
+      const n = f(),
+        e = $('n' + i);
+      e.textContent = n;
+      e.parentElement.classList.toggle('neni', !n);
+      $('m' + i).style.transform = `scaleX(${n ? mez(0, 1, EKO.n[k] / 1.4).toFixed(3) : 0})`;
     });
     if (typeof zasahObnovUI == 'function') zasahObnovUI();
   };
   vybPri('p_ry', (v) => (ekoRych = +v));
+  $('p_sk').onchange = () => skupina(vyb('p_sk'));
+  $('p_grafy').onclick = () => {
+    zavri();
+    vyzkumNastavRezim('vyzkum');
+  };
   // jazyk se uloží a stránka se načte znovu, texty se skládají jen při stavbě menu
   $('p_jaz').style.setProperty('--i', JAZYK == 'cs' ? 0 : 1);
   $('p_jaz').onchange = () => zmenJazyk(vyb('p_jaz'));
@@ -476,8 +504,8 @@ if (PANEL) {
     hudbaHlas(NAS.hudba);
     uloz();
   };
-  vybPri('p_vy', (v) => {
-    NAS.vypravec = +v;
+  prePri('p_vy', (v) => {
+    NAS.vypravec = v;
     VYPRAVEC.prepni(!!NAS.vypravec);
     uloz();
   });
@@ -591,16 +619,17 @@ if (PANEL) {
     $('na_h').textContent = stari(e.target.value);
   };
   $('p_den').onchange = vek;
-  // přivolání: kresba odplave, tabule se zavře a uvolní výhled
+  // přivolání: kresba odplave a tabule se zavře, aby uvolnila výhled. Panel vedle útesu nic nezakrývá, zůstane tedy otevřený
   const privolej = (i, f) =>
       ($(i).onclick = (e) => {
-        const b = e.currentTarget;
+        const t = e.currentTarget,
+          b = t.closest('.tv') || t;
         if (b.classList.contains('plave')) return;
         b.classList.add('plave');
         f();
         clearTimeout(prT);
-        prT = setTimeout(() => zavri(), KLIDNE.matches ? 0 : 280);
-        setTimeout(() => b.classList.remove('plave'), 800);
+        if (PL.roz != 'bok') prT = setTimeout(() => zavri(), KLIDNE.matches ? 0 : 280);
+        setTimeout(() => b.classList.remove('plave'), 900);
       }),
     host = (k) => () => {
       HOST = null;
@@ -624,7 +653,7 @@ if (PANEL) {
       kam.cy = mez(DOLE, NAHORE, STAN.p[1] + 2);
     }
   });
-  for (const k of RYBY_MENU)
+  for (const k of ['zluty', 'modry', 'klaun', 'klipka', 'pomec', 'beloprsy', 'ploskozubec'])
     if (k == 'klaun')
       privolej('p_f_klaun', () => {
         // klaun ze sasanky neodplave, proto se k ní obrátí obraz; na mladém útesu ještě žádná s klaunem není
@@ -655,7 +684,6 @@ if (PANEL) {
         kam.cy = mez(DOLE, NAHORE, D[1] + 2);
       }
     });
-  for (const b of p.querySelectorAll('[data-pri]')) b.onclick = () => $(b.dataset.pri).click();
   $('s_atlas').addEventListener('toggle', dal, true);
   privolej('p_mra', () => (mrakOd = T));
   privolej('p_hv', vec('hvezda'));
@@ -685,8 +713,8 @@ if (PANEL) {
       uloz();
     };
   $('r_ostrost').onchange = () => zadej(Ld, 0.4);
-  vybPri('p_kr', (v) => {
-    NAS.krev = +v;
+  prePri('p_kr', (v) => {
+    NAS.krev = v;
     uloz();
   });
   vybPri('pf', (v) => {
@@ -759,6 +787,7 @@ if (PANEL) {
     atlasUkaz();
     obloha();
     zahlavi();
+    if (tab.dataset.s == 'lab') labUkaz();
   };
   pouzij();
   if (typeof zasahPripojUI == 'function') zasahPripojUI();

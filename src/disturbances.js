@@ -744,7 +744,7 @@ function zasahReset() {
   zasahObnovUI();
 }
 
-// ---------- uživatelské rozhraní: připojuje se do #vyzkum-panel (#56), jinak do záložky Přivolat (#s_ryba)
+// ---------- uživatelské rozhraní: připojuje se do #vyzkum-panel (#56), jinak do záložky Stav (#s_koral)
 let zasUI = null,
   zasCeka = null,
   zasSrovOtevreno = false,
@@ -980,7 +980,7 @@ function zasahObnovUI() {
     .join('')}</div>`;
 }
 
-// Připojí ovládání zásahů do #vyzkum-panel (#56); když chybí, přidá ho na konec záložky Přivolat (#s_ryba).
+// Připojí ovládání zásahů do #vyzkum-panel (#56); když chybí, přidá ho na konec záložky Stav (#s_koral).
 // Když se #vyzkum-panel objeví později, ovládání se do něj samo přesune.
 function zasahPripojUI() {
   if (typeof document == 'undefined' || !document.body) return;
@@ -991,7 +991,7 @@ function zasahPripojUI() {
     document.head.append(st);
   }
   if (!zasUI) zasUI = zasahSestavUI();
-  const cil = document.getElementById('vyzkum-panel') || document.getElementById('s_ryba');
+  const cil = document.getElementById('vyzkum-panel') || document.getElementById('s_koral');
   if (cil && zasUI.parentElement !== cil) cil.append(zasUI);
   zasahObnovUI();
   if (!zasSledovac && typeof MutationObserver != 'undefined' && !document.getElementById('vyzkum-panel')) {

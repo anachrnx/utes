@@ -14,27 +14,21 @@ const VZAC_TEXTY = {
     udalosti: {
       treni: {
         nazev: 'Tření korálů',
-        kratky: 'Tření korálů',
         podtitul: 'hromadný výtěr po úplňku',
-        aria: 'Tření korálů, spustit',
         kdy: 'Klidná noc v pozdním jaru, těsně po úplňku, když jsou korály zdravé',
         popis:
           'Jednou za rok, za teplé noci těsně po úplňku, vypustí korály v jediný okamžik tisíce růžových vajíček. Stoupají jako tichý obrácený sníh k hladině a hejna drobných ryb se kolem nich srocují.',
       },
       svit: {
         nazev: 'Svítící noc',
-        kratky: 'Svítící noc',
         podtitul: 'bioluminiscence planktonu',
-        aria: 'Svítící noc, spustit',
         kdy: 'Tmavá noc kolem novu v klidné vodě bohaté na plankton',
         popis:
           'Za tmavých nocí bez měsíce se ve vodě nahromadí světélkující obrněnky. Rychlejší pohyb ryby za sebou nechá slabou modrou stopu, která hned pohasíná.',
       },
       velryba: {
         nazev: 'Zpěv velryby',
-        kratky: 'Zpěv velryby',
         podtitul: 'keporkak daleko na moři',
-        aria: 'Zpěv velryby, spustit',
         kdy: 'Čistá, klidná voda v období tahu (podzim až jaro)',
         popis:
           'Daleko za hranou útesu táhne otevřeným mořem keporkak. Uvidět ho není možné, ale přes kilometry vody doléhá jeho hluboký táhlý zpěv.',
@@ -53,27 +47,21 @@ const VZAC_TEXTY = {
     udalosti: {
       treni: {
         nazev: 'Coral spawning',
-        kratky: 'Coral spawning',
         podtitul: 'mass broadcast spawn after full moon',
-        aria: 'Coral spawning, start',
         kdy: 'A calm late-spring night just after a full moon when corals are healthy',
         popis:
           'Once a year, on a warm night right after the full moon, corals release thousands of rose-pink gamete bundles together. They rise like silent upside-down snow toward the surface.',
       },
       svit: {
         nazev: 'Glowing night',
-        kratky: 'Glowing night',
         podtitul: 'bioluminescent plankton bloom',
-        aria: 'Glowing night, start',
         kdy: 'A dark night around the new moon in calm, plankton-rich water',
         popis:
           'On moonless nights when plankton thrives, glowing dinoflagellates fill the reef. A fast fish leaves a faint blue trail that soon fades.',
       },
       velryba: {
         nazev: 'Whale song',
-        kratky: 'Whale song',
         podtitul: 'a humpback far out at sea',
-        aria: 'Whale song, start',
         kdy: 'Clear, calm water during migration season (autumn through spring)',
         popis:
           'Far beyond the reef drop-off, a humpback whale passes through the open ocean. It is too far away to see, but its low song carries across miles of water.',
@@ -741,14 +729,6 @@ function vzacAtlasUkaz() {
     const z = VZAC_VIDENO[k];
     e.textContent = z ? `${z.datum} (${T_.den(z.den)})` : T_.nevid;
   }
-}
-
-function vzacMenuHtml() {
-  const T_ = vzacT();
-  return `<h3>${T_.sekce}</h3><div class="pr" style="grid-template-columns:repeat(3,minmax(0,1fr))">${VZAC_KLICE.map((k) => {
-    const u = T_.udalosti[k];
-    return vec_('p_v_' + k, 'v_' + k, u.kratky, u.aria);
-  }).join('')}</div>`;
 }
 
 function vzacPanelZapoj(privolej, { casNa, vek, vybNa, $ }) {
