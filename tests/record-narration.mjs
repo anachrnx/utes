@@ -136,7 +136,7 @@ try {
   const lastText = await page.locator('.line-item .line-text').last().textContent();
   const wholeText = await page.locator('#line-list').textContent();
   const shownPath = await page.locator('#raw-path').textContent();
-  over('the page shows 29 lines in the order of the film without {N}', replicaCounts == 29 && firstText == 'Jeden den na útesu' && lastText.startsWith('Tady začíná tvůj útes') && !wholeText.includes('{N}'));
+  over('the page shows 29 lines in the order of the film without {N}', replicaCounts == 29 && firstText == 'Jeden den na útesu' && lastText.startsWith('Dnes má první den') && !wholeText.includes('{N}'));
   over('the tool shows the path to the folder with raw recordings', shownPath == rawFilesDir);
 
   // Switching the language
