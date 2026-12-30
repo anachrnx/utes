@@ -6,7 +6,7 @@ A patch of coral sea that lives in your browser. Fish nibble at the corals and h
 
 **[Dive in →](https://utes.mtesar.com/)**
 
-There isn't much to learn. Drag to look along the rock. Tap to feed the fish. Press and hold an animal or coral to open its card.
+There isn't much to learn. Drag up or down to travel along the rock, all the way above the surface, and sideways to turn. Pinch to zoom. Tap to feed the fish. Press and hold an animal or coral to open its card.
 
 ## A reef of your own
 
@@ -91,6 +91,8 @@ All tests need a finished build, and all but the last also [Playwright](https://
 ### Smooth scrolling
 
 The reef is prepared in pieces ahead of the camera. `src/scheduler.js` prepares up to four pieces per frame while the device keeps up and slows down to one piece every two frames when it does not. If the next part is not ready, the camera waits for it.
+
+Turning, zooming and the way above the surface belong to the free camera (`src/free-camera.js`), which takes over in the middle of a gesture. It draws one picture for the place it is heading to and keeps a second one of the whole reef underneath, so it can turn and zoom out without waiting. `tests/navigation.mjs` replays real gestures frame by frame in Node and checks speed, glide and that nothing stops on the way.
 
 Whether the device keeps up is judged against the display's refresh rate, which `src/life.js` estimates from the average of 24 frames. It must not come from the shortest frames: Safari on a 60 Hz iPhone reports uneven times of about 14 and 25 ms, which looks like 71 Hz with every third frame missed. The reef then slows down its preparation and lowers the resolution for no reason. To check a change here, feed the main loop uneven frame times, not only regular ones.
 

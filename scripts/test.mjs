@@ -55,6 +55,7 @@ export const TESTY = {
   'under-surface': T('web', 3, ['render']),
   'free-camera': T('web', 55, ['camera']),
   'camera-angles': T('web', 60, ['camera', 'render']),
+  navigation: T('utes', 12, ['camera']),
   picking: T('web', 17, ['camera']),
   'film-frame': T('web', 45, ['film']),
   'film-hard-cut': T('web', 194, ['film']),

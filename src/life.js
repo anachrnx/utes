@@ -772,15 +772,12 @@ addEventListener('pointerdown', (e) => {
   dr = {
     x: e.clientX,
     y: e.clientY,
-    a: kam.cx,
     b: kam.cy,
     m: 0,
-    px: e.clientX,
     py: e.clientY,
     t: performance.now(),
     od: e.timeStamp,
     lt: performance.now(),
-    vx: 0,
     vy: 0,
     cil: najdiPodPrstem(e.clientX, e.clientY),
   };
@@ -798,16 +795,13 @@ addEventListener('pointermove', (e) => {
     x = e.clientX - dr.x,
     y = e.clientY - dr.y,
     d = Math.max(4, n - dr.lt);
-  dr.vx = dr.vx * 0.6 + (0.4 * (e.clientX - dr.px)) / d;
   dr.vy = dr.vy * 0.6 + (0.4 * (e.clientY - dr.py)) / d;
-  dr.px = e.clientX;
   dr.py = e.clientY;
   dr.lt = n;
   dr.m = Math.max(dr.m, Math.hypot(x, y));
   if (dr.vola) return;
   if (dr.m > 12) {
-    const xx = Math.sign(x) * Math.max(0, Math.abs(x) - Math.max(20, Math.abs(y) * 0.4));
-    kam.cx = mez(-1, 1, dr.a - (xx / PL.w) * 2.2);
+    // do stran otáčí volná kamera (src/free-camera.js), tahle jezdí jen nahoru a dolů
     kam.cy = mez(DOLE, NAHORE, dr.b + (y / PL.h) * 2 * TGY * 74);
   }
 });
@@ -822,12 +816,7 @@ const pust = (e) => {
     else tukni(dr.x, dr.y) || krm(dr.x, dr.y);
   }
   else if (performance.now() - dr.lt < 70)
-    setr = [
-      Math.abs(dr.vx) < Math.abs(dr.vy) * 0.7 ? 0 : mez(-3, 3, ((-dr.vx * 1000) / PL.w) * 2.2),
-      mez(-150, 150, ((dr.vy * 1000) / PL.h) * 2 * TGY * 74),
-    ];
-  kam.cx = mez(-1, 1, kam.cx + setr[0] / 2.6);
-  setr[0] = 0;
+    setr = [0, mez(-150, 150, ((dr.vy * 1000) / PL.h) * 2 * TGY * 74)];
   dr = null;
 };
 addEventListener('pointerup', pust);
