@@ -50,6 +50,13 @@ const otevri = async (viewport, adresa = 'http://localhost:4173/?webgl#hra') => 
 const hotovo = async (p) => {
   await p.waitForFunction(() => window.__hra && !document.getElementById('nacitani'));
 };
+// klepnutí, po kterém se stránka načte znovu: adresa se mění dřív, než stará stránka zmizí, proto se pozná podle značky
+const nacte = async (p, f) => {
+  await p.evaluate(() => (window.__stara = 1));
+  await f();
+  await p.waitForFunction(() => !window.__stara);
+  await hotovo(p);
+};
 const stav = (p) => p.evaluate(() => __hra()),
   otevreno = (p) => p.evaluate(() => document.getElementById('pn').dataset.z == '0'),
   zalozka = (p) => p.evaluate(() => document.getElementById('pt').dataset.s);
@@ -202,26 +209,24 @@ const zkousky = {
       /^Útes \d/.test(t) && t.includes('localhost:4173') && t.includes('WebGL2') && t.includes('390×844'),
       t.split('\n')[0],
     );
-    await p.click('[data-misto=noc]');
-    await p.waitForFunction(() => location.hash == '#noc' && window.__hra);
-    await hotovo(p);
+    await nacte(p, () => p.click('[data-misto=noc]'));
     over('místo otevře ukázku', (await stav(p)).den == 60);
     await p.click('#pb');
     await p.click('#z_lab');
-    await p.locator('#d_vyk').check({ force: true });
-    await p.waitForSelector('#vykon-m');
-    await p.goBack();
-    await p.waitForFunction(() => window.__hra && !document.getElementById('vykon-m'));
-    await hotovo(p);
-    over('Zpět v prohlížeči vrátí stránku před měřením', p.url().endsWith('?webgl#noc'), p.url());
+    await nacte(p, () => p.locator('#d_vyk').check({ force: true }));
+    const mereni = await p.isVisible('#vykon-m');
+    await nacte(p, () => p.evaluate(() => history.back()));
+    over(
+      'Zpět v prohlížeči vrátí stránku před měřením',
+      mereni && !(await p.locator('#vykon-m').count()) && p.url().endsWith('?webgl#noc'),
+      p.url(),
+    );
     await p.click('#pb');
     await p.click('#z_lab');
     await p.selectOption('#d_kdo', 'kanic');
     await p.selectOption('#d_co', 'lov');
     await p.locator('#s_lab input[value=vektory]').check({ force: true });
-    await p.click('#d_scena');
-    await p.waitForFunction(() => location.hash.includes('lab=') && window.__hra);
-    await hotovo(p);
+    await nacte(p, () => p.click('#d_scena'));
     const h = await p.evaluate(() => decodeURIComponent(location.hash));
     over(
       'scéna se otevře v laboratoři i s menu',
@@ -243,9 +248,7 @@ const zkousky = {
     await p.click('#z_lab');
     await p.click('#d_smaz');
     over('první klepnutí jen varuje', (await p.evaluate(() => localStorage.getItem('utes'))) == '{"dny":7}');
-    await p.click('#d_smaz');
-    await p.waitForFunction(() => location.hash == '#hra' && window.__hra);
-    await hotovo(p);
+    await nacte(p, () => p.click('#d_smaz'));
     over('druhé smaže a začne první den', (await stav(p)).den < 1, (await stav(p)).den);
   },
 };
