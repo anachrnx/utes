@@ -202,7 +202,7 @@ function vzacNactiStav() {
 vzacNactiStav();
 
 function vzacZapisDoLogu(k, bod) {
-  const zaznam = { k, den: DNU, datum: denTed(), t: +TED(), bod: bod ? bod.map((x) => +x.toFixed(1)) : null };
+  const zaznam = { k, den: denUtesu(), datum: denTed(), t: +TED(), bod: bod ? bod.map((x) => +x.toFixed(1)) : null };
   VZAC_DENIK.push(zaznam);
   if (VZAC_DENIK.length > 60) VZAC_DENIK.shift();
   if (typeof ekoUdalost == 'function') ekoUdalost('vzacne', k, '', bod || [0, OKO ? OKO[1] : 0, 0], 1);
@@ -210,7 +210,7 @@ function vzacZapisDoLogu(k, bod) {
 
 function vzacZapisVideni(k) {
   const den = denCislo();
-  if (!VZAC_VIDENO[k]) VZAC_VIDENO[k] = { datum: denTed(), den: DNU };
+  if (!VZAC_VIDENO[k]) VZAC_VIDENO[k] = { datum: denTed(), den: denUtesu() };
   if (NAHLED) return;
   if (!ST.vzac || typeof ST.vzac != 'object') ST.vzac = { posl: {}, poslVse: -1e9, prvni: {} };
   if (!ST.vzac.posl || typeof ST.vzac.posl != 'object') ST.vzac.posl = {};

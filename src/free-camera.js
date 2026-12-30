@@ -611,6 +611,9 @@
     (e) => {
       const c = e.target;
       if (
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
         nadOverlay(e) ||
         jeFilm() ||
         jeTah() ||

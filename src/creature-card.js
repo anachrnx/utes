@@ -41,15 +41,15 @@ function creatureUsedNames(F) {
   if (typeof HOST != 'undefined' && HOST) add(HOST);
   return used;
 }
-function creaturePickName(F, key) {
+function creaturePickName(F, key, zakaz) {
   const used = creatureUsedNames(F),
     start = creatureHash(key) % CREATURE_NAMES.length;
   for (let i = 0; i < CREATURE_NAMES.length; i++) {
     const n = CREATURE_NAMES[(start + i) % CREATURE_NAMES.length];
-    if (!used.has(n)) return n;
+    if (!used.has(n) && !(zakaz && zakaz.has(n))) return n;
   }
   let j = 2;
-  while (used.has(`${CREATURE_NAMES[start]} ${j}`)) j++;
+  while (used.has(`${CREATURE_NAMES[start]} ${j}`) || (zakaz && zakaz.has(`${CREATURE_NAMES[start]} ${j}`))) j++;
   return `${CREATURE_NAMES[start]} ${j}`;
 }
 function creatureStareJmeno(jm, base, idx) {
@@ -121,8 +121,22 @@ function creaturePrepsatHistorii(stare, nove) {
   if (typeof ST != 'undefined' && ST && ST.ekoHistorie && ST.ekoHistorie !== EKO_HIST)
     prepsat(ST.ekoHistorie.u);
 }
+// Ryba, kterou dravec sežral, si jméno i deník bere s sebou. Její místo v hejnu časem zaujme jiná a ta dostane nové jméno,
+// jinak by v deníku živé ryby stálo, že byla ulovena.
+function creatureUhyn(F) {
+  const ryby = creatureStored();
+  if (!ryby || !F || !F.cardId) return;
+  const e = ryby[F.cardId];
+  ryby[F.cardId] = { rod: ((e && +e.rod) || 0) + 1 };
+}
+function creatureJmenaZDeniku() {
+  const s = new Set();
+  if (typeof EKO_HIST != 'undefined') for (const u of EKO_HIST.u) (s.add(u[2]), s.add(u[3]));
+  return s;
+}
 function creatureAssign(F, mela) {
   if (!F || typeof F != 'object') return '';
+  if (F.snedena && F.cardName) return F.cardName; // klíč už může patřit rybě, která přišla na její místo
   if (!F.cardId) {
     let key = '';
     if (F.had) key = 'murena:' + (Number.isFinite(F.i) ? F.i : 0);
@@ -156,10 +170,14 @@ function creatureAssign(F, mela) {
           !Array.isArray(ST.tvorove.ryby)
         );
   let e = ryby[F.cardId];
-  if (!e || typeof e != 'object' || Array.isArray(e)) {
+  if (e && +e.rod > 0 && !e.jmeno) {
+    e.jmeno = creaturePickName(F, F.cardId + '#' + e.rod, creatureJmenaZDeniku());
+    e.od = denUtesu();
+    e.odZnamy = true;
+  } else if (!e || typeof e != 'object' || Array.isArray(e)) {
     e = ryby[F.cardId] = { jmeno: creaturePickName(F, F.cardId) };
     if (!NAHLED && znala) {
-      e.od = DNU;
+      e.od = denUtesu();
       e.odZnamy = true;
     }
   } else {
@@ -253,6 +271,8 @@ const CREATURE_EVENT_ACTOR = {
   vzacne: 'vzacne',
   odpad: 'odpad',
   odpad_odstranen: 'odpad_odstranen',
+  hvezda: 'hvezda',
+  hvezda_pryc: 'hvezda_pryc',
 };
 const CREATURE_EVENT_TARGET = {
   krmeni: 'krmeni',
@@ -272,6 +292,8 @@ const CREATURE_EVENT_TARGET = {
   vzacne: 'vzacne',
   odpad: 'odpad',
   odpad_odstranen: 'odpad_odstranen',
+  hvezda: 'hvezda',
+  hvezda_pryc: 'hvezda_pryc',
 };
 function creatureDiary(x) {
   if (typeof ekoHistorie != 'function') return [];
@@ -299,7 +321,8 @@ function creatureDiary(x) {
     if (!key) key = 'other';
     const event = creatureText('card.event.' + key, 'card.event.other');
     const day = Math.max(0, Math.floor(+u[0] || 0));
-    out.push(tx('card.diary.line', { event, day }));
+    const radek = tx('card.diary.line', { event, day });
+    if (!out.includes(radek)) out.push(radek);
   }
   return out;
 }

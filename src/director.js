@@ -366,6 +366,7 @@ const REZISER = (() => {
       DNU,
       EKO: klon(EKO),
       EKV: {
+        ...EKV,
         r: new Float32Array(EKV.r),
         k: EKV.k,
         sp: new Float32Array(EKV.sp),
@@ -433,6 +434,7 @@ const REZISER = (() => {
     DNU = s.DNU;
     EKO = klon(s.EKO);
     EKV = {
+      ...s.EKV,
       r: new Float32Array(s.EKV.r),
       k: s.EKV.k,
       sp: new Float32Array(s.EKV.sp),
@@ -464,6 +466,7 @@ const REZISER = (() => {
     VOLA = s.VOLA;
     DOTEK = s.DOTEK;
     while (KOR.length > s.korDelka) KOR.pop();
+    KORUB = EKO.ub;
     rust();
     KUL = KOUL();
     RYBY.length = 0;
@@ -629,6 +632,7 @@ const REZISER = (() => {
     RYBY.length = 0;
     HEJNA.length = 0;
     MUR = null;
+    KORUB = 0;
     rust();
     KUL = KOUL();
     osazeni();

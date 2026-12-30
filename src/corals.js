@@ -106,6 +106,117 @@ const BARVY = {
     ],
   ],
 };
+// Druhá řada barev: polovina kolonií každého druhu má sytější odstín (modrá a tyrkysová větevníková, zářivě zelený
+// mozkovník…). Která řada to je, určuje zbytek čísla c.b, takže korál drží barvu celý život a mění ji až s výměnou.
+const BARVY_B = {
+  vetev: [
+    [
+      [0.08, 0.13, 0.32],
+      [0.14, 0.23, 0.5],
+      [0.58, 0.78, 1.0],
+    ],
+    [
+      [0.04, 0.23, 0.19],
+      [0.08, 0.38, 0.31],
+      [0.62, 0.98, 0.76],
+    ],
+    [
+      [0.27, 0.09, 0.36],
+      [0.42, 0.16, 0.53],
+      [0.92, 0.66, 1.0],
+    ],
+  ],
+  mozek: [
+    [
+      [0.045, 0.16, 0.05],
+      [0.2, 0.46, 0.11],
+      [0.3, 0.42, 0.14],
+    ],
+    [
+      [0.17, 0.04, 0.03],
+      [0.54, 0.17, 0.07],
+      [0.42, 0.2, 0.1],
+    ],
+    [
+      [0.11, 0.045, 0.18],
+      [0.2, 0.42, 0.25],
+      [0.26, 0.2, 0.32],
+    ],
+  ],
+  talir: [
+    [
+      [0.44, 0.17, 0.03],
+      [0.58, 0.27, 0.05],
+      [0.95, 0.76, 0.42],
+    ],
+    [
+      [0.04, 0.2, 0.19],
+      [0.09, 0.33, 0.31],
+      [0.58, 0.92, 0.84],
+    ],
+    [
+      [0.38, 0.08, 0.2],
+      [0.52, 0.15, 0.3],
+      [0.96, 0.66, 0.82],
+    ],
+  ],
+  houba: [
+    [
+      [0.58, 0.15, 0.03],
+      [0.74, 0.25, 0.05],
+      [0.84, 0.4, 0.14],
+    ],
+    [
+      [0.15, 0.1, 0.38],
+      [0.25, 0.18, 0.52],
+      [0.42, 0.32, 0.68],
+    ],
+  ],
+  klobouk: [
+    [
+      [0.14, 0.1, 0.05],
+      [0.5, 0.39, 0.18],
+      [0.82, 0.76, 0.5],
+    ],
+    [
+      [0.045, 0.11, 0.08],
+      [0.16, 0.4, 0.26],
+      [0.5, 0.84, 0.6],
+    ],
+    [
+      [0.09, 0.05, 0.13],
+      [0.32, 0.21, 0.46],
+      [0.7, 0.57, 0.86],
+    ],
+  ],
+  vejir: [
+    [
+      [0.42, 0.03, 0.12],
+      [0.58, 0.07, 0.21],
+      [0.72, 0.18, 0.35],
+    ],
+    [
+      [0.62, 0.38, 0.03],
+      [0.78, 0.52, 0.08],
+      [0.86, 0.64, 0.2],
+    ],
+    [
+      [0.19, 0.06, 0.4],
+      [0.33, 0.12, 0.56],
+      [0.52, 0.26, 0.72],
+    ],
+  ],
+};
+// barva jedné kolonie: řada podle zbytku čísla b a k tomu o kousek jiný jas, aby dvě vedle sebe nebyly stejné
+const barvaKoralu = (jm, b) => {
+  const A = BARVY[jm],
+    x = b * A.length,
+    i = Math.min(A.length - 1, Math.floor(x)),
+    z = x - i,
+    q = BARVY_B[jm] && z >= 0.5 ? BARVY_B[jm][i] : A[i],
+    j = 0.88 + 0.24 * ((z * 7.3) % 1);
+  return [q[0].map((v) => v * j), q[1].map((v) => v * j), q[2]];
+};
 const FLUO = {
     vetev: [0.12, 0.75, 0.3],
     mozek: [0.1, 1.1, 0.32],
@@ -152,12 +263,26 @@ const OBM = 9,
     c.den = 200 + (((c.i * 29) % n) + m * n) * OBM;
     c.b = (c.b0 + 0.37 * (m + 1)) % 1;
   };
+// Kolik dní růstu korálům ubral slabý útes (EKO.ub). Mladý korál zaostane v růstu, dlouho slabý útes se i trochu zmenší;
+// zdravý útes ztrátu zase dožene.
+// Jak je skála zarostlá: na začátku holý světlý vápenec, během měsíců ji potáhnou růžové řasy a po půl roce pestré
+// povlaky hub a korálů. Slabý útes zarůstá pomaleji. 0.42 je šedesátidenní zdravý útes.
+const vekSkaly = () => (1 - Math.exp(-Math.max(0, DNU) / 110)) * (0.55 + 0.45 * smooth01((EKV.k - 0.35) / 0.4));
+let KORUB = 0,
+  rustDen = -1; // pro který věk útesu platí spočítané velikosti
+const KORUB_MAX = 40;
 function rust() {
+  rustDen = DNU;
   for (const c of KOR) {
     obmena(c);
-    const v = DNU - c.den;
+    if (c.barB !== c.b && BARVY[c.jm]) {
+      c.barB = c.b;
+      c.bar = barvaKoralu(c.jm, c.b);
+    }
+    const stari = DNU - c.den,
+      v = stari < 0 ? stari : Math.max(stari * 0.3, stari - KORUB);
     c.v = v < 0 ? 0 : c.hl ? 0.7 + 0.3 * smooth01(DNU / 24) : 0.34 + 0.66 * (1 - Math.exp(-v / 7));
-    if (c.v) c.v *= 1 + 0.26 * (1 - Math.exp(-Math.max(0, v - 25) / 130));
+    if (c.v) c.v *= (1 + 0.26 * (1 - Math.exp(-Math.max(0, v - 25) / 130))) * (1 - 0.14 * (KORUB / KORUB_MAX) ** 2);
     const k = c.k * c.v,
       y = c.u,
       q = Math.abs(y[1]) < 0.95 ? norm(cross([0, 1, 0], y)) : [1, 0, 0],
@@ -208,7 +333,14 @@ const BK = [
   [0.72, 1.15, 0.75],
   [1.15, 0.78, 1.05],
   [1.1, 0.95, 0.7],
+  // druhá řada: modrý, tyrkysový, fialový a oranžový
+  [0.6, 0.86, 1.4],
+  [0.55, 1.2, 1.12],
+  [1.0, 0.68, 1.42],
+  [1.34, 0.76, 0.5],
 ];
+// skenovaný korál má barvu v obrázku, kolonie se liší jen odstínem, kterým se násobí
+const odstinSkenu = (c) => (c.hl ? BK[0] : BK[Math.floor(c.b * 4) + ((c.b * 4) % 1 >= 0.5 ? 4 : 0)]);
 const POLY = { mozek: [1.25, 0.44], talir: [1.35, 0.34], vetev: [1.75, 0.24], vejir: [2.0, 0.22] };
 const CELE = { k: null, u: null, nc: false };
 const bled = (c) => {
@@ -249,7 +381,7 @@ function koraly(s, jz = EKV.jz) {
         uSh: 0,
         uHli: hliC(c),
         uBle: bled(c),
-        uC1: c.hl ? BK[0] : BK[Math.floor(c.b * 4)],
+        uC1: odstinSkenu(c),
         uPat: c.hl ? 0 : 1,
         ...lomy(c, jz),
       });
@@ -261,8 +393,7 @@ function koraly(s, jz = EKV.jz) {
         un({ ...s, uDet: T_DET });
         b = 't';
       }
-      const q = BARVY[c.jm],
-        a = q[Math.floor(c.b * q.length)],
+      const a = c.bar,
         t = TV[c.jm];
       un({
         uM: c.M,

@@ -88,7 +88,7 @@ function planktonKrok(dt) {
     // ryba, která propluje rojem, ho rozežene
     for (const F of ryb) {
       if (daleko(r.c, F.p, r.R + 8)) continue;
-      const d = Math.hypot(...r.c.map((v, j) => v - F.p[j]));
+      const d = vzdal(r.c, F.p);
       if (d < r.R + 8)
         for (const k of r.K) {
           const q = rojP(r, k).map((v, j) => v - F.p[j]),
@@ -154,12 +154,12 @@ function korist(F) {
   let b = null,
     bd = 11;
   ROJE.forEach((r, i) => {
-    if (!r.c || !rojJe(r, i) || Math.hypot(...r.c.map((v, j) => v - F.p[j])) > r.R + 11) return;
+    if (!r.c || !rojJe(r, i) || vzdal(r.c, F.p) > r.R + 11) return;
     for (let n = 0; n < 6; n++) {
       const k = r.K[(rn() * r.K.length) | 0];
       if (k.s > 0) continue;
       const p = rojP(r, k),
-        d = Math.hypot(...p.map((v, j) => v - F.p[j])),
+        d = vzdal(p, F.p),
         c = dot(norm(p.map((v, j) => v - F.p[j])), F.f);
       if (c > 0.2 && d < bd) {
         bd = d;
@@ -179,7 +179,7 @@ function korist(F) {
 const rojU = (p) => {
   let b = 0;
   ROJE.forEach((r, i) => {
-    if (r.c && rojJe(r, i)) b = Math.max(b, 1 - Math.hypot(...r.c.map((v, j) => v - p[j])) / 18);
+    if (r.c && rojJe(r, i)) b = Math.max(b, 1 - vzdal(r.c, p) / 18);
   });
   return b;
 };
