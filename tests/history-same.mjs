@@ -18,7 +18,8 @@ const KOD = (zaznam, semeno) => `
   // osm set dní s péčí, čtyři vzorky denně a plný deník událostí
   EKO=EKO0();EKO_HIST.t=0;EKO_HIST.v=[];EKO_HIST.u=[];
   for(let i=0;i<3200;i++){EKO.pe=1;EKO.s=Math.max(EKO.s,.7);ekoKrok(EKO,{sv:.8,bour:0,klaun:true,den:i/4},.25);EKO_HIST.t+=.25;ekoHistorieVzorek()}
-  for(let i=0;i<200;i++)ekoUdalost('okusovani',RYBY[i%RYBY.length],'',RYBY[i%RYBY.length].p,.22);
+  // běžné věci (pastva) deník slučuje na jednu za den a zvíře, zaplní ho jen ty zajímavé
+  for(let i=0;i<200;i++)ekoUdalost('uloveni',RYBY[i%RYBY.length],'',RYBY[i%RYBY.length].p,.9);
   const plna={v:EKO_HIST.v.length,u:EKO_HIST.u.length},zac=JSON.stringify(RYBY.map(F=>F.p));
   let udalosti=0,vzorku=0;
   const ud=ekoUdalost,vz=ekoHistorieVzorek;
