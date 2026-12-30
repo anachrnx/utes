@@ -67,10 +67,51 @@ const jadro = () => {
 };
 
 // sin, exp a podobné se zaokrouhlí jako v prohlížeči se #semeno= (src/random.js), jinak by tam stejné semeno dalo jiný příběh
-const MATH = Object.create(null, Object.getOwnPropertyDescriptors(Math));
-for (const f of ['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'exp', 'expm1', 'log', 'log2', 'log10', 'pow', 'hypot', 'cbrt', 'sinh', 'cosh', 'tanh']) {
-  const puvodni = Math[f];
-  MATH[f] = (a, b, ...c) => Math.fround(b === undefined ? puvodni(a) : puvodni(a, b, ...c));
+// Je to obyčejný objekt a funkce mají pevný počet argumentů schválně: na slovníkovém (Object.create(null, …)) a s ...c běží život útesu o třetinu déle.
+const MATH = {};
+for (const k of Object.getOwnPropertyNames(Math)) MATH[k] = Math[k];
+for (const f of ['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'exp', 'expm1', 'log', 'log2', 'log10', 'cbrt', 'sinh', 'cosh', 'tanh'])
+  MATH[f] = new Function('puvodni', 'fround', 'return (a) => fround(puvodni(a))')(Math[f], Math.fround); // každá zvlášť, ať je V8 vloží
+for (const f of ['atan2', 'pow']) MATH[f] = new Function('puvodni', 'fround', 'return (a, b) => fround(puvodni(a, b))')(Math[f], Math.fround);
+{
+  // hypot z V8 si na každé volání zakládá pole. Tady je tentýž výpočet (měřítko největším členem, Kahanův součet) bez něj;
+  // kdyby ho jiná verze Node počítala jinak, pozná se to na vzorku a zůstane původní
+  const { hypot, fround, abs, sqrt } = Math,
+    tri = (a, b, c) => {
+      a = abs(a);
+      b = abs(b);
+      c = abs(c);
+      const m = a > b ? (a > c ? a : c) : b > c ? b : c;
+      if (!(m > 0 && m < Infinity)) return hypot(a, b, c);
+      a /= m;
+      b /= m;
+      c /= m;
+      const s = a * a,
+        x = b * b,
+        t = s + x;
+      return sqrt(t + (c * c - (t - s - x))) * m;
+    },
+    dva = (a, b) => {
+      a = abs(a);
+      b = abs(b);
+      const m = a > b ? a : b;
+      if (!(m > 0 && m < Infinity)) return hypot(a, b);
+      a /= m;
+      b /= m;
+      return sqrt(a * a + b * b) * m;
+    };
+  let stejne = true;
+  for (let i = 1, n = 7; i < 3000 && stejne; i++) {
+    const r = () => ((n = (n * 16807) % 2147483647) / 2147483647 - 0.5) * 10 ** ((i % 9) - 4),
+      [a, b, c] = [r(), r(), i % 3 ? r() : 0];
+    stejne = tri(a, b, c) === hypot(a, b, c) && dva(a, b) === hypot(a, b);
+  }
+  MATH.hypot = function (a, b, c) {
+    const n = arguments.length;
+    if (stejne && n == 3) return fround(tri(a, b, c));
+    if (stejne && n == 2) return fround(dva(a, b));
+    return fround(hypot(...arguments));
+  };
 }
 // Ovládání: ovladani: [šířka, výška] dá útesu displej, skutečné posluchače událostí a hodiny, které posouvá jen vložený kód.
 // POSLI(typ, {...}) pošle událost stejnou cestou jako prohlížeč, HODINY.krok(ms) posune čas i časovače.
@@ -112,6 +153,14 @@ const ovladaci = ([w, h]) => {
     };
   return okno;
 };
+// Jedna funkce místo vm: globály jsou její parametry a kód běží stejně rychle jako v prohlížeči. Všechen stav útesu vzniká až jejím zavoláním,
+// takže se tatáž dá použít pro další útes se stejným vloženým kódem (jiné semeno, jiná adresa): V8 ji už má zahřátou a útes se rozběhne mnohem dřív.
+let prelozeno = null;
+const preloz = (globaly, kod) => {
+  const klic = globaly + '\n' + kod;
+  if (prelozeno?.klic != klic) prelozeno = { klic, f: new Function(...globaly, kod) };
+  return prelozeno.f;
+};
 // adresa je část za #, kod se vloží na konec útesu a vidí všechno uvnitř; co přiřadí do window.VEN, to se vrátí
 export async function spustUtes(adresa, kod, { semeno = 1, html = HTML, ovladani = null, okno: navic = {} } = {}) {
   const zdroj = html ? null : await (zeZdroju ||= nactiZdroje()),
@@ -132,7 +181,7 @@ export async function spustUtes(adresa, kod, { semeno = 1, html = HTML, ovladani
       return D0;
     }
   };
-  const math = Object.create(null, Object.getOwnPropertyDescriptors(MATH));
+  const math = { ...MATH };
   math.random = () => (nahoda = (nahoda * 16807) % 2147483647) / 2147483647;
   const g = jadro(),
     platno = () =>
@@ -190,30 +239,54 @@ export async function spustUtes(adresa, kod, { semeno = 1, html = HTML, ovladani
     }),
   };
   okno.window = okno.self = okno;
-  // jedna funkce místo vm: globály jsou její parametry a kód běží stejně rychle jako v prohlížeči
-  new Function(...Object.keys(okno), skripty.join('\n'))(...Object.values(okno));
+  preloz(Object.keys(okno), skripty.join('\n'))(...Object.values(okno));
   await cekej;
   return okno.VEN;
 }
 
 // totéž ve vlastním vlákně: útesy na sobě nezávisejí, takže jich běží několik najednou.
 // Kolik, řekne scripts/test.mjs v LIVE_REEF_WORKERS, aby se vlákna nenásobila s počtem souběžných testů; samostatný test jich smí mít čtyři
+// Vlákno po útesu nekončí a vezme další, nejradši se stejným kódem (viz preloz). Nečinné test na konci nedrží.
 const NARAZ = Math.max(1, +process.env.LIVE_REEF_WORKERS || Math.min(4, os.availableParallelism() - 1)),
-  fronta = [];
-let bezicich = 0;
+  fronta = [],
+  vlakna = [];
 const dalsi = () => {
-  if (bezicich >= NARAZ || !fronta.length) return;
-  const { uloha, ok, ne } = fronta.shift();
-  bezicich++;
-  let hotovo = false;
-  const w = new Worker(new URL(import.meta.url), { workerData: { utes: uloha } });
-  w.once('message', (v) => ((hotovo = true), ok(v), w.terminate()));
-  w.once('error', ne);
-  w.once('exit', () => {
-    if (!hotovo) ne(Error('útes skončil bez výsledku'));
-    bezicich--;
+  while (fronta.length) {
+    let v = vlakna.find((v) => !v.uloha && fronta.some((u) => u.uloha[1] == v.kod)) || vlakna.find((v) => !v.uloha);
+    if (!v) {
+      if (vlakna.length >= NARAZ) return;
+      vlakna.push((v = noveVlakno()));
+    }
+    const i = Math.max(0, fronta.findIndex((u) => u.uloha[1] == v.kod));
+    [v.uloha] = fronta.splice(i, 1);
+    v.kod = v.uloha.uloha[1];
+    v.w.ref();
+    v.w.postMessage(v.uloha.uloha);
+  }
+};
+const noveVlakno = () => {
+  const v = { w: new Worker(new URL(import.meta.url), { workerData: { utes: true } }) },
+    konec = (jak, co) => {
+      const u = v.uloha;
+      v.uloha = null;
+      v.w.unref();
+      u?.[jak](co);
+    },
+    pryc = (e) => {
+      const i = vlakna.indexOf(v);
+      if (i >= 0) vlakna.splice(i, 1);
+      konec('ne', e);
+      dalsi();
+    };
+  v.w.on('message', ({ ven, chyba }) => {
+    // po chybě mohl útes zůstat napůl, další dostane čisté vlákno
+    if (chyba) return pryc(chyba), v.w.terminate();
+    konec('ok', ven);
     dalsi();
   });
+  v.w.on('error', pryc);
+  v.w.on('exit', () => pryc(Error('útes skončil bez výsledku')));
+  return v;
 };
 export const spustVedle = (...uloha) =>
   new Promise((ok, ne) => {
@@ -221,4 +294,11 @@ export const spustVedle = (...uloha) =>
     fronta.push({ uloha, ok, ne });
     dalsi();
   });
-if (!isMainThread && workerData?.utes) parentPort.postMessage(await spustUtes(...workerData.utes));
+if (!isMainThread && workerData?.utes)
+  parentPort.on('message', async (uloha) => {
+    try {
+      parentPort.postMessage({ ven: await spustUtes(...uloha) });
+    } catch (chyba) {
+      parentPort.postMessage({ chyba });
+    }
+  });

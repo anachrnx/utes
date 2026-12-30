@@ -86,7 +86,13 @@ npm run test:pipelines              # no WebGPU pipeline is created and no draw 
 npm run test:ecosystem              # balance of the species and needs of the animals, a finished build and Node are enough
 ```
 
-All tests need a finished build, and all but the last also [Playwright](https://playwright.dev/) with Chrome.
+Run alone like this, a test needs a finished build, and all but the last also [Playwright](https://playwright.dev/) with Chrome. Usually there is no need to pick them by hand:
+
+```bash
+npm test                 # the tests of what you changed; builds by itself and skips what already passed on the same files
+npm test -- --list       # only says what would run, why and for how long
+npm run test:full        # everything again, before a release
+```
 
 ### Smooth scrolling
 

@@ -1,12 +1,13 @@
 // Ověří kartu tvora v reálném prohlížeči: dlouhé stisky na viditelné tvory, gesta, deník a jména v #hra,
 // staré uložení bez nových dat, anglickou stránku a umístění na širokém rozložení. node tests/creature-card.mjs (po npm run build)
-// Potřebuje Playwright s Chromem a sestavený utes-web.html.
-import { chromium } from './browser-pool.mjs';
+// Potřebuje Playwright s Chromem a sestavený utes-web.html. Jednotlivé případy (--jen=, --dil=, --vypis) popisuje tests/pripady.mjs
+import { chromium, bezKresleni, odlehci, PREP_SW } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { PREP } from './compare-renderers.mjs';
+import { spustPripady, vyberPripady } from './pripady.mjs';
 
 const HTML = path.join(path.dirname(fileURLToPath(import.meta.url)), '../utes-web.html');
 
@@ -231,47 +232,21 @@ window.__cardTest = {
 };
 `;
 
-const html = fs
-  .readFileSync(HTML, 'utf8')
-  .replace('PEC = 4096', 'PEC = 256')
-  .replace('requestAnimationFrame(smycka)})</script>', HELPER + ';requestAnimationFrame(smycka)})</script>');
-if (!html.includes('window.__cardTest')) throw Error('sestavení se změnilo: chybí konec smyčky');
-const srv = http.createServer((q, r) => {
-  const u = q.url.split('?')[0];
-  if (u == '/stav' || u == '/zije') {
-    r.setHeader('content-type', 'application/json');
-    r.end('{}');
-    return;
-  }
-  if (u != '/' && u != '/index.html') {
-    r.statusCode = 404;
-    r.end();
-    return;
-  }
-  r.setHeader('content-type', 'text/html; charset=utf-8');
-  r.end(html);
-});
-await new Promise((r) => srv.listen(0, r));
-const URL_ = `http://localhost:${srv.address().port}`;
-
-let chyb = 0;
-const over = (jm, ok, co = '') => {
-  console.log(`${ok ? 'ok   ' : 'CHYBA'} ${jm}${co === '' ? '' : ': ' + co}`);
-  if (!ok) chyb++;
-};
+const SNIMKY = process.env.CARD_SHOTS; // složka na snímky karty pro ruční kontrolu
+let b, URL_;
 const DEN = 'cas=2026-12-26T11:30:00&mraky=0';
 const NOC = 'cas=2027-01-07T23:30:00&mraky=0';
 
-const b = await chromium.launch({ args: PREP });
 const stranka = async (kontext, adresa) => {
   const p = await kontext.newPage(),
     ch = [];
-  p.setDefaultTimeout(120000);
+  p.setDefaultTimeout(110000);
+  if (PREP === PREP_SW && !SNIMKY) await bezKresleni(p); // procesorem se útes kreslí minuty
   p.on('pageerror', (e) => ch.push(e.message));
   p.on('console', (m) => {
     if (m.type() == 'error' && !/404/.test(m.text())) ch.push(m.text().slice(0, 300));
   });
-  await p.goto(URL_ + adresa);
+  await p.goto(URL_ + adresa + (SNIMKY ? '' : '&mer=.2'));
   await p.waitForFunction(() => window.__cardTest && window.__cardTest.targets().length > 0);
   return { p, ch };
 };
@@ -289,7 +264,8 @@ const zavri = async (p) => {
     return !e || e.hidden;
   });
 };
-const vyber = async (p, pouzite = new Set(), zvirata = true) => {
+// posun: kolikátý nepoužitý tvor to má být; stránky vedle sebe tak nezkoušejí všechny toho prvního
+const vyber = async (p, pouzite = new Set(), zvirata = true, posun = 0) => {
   const ts = await p.evaluate(() => __cardTest.targets());
   const podle = (t) => `${t.kind}:${t.id}:${t.n}`;
   let S = ts.filter((t) => (zvirata ? t.kind == 'zvire' : true));
@@ -297,14 +273,76 @@ const vyber = async (p, pouzite = new Set(), zvirata = true) => {
   const velke = S.filter((t) => !t.hejno);
   if (velke.length) S = velke;
   const volne = S.filter((t) => !pouzite.has(podle(t)));
-  return (volne.length ? volne : S)[0] || null;
+  const V = volne.length ? volne : S;
+  return V[posun % V.length] || null;
 };
 
-try {
-  // 1. Dlouhé stisky, sledování tvora nad kartou, jména, věty, pruhy a náznak posouvání
-  {
-    const c = await b.newContext({ locale: 'cs-CZ', viewport: { width: 430, height: 620 }, reducedMotion: 'reduce' });
-    const { p, ch } = await stranka(c, `/?webgl#${DEN}&dni=60&panel=1`);
+// zapíše tvorovi s otevřenou kartou událost a počká, až ji karta ukáže
+const zapisDoDeniku = async (p) => {
+  const pred = await p.evaluate(() => __cardTest.state().diary.join());
+  await p.evaluate(() => __cardTest.eventForTarget('okusovani'));
+  await p.waitForFunction((x) => __cardTest.state().diary.join() != x, pred, { polling: 50, timeout: 10000 }).catch(() => {});
+};
+
+// i-tý z dvaceti dlouhých stisků: jestli otevřel správnou kartu a kde je tvor po třech vteřinách sledování
+const jedenStisk = async (p, i, pouzite) => {
+  const v = { i, trefa: false, kde: '' };
+  // prvních šest z výchozího místa, dál střídavě o kus níž a výš, ať se vystřídá víc tvorů
+  let t = await vyber(p, pouzite, true, i);
+  if (!t || i >= 6) {
+    await p.evaluate((d) => dispatchEvent(new WheelEvent('wheel', { deltaY: d })), i % 2 ? 90 : -90);
+    await p.waitForTimeout(260);
+  }
+  // svět stojí jen od výběru po otevření karty, sledování tvora pak běží naživo
+  await p.evaluate(() => __cardTest.stop(true));
+  t = await vyber(p, pouzite, true, i);
+  if (!t) {
+    await p.evaluate(() => __cardTest.stop(false));
+    v.selhani = `${i}: žádný viditelný tvor`;
+    return v;
+  }
+  pouzite.add(`${t.kind}:${t.id}:${t.n}`);
+  await dlouhy(p, t);
+  const s = await p.evaluate(() => __cardTest.state());
+  await p.evaluate(() => __cardTest.stop(false));
+  v.trefa = s.visible && s.id === t.id;
+  v.selhani = `${i}: cíl ${t.kind} ${t.id} na ${t.x},${t.y} -> ${s.visible ? 'karta ' + s.id : 'zavřeno'}`;
+  if (s.visible) {
+    v.karta = s;
+    await p.waitForTimeout(3000);
+    const f = await p.evaluate(() => __cardTest.follow());
+    // tvora mezitím mohl někdo ulovit nebo odplaval pryč, pak není co sledovat a počítá se jako limit
+    v.kde = f && f.above ? 'nad' : f && (f.atLimit || f.gone) ? 'limit' : 'jinde';
+    v.sledovani = `${i}: ${t.kind} ${t.id} pryč=${f && f.gone} y=${f && f.y ? f.y.toFixed(0) : '?'} top=${f ? f.cardTop.toFixed(0) : '?'} cy=${f ? f.kamCy.toFixed(1) : '?'}`;
+    await zavri(p);
+  }
+  await p.waitForTimeout(120);
+  return v;
+};
+
+// případ dostane otevri(nastavení, adresa, příprava) = nová stránka ve vlastním kontextu; všechny se po něm zavřou, i když selže
+const pripad = (jm, s, telo) => ({
+  jm,
+  s,
+  async beh(over) {
+    const okna = [];
+    try {
+      await telo(over, async (o, adresa, priprav) => {
+        const c = await b.newContext({ locale: 'cs-CZ', viewport: { width: 430, height: 620 }, reducedMotion: 'reduce', ...o });
+        okna.push(c);
+        if (priprav) await c.addInitScript(priprav);
+        return stranka(c, adresa);
+      });
+    } finally {
+      for (const c of okna) await c.close();
+    }
+  },
+});
+
+const PRIPADY = [
+  // Dlouhé stisky, sledování tvora nad kartou, jména, věty, pruhy a náznak posouvání
+  pripad('dvacet dlouhých stisků', 25, async (over, otevri) => {
+    const { p, ch } = await otevri({}, `/?webgl#${DEN}&dni=60&panel=1`);
     const jmena = await p.evaluate(() => __cardTest.namesInfo());
     over(
       'živé ryby mají krátká jména bez opakování',
@@ -320,49 +358,28 @@ try {
     // na iPhonu Duo je dokument větší než okno; bez toho ho gesto v Safari zmenší a kolem útesu zůstanou pruhy
     const vp = await p.evaluate(() => document.querySelector('meta[name=viewport]').content);
     over('stránku nejde zmenšit pod její velikost', /minimum-scale=1(,|$)/.test(vp), vp);
-    let trefy = 0,
-      nad = 0,
-      limitu = 0,
-      jinde = 0;
-    const pouzite = new Set(),
-      selhani = [],
-      sledovani = [];
-    let prvni = null;
-    for (let i = 0; i < 20; i++) {
-      let t = await vyber(p, pouzite, true);
-      if (!t || pouzite.size >= 6) {
-        await p.evaluate((d) => dispatchEvent(new WheelEvent('wheel', { deltaY: d })), i % 2 ? 90 : -90);
-        await p.waitForTimeout(260);
-      }
-      // svět stojí jen od výběru po otevření karty, sledování tvora pak běží naživo
-      await p.evaluate(() => __cardTest.stop(true));
-      t = await vyber(p, pouzite, true);
-      if (!t) {
-        await p.evaluate(() => __cardTest.stop(false));
-        selhani.push(`${i}: žádný viditelný tvor`);
-        continue;
-      }
-      pouzite.add(`${t.kind}:${t.id}:${t.n}`);
-      await dlouhy(p, t);
-      const s = await p.evaluate(() => __cardTest.state());
-      await p.evaluate(() => __cardTest.stop(false));
-      if (s.visible && s.id === t.id) trefy++;
-      else selhani.push(`${i}: cíl ${t.kind} ${t.id} na ${t.x},${t.y} -> ${s.visible ? 'karta ' + s.id : 'zavřeno'}`);
-      if (s.visible) {
-        if (!prvni) prvni = s;
-        await p.waitForTimeout(3000);
-        const f = await p.evaluate(() => __cardTest.follow());
-        if (f && f.above) nad++;
-        else if (f && f.atLimit) limitu++;
-        else if (f && f.gone) limitu++; // tvora mezitím někdo ulovil nebo odplaval pryč, není co sledovat
-        else {
-          jinde++;
-          sledovani.push(`${i}: ${t.kind} ${t.id} pryč=${f && f.gone} y=${f && f.y ? f.y.toFixed(0) : '?'} top=${f ? f.cardTop.toFixed(0) : '?'} cy=${f ? f.kamCy.toFixed(1) : '?'}`);
-        }
-        await zavri(p);
-      }
-      await p.waitForTimeout(120);
-    }
+    // 20 stisků na pěti stránkách vedle sebe (bez grafické karty jen na dvou, víc by se jich nenačetlo), počítají se dohromady. Pořadí i míchání tvorů i sjezdy kamery jsou stejné jako na jedné
+    const STRANEK = PREP === PREP_SW ? 2 : 5,
+      STISKU = 20;
+    const stranky = [{ p, ch }, ...(await Promise.all(Array.from({ length: STRANEK - 1 }, () => otevri({}, `/?webgl#${DEN}&dni=60&panel=1`))))];
+    const stisky = await Promise.all(
+      stranky.map(async ({ p }, k) => {
+        const pouzite = new Set(),
+          out = [];
+        for (let i = k; i < STISKU; i += STRANEK) out.push(await jedenStisk(p, i, pouzite));
+        return out;
+      }),
+    );
+    const V = stisky.flat().sort((a, b) => a.i - b.i),
+      kolik = (co) => V.filter((v) => v.kde == co).length,
+      trefy = V.filter((v) => v.trefa).length,
+      nad = kolik('nad'),
+      limitu = kolik('limit'),
+      jinde = kolik('jinde'),
+      selhani = V.filter((v) => !v.trefa).map((v) => v.selhani),
+      sledovani = V.filter((v) => v.kde == 'jinde').map((v) => v.sledovani),
+      prvni = V.find((v) => v.karta)?.karta;
+    over('stisků bylo přesně 20', V.length == STISKU, V.length);
     over('20 dlouhých stisků otevře správnou kartu aspoň 18krát', trefy >= 18, `${trefy}/20${selhani.length ? ', ' + selhani.slice(0, 4).join(' | ') : ''}`);
     over(
       '3 s po otevření je tvor nad horní hranou karty aspoň 18krát (mimo limit kamery)',
@@ -394,14 +411,12 @@ try {
         prvni.scroll ? `obsah ${prvni.scroll.sh}px, okno ${prvni.scroll.ch}px, fade ${prvni.scroll.vic}` : 'bez posouvání',
       );
     } else over('karta na telefonu je nejvýš v polovině výšky a celá v okně', false, 'žádný cíl');
-    over('bez chyb stránky při dlouhých stiscích', !ch.length, ch.slice(0, 3).join(' | '));
-    await c.close();
-  }
-
-  // 2. Tažení, klepnutí a dlouhý stisk se nepletou; prázdná voda nic nedělá
-  {
-    const c = await b.newContext({ locale: 'cs-CZ', viewport: { width: 430, height: 620 }, reducedMotion: 'reduce' });
-    const { p, ch } = await stranka(c, `/?webgl#${DEN}&dni=60&panel=1`);
+    const chS = stranky.flatMap((x) => x.ch);
+    over('bez chyb stránky při dlouhých stiscích', !chS.length, chS.slice(0, 3).join(' | '));
+  }),
+  // Klepnutí, tažení a Enter na plátně se nepletou s dlouhým stiskem
+  pripad('klepnutí, tažení a klávesnice', 6, async (over, otevri) => {
+    const { p, ch } = await otevri({}, `/?webgl#${DEN}&dni=60&panel=1`);
     let t = await vyber(p, new Set(), true);
     await p.evaluate(() => __cardTest.clearFood());
     const pred = await p.evaluate(() => __cardTest.state());
@@ -434,6 +449,30 @@ try {
       `karta ${poDragu.hidden ? 'zavřená' : 'otevřená'}, kam ${predD.kam.map((x) => x.toFixed(2)).join(',')} → ${poDragu.kam.map((x) => x.toFixed(2)).join(',')}`,
     );
 
+    // klávesnice: Enter uprostřed obrazu otevře kartu a Esc vrátí fokus na plátno
+    // před rybu uprostřed může vplout jiná, proto až tři pokusy
+    let stred, poKl;
+    for (let k = 0; k < 3; k++) {
+      stred = await p.evaluate(() => __cardTest.placeFishCenter());
+      await p.waitForTimeout(30);
+      await p.evaluate(() => __cardTest.focusCanvas());
+      await p.keyboard.press('Enter');
+      await p.waitForTimeout(100);
+      poKl = await p.evaluate(() => __cardTest.state());
+      if (!poKl.visible || poKl.id === stred.id || k == 2) break;
+      await p.keyboard.press('Escape');
+      await p.waitForTimeout(80);
+    }
+    over('Enter na plátně otevře kartu tvora uprostřed', poKl.visible && poKl.id === stred.id && poKl.inCard, `${poKl.visible ? poKl.id : 'zavřeno'}, fokus ${poKl.active}`);
+    await p.keyboard.press('Escape');
+    await p.waitForTimeout(80);
+    const poEsc = await p.evaluate(() => __cardTest.state());
+    over('Esc zavře kartu a vrátí fokus na plátno', poEsc.hidden && poEsc.active === 'c', `fokus ${poEsc.active}`);
+    over('bez chyb stránky při gestech', !ch.length, ch.slice(0, 3).join(' | '));
+  }),
+  // Dlouhý stisk na tvora a do volné vody, v původní i volné kameře
+  pripad('dlouhý stisk a prázdná voda', 12, async (over, otevri) => {
+    const { p, ch } = await otevri({}, `/?webgl#${DEN}&dni=60&panel=1`);
     // dlouhý stisk na tvora otevře jeho kartu, na volné vodě nic neudělá; ani když se obraz při držení zasekne
     const stisky = async (kde) => {
       await p.evaluate(() => __cardTest.stop(true));
@@ -476,34 +515,11 @@ try {
     await stisky('volná kamera');
     await p.locator('#volna-kamera button').click();
     await p.locator('#volna-kamera').waitFor({ state: 'hidden' });
-
-    // klávesnice: Enter uprostřed obrazu otevře kartu a Esc vrátí fokus na plátno
-    // před rybu uprostřed může vplout jiná, proto až tři pokusy
-    let stred, poKl;
-    for (let k = 0; k < 3; k++) {
-      stred = await p.evaluate(() => __cardTest.placeFishCenter());
-      await p.waitForTimeout(30);
-      await p.evaluate(() => __cardTest.focusCanvas());
-      await p.keyboard.press('Enter');
-      await p.waitForTimeout(100);
-      poKl = await p.evaluate(() => __cardTest.state());
-      if (!poKl.visible || poKl.id === stred.id || k == 2) break;
-      await p.keyboard.press('Escape');
-      await p.waitForTimeout(80);
-    }
-    over('Enter na plátně otevře kartu tvora uprostřed', poKl.visible && poKl.id === stred.id && poKl.inCard, `${poKl.visible ? poKl.id : 'zavřeno'}, fokus ${poKl.active}`);
-    await p.keyboard.press('Escape');
-    await p.waitForTimeout(80);
-    const poEsc = await p.evaluate(() => __cardTest.state());
-    over('Esc zavře kartu a vrátí fokus na plátno', poEsc.hidden && poEsc.active === 'c', `fokus ${poEsc.active}`);
     over('bez chyb stránky při gestech', !ch.length, ch.slice(0, 3).join(' | '));
-    await c.close();
-  }
-
-  // 3. Přejmenovaná ryba v #hra má po obnovení stejné jméno i deník
-  {
-    const c = await b.newContext({ locale: 'cs-CZ', viewport: { width: 430, height: 620 }, reducedMotion: 'reduce' });
-    const { p, ch } = await stranka(c, '/?webgl#hra');
+  }),
+  // Přejmenovaná ryba v #hra má po obnovení stejné jméno i deník
+  pripad('přejmenování v #hra', 7, async (over, otevri) => {
+    const { p, ch } = await otevri({}, '/?webgl#hra');
     let t = await vyber(p, new Set(), true);
     if (!t) throw Error('#hra nemá viditelnou rybu');
     await dlouhy(p, t);
@@ -513,8 +529,7 @@ try {
     await p.keyboard.press('Enter');
     await p.waitForTimeout(150);
     // Zapsat skutečnou událost do deníku přes běžnou cestu historie
-    await p.evaluate(() => __cardTest.eventForTarget('okusovani'));
-    await p.waitForTimeout(500);
+    await zapisDoDeniku(p);
     const pred = await p.evaluate(() => __cardTest.state());
     const diarPred = JSON.stringify(pred.diary);
     over('přejmenování a deník před obnovením', otevreno.visible && pred.visible && pred.name === novy && pred.diary.length > 0 && !pred.diary[0].includes('žádná'), `${pred.name}; ${pred.diary.join(' | ')}`);
@@ -531,13 +546,10 @@ try {
       `jméno ${po.name}; deník ${po.diary.join(' | ')}`,
     );
     over('bez chyb stránky při #hra', !ch.length, ch.slice(0, 3).join(' | '));
-    await c.close();
-  }
-
-  // 4. Staré uložení bez nových dat se načte
-  {
-    const c = await b.newContext({ locale: 'cs-CZ', viewport: { width: 430, height: 620 }, reducedMotion: 'reduce' });
-    await c.addInitScript(() => {
+  }),
+  // Staré uložení bez nových dat se načte
+  pripad('staré uložení', 4, async (over, otevri) => {
+    const stareUlozeni = () => {
       const d = new Date(),
         den = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
       if (!sessionStorage.getItem('old-save-set')) {
@@ -545,8 +557,8 @@ try {
         localStorage.setItem('utes-panel', JSON.stringify({ paprsky: 0.8, ryby: 0.5 }));
         sessionStorage.setItem('old-save-set', '1');
       }
-    });
-    const { p, ch } = await stranka(c, '/?webgl#hra');
+    };
+    const { p, ch } = await otevri({}, '/?webgl#hra', stareUlozeni);
     const t = await vyber(p, new Set(), true);
     if (t) await dlouhy(p, t);
     const s = await p.evaluate(() => ({
@@ -558,17 +570,13 @@ try {
       !ch.length && s.state.visible && s.state.name.length > 0 && !/undefined|null/.test(s.state.name) && s.panel.paprsky === 0.8,
       ch.length ? ch.slice(0, 2).join(' | ') : `${s.state.name}, panel ${JSON.stringify(s.panel)}`,
     );
-    await c.close();
-  }
-
-  // 5. Anglická stránka nemá v kartě žádnou češtinu
-  {
-    const c = await b.newContext({ locale: 'en-US', viewport: { width: 430, height: 620 }, reducedMotion: 'reduce' });
-    const { p, ch } = await stranka(c, `/?webgl#${DEN}&dni=60&panel=1`);
+  }),
+  // Anglická stránka nemá v kartě žádnou češtinu
+  pripad('anglická karta', 5, async (over, otevri) => {
+    const { p, ch } = await otevri({ locale: 'en-US' }, `/?webgl#${DEN}&dni=60&panel=1`);
     const t = await vyber(p, new Set(), true);
     await dlouhy(p, t);
-    await p.evaluate(() => __cardTest.eventForTarget('okusovani'));
-    await p.waitForTimeout(550);
+    await zapisDoDeniku(p);
     const texty = await p.evaluate(() => __cardTest.cardTexts());
     const cesky = (T) => [...new Set(T)].filter((x) => /[áčďéěíňóřšťúůýž]/i.test(x)).map((x) => x.slice(0, 80));
     const klice = (T) => T.filter((x) => /^(card|species|atlas|value)\.[\w.]+$/.test(x));
@@ -586,13 +594,10 @@ try {
       over('anglická karta korálu neobsahuje češtinu', !cesky(t2).length && !klice(t2).length, [...cesky(t2), ...klice(t2)].slice(0, 3).join(' | '));
     }
     over('bez chyb stránky v angličtině', !ch.length, ch.slice(0, 3).join(' | '));
-    await c.close();
-  }
-
-  // 6. Široké rozložení vloží kartu do #vyzkum-panel
-  {
-    const c = await b.newContext({ locale: 'cs-CZ', viewport: { width: 960, height: 600 }, reducedMotion: 'reduce' });
-    const { p, ch } = await stranka(c, `/?webgl#${DEN}&dni=60&panel=1`);
+  }),
+  // Široké rozložení vloží kartu do #vyzkum-panel
+  pripad('široké rozložení', 4, async (over, otevri) => {
+    const { p, ch } = await otevri({ viewport: { width: 960, height: 600 } }, `/?webgl#${DEN}&dni=60&panel=1`);
     const t = await vyber(p, new Set(), true);
     await dlouhy(p, t);
     const v = await p.evaluate(() => {
@@ -608,31 +613,61 @@ try {
     });
     over('na širokém rozložení je karta ve #vyzkum-panel', v.roz === 'bok' && v.visible && v.parent === 'vyzkum-panel' && v.inPanel, JSON.stringify(v));
     over('bez chyb stránky na širokém rozložení', !ch.length, ch.slice(0, 3).join(' | '));
-    await c.close();
-  }
-
-  // Volitelně dva snímky karty na telefonu 430×620 (den a noc) pro ruční kontrolu
-  if (process.env.CARD_SHOTS) {
-    fs.mkdirSync(process.env.CARD_SHOTS, { recursive: true });
-    for (const [jm, adresa, druh] of [
-      ['card-day', `/?webgl#${DEN}&dni=60&panel=1`, 'zvire'],
-      ['card-night', `/?webgl#${NOC}&dni=60&panel=1`, 'zvire'],
-      ['card-coral', `/?webgl#${DEN}&dni=60&panel=1`, 'koral'],
-    ]) {
-      const c = await b.newContext({ locale: 'cs-CZ', viewport: { width: 430, height: 620 }, reducedMotion: 'reduce' });
-      const { p } = await stranka(c, adresa);
-      const t =
-        druh == 'koral'
-          ? (await p.evaluate(() => __cardTest.targets())).find((x) => x.kind == 'koral' || x.kind == 'sasanka')
-          : await vyber(p, new Set(), true);
-      if (t) {
-        await dlouhy(p, t);
-        await p.waitForTimeout(350);
-        await p.screenshot({ path: path.join(process.env.CARD_SHOTS, jm + '.png') });
+  }),
+];
+// Volitelně snímky karty na telefonu 430×620 (den, noc a korál)
+if (SNIMKY)
+  PRIPADY.push(
+    pripad('snímky karty', 10, async (over, otevri) => {
+      fs.mkdirSync(SNIMKY, { recursive: true });
+      for (const [jm, adresa, druh] of [
+        ['card-day', `/?webgl#${DEN}&dni=60&panel=1`, 'zvire'],
+        ['card-night', `/?webgl#${NOC}&dni=60&panel=1`, 'zvire'],
+        ['card-coral', `/?webgl#${DEN}&dni=60&panel=1`, 'koral'],
+      ]) {
+        const { p } = await otevri({}, adresa);
+        const t =
+          druh == 'koral'
+            ? (await p.evaluate(() => __cardTest.targets())).find((x) => x.kind == 'koral' || x.kind == 'sasanka')
+            : await vyber(p, new Set(), true);
+        if (t) {
+          await dlouhy(p, t);
+          await p.waitForTimeout(350);
+          await p.screenshot({ path: path.join(SNIMKY, jm + '.png') });
+        }
+        over('snímek ' + jm, !!t);
       }
-      await c.close();
-    }
+    }),
+  );
+vyberPripady(PRIPADY); // --vypis tady skončí, bez prohlížeče
+
+const cela = fs.readFileSync(HTML, 'utf8'),
+  html = (SNIMKY ? cela.replace('PEC = 4096', 'PEC = 256') : odlehci(cela)).replace(
+    'requestAnimationFrame(smycka)})</script>',
+    () => HELPER + ';requestAnimationFrame(smycka)})</script>',
+  );
+if (!html.includes('window.__cardTest')) throw Error('sestavení se změnilo: chybí konec smyčky');
+const srv = http.createServer((q, r) => {
+  const u = q.url.split('?')[0];
+  if (u == '/stav' || u == '/zije') {
+    r.setHeader('content-type', 'application/json');
+    r.end('{}');
+    return;
   }
+  if (u != '/' && u != '/index.html') {
+    r.statusCode = 404;
+    r.end();
+    return;
+  }
+  r.setHeader('content-type', 'text/html; charset=utf-8');
+  r.end(html);
+});
+await new Promise((r) => srv.listen(0, r));
+URL_ = `http://localhost:${srv.address().port}`;
+b = await chromium.launch({ args: PREP });
+let chyb = 1;
+try {
+  chyb = await spustPripady(PRIPADY);
 } finally {
   await b.close();
   srv.close();

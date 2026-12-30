@@ -1,4 +1,6 @@
 // Změří, kolik stojí záznam historie (#55): node tests/history-cost.mjs
+// Pouští se ručně, když se mění záznam historie: čísla čte člověk a běh trvá minuty, takže ho sada nespouští.
+// Že záznam nemění, co se na útesu stane, hlídá v sadě tests/history-same.mjs.
 // Otevře vlastní útes v 800. dni s plnou historií a odehraje tytéž kroky se záznamem a bez něj. Ukládání po minutě je uvnitř.
 // Běh bez záznamu se opakuje dvakrát: rozdíl mezi nimi je šum měření, menší rozdíl se poznat nedá.
 // Nakonec změří zvlášť chvíle, kdy historie opravdu pracuje. Zpomaluje se i procesor (CPU=4), ať je vidět slabší telefon.

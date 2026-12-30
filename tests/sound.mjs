@@ -2,7 +2,7 @@
 // Část názvu scénáře jako parametr spustí jen ten: node tests/sound.mjs hudba
 // iPhone se jen napodobuje: zvuk smí pustit klepnutí, ne tah, a bez režimu „playback“ ho umlčí tichý režim.
 import { PREP } from './compare-renderers.mjs';
-import { chromium, bezKresleni } from './browser-pool.mjs';
+import { chromium, bezKresleni, odlehci } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
@@ -17,13 +17,10 @@ const srv = http.createServer((q, r) => {
   }
   let t = fs.readFileSync(f);
   if (u == '/')
-    t = t
-      .toString()
-      .replace('PEC = 4096', 'PEC=256')
-      .replace(
-        'requestAnimationFrame(smycka)})</script>',
-        'window.__sn=()=>SNIM;window.__hlas=()=>hlasC+","+hudC;requestAnimationFrame(smycka)})</script>',
-      );
+    t = odlehci(t.toString()).replace(
+      'requestAnimationFrame(smycka)})</script>',
+      'window.__sn=()=>SNIM;window.__hlas=()=>hlasC+","+hudC;requestAnimationFrame(smycka)})</script>',
+    );
   r.setHeader('content-type', f.endsWith('.js') ? 'text/javascript' : 'text/html');
   r.end(t);
 });
@@ -198,11 +195,13 @@ const Z = [
     },
   ],
 ];
+const fronta = Z.filter(([n]) => !process.argv[2] || n.includes(process.argv[2]));
+if (!fronta.length) throw Error(`„${process.argv[2]}“ nesedí na žádný scénář, jsou: ${Z.map(([n]) => n).join(' | ')}`);
 let zle = 0;
 const b = await chromium.launch({
   args: PREP,
 });
-for (const [jm, o, f] of Z.filter(([n]) => !process.argv[2] || n.includes(process.argv[2]))) {
+for (const [jm, o, f] of fronta) {
   const c = await b.newContext({ viewport: { width: 390, height: 700 }, hasTouch: true, locale: 'cs-CZ' }),
     p = await c.newPage(),
     ch = [];

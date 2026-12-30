@@ -24,6 +24,16 @@ const KORE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'),
   };
 const { chromium: vlastni, webkit } = playwright();
 export { webkit };
+// čím se výsledky v prohlížeči liší mezi počítači a po aktualizaci (scripts/test-cache.mjs); prohlížeč se kvůli tomu nespouští
+export const verzeProhlizecu = () =>
+  [vlastni, webkit]
+    .map((b) => {
+      const f = b.executablePath(),
+        s = fs.existsSync(f) ? fs.statSync(f) : { size: 0, mtimeMs: 0 };
+      return `${f} ${s.size} ${Math.round(s.mtimeMs)}`;
+    })
+    .concat(PREP)
+    .join('\n');
 
 // Kreslení procesorem: všude stejné, ale pomalé.
 export const PREP_SW = [
@@ -42,6 +52,16 @@ export const PREP =
   process.platform == 'darwin' && !process.env.UTES_SOFTWARE
     ? ['--enable-unsafe-webgpu', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-gpu-watchdog']
     : PREP_SW;
+
+// Stránka pro testy, které zkoušejí ovládání a texty, ne obraz: malé textury zkrátí načítání
+export const odlehci = (html) =>
+  [
+    ['PEC = 4096', 'PEC = 256'],
+    ['(D.kuze || 1536)', '192'],
+  ].reduce((s, [a, na]) => {
+    if (!s.includes(a)) throw Error('sestavení se změnilo: chybí ' + a);
+    return s.replace(a, () => na);
+  }, html);
 
 const stejne = (a = []) => !a.length || a.join() == PREP.join();
 export const chromium = {

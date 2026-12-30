@@ -1,29 +1,15 @@
 // V anglické verzi nesmí zůstat čeština a v žádném jazyce se nesmí nic v menu uříznout: node tests/english.mjs (po npm run build)
 // Jazyk se bere z prohlížeče, volba v menu ho přebije. Jediná česká slova v anglické stránce jsou jméno Útes a „Čeština“ u přepínače.
-import { chromium, bezKresleni } from './browser-pool.mjs';
+// Jednotlivé případy (--jen=, --dil=, --vypis) popisuje tests/pripady.mjs
+import { chromium, bezKresleni, odlehci } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { PREP } from './compare-renderers.mjs';
-const W = path.dirname(fileURLToPath(import.meta.url)) + '/../web';
-const srv = http.createServer((q, r) => {
-  const u = q.url.split('?')[0],
-    f = W + (u == '/' ? '/index.html' : u);
-  if (!/^\/(assets\/)?[\w.-]*$/.test(u) || !fs.existsSync(f)) {
-    r.statusCode = 404;
-    return r.end();
-  }
-  let t = fs.readFileSync(f);
-  if (u == '/') t = t.toString().replace('PEC = 4096', 'PEC=256');
-  r.setHeader(
-    'content-type',
-    u == '/' || u.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream',
-  );
-  r.end(t);
-});
-await new Promise((r) => srv.listen(0, r));
-const URL_ = `http://localhost:${srv.address().port}`;
+import { spustPripady, vyberPripady } from './pripady.mjs';
+
+let b, URL_;
 
 // všechno, co čte člověk nebo čtečka: texty, popisky, titulek a popis stránky
 const texty = () => {
@@ -41,12 +27,7 @@ const texty = () => {
 const cesky = (T) =>
   [...new Set(T)].filter((t) => /[áčďéěíňóřšťúůýž]/i.test(t.replace(/Útes/g, ''))).map((t) => t.slice(0, 80));
 // klíč, který by se místo textu dostal na obrazovku
-const klice = (T) =>
-  T.filter((t) =>
-    /^(menu|atlas|species|picture|diag|perf|summon|page|tab|settings|eco|reef|behaviour|value|mode|dev|lab)\.[\w.]+$/.test(
-      t,
-    ),
-  );
+const klice = (T) => T.filter((t) => /^(menu|atlas|species|picture|diag|perf|summon|page|tab|settings|eco|reef|behaviour|value|mode|dev|lab)\.[\w.]+$/.test(t));
 
 // prvky, jejichž obsah se nevejde nebo přečuhuje z tabule
 const uriznute = () => {
@@ -70,34 +51,55 @@ const uriznute = () => {
   return [...new Set(out)];
 };
 
-const b = await chromium.launch({
-  args: PREP,
+const zkus = (over, jm, chyby) => over(jm, !chyby.length, chyby.join(' | '));
+// případ dostane okno(jazyk, velikost, adresa) = nová stránka ve vlastním kontextu; všechny se po něm zavřou, i když selže
+const pripad = (jm, s, telo) => ({
+  jm,
+  s,
+  async beh(over) {
+    const okna = [];
+    const okno = async (locale, viewport, adresa = '/?webgl') => {
+      const c = await b.newContext({ locale, viewport, reducedMotion: 'reduce' }),
+        p = await c.newPage(),
+        ch = [];
+      okna.push(c);
+      p.setDefaultTimeout(110000);
+      p.on('pageerror', (e) => ch.push(e.message));
+      await bezKresleni(p);
+      await p.addInitScript(() => localStorage.getItem('utes-panel') || localStorage.setItem('utes-panel', '{"mer":".2"}'));
+      await p.goto(URL_ + adresa);
+      await p.waitForSelector('#pn', { state: 'attached' });
+      return { p, ch };
+    };
+    try {
+      await telo(over, okno);
+    } finally {
+      for (const c of okna) await c.close();
+    }
+  },
 });
-let zle = 0;
-const over = (jm, chyby) => {
-  if (chyby.length) zle++;
-  console.log(chyby.length ? 'CHYBA' : 'OK   ', jm, chyby.join(' | '));
-};
-const otevri = async (locale, viewport, adresa = '/?webgl') => {
-  const c = await b.newContext({ locale, viewport, reducedMotion: 'reduce' }),
-    p = await c.newPage(),
-    ch = [];
-  p.setDefaultTimeout(120000);
-  p.on('pageerror', (e) => ch.push(e.message));
-  await bezKresleni(p);
-  await p.addInitScript(() => localStorage.getItem('utes-panel') || localStorage.setItem('utes-panel', '{"mer":".2"}'));
-  await p.goto(URL_ + adresa);
-  await p.waitForSelector('#pn', { state: 'attached' });
-  return { c, p, ch };
-};
+// útes je nakreslený a běží, takže menu ukazuje skutečné hodnoty a ne prázdná místa
+const bezi = (p) => p.waitForFunction(() => !document.querySelector('#nacitani:not(.pryc)'), null, { polling: 50 });
+// menu dojelo: žádný jeho přechod už neběží a rozložení je po dvou snímcích spočítané
+const klid = () =>
+  new Promise((hotovo) => {
+    let ticho = 0;
+    const krok = () => {
+      const jede = document.getElementById('pn').getAnimations({ subtree: true }).some((a) => a.playState == 'running' || a.pending);
+      ticho = jede ? 0 : ticho + 1;
+      ticho > 2 ? hotovo() : requestAnimationFrame(krok);
+    };
+    krok();
+  });
 
 // všechny záložky, obrazovky o útesu a rozbalený atlas; vrací texty a uříznutá místa
 const projdi = async (p) => {
   const T = [],
     U = [];
+  await bezi(p);
   await p.locator('#pb').click();
   const sber = async (kde) => {
-    await p.waitForTimeout(700);
+    await p.evaluate(klid);
     T.push(...(await p.evaluate(texty)));
     U.push(...(await p.evaluate(uriznute)).map((x) => `${kde}: ${x}`));
   };
@@ -118,6 +120,8 @@ const projdi = async (p) => {
   for (const s of ['obraz', 'novinky', 'licence', 'podminky']) {
     await p.locator('#z_nast').click();
     await p.locator(`#s_nast button[data-s=${s}]`).click();
+    // hlavička s počtem snímků a rozlišením je nejdelší, vyplní se až po půl vteřině běhu
+    if (s == 'obraz') await p.waitForFunction(() => /\d FPS/.test(document.querySelector('#pn header').textContent));
     await sber(s);
   }
   return { T, U };
@@ -130,109 +134,129 @@ const OKNA = [
   [700, 390],
   [960, 600],
 ];
-const prace = [];
-for (const [w, h] of OKNA)
-  for (const jazyk of ['en-US', 'cs-CZ'])
-    prace.push(async () => {
-      const { c, p, ch } = await otevri(jazyk, { width: w, height: h });
+const PRIPADY = OKNA.flatMap(([w, h]) =>
+  ['en-US', 'cs-CZ'].map((jazyk) =>
+    pripad(`menu ${jazyk} ${w}×${h}`, 4, async (over, okno) => {
+      const { p, ch } = await okno(jazyk, { width: w, height: h });
       const { T, U } = await projdi(p);
       const en = jazyk == 'en-US';
-      over(`${jazyk} ${w}×${h}`, [
+      zkus(over, `${jazyk} ${w}×${h}`, [
         ...ch,
         ...U,
         ...klice(T),
         ...(en ? cesky(T) : []),
         ...(T.includes(en ? 'Summon' : 'Přivolat') ? [] : ['menu je v jiném jazyce']),
       ]);
-      await c.close();
-    });
+    }),
+  ),
+);
 
-// stavy, které se mění za běhu: denní doba, počasí, stáří a stav útesu
-prace.push(async () => {
-  const { c, p, ch } = await otevri('en-US', { width: 390, height: 700 });
-  const T = [];
-  await p.locator('#pb').click();
-  const sber = async () => T.push(...(await p.evaluate(texty)));
-  for (const h of [2, 7, 8, 10, 12, 16, 17.5, 23]) {
-    await p.locator('#p_cas').fill(String(h));
-    for (const v of ['0', '1', '2']) {
-      await p.locator(`#p_poc input[value="${v}"]`).check({ force: true });
+PRIPADY.push(
+  // stavy, které se mění za běhu: denní doba, počasí, stáří a stav útesu
+  pripad('denní doba, počasí a stáří', 5, async (over, okno) => {
+    const { p, ch } = await okno('en-US', { width: 390, height: 700 });
+    const T = [];
+    await bezi(p);
+    await p.locator('#pb').click();
+    const sber = async () => T.push(...(await p.evaluate(texty)));
+    for (const h of [2, 7, 8, 10, 12, 16, 17.5, 23]) {
+      await p.locator('#p_cas').fill(String(h));
+      for (const v of ['0', '1', '2']) {
+        await p.locator(`#p_poc input[value="${v}"]`).check({ force: true });
+        await sber();
+      }
+    }
+    await p.locator('#z_koral').click();
+    for (const d of [0, 6, 60, 800]) {
+      await p.locator('#p_den').fill(String(d));
+      await p.locator('#p_mes0').click();
       await sber();
     }
-  }
-  await p.locator('#z_koral').click();
-  for (const d of [0, 6, 60, 800]) {
-    await p.locator('#p_den').fill(String(d));
-    await p.locator('#p_mes0').click();
+    await p.locator('#z_atlas').click();
+    await p.evaluate(klid);
     await sber();
-  }
-  await p.locator('#z_atlas').click();
-  await p.waitForTimeout(700);
-  await sber();
-  over('en-US denní doba, počasí a stáří', [...ch, ...cesky(T), ...klice(T)]);
-  await c.close();
-});
-
-// měření rour, hra od prvního dne
-for (const adresa of ['/?webgl&roury', '/?webgl&vykon', '/?webgl#hra'])
-  prace.push(async () => {
-    const { c, p, ch } = await otevri('en-US', { width: 390, height: 700 }, adresa);
-    await p.waitForTimeout(3000);
-    over('en-US ' + adresa, [...ch, ...cesky(await p.evaluate(texty))]);
-    await c.close();
-  });
-
-// přepínač v menu: klávesnicí, volba přežije obnovení a uložené nastavení zůstane
-prace.push(async () => {
-  const { c, p, ch } = await otevri('cs-CZ', { width: 390, height: 700 });
-  await p.evaluate(() => localStorage.setItem('utes-panel', '{"mer":".2","ryby":0.5}'));
-  await p.locator('#pb').click();
-  await p.locator('#z_nast').click();
-  await p.waitForTimeout(900);
-  await p.locator('#p_jaz input[value=cs]').focus();
-  await Promise.all([p.waitForEvent('load'), p.keyboard.press('ArrowRight')]);
-  await p.waitForSelector('#pn', { state: 'attached' });
-  await p.reload();
-  await p.waitForSelector('#pn', { state: 'attached' });
-  const s = await p.evaluate(() => ({
-    lang: document.documentElement.lang,
-    jazyk: localStorage.getItem('utes-jazyk'),
-    ryby: JSON.parse(localStorage.getItem('utes-panel')).ryby,
-    manifest: document.querySelector('link[rel=manifest]').getAttribute('href'),
-  }));
-  over('přepnutí na angličtinu', [
-    ...ch,
-    ...(s.lang == 'en' && s.jazyk == 'en' && s.ryby == 0.5 && s.manifest == 'manifest.en.webmanifest'
-      ? []
-      : [JSON.stringify(s)]),
-  ]);
-  await c.close();
-});
-
-// načítací obrazovka (data se nestáhnou) a stránka 404
-for (const [adresa, cekam] of [
-  ['/?webgl', 'The reef could not be downloaded.'],
-  ['/404.html', 'Nothing swims here.'],
-])
-  prace.push(async () => {
-    const c = await b.newContext({ locale: 'en-US' }),
-      p = await c.newPage();
-    await p.route('**/assets/**', (r) => r.abort());
-    await p.goto(URL_ + adresa);
-    await p.waitForTimeout(500);
-    const T = await p.evaluate(texty);
-    over('en-US ' + (adresa == '/?webgl' ? 'načítání' : '404'), [
-      ...cesky(T),
-      ...(T.some((t) => t.includes(cekam)) ? [] : ['chybí ' + cekam]),
-    ]);
-    await c.close();
-  });
-// nejdelší jsou na začátku; tři okna naráz stačí a počítač nezahltí
-await Promise.all(
-  [0, 1, 2].map(async () => {
-    for (let f; (f = prace.shift());) await f();
+    zkus(over, 'en-US denní doba, počasí a stáří', [...ch, ...cesky(T), ...klice(T)]);
   }),
+  // měření rour, hra od prvního dne
+  ...['/?webgl&roury', '/?webgl&vykon', '/?webgl#hra'].map((adresa) =>
+    pripad('adresa ' + adresa, 5, async (over, okno) => {
+      const { p, ch } = await okno('en-US', { width: 390, height: 700 }, adresa);
+      await Promise.all([bezi(p), p.waitForTimeout(3000)]);
+      zkus(over, 'en-US ' + adresa, [...ch, ...cesky(await p.evaluate(texty))]);
+    }),
+  ),
+  // přepínač v menu: klávesnicí, volba přežije obnovení a uložené nastavení zůstane
+  pripad('přepínač jazyka', 5, async (over, okno) => {
+    const { p, ch } = await okno('cs-CZ', { width: 390, height: 700 });
+    await p.evaluate(() => localStorage.setItem('utes-panel', '{"mer":".2","ryby":0.5}'));
+    await p.locator('#pb').click();
+    await p.locator('#z_nast').click();
+    await p.evaluate(klid);
+    await p.locator('#p_jaz input[value=cs]').focus();
+    await Promise.all([p.waitForEvent('load'), p.keyboard.press('ArrowRight')]);
+    await p.waitForSelector('#pn', { state: 'attached' });
+    await p.reload();
+    await p.waitForSelector('#pn', { state: 'attached' });
+    const s = await p.evaluate(() => ({
+      lang: document.documentElement.lang,
+      jazyk: localStorage.getItem('utes-jazyk'),
+      ryby: JSON.parse(localStorage.getItem('utes-panel')).ryby,
+      manifest: document.querySelector('link[rel=manifest]').getAttribute('href'),
+    }));
+    zkus(over, 'přepnutí na angličtinu', [
+      ...ch,
+      ...(s.lang == 'en' && s.jazyk == 'en' && s.ryby == 0.5 && s.manifest == 'manifest.en.webmanifest'
+        ? []
+        : [JSON.stringify(s)]),
+    ]);
+  }),
+  // načítací obrazovka (data se nestáhnou) a stránka 404
+  ...[
+    ['načítání', '/?webgl', 'The reef could not be downloaded.'],
+    ['404', '/404.html', 'Nothing swims here.'],
+  ].map(([jm, adresa, cekam]) => ({
+    jm: 'stránka ' + jm,
+    s: 1.5,
+    async beh(over) {
+      const c = await b.newContext({ locale: 'en-US' });
+      try {
+        const p = await c.newPage();
+        await p.route('**/assets/**', (r) => r.abort());
+        await p.goto(URL_ + adresa);
+        await p.waitForTimeout(500);
+        const T = await p.evaluate(texty);
+        zkus(over, 'en-US ' + jm, [...cesky(T), ...(T.some((t) => t.includes(cekam)) ? [] : ['chybí ' + cekam])]);
+      } finally {
+        await c.close();
+      }
+    },
+  })),
 );
-await b.close();
-srv.close();
-process.exit(zle ? 1 : 0);
+vyberPripady(PRIPADY); // --vypis tady skončí, bez prohlížeče
+
+const W = path.dirname(fileURLToPath(import.meta.url)) + '/../web',
+  INDEX = odlehci(fs.readFileSync(W + '/index.html', 'utf8'));
+const srv = http.createServer((q, r) => {
+  const u = q.url.split('?')[0],
+    f = W + (u == '/' ? '/index.html' : u);
+  if (!/^\/(assets\/)?[\w.-]*$/.test(u) || !fs.existsSync(f)) {
+    r.statusCode = 404;
+    return r.end();
+  }
+  r.setHeader(
+    'content-type',
+    u == '/' || u.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream',
+  );
+  r.end(u == '/' ? INDEX : fs.readFileSync(f));
+});
+await new Promise((r) => srv.listen(0, r));
+URL_ = `http://localhost:${srv.address().port}`;
+b = await chromium.launch({ args: PREP });
+let chyb = 1;
+try {
+  chyb = await spustPripady(PRIPADY, { naraz: 3 }); // víc oken naráz by zahltilo počítač
+} finally {
+  await b.close();
+  srv.close();
+}
+process.exit(chyb ? 1 : 0);
