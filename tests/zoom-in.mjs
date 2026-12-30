@@ -100,9 +100,9 @@ const stranka = async ([w, h, cim]) => {
     if (cim != 'prsty') await p.mouse.move(k.x, k.y);
     for (let n = 0; n < 6 && v.d > 80 && !ztracen; n++) {
       if (cim == 'prsty') {
-        // každé další sevření začne tam, kde korál právě je
+        // každé další sevření začne tam, kde korál právě je; dálka se mění s mocninou 1,5 rozteče (VOLNA_ZOOM)
         const r = Math.min(2 * Math.min(k.x, w - k.x) - 8, 330);
-        v = await stisk(k.x, k.y, r / Math.min(4, v.d / 76), r);
+        v = await stisk(k.x, k.y, r / Math.min(4, (v.d / 76) ** (1 / 1.5)), r);
       } else v = await kolecko(-6, Math.min(10, Math.ceil(Math.log(v.d / 76) / 0.06))); // myš se mezitím nehne
       k = await koral(i);
       ztracen = !k || k.x < 0 || k.x > w || k.y < 0 || k.y > h;
