@@ -230,35 +230,54 @@ function zasekBlizko(F, o) {
   return false;
 }
 // kolik překážek má tělo v cestě směrem s: posouvá nanečisto skutečný obrys ryby skutečnými větvemi a skálou.
-// odstup() zná korál jen jako kouli, takže mezi větvemi neví, kudy ven. Tělo je otočené po směru, jak při ústupu poplave
-function zasekCesta(F, s) {
+// odstup() zná korál jen jako kouli, takže mezi větvemi neví, kudy ven. Tělo je otočené po směru, jak při ústupu poplave,
+// nebo při couvání (couva) zůstane natočené tak, jak je
+function zasekCesta(F, s, couva) {
   const L = F.dl * 1.2 + 3,
     N = 9,
-    G = teloV(F, F.p, Math.hypot(s[0], s[2]) > 0.3 ? Math.atan2(s[2], s[0]) : F.yaw, mez(-0.45, 0.45, Math.asin(mez(-1, 1, s[1]))));
+    smer = !couva && Math.hypot(s[0], s[2]) > 0.3 ? Math.atan2(s[2], s[0]) : F.yaw,
+    sklon = couva ? F.pit : mez(-0.45, 0.45, Math.asin(mez(-1, 1, s[1]))),
+    G = teloV(F, F.p, smer, sklon);
   let c = 0;
+  const naraz = (g) => {
+    if (dotykU(g, 0.05)) c += Math.min(1.5, -DOU.m) + 0.15;
+  };
+  // než ryba po směru vyplave, musí se k němu na místě otočit, a to mezi větvemi často nejde
+  if (!couva) {
+    const e = uhel(smer - F.yaw);
+    for (const k of [0.35, 0.7, 1]) naraz(teloV(F, F.p, F.yaw + e * k, F.pit + (sklon - F.pit) * k));
+  }
   for (let i = 1; i <= N; i++) {
     G.p = posun(F.p, s, (L * i) / N);
-    if (dotykU(G, 0.05)) c += Math.min(1.5, -DOU.m) + 0.15;
+    naraz(G);
   }
   return c;
 }
-// nejvolnější směr z místa, kde ryba uvízla; směrům, které už zkusila marně, se vyhne
+// nejvolnější směr z místa, kde ryba uvízla; směrům, které už zkusila marně, se vyhne. couva: ven se dostane, jen když se neotočí
 function zasekSmer(F, zk0) {
   const p = F.p,
     f = F.f || [1, 0, 0],
     dl = F.dl || 3,
     telo = F.kap && KOLI && F.dotekT !== undefined && T - F.dotekT < 0.9,
     n = F.konN && F.dotekT !== undefined && T - F.dotekT < 0.8 ? F.konN : null;
+  const smiCouvat = !F.maly && !zk0 && T > (F.couvT || 0); // couvání se zkouší jednou, podruhé už se ryba otáčí
   let b = [-f[0], -f[1], -f[2]],
-    bs = -1e9;
+    bs = -1e9,
+    bc = false;
   const zk = (dx, dy, dz) => {
     const l = Math.hypot(dx, dy, dz) || 1;
     dx /= l;
     dy /= l;
     dz /= l;
     let s = (-dx * f[0] - dy * f[1] - dz * f[2]) * 0.7;
-    if (telo) s -= zasekCesta(F, [dx, dy, dz]) * 4;
-    else if (n) s += (dx * n[0] + dy * n[1] + dz * n[2]) * 2;
+    let couva = false;
+    if (telo) {
+      const otoci = zasekCesta(F, [dx, dy, dz]),
+        rovne = otoci > 0 && smiCouvat ? zasekCesta(F, [dx, dy, dz], true) + 0.1 : 1e9;
+      couva = rovne < otoci;
+      s -= Math.min(otoci, rovne) * 4;
+    }
+    if (!telo && n) s += (dx * n[0] + dy * n[1] + dz * n[2]) * 2;
     for (const t of [dl * 0.8, dl * 1.8, dl * 3.5]) {
       const o = odstup(p[0] + dx * t, p[1] + dy * t, p[2] + dz * t);
       s += Math.min(o, 6) * (telo ? 0.3 : 0.8);
@@ -267,6 +286,7 @@ function zasekSmer(F, zk0) {
     if (zk0) for (const z of zk0) s -= Math.max(0, dx * z[0] + dy * z[1] + dz * z[2] - 0.6) * 20;
     if (s > bs) {
       bs = s;
+      bc = couva;
       b = [dx, dy, dz];
     }
   };
@@ -281,15 +301,15 @@ function zasekSmer(F, zk0) {
         cp = Math.cos(pt);
       zk(Math.cos(a) * cp, Math.sin(pt), Math.sin(a) * cp);
     }
-  return b;
+  if (bc) F.couvT = T + 8;
+  return { s: b, couva: bc };
 }
 function zasekni(F) {
   if (F.ujizd) return;
-  const s = zasekSmer(F);
   F.ujizd = {
     t: 0,
     do: 1.5,
-    s,
+    ...zasekSmer(F),
     marne: [],
     cas: 0,
     p0: [F.p[0], F.p[1], F.p[2]],
@@ -305,7 +325,7 @@ function zasekOtoc(F) {
   const U = F.ujizd;
   U.marne.push(U.s);
   if (U.marne.length > 3) U.marne.shift();
-  U.s = zasekSmer(F, U.marne);
+  Object.assign(U, zasekSmer(F, U.marne));
 }
 // čas ústupu: hlídá, jestli ryba opravdu couvá; vrací true, když ústup právě skončil
 function zasekUstup(F, dt) {
@@ -319,6 +339,7 @@ function zasekUstup(F, dt) {
   const dotyk = F.dotekT !== undefined && T - F.dotekT < 0.35;
   if (U.cas >= 0.45) {
     if (dotyk && vzdal(F.p, U.p0) < 0.25 * (F.rych || 4) * U.cas) zasekOtoc(F);
+    else if (U.couva && !dotyk) U.couva = false; // vycouvala, teď se může otočit
     znovu();
   }
   if (U.t < U.do) return false;
@@ -406,8 +427,8 @@ function pluj(F, c, dt, rych, opt = {}) {
     l = Math.hypot(...d) || 1e-3;
   if (F.ujizd) {
     const s = smerUstupu(F);
-    F.vy = Math.atan2(s[2], s[0]);
-    F.vp = mez(-0.45, 0.45, Math.asin(mez(-1, 1, s[1])));
+    F.vy = F.ujizd.couva ? F.yaw : Math.atan2(s[2], s[0]);
+    F.vp = F.ujizd.couva ? F.pit : mez(-0.45, 0.45, Math.asin(mez(-1, 1, s[1])));
   } else {
     F.roz -= dt;
     if (F.roz < 0) {
@@ -433,7 +454,7 @@ function pluj(F, c, dt, rych, opt = {}) {
   F.tep += dt;
   const dech = 1 + 0.16 * Math.sin(F.tep * 0.9) + 0.1 * Math.sin(F.tep * 0.37 + 2);
   let vz = rych * dech * (1 - 0.42 * Math.min(1, Math.abs(e) / 1.6));
-  if (F.ujizd) vz *= mez(0.08, 1, 0.15 + 0.85 * Math.max(0, Math.cos(e)));
+  if (F.ujizd) vz *= F.ujizd.couva ? Math.max(0, dot(F.f, F.ujizd.s)) : mez(0.08, 1, 0.15 + 0.85 * Math.max(0, Math.cos(e)));
   const vd = vz * zaber(F, dt, vz, e);
   F.chce = e;
   dobeh(F, dt, rych);
