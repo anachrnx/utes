@@ -2,7 +2,7 @@
 // Část názvu scénáře jako parametr spustí jen ten: node tests/sound.mjs hudba
 // iPhone se jen napodobuje: zvuk smí pustit klepnutí, ne tah, a bez režimu „playback“ ho umlčí tichý režim.
 import { PREP } from './compare-renderers.mjs';
-import { chromium } from './browser-pool.mjs';
+import { chromium, odlehci } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
@@ -17,13 +17,10 @@ const srv = http.createServer((q, r) => {
   }
   let t = fs.readFileSync(f);
   if (u == '/')
-    t = t
-      .toString()
-      .replace('PEC = 4096', 'PEC=256')
-      .replace(
-        'requestAnimationFrame(smycka)})</script>',
-        'window.__sn=()=>SNIM;window.__hlas=()=>hlasC+","+hudC;requestAnimationFrame(smycka)})</script>',
-      );
+    t = odlehci(t.toString()).replace(
+      'requestAnimationFrame(smycka)})</script>',
+      'window.__sn=()=>SNIM;window.__hlas=()=>hlasC+","+hudC;requestAnimationFrame(smycka)})</script>',
+    );
   r.setHeader('content-type', f.endsWith('.js') ? 'text/javascript' : 'text/html');
   r.end(t);
 });

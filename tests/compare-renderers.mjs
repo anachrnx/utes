@@ -1,16 +1,21 @@
-// Porovná obě jádra (WebGL2 a WebGPU) na stejných scénách: node tests/compare-renderers.mjs [--smoke | --full | scéna ...]
-// --smoke projde jen osm scén, které pokryjí hlavní cesty kreslení (na PR); --full a běh bez voleb všechny.
+// Porovná obě jádra (WebGL2 a WebGPU) na stejných scénách: node tests/compare-renderers.mjs [--smoke | --full | scéna ...] [--dil=2/6] [--jen=kamera] [--vypis]
+// --smoke projde jen osm scén, které pokryjí hlavní cesty kreslení (na PR); --full a běh bez voleb všechny. --dil a --jen viz tests/pripady.mjs.
 // Stojí na zmrazeném čase (#t=…) a na falešných hodinách, takže obě strany dostanou tytéž snímky a rozdíl je jen v jádru.
 // Kontroluje se obraz po pixelech a po každém snímku i přesný stav života (polohy a natočení ryb, kamera, čas).
+// Obě jádra hrají scénu souběžně a snímky běží přímo ve stránce, ven jdou stavy po každém z nich najednou. Když se rozejdou, vypíše se
+// první jiný snímek a hodnota, která se liší.
+// LEHKE=1 zmenší textury i obraz. Je to na počítač bez grafiky, kde plná scéna trvá minuty: stav a hrubé chyby se poznají, do vydání platí jen plný běh.
 // Potřebuje Playwright s Chromem a sestavený utes-web.html (npm run build). Výstup: tests/output/
 import { chromium, PREP, PREP_SW } from './browser-pool.mjs';
+import { spustPripady } from './pripady.mjs';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 const TADY = path.dirname(fileURLToPath(import.meta.url)),
   VEN = process.env.VEN || TADY + '/output',
-  PEC = process.env.PEC || '2048'; // pečení textury korálu je na procesoru pomalé; PEC = 4096 je plná kvalita
+  LEHKE = !!process.env.LEHKE,
+  PEC = process.env.PEC || (LEHKE ? '128' : '2048'); // pečení textury korálu je na procesoru pomalé; PEC = 4096 je plná kvalita
 fs.mkdirSync(VEN, { recursive: true });
 const D = 'stav=0&dni=60',
   kolo = (n) => ({ kolo: n }),
@@ -151,15 +156,21 @@ export { PREP };
 export const stranka = () => {
   let s = fs.readFileSync(TADY + '/../utes-web.html', 'utf8');
   const k = 'requestAnimationFrame(smycka)})</script>';
-  if (!s.includes(k) || !s.includes('PEC = 4096')) throw Error('sestavení se změnilo');
+  if (!s.includes(k) || !s.includes('PEC = 4096') || !s.includes('(D.kuze || 1536)')) throw Error('sestavení se změnilo');
   return s
     .replace('PEC = 4096', 'PEC = ' + PEC)
+    .replace(/SB = 1536,\s*SBH = 3584/, (x) => (LEHKE ? 'SB=192,SBH=448' : x))
+    .replace('(D.kuze || 1536)', LEHKE ? '48' : '(D.kuze || 1536)')
     .replace(
       k,
       `window.__jadro=gl.jadro||'WebGL2';window.__manta=u=>{HOST.u=u};window.__stav=()=>JSON.stringify([T,TK,kam.x,kam.y,[...VP],RYBY.map(F=>[F.p,F.f,F.PLV,F.OH,F.fl]),HEJNA.map(h=>h.F.map(F=>[F.p,F.f,F.PLV])),ZRNA.map(z=>z.p),HOST&&[HOST.p,HOST.t],NEPO&&[NEPO.typ,NEPO.p],MERIT,OBRAZY.map(m=>[m.klic,m.vyd,m.hot])]);` +
         k,
     );
 };
+// kolik vteřin asi scéna trvá, podle toho se vyváží díly (--dil): hlavně načtení, pak snímky a velikost obrazu
+const vteriny = ({ n = 3, okno = [960, 600], dpr = 1 }) => 4 + (n * (0.6 + (okno[0] * okno[1]) / 576000)) / 60 + (dpr > 1 ? 10 : 0);
+// co je co v poli, které vrací __stav
+const STAV = ['T', 'TK', 'kam.x', 'kam.y', 'VP', 'RYBY', 'HEJNA', 'ZRNA', 'HOST', 'NEPO', 'MERIT', 'OBRAZY'];
 // jeden prohlížeč na celý běh, scéna má vlastní okno
 const BEZI = new Map(),
   prohlizec = (args) => {
@@ -167,76 +178,97 @@ const BEZI = new Map(),
     if (!BEZI.has(k)) BEZI.set(k, chromium.launch({ args }));
     return BEZI.get(k);
   };
-async function jedno(jmeno, jadro, port) {
+// Ve stránce: odehraje snímky od až po a vrátí stav po každém z nich.
+const HRAJ = async ({ od, po, n, co }) => {
+  const stavy = [],
+    kanal = new MessageChannel();
+  let foto = null;
+  for (let i = od; i <= po; i++) {
+    const c = co[i];
+    if (c?.manta) __manta(c.manta);
+    if (c?.kolo) dispatchEvent(new WheelEvent('wheel', { deltaY: c.kolo }));
+    if (c?.kolecko)
+      dispatchEvent(new WheelEvent('wheel', { deltaY: c.kolecko, ctrlKey: !!c.ctrl, cancelable: true }));
+    // jeden tah prstem patří původní kameře a otočí ji jen o pár stupňů, na ±45° vedou šipky
+    for (let i = 0; i < (c?.klavesa?.[1] || 0); i++)
+      dispatchEvent(new KeyboardEvent('keydown', { key: c.klavesa[0], cancelable: true }));
+    if (c?.tuk) {
+      const o = {
+        clientX: c.tuk[0] * innerWidth,
+        clientY: c.tuk[1] * innerHeight,
+        isPrimary: true,
+        bubbles: true,
+      };
+      dispatchEvent(new PointerEvent('pointerdown', o));
+      dispatchEvent(new PointerEvent('pointerup', o));
+    }
+    const [f, stav] = await __krok(i == n);
+    if (f) foto = f;
+    stavy.push(stav);
+    // mezi snímky se jako ve skutečnosti dostane na řadu i všechno ostatní: časovače, zprávy, dokončené překlady
+    await new Promise((r) => ((kanal.port1.onmessage = r), kanal.port2.postMessage(0)));
+  }
+  kanal.port1.close();
+  return { foto, stavy };
+};
+// stránka zůstane otevřená, zavírá ji ten, kdo si o ni řekl
+async function jedno(jmeno, jadro, port, stranky) {
   const S = SCENY[jmeno],
     // Při dvojnásobném rozlišení se jádra na Metalu liší víc, než mez dovoluje: zatím procesorem.
     b = await prohlizec(S.dpr ? PREP_SW : PREP),
-    ch = [];
-  let p;
-  try {
-    const okno = S.okno || [960, 600];
+    ch = [],
+    okno = S.okno || [960, 600],
     p = await b.newPage({ viewport: { width: okno[0], height: okno[1] }, deviceScaleFactor: S.dpr || 1 });
-    p.setDefaultTimeout(6e5);
-    p.on('console', (m) => {
-      const t = m.text();
-      if (m.type() == 'error' && !/404/.test(t)) ch.push(t.slice(0, 300));
-    });
-    p.on('pageerror', (e) => ch.push(e.message));
-    await p.addInitScript(ZAC);
-    await p.goto(
-      `http://localhost:${port}/?${jadro == 'webgl' ? 'webgl&' : ''}${REZIM}#${S.h}${/mer=/.test(S.h) ? '' : '&mer=1'}`,
-    );
-    await p.waitForFunction(() => window.__cekaj && __cekaj() && window.__stav, null, { polling: 100 });
-    const kdo = await p.evaluate(() => __jadro),
-      n = S.n || 3,
-      st = [];
-    let foto;
-    for (let i = 1; i <= n; i++) {
-      const c = (S.co || {})[i];
-      if (c?.okno) await p.setViewportSize({ width: c.okno[0], height: c.okno[1] });
-      const r = await p.evaluate(
-        async ([c, f]) => {
-          if (c?.manta) __manta(c.manta);
-          if (c?.kolo) dispatchEvent(new WheelEvent('wheel', { deltaY: c.kolo }));
-          if (c?.kolecko) 
-            dispatchEvent(new WheelEvent('wheel', { deltaY: c.kolecko, ctrlKey: !!c.ctrl, cancelable: true }));
-          // jeden tah prstem patří původní kameře a otočí ji jen o pár stupňů, na ±45° vedou šipky
-          for (let i = 0; i < (c?.klavesa?.[1] || 0); i++)
-            dispatchEvent(new KeyboardEvent('keydown', { key: c.klavesa[0], cancelable: true }));
-          if (c?.tuk) {
-            const o = {
-              clientX: c.tuk[0] * innerWidth,
-              clientY: c.tuk[1] * innerHeight,
-              isPrimary: true,
-              bubbles: true,
-            };
-            dispatchEvent(new PointerEvent('pointerdown', o));
-            dispatchEvent(new PointerEvent('pointerup', o));
-          }
-          return __krok(f);
-        },
-        [c, i == n],
-      );
-      st.push(r[1]);
-      if (r[0]) foto = Buffer.from(r[0].split(',')[1], 'base64');
-    }
-    await new Promise((r) => setTimeout(r, 300));
-    const cas = await p.evaluate(
-      () => __casy.slice(-10).sort((a, b) => a - b)[Math.floor(Math.min(10, __casy.length) / 2)],
-    );
-    fs.writeFileSync(`${VEN}/${jmeno}-${jadro}.png`, foto);
-    return { kdo, st, ch, cas };
-  } finally {
-    await p?.close();
+  stranky.push(p);
+  p.setDefaultTimeout(6e5);
+  p.on('console', (m) => {
+    const t = m.text();
+    if (m.type() == 'error' && !/404/.test(t)) ch.push(t.slice(0, 300));
+  });
+  // s chybou už scéna projít nemůže, takže se na načtení stránky, která na ní zůstala stát, nečeká
+  const spadla = new Promise((_, ne) => p.on('pageerror', (e) => (ch.push(e.message), ne(Error(`${jadro}: ${e.message}`)))));
+  spadla.catch(() => {});
+  await p.addInitScript(ZAC);
+  const h = LEHKE ? S.h.replace(/&?mer=[\d.]+/, '') + '&mer=.15' : S.h + (/mer=/.test(S.h) ? '' : '&mer=1');
+  await p.goto(`http://localhost:${port}/?${jadro == 'webgl' ? 'webgl&' : ''}${REZIM}#${h}`);
+  await Promise.race([spadla, p.waitForFunction(() => window.__cekaj && __cekaj() && window.__stav, null, { polling: 100 })]);
+  const kdo = await p.evaluate(() => __jadro),
+    n = S.n || 3,
+    co = S.co || {},
+    // velikost okna umí změnit jen Playwright, takže se před takovým snímkem běh ve stránce přeruší
+    zlomy = Object.keys(co).map(Number).filter((i) => co[i].okno),
+    st = [];
+  let foto;
+  for (let od = 1; od <= n; ) {
+    if (co[od]?.okno) await p.setViewportSize({ width: co[od].okno[0], height: co[od].okno[1] });
+    const po = Math.min(n, ...zlomy.filter((i) => i > od).map((i) => i - 1)),
+      r = await p.evaluate(HRAJ, { od, po, n, co });
+    st.push(...r.stavy);
+    if (r.foto) foto = Buffer.from(r.foto.split(',')[1], 'base64');
+    od = po + 1;
   }
+  const cas = await p.evaluate(
+    () => __casy.slice(-10).sort((a, b) => a - b)[Math.floor(Math.min(10, __casy.length) / 2)],
+  );
+  fs.writeFileSync(`${VEN}/${jmeno}-${jadro}.png`, foto);
+  return { kdo, st, ch, cas };
+}
+// první hodnota, ve které se dva stavy liší: „RYBY[3][0][1]: -4.21 / -4.2“
+function coSeLisi(a, b, kde = '') {
+  if (a && b && typeof a == 'object' && typeof b == 'object') {
+    for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+      const r = coSeLisi(a[k], b[k], kde ? `${kde}[${k}]` : STAV[k]);
+      if (r) return r;
+    }
+    return '';
+  }
+  return Object.is(a, b) ? '' : `${kde}: ${JSON.stringify(a)} / ${JSON.stringify(b)}`;
 }
 // rozdíl dvou PNG počítá prohlížeč, aby nebyla potřeba žádná knihovna
 async function rozdil(jmeno) {
-  const b = await prohlizec(PREP),
-    p = await b.newPage();
+  const p = await (await prohlizec(PREP)).newPage();
   try {
-    const
-      U = (j) => 'data:image/png;base64,' + fs.readFileSync(`${VEN}/${jmeno}-${j}.png`).toString('base64');
+    const U = (j) => 'data:image/png;base64,' + fs.readFileSync(`${VEN}/${jmeno}-${j}.png`).toString('base64');
     const r = await p.evaluate(
       async (u) => {
         const N = async (s) => {
@@ -329,24 +361,37 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) == fileURLToPath(import.
   await new Promise((r) => srv.listen(0, r));
   const port = srv.address().port;
   const A = process.argv.slice(2),
-    J = A.includes('--smoke') ? SMOKE : A.includes('--full') || !A.length ? Object.keys(SCENY) : A;
-  let spatne = 0;
-  for (const j of J) {
+    jmena = A.filter((a) => !a.startsWith('--')),
+    J = jmena.length ? jmena : A.includes('--smoke') ? SMOKE : Object.keys(SCENY),
+    neznam = J.filter((j) => !SCENY[j]);
+  if (neznam.length) {
+    console.error(`neznámá scéna ${neznam.join(', ')}, jsou: ${Object.keys(SCENY).join(' ')}`);
+    process.exit(2);
+  }
+  const porovnej = async (j, over) => {
+    const stranky = [];
     try {
-      const [a, b] = [await jedno(j, 'webgl', port), await jedno(j, 'webgpu', port)],
-        r = await rozdil(j),
+      // když jedno jádro spadne, na druhé se počká, ať po sobě nenechá otevřenou stránku
+      const v = await Promise.allSettled([jedno(j, 'webgl', port, stranky), jedno(j, 'webgpu', port, stranky)]),
+        pad = v.find((x) => x.status == 'rejected');
+      if (pad) throw pad.reason;
+      const [a, b] = v.map((x) => x.value),
+        // stránky zůstávají během porovnání obrazů otevřené, aby stihly ohlásit i opožděné chyby
+        [r] = await Promise.all([rozdil(j), new Promise((r) => setTimeout(r, 300))]),
+        n = SCENY[j].n || 3,
         k = a.st.findIndex((x, i) => x !== b.st[i]);
       Object.assign(r, {
         jmeno: j,
         popis: SCENY[j].jm,
         adresa: SCENY[j].h,
         snimku: a.st.length,
-        stavStejny: k < 0 && a.st.length == b.st.length,
+        stavStejny: k < 0 && a.st.length == n && b.st.length == n,
         chyby: [...a.ch, ...b.ch],
         jadra: [a.kdo, b.kdo],
         js: [a.cas, b.cas],
         pec: +PEC,
       });
+      if (k >= 0) r.lisiSe = coSeLisi(...[a, b].map((x) => JSON.parse(x.st[k] ?? 'null')));
       r.ok =
         !r.chyba &&
         r.stavStejny &&
@@ -356,19 +401,20 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) == fileURLToPath(import.
         r.prumer < 1 &&
         r.nad8 < 0.005;
       fs.writeFileSync(`${VEN}/${j}.json`, JSON.stringify(r, null, 1));
-      if (!r.ok) spatne++;
-      console.log(
-        r.ok ? 'OK   ' : 'CHYBA',
-        j.padEnd(9),
-        r.chyba ||
-          `průměr ${r.prumer.toFixed(3)}/255  PSNR ${r.psnr.toFixed(1)} dB  >8: ${(r.nad8 * 100).toFixed(3)} %  max ${r.max}  stav ${r.stavStejny ? 'shodný' : 'JINÝ od snímku ' + (k + 1)}  snímků ${r.snimku}  JS ${a.cas.toFixed(1)}/${b.cas.toFixed(1)} ms`,
-        r.chyby.slice(0, 3).join(' | '),
+      over(
+        j,
+        r.ok,
+        (r.chyba ||
+          `průměr ${r.prumer.toFixed(3)}/255  PSNR ${r.psnr.toFixed(1)} dB  >8: ${(r.nad8 * 100).toFixed(3)} %  max ${r.max}  stav ${r.stavStejny ? 'shodný' : 'JINÝ od snímku ' + (k + 1)}  snímků ${r.snimku}  JS ${a.cas.toFixed(1)}/${b.cas.toFixed(1)} ms`) +
+          (r.lisiSe ? `\n       WebGL2 / WebGPU, první rozdíl ${r.lisiSe}` : '') +
+          (r.ok ? '' : `\n       obrázky: ${path.relative(process.cwd(), VEN)}/${j}-{webgl,webgpu,rozdil}.png`) +
+          r.chyby.slice(0, 3).map((c) => '\n       ' + c).join(''),
       );
-    } catch (e) {
-      spatne++;
-      console.log('CHYBA', j, e.message.slice(0, 400));
+    } finally {
+      await Promise.all(stranky.map((p) => p.close().catch(() => {})));
     }
-  }
+  };
+  const spatne = await spustPripady(J.map((j) => ({ jm: j, s: vteriny(SCENY[j]), beh: (over) => porovnej(j, over) })));
   for (const b of BEZI.values()) await (await b).close();
   srv.close();
   process.exit(spatne ? 1 : 0);

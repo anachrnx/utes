@@ -4,12 +4,13 @@
 // 2) Odchod uprostřed každé scény i přeskočení filmu: hráč se vždy vrátí do svého útesu, kamera tam, kde ji nechal.
 import fs from 'fs';
 import { spustVedle } from './live-reef.mjs';
+import { vyberPripady } from './pripady.mjs';
 
 const FILM = JSON.parse(fs.readFileSync(new URL('../data/film-scripts.json', import.meta.url), 'utf8')).scenare.find(
   (s) => s.id == 'jeden-den',
 );
 const DELKA = FILM.sceny.flatMap((s) => s.zabery).reduce((a, z) => a + z.sekund, 0);
-let chyb = 0;
+let chyb = 0; // --dil=2/5, --jen=vnejsi a --vypis viz tests/pripady.mjs
 const over = (jm, ok, co = '') => {
   console.log(
     `${ok ? 'ok   ' : 'CHYBA'} ${jm}${co === '' ? '' : ': ' + (typeof co == 'string' ? co : JSON.stringify(co))}`,
@@ -67,8 +68,10 @@ const OKNA = {
 const okno = ([w, h]) => ({ innerWidth: w, innerHeight: h });
 
 const behy = Object.entries(OKNA).flatMap(([jm, o]) =>
-  Array.from({ length: +(process.env.BEHU || 10) }, (_, i) =>
-    spustVedle(
+  Array.from({ length: +(process.env.BEHU || 10) }, (_, i) => ({
+    jm: `${jm}, běh ${i + 1}`,
+    s: 10,
+    beh: () => spustVedle(
       'stav=0&dni=60&panel=1',
       `{${HRAC}
       REZISER.spust('jeden-den');
@@ -97,11 +100,13 @@ const behy = Object.entries(OKNA).flatMap(([jm, o]) =>
       };}`,
       { semeno: i + 1, okno: okno(o[i % o.length]) },
     ).then((v) => ({ ...v, jm })),
-  ),
+  })),
 );
 const odchody = [0.2, 0.7].flatMap((cast) =>
-  FILM.sceny.map((s) =>
-    spustVedle(
+  FILM.sceny.map((s) => ({
+    jm: `odchod ze scény ${s.id} v ${cast * 100} %`,
+    s: 1,
+    beh: () => spustVedle(
       'stav=0&dni=60&panel=1',
       `{${HRAC}
       REZISER.spust('jeden-den');
@@ -121,9 +126,12 @@ const odchody = [0.2, 0.7].flatMap((cast) =>
       window.VEN = { bezel, v };}`,
       { semeno: 3 },
     ).then((v) => ({ ...v, kde: `${s.id} ${cast}` })),
-  ),
+  })),
 );
-const den0 = spustVedle(
+const den0 = {
+  jm: 'hráč bez útesu',
+  s: 1,
+  beh: () => spustVedle(
   'stav=0&dni=0&panel=1',
   `{${HRAC}
   DNU = ST.dny = 0;
@@ -133,10 +141,15 @@ const den0 = spustVedle(
   for (let i = 0; i < 60 * 30 && FILM_BEZI; i++) { krok(); t = REZISER.stav().titulek || t; }
   window.VEN = { t, konec: REZISER.stav().dokonceno };}`,
   { semeno: 1 },
-);
+  ),
+};
 
-const V = await Promise.all(behy);
+const MOJE = new Set(vyberPripady([...behy, ...odchody, den0])),
+  // z vybraných případů; co patří do jiného dílu, se tu nehodnotí
+  pust = (P) => Promise.all(P.filter((p) => MOJE.has(p)).map((p) => p.beh())),
+  [V, O, D] = await Promise.all([pust(behy), pust(odchody), pust([den0])]);
 for (const jm of Object.keys(OKNA)) {
+  if (!V.some((v) => v.jm == jm)) continue;
   const B = V.filter((v) => v.jm == jm),
     kolik = (f) => B.filter(f).length,
     vsech = (co, f, detail = () => '') =>
@@ -176,9 +189,9 @@ for (const jm of Object.keys(OKNA)) {
     (v) => JSON.stringify(v.vraceno),
   );
 }
-const O = await Promise.all(odchody),
-  spatne = O.filter((o) => !o.bezel || !dobre(o.v));
-over(`odchod uprostřed kterékoli scény vrátí hráčův útes (${O.length} pokusů)`, !spatne.length, spatne.slice(0, 3));
-const d = await den0;
-over('hráč bez útesu uslyší jiný závěr', d.konec && !/\d/.test(d.t) && d.t.length > 10, d.t.replace(/\n/g, ' '));
+if (O.length) {
+  const spatne = O.filter((o) => !o.bezel || !dobre(o.v));
+  over(`odchod uprostřed kterékoli scény vrátí hráčův útes (${O.length} pokusů)`, !spatne.length, spatne.slice(0, 3));
+}
+for (const d of D) over('hráč bez útesu uslyší jiný závěr', d.konec && !/\d/.test(d.t) && d.t.length > 10, d.t.replace(/\n/g, ' '));
 process.exit(chyb ? 1 : 0);

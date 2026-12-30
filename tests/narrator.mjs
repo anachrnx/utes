@@ -2,7 +2,7 @@
 // Film se jen napodobuje (REZISER.hlas) a místo nahrávek se posílá tón 9 kHz, kam hudba nesahá,
 // takže nezáleží na tom, jestli zkušební prohlížeč umí AAC. Část názvu scénáře jako parametr spustí jen ten.
 import { PREP } from './compare-renderers.mjs';
-import { chromium } from './browser-pool.mjs';
+import { chromium, odlehci, PREP_SW } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
@@ -45,14 +45,11 @@ async function server() {
     }
     let t = u.endsWith('.m4a') ? TON : fs.readFileSync(f);
     if (u == '/')
-      t = t
-        .toString()
-        .replace('PEC = 4096', 'PEC=256')
-        .replace(
-          'requestAnimationFrame(smycka)})</script>',
-          'window.__sn=()=>SNIM;window.__vy=VYPRAVEC;window.__hu=()=>HU?HU.hu.gain.value:0;window.__zv=v=>{zvukHlas(v);hudbaHlas(v)};' +
-            'window.__film=null;window.__hraj=REZISER.hlas;REZISER.hlas=()=>window.__film;requestAnimationFrame(smycka)})</script>',
-        );
+      t = odlehci(t.toString()).replace(
+        'requestAnimationFrame(smycka)})</script>',
+        'window.__sn=()=>SNIM;window.__vy=VYPRAVEC;window.__hu=()=>HU?HU.hu.gain.value:0;window.__zv=v=>{zvukHlas(v);hudbaHlas(v)};' +
+          'window.__film=null;window.__hraj=REZISER.hlas;REZISER.hlas=()=>window.__film;requestAnimationFrame(smycka)})</script>',
+      );
     r.setHeader('content-type', u.endsWith('.json') ? 'application/json' : 'text/html');
     r.end(t);
   });
@@ -290,7 +287,8 @@ async function zkus([jm, nast, f]) {
   S.srv.close();
 }
 await Promise.all(
-  Array.from({ length: 4 }, async () => {
+  // bez grafické karty se čtyři stránky vedle sebe nestihnou načíst
+  Array.from({ length: PREP === PREP_SW ? 1 : 4 }, async () => {
     while (fronta.length) await zkus(fronta.shift());
   }),
 );

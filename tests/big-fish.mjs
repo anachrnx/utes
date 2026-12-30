@@ -1,10 +1,11 @@
-// Velké zvíře přes celý obraz: node tests/big-fish.mjs (po npm run build)
+// Velké zvíře přes celý obraz: node tests/big-fish.mjs [--jen=kanic] [--dil=1/2] [--vypis] (po npm run build), volby viz tests/pripady.mjs
 // 1) Na jemném displeji je obraz širší než plátno ryb (1700 bodů). Kanic i manta musí být celí, tedy stejní jako na hrubém displeji.
 // 2) Ježovka na skále za kanicem se nesmí nakreslit přes něj.
 import { chromium } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
 import { PREP, ZAC, stranka } from './compare-renderers.mjs';
+import { spustPripady } from './pripady.mjs';
 
 const FILM = JSON.parse(fs.readFileSync(new URL('../data/film-scripts.json', import.meta.url), 'utf8')).scenare.find(
   (s) => s.id == 'jeden-den',
@@ -29,16 +30,11 @@ const k = 'requestAnimationFrame(smycka)})</script>',
     r.end(r.statusCode == 200 ? html : '');
   });
 await new Promise((r) => srv.listen(0, r));
-let chyb = 0;
-const over = (jm, ok, co) => {
-  console.log(`${ok ? 'ok   ' : 'CHYBA'} ${jm}: ${co}`);
-  if (!ok) chyb++;
-};
 const b = await chromium.launch({ args: PREP });
 const W = 1120,
   H = 632;
 // oba displeje jdou stejnými kroky, takže ryby stojí na stejném místě; obrázek se zmenší na 280 × 158 bodů
-async function obraz(jadro, dpr, { film, cas }) {
+async function obraz(jadro, dpr, { film, cas }, over) {
   const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: dpr });
   p.setDefaultTimeout(180000);
   p.on('pageerror', (e) => over('chyba na stránce', false, e.message));
@@ -89,13 +85,10 @@ const jine = (a, c) => {
     if (Math.abs(a[i] - c[i]) + Math.abs(a[i + 1] - c[i + 1]) + Math.abs(a[i + 2] - c[i + 2]) > 110) n++;
   return (n / (a.length / 4)) * 100;
 };
-const ulohy = ['webgl', 'webgpu'].flatMap((j) => [
-  ['kanic', j, zaber('cistici-stanice', 'z15', 0.8)],
-  ['manta', j, zaber('navstevnik', 'z20', 0.4)],
-]);
-try {
-  for (const [jm, j, z] of ulohy) {
-    const [hruby, jemny] = await Promise.all([obraz(j, 1, z), obraz(j, 2, z)]);
+const pripad = (jm, j, z) => ({
+  jm: `${jm}/${j}`,
+  async beh(over) {
+    const [hruby, jemny] = await Promise.all([obraz(j, 1, z, over), obraz(j, 2, z, over)]);
     const r = jine(hruby.s, jemny.s);
     over(
       `${jm} (${j}) je na jemném displeji celý`,
@@ -106,7 +99,16 @@ try {
       const e = Math.max(jine(hruby.s, hruby.bez), jine(jemny.s, jemny.bez));
       over(`ježovka za kanicem (${j}) přes něj neprosvítá`, e < 0.15, `liší se ${e.toFixed(2)} % bodů`);
     }
-  }
+  },
+});
+let chyb = 1;
+try {
+  chyb = await spustPripady(
+    ['webgl', 'webgpu'].flatMap((j) => [
+      pripad('kanic', j, zaber('cistici-stanice', 'z15', 0.8)),
+      pripad('manta', j, zaber('navstevnik', 'z20', 0.4)),
+    ]),
+  );
 } finally {
   await b.close();
   srv.close();
