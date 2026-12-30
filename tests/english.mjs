@@ -1,7 +1,7 @@
 // V anglické verzi nesmí zůstat čeština a v žádném jazyce se nesmí nic v menu uříznout: node tests/english.mjs (po npm run build)
 // Jazyk se bere z prohlížeče, volba v menu ho přebije. Jediná česká slova v anglické stránce jsou jméno Útes a „Čeština“ u přepínače.
 // Jednotlivé případy (--jen=, --dil=, --vypis) popisuje tests/pripady.mjs
-import { chromium, odlehci } from './browser-pool.mjs';
+import { chromium, bezKresleni, odlehci } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
@@ -27,7 +27,7 @@ const texty = () => {
 const cesky = (T) =>
   [...new Set(T)].filter((t) => /[áčďéěíňóřšťúůýž]/i.test(t.replace(/Útes/g, ''))).map((t) => t.slice(0, 80));
 // klíč, který by se místo textu dostal na obrazovku
-const klice = (T) => T.filter((t) => /^(menu|atlas|species|picture|diag|perf|summon|page|tab)\.[\w.]+$/.test(t));
+const klice = (T) => T.filter((t) => /^(menu|atlas|species|picture|diag|perf|summon|page|tab|settings|eco|reef|behaviour|value|mode|dev|lab)\.[\w.]+$/.test(t));
 
 // prvky, jejichž obsah se nevejde nebo přečuhuje z tabule
 const uriznute = () => {
@@ -65,6 +65,7 @@ const pripad = (jm, s, telo) => ({
       okna.push(c);
       p.setDefaultTimeout(110000);
       p.on('pageerror', (e) => ch.push(e.message));
+      await bezKresleni(p);
       await p.addInitScript(() => localStorage.getItem('utes-panel') || localStorage.setItem('utes-panel', '{"mer":".2"}'));
       await p.goto(URL_ + adresa);
       await p.waitForSelector('#pn', { state: 'attached' });
@@ -102,20 +103,25 @@ const projdi = async (p) => {
     T.push(...(await p.evaluate(texty)));
     U.push(...(await p.evaluate(uriznute)).map((x) => `${kde}: ${x}`));
   };
-  for (const z of ['more', 'ryba', 'atlas', 'koral', 'obraz']) {
+  for (const z of ['more', 'atlas', 'koral', 'nast', 'lab']) {
     await p.locator('#z_' + z).click();
-    if (z == 'atlas') await p.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.name = '')));
-    // hlavička s počtem snímků a rozlišením je nejdelší, vyplní se až po půl vteřině běhu
-    if (z == 'obraz') await p.waitForFunction(() => /\d FPS/.test(document.getElementById('na_h').textContent));
-    await sber(z);
-    if (z == 'atlas') {
+    if (z != 'atlas') {
+      await sber(z);
+      continue;
+    }
+    for (const sk of ['fish', 'visitors', 'invertebrates', 'corals']) {
+      await p.locator(`#p_sk input[value=${sk}]`).check({ force: true });
+      await p.evaluate(() => document.querySelectorAll('details').forEach((d) => ((d.name = ''), (d.open = false))));
+      await sber('život ' + sk);
       await p.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
-      await sber('atlas otevřený');
+      await sber(`život ${sk} otevřený`);
     }
   }
-  for (const s of ['novinky', 'licence', 'podminky']) {
-    await p.locator('#z_more').click();
-    await p.locator(`#s_more button[data-s=${s}]`).click();
+  for (const s of ['obraz', 'novinky', 'licence', 'podminky']) {
+    await p.locator('#z_nast').click();
+    await p.locator(`#s_nast button[data-s=${s}]`).click();
+    // hlavička s počtem snímků a rozlišením je nejdelší, vyplní se až po půl vteřině běhu
+    if (s == 'obraz') await p.waitForFunction(() => /\d FPS/.test(document.querySelector('#pn header').textContent));
     await sber(s);
   }
   return { T, U };
@@ -184,6 +190,7 @@ PRIPADY.push(
     const { p, ch } = await okno('cs-CZ', { width: 390, height: 700 });
     await p.evaluate(() => localStorage.setItem('utes-panel', '{"mer":".2","ryby":0.5}'));
     await p.locator('#pb').click();
+    await p.locator('#z_nast').click();
     await p.evaluate(klid);
     await p.locator('#p_jaz input[value=cs]').focus();
     await Promise.all([p.waitForEvent('load'), p.keyboard.press('ArrowRight')]);
@@ -247,7 +254,7 @@ URL_ = `http://localhost:${srv.address().port}`;
 b = await chromium.launch({ args: PREP });
 let chyb = 1;
 try {
-  chyb = await spustPripady(PRIPADY);
+  chyb = await spustPripady(PRIPADY, { naraz: 3 }); // víc oken naráz by zahltilo počítač
 } finally {
   await b.close();
   srv.close();

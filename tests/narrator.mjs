@@ -2,7 +2,7 @@
 // Film se jen napodobuje (REZISER.hlas) a místo nahrávek se posílá tón 9 kHz, kam hudba nesahá,
 // takže nezáleží na tom, jestli zkušební prohlížeč umí AAC. Část názvu scénáře jako parametr spustí jen ten.
 import { PREP } from './compare-renderers.mjs';
-import { chromium, odlehci, PREP_SW } from './browser-pool.mjs';
+import { chromium, bezKresleni, odlehci, PREP_SW } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
@@ -273,6 +273,7 @@ async function zkus([jm, nast, f]) {
   p.setDefaultTimeout(30000);
   p.on('pageerror', (e) => ch.push(e.message));
   try {
+    await bezKresleni(p);
     await p.addInitScript(PRIPRAV, nast);
     await p.goto(`http://localhost:${S.srv.address().port}/?webgl`);
     await p.waitForFunction(() => window.__sn && __sn() > 1, null, { polling: 200 });

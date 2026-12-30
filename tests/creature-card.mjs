@@ -1,7 +1,7 @@
 // Ověří kartu tvora v reálném prohlížeči: dlouhé stisky na viditelné tvory, gesta, deník a jména v #hra,
 // staré uložení bez nových dat, anglickou stránku a umístění na širokém rozložení. node tests/creature-card.mjs (po npm run build)
 // Potřebuje Playwright s Chromem a sestavený utes-web.html. Jednotlivé případy (--jen=, --dil=, --vypis) popisuje tests/pripady.mjs
-import { chromium, odlehci, PREP_SW } from './browser-pool.mjs';
+import { chromium, bezKresleni, odlehci, PREP_SW } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
@@ -241,6 +241,7 @@ const stranka = async (kontext, adresa) => {
   const p = await kontext.newPage(),
     ch = [];
   p.setDefaultTimeout(110000);
+  if (PREP === PREP_SW && !SNIMKY) await bezKresleni(p); // procesorem se útes kreslí minuty
   p.on('pageerror', (e) => ch.push(e.message));
   p.on('console', (m) => {
     if (m.type() == 'error' && !/404/.test(m.text())) ch.push(m.text().slice(0, 300));

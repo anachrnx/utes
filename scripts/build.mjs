@@ -74,6 +74,7 @@ export const SOURCES = [
   'coral-spawning',
   'atlas',
   'layout',
+  'dev-menu',
   'menu',
   'panel',
   'lenses',
@@ -189,6 +190,7 @@ const FILM_SCENARE=${JSON.stringify(scenare).replace(/</g, '\\x3c')};
 const DATA={mista:${fs.readFileSync('data/' + SITES_FILE, 'utf8').trim()}};
 ${surova ? 'const rozbal=async(u)=>u;' : UNPACK_SOURCE}
 const LAB_ZABERY=${JSON.stringify(zabery)};
+const PRESETY=${JSON.stringify(web ? null : PRESETS.adresy)}; // záložka Lab, na webu je má WEB
 const POPIS=${JSON.stringify(layouts)};
 const nactiSite=async()=>{
   const sit=async k=>rozbal(await STAZENO[k],POPIS[k]),

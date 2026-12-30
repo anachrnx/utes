@@ -18,15 +18,15 @@ No accounts, no ads, no tracking.
 
 ## Menu
 
-The menu button stays on screen and adapts its look and position to the device: bottom-left on desktops, tablets and the inner display of an unfolded phone, bottom-right on phones, and on the iPhone Duo outer display in the right-hand strip among Safari's own buttons, which it matches. At the top of the menu you can switch between **Útes** (Reef, clean picture), **Výzkum** (Research, live data, charts and animal need markers right in the picture) and **Film**, which plays a short film and then returns you to where you were. On a computer, `Esc` also opens and closes it. Close it with the arrow, `Esc` or, on a phone, a swipe down.
+The menu button stays on screen and adapts its look and position to the device: bottom-left on desktops, tablets and the inner display of an unfolded phone, bottom-right on phones, and on the iPhone Duo outer display in the right-hand strip among Safari's own buttons, which it matches. On a computer, `Esc` also opens and closes it. Close it with the arrow, `Esc` or, on a phone, a swipe down.
 
 | Tab | What's inside |
 |---|---|
-| Moře (Sea) | version, news, licence and terms; time of day (you drag the sun), weather, moon, sound and music |
-| Přivolat (Summon) | turtle, manta, eight kinds of fish, predators on the hunt, events and how the fish behave around the rock. A fish that doesn't live on the reef comes for a four-minute visit |
-| Atlas | a small encyclopedia: who lives on the reef, how big they are, what they eat, what makes them interesting and whether they are here right now |
-| Útes (Reef) | age, state of the ecosystem, how many of each species, how fast its time runs, care |
-| Obraz (Picture) | FPS and renderer, resolution, light effects, number of fish, blood during hunts (off), reset to defaults |
+| Moře (Sea) | what the picture shows right now: time of day (you drag the sun), weather, moon and events: a passing cloud, a drifting bottle, a lost net or silt from the shore. Here you also switch between **Útes** (Reef, clean picture), **Výzkum** (Research, live data, charts and animal need markers right in the picture) and **Film**, which plays a short film and then returns you to where you were |
+| Život (Life) | every animal and coral in one place: how big it is, what it eats, what makes it interesting, whether it is here right now, and a button that brings it, sends it hunting or shows it. A fish that doesn't live on the reef comes for a four-minute visit |
+| Stav (Health) | how the reef is doing, how many of each species live on it, how fast its time runs, care |
+| Nastavení (Settings) | sound and music, picture, blood during hunts (off), language, reset to defaults, version, news, licence and terms |
+| Lab | only on a developer's computer, on staging and in pull request previews: build and device details to copy, shortcuts to every mood, lab scenes, single shots of the film, replays and debugging tools |
 
 ## Shortcuts to other moods
 
@@ -141,7 +141,7 @@ The code is formatted with Prettier (`npx prettier --write src scripts tests`).
 
 ### Versions
 
-The version of the running page, the list of changes, the licence and the terms are on the Moře tab in the menu. History is in [CHANGELOG.md](CHANGELOG.md), versioning rules in [AGENTS.md](AGENTS.md).
+The version of the running page, the list of changes, the licence and the terms are on the Nastavení (Settings) tab in the menu. History is in [CHANGELOG.md](CHANGELOG.md), versioning rules in [AGENTS.md](AGENTS.md).
 
 ## Licence
 

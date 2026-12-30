@@ -53,27 +53,11 @@ export const PREP =
     ? ['--enable-unsafe-webgpu', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-gpu-watchdog']
     : PREP_SW;
 
-// Stránka pro testy, které zkoušejí ovládání a texty, ne obraz: malé textury zkrátí načítání. Bez grafické karty se navíc nekreslí
-// velké sítě, ryby ani voda (trvalo by to minuty) a na grafiku se čeká čtením z paměti, protože dotaz na závoru se tam táhne desítky vteřin.
+// Stránka pro testy, které zkoušejí ovládání a texty, ne obraz: malé textury zkrátí načítání
 export const odlehci = (html) =>
   [
     ['PEC = 4096', 'PEC = 256'],
     ['(D.kuze || 1536)', '192'],
-    ...(PREP === PREP_SW
-      ? [
-          ["(H.get('bez') || '')", "'rasy,ryba0,konec'"],
-          ['gl.drawElements(gl.TRIANGLES, n || s.m, s.t, 0)', '(n || s.m) < 3e4 && gl.drawElements(gl.TRIANGLES, n || s.m, s.t, 0)'],
-          [
-            'gl.clientWaitSync(f, 0, 0) == gl.TIMEOUT_EXPIRED',
-            `[gl.createBuffer()].some((x) => {
-              gl.bindBuffer(gl.COPY_READ_BUFFER, x);
-              gl.bufferData(gl.COPY_READ_BUFFER, 4, gl.STREAM_READ);
-              gl.getBufferSubData(gl.COPY_READ_BUFFER, 0, new Uint8Array(4));
-              gl.deleteBuffer(x);
-            })`,
-          ],
-        ]
-      : []),
   ].reduce((s, [a, na]) => {
     if (!s.includes(a)) throw Error('sestavení se změnilo: chybí ' + a);
     return s.replace(a, () => na);
@@ -88,6 +72,12 @@ export const chromium = {
       : vlastni.launch(o),
   launchServer: (o) => vlastni.launchServer(o),
 };
+
+// Testy textů a ovládání obraz nepotřebují: hra běží celá, jen grafika nic nekreslí. Procesorem je to mnohokrát rychlejší.
+export const bezKresleni = (okno) =>
+  okno.addInitScript(() => {
+    for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'blitFramebuffer']) WebGL2RenderingContext.prototype[k] = () => {};
+  });
 
 // Displeje iPhonu Duo v Safari (rozměry z AGENTS.md): screen zůstává po rozevření stejná, mění se jen okno stránky
 const IPHONE =

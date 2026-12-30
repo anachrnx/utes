@@ -1,7 +1,7 @@
 // Rámec filmu v prohlížeči: spuštění z přepínače režimů a z #film, pauza při odchodu z aplikace, displej, který nezhasne,
 // a návrat do režimu i uloženého postupu, ze kterých hráč odešel. node tests/film-frame.mjs (po npm run build)
 // Jednotlivé případy (--jen=, --dil=, --vypis) popisuje tests/pripady.mjs
-import { chromium, odlehci, PREP_SW } from './browser-pool.mjs';
+import { chromium, bezKresleni, odlehci, PREP_SW } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
 import { PREP } from './compare-renderers.mjs';
@@ -90,6 +90,7 @@ const pripad = (jm, s, telo) => ({
       await telo(over, async (o) => {
         const c = await b.newContext(o);
         okna.push(c);
+        if (PREP === PREP_SW && !OBRAZKY) await bezKresleni(c); // procesorem se útes kreslí minuty
         return c;
       });
     } finally {
