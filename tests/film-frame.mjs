@@ -12,7 +12,7 @@ const SCREENSHOTS = process.env.SCREENSHOTS; // folder for pictures to check by 
 const ENGINE = PREP === PREP_SW ? '?webgl' : '',
   SCALE = SCREENSHOTS ? '' : '&scale=.2';
 let b, URL_;
-// The display lock counts how many are held. __refuse imitates a browser that waits for a tap
+// The display lock counts how many are held. __reject imitates a browser that waits for a tap
 const MOCKS = () => {
   window.__held = 0;
   Object.defineProperty(navigator, 'wakeLock', {

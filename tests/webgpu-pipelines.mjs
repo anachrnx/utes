@@ -113,8 +113,8 @@ async function runFull(port) {
     // 2. A diagonal and downward move (multi-layer pFinal with a cross-fade, preparing tiles)
     await step(p, 'shift');
     await p.evaluate(() => {
-      __test.at.cx = 0.4;
-      __test.at.cy = -18;
+      __test.whereTo.cx = 0.4;
+      __test.whereTo.cy = -18;
     });
     await waitFrames(p, 15);
 
