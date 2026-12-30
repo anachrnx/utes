@@ -335,7 +335,8 @@ const DEN60 = 'stav=0&dni=60',
   // pro porovnání potřeb je potřeba víc semen: se třemi semeny (9 rybami) vyšlo v úsporném režimu náhodně 29 s proti 32 s, přestože průměr ze 60 ryb je 30 s proti 53 s
   SEMENA_HLAD = Array.from({ length: 20 }, (_, i) => i + 1),
   // úkryt a spánek: ze tří semen je jen 9 a 6 ryb a výsledek skákal kolem prahu (4 z 6), ze 24 semen vychází 42 ze 48
-  SEMENA_KRYT = Array.from({ length: 12 }, (_, i) => i + 1),
+  // schová se zhruba 84 % ryb (48 semen, 144 ryb); z 36 ryb jich náhodou vyšlo i 25, proto je vzorek dvojnásobný a hranice stejná
+  SEMENA_KRYT = Array.from({ length: 24 }, (_, i) => i + 1),
   prumer = (a) => a.reduce((x, y) => x + y, 0) / a.length;
 cast(async (over, zij) => {
   const o = await zij(`krok(5);const spatne=[],druhy=new Set();
