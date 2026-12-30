@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.13.0](https://github.com/michtesar/utes/compare/v0.12.0...v0.13.0) (2026-12-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* addresses and their parameters have English names (`#hra` is `#game`, `#noc` is `#night`), a reef and settings saved by an older version are ignored, and `nastaveni.js` is now `settings.js` with English keys.
+
+### Features
+
+* page addresses are in English and saved reefs start over ([#136](https://github.com/michtesar/utes/issues/136)) ([7bcb754](https://github.com/michtesar/utes/commit/7bcb7543d0880be2504fab3cd651426a6de5d953))
+* the film ends with a new sentence for players without a reef ([#147](https://github.com/michtesar/utes/issues/147)) ([4734488](https://github.com/michtesar/utes/commit/4734488192457c98312bd4f04d1681e17ca7f5db))
+
 ## [0.12.0](https://github.com/michtesar/utes/compare/v0.11.0...v0.12.0) (2026-12-30)
 
 
