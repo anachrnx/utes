@@ -53,6 +53,12 @@ export const chromium = {
   launchServer: (o) => vlastni.launchServer(o),
 };
 
+// Testy textů a ovládání obraz nepotřebují: hra běží celá, jen grafika nic nekreslí. Procesorem je to mnohokrát rychlejší.
+export const bezKresleni = (okno) =>
+  okno.addInitScript(() => {
+    for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'blitFramebuffer']) WebGL2RenderingContext.prototype[k] = () => {};
+  });
+
 // Displeje iPhonu Duo v Safari (rozměry z AGENTS.md): screen zůstává po rozevření stejná, mění se jen okno stránky
 const IPHONE =
     'Mozilla/5.0 (iPhone; CPU iPhone OS 27_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.1 Mobile/15E148 Safari/604.1',

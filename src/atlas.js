@@ -117,7 +117,7 @@ const KRESBY_ATLAS = {
 };
 const kresbaAtlas = (k) =>
   KRESBA_RYB[k] ? kresbaRyby(k) : KRESBY_ATLAS[k] ? `<svg viewBox="0 0 32 32">${KRESBY_ATLAS[k]}</svg>` : KRESBY[k];
-// od: den, od kterého tvor na útesu žije (null = jen na návštěvě), tu: je tu právě teď, pri: tlačítko v záložce Přivolat
+// od: den, od kterého tvor na útesu žije (null = jen na návštěvě), tu: je tu právě teď, pri: tlačítko, které ho přivolá (obsluha v panel.js)
 const zijeR = (n) => () => RYBY.some((F) => F.n == n && !F.mimo && !F.odch),
   zijeH = (n) => () => HEJNA.some((h) => h.j == n && h.F.some((F) => !F.mimo)),
   zijeK = (jm) => () => KOR.some((c) => c.jm == jm && c.v),
@@ -216,6 +216,13 @@ const ATLAS = [
         od: 20,
         tu: zijeR('kanic'),
         pri: 'p_d_kan',
+      },
+      {
+        k: 'kranas',
+        la: 'Caranx melampygus',
+        od: () => DRUHY_D.kranas.od,
+        tu: zijeR('kranas'),
+        pri: 'p_d_kra',
       },
       {
         k: 'murena',
@@ -365,12 +372,36 @@ const atlasStav = (a) => {
 };
 // skupina vzácných chvil má název rovnou, ostatní v textech
 const a_skup = (s) => (TEXTY.cs['atlas.group.' + s] ? tx('atlas.group.' + s) : s);
+// záložka Život: čtyři skupiny, vzácné chvíle patří k hostům. Každý tvor je tu jednou, s popisem i tlačítkem, které ho přivolá
+const ATLAS_SKUPINY = [
+  ['fish', ['fish']],
+  ['visitors', ['visitors', ...ATLAS.map(([s]) => s).filter((s) => !TEXTY.cs['atlas.group.' + s])]],
+  ['invertebrates', ['invertebrates']],
+  ['corals', ['corals']],
+];
+// co tlačítko udělá: dravec vyrazí na lov, ke klaunovi se obrátí obraz, vzácná chvíle začne, ostatní připlavou
+const atlasTlacitko = (a) => (a.vk ? 'start' : a.k == 'klaun' ? 'show' : a.pri.startsWith('p_d_') ? 'hunt' : 'call');
+const atlasRadek = (a) => {
+  const jm = a.n || tx('species.' + a.k),
+    latin = a.rad ? tx('latin.' + a.rad, { name: a.la }) : a.la;
+  return `<div class="tv"><details name="atlas" id="a_${a.k}"><summary><span class="ram">${kresbaAtlas(a.k).replace('<svg ', '<svg aria-hidden="true" ')}</span><span><b>${jm}</b><em></em></span></summary><div><span class="lat">${latin}</span><p>${a.t || tx(`atlas.${a.k}.text`)}</p><dl>${a.dl || `<dt>${tx('atlas.size')}</dt><dd>${tx(`atlas.${a.k}.size`)}</dd><dt>${tx('atlas.food')}</dt><dd>${tx(`atlas.${a.k}.food`)}</dd>`}</dl></div></details>${a.pri ? `<button type="button" class="pri" id="${a.pri}" aria-label="${tx(`summon.${atlasTlacitko(a)}.aria`, { name: jm })}">${tx('summon.' + atlasTlacitko(a))}</button>` : ''}</div>`;
+};
+// chování u skály: předvede ho ryba, která je zrovna poblíž
+const CHOVANI_MENU = [
+  ['p_oku', 'nibble'],
+  ['p_prp', 'swimBehind'],
+  ['p_drb', 'scratch'],
+  ['p_kry', 'shelter'],
+  ['p_nar', 'bump'],
+];
 const ATLAS_HTML = () =>
-  ATLAS.map(
-    ([skupina, S]) =>
-      `<h3>${a_skup(skupina)}</h3>${S.map((a) => {
-        const jm = a.n || tx('species.' + a.k),
-          latin = a.rad ? tx('latin.' + a.rad, { name: a.la }) : a.la;
-        return `<details name="atlas" id="a_${a.k}"><summary>${kresbaAtlas(a.k).replace('<svg ', '<svg aria-hidden="true" ')}<span><b>${jm}</b><i>${latin}</i></span><em></em></summary><div><p>${a.t || tx(`atlas.${a.k}.text`)}</p><dl>${a.dl || `<dt>${tx('atlas.size')}</dt><dd>${tx(`atlas.${a.k}.size`)}</dd><dt>${tx('atlas.food')}</dt><dd>${tx(`atlas.${a.k}.food`)}</dd>`}</dl>${a.pri ? `<div class="dv"><button type="button" data-pri="${a.pri}" aria-label="${tx('summon.one', { name: jm })}">${tx('atlas.summon')}</button></div>` : ''}</div></details>`;
-      }).join('')}`,
+  ATLAS_SKUPINY.map(
+    ([k, S], i) =>
+      `<div class="sku" id="sk_${k}"${i ? ' hidden' : ''}>${ATLAS.filter(([s]) => S.includes(s))
+        .map(([s, T]) => `${S.length > 1 ? `<h3>${a_skup(s)}</h3>` : ''}${T.map(atlasRadek).join('')}`)
+        .join('')}${
+        k == 'fish'
+          ? `<h3>${tx('summon.behaviour')}</h3><div class="cipy">${CHOVANI_MENU.map(([id, t]) => `<button type="button" class="cip" id="${id}">${tx('behaviour.' + t)}</button>`).join('')}</div>`
+          : ''
+      }</div>`,
   ).join('');

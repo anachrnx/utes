@@ -660,12 +660,8 @@ function vyzkumVysvetleni(klic) {
   };
 }
 
-// ---------- styly pro přepínač režimu v menu i celý HUD režimu Výzkum
-const VYZKUM_CSS = `#p_rez_bar{flex:none;padding:0 20px 8px}#p_rez_bar:empty{display:none}#pt[data-s=more] #p_rez_bar{padding-top:4px}
-#p_rez{height:40px!important}#p_rez span{height:32px!important}
-@media(max-width:359px){#p_rez_bar{padding:0 12px 8px}}
-@media(max-height:480px){#p_rez_bar{padding-bottom:6px}#p_rez{height:36px!important}#p_rez span{height:28px!important}}
-#vyzkum,#vyz-graf{--pena:#f0fafc;--tlum:rgba(226,244,248,.82);--zluta:#ffd23f;--sklo:rgba(4,24,38,.80);--sklo2:rgba(5,28,44,.88);--ram:rgba(218,244,250,.24);--klid:cubic-bezier(.22,.9,.24,1);}
+// ---------- styly pro celý HUD režimu Výzkum
+const VYZKUM_CSS = `#vyzkum,#vyz-graf{--pena:#f0fafc;--tlum:rgba(226,244,248,.82);--zluta:#ffd23f;--sklo:rgba(4,24,38,.80);--sklo2:rgba(5,28,44,.88);--ram:rgba(218,244,250,.24);--klid:cubic-bezier(.22,.9,.24,1);}
 #vyzkum{position:fixed;inset:0;z-index:8;pointer-events:none;color:var(--pena);font:14px/19px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 [data-roz=bok].bok-panel #vyzkum{right:var(--panel-w,384px)}
 .duo #vyzkum{position:absolute;inset:0 auto auto 0;width:var(--vw);height:var(--vh)}
@@ -727,7 +723,7 @@ const VYZKUM_CSS = `#p_rez_bar{flex:none;padding:0 20px 8px}#p_rez_bar:empty{dis
 @media(hover:hover){#vyz-souhrn button:hover{background:rgba(10,44,62,.88)}#vyz-g-zav:hover{background:rgba(218,244,250,.14)}#vyz-g-volby button:hover:not([aria-pressed=true]){background:rgba(218,244,250,.2)}}
 @media(max-width:359px){#vyz-souhrn{gap:4px}#vyz-souhrn button{padding:5px 6px}#vyz-souhrn .vyz-ho{font-size:13.5px}}
 @media(max-height:480px){#vyz-vrch{top:6px}#vyz-souhrn button{min-height:40px;padding:4px 8px}#vyz-graf{max-height:calc(100vh - 96px)}}
-@media(prefers-reduced-motion:reduce){#vyzkum *,#p_rez::before{transition-duration:.01s!important}}
+@media(prefers-reduced-motion:reduce){#vyzkum *{transition-duration:.01s!important}}
 @media(prefers-reduced-transparency:reduce){#vyz-souhrn button,#vyz-graf,.vyz-zn-stitek{background:#062434;-webkit-backdrop-filter:none;backdrop-filter:none;border-color:rgba(226,248,252,.45)}}`;
 
 // ---------- stav režimu Výzkum a přepínač režimů
@@ -1370,27 +1366,28 @@ function vyzPostavDom() {
   };
 }
 
-// Přepínač tří režimů nahoře v menu. Film se jen přehraje, režim se po něm vrátí
+// Přepínač tří režimů nahoře na záložce Moře (vzhled má v menu.js). Film se jen přehraje, režim se po něm vrátí
 function vyzSynchronizujPrepinac() {
   if (!vyzMenuPrepinac) return;
   const vstupy = [...vyzMenuPrepinac.querySelectorAll('input[name=p_rez]')];
-  let idx = vstupy.findIndex((x) => x.value == vyzRezim);
-  if (idx < 0) idx = 0;
   for (let i = 0; i < vstupy.length; i++) vstupy[i].checked = vstupy[i].value == vyzRezim;
-  vyzMenuPrepinac.style.setProperty('--i', String(idx));
 }
 
 function vyzPostavPrepinac() {
   const bar = document.getElementById('p_rez_bar');
   if (!bar) return;
   vyzPridejStyl();
-  const tx = vyzT();
-  bar.innerHTML =
-    `<div class="vy" id="p_rez" role="radiogroup" aria-label="${tx.rezimLabel}" style="--n:3">` +
-    `<label data-rezim="utes"><input type="radio" name="p_rez" value="utes"><span>${tx.rezimy.utes}</span></label>` +
-    `<label data-rezim="vyzkum"><input type="radio" name="p_rez" value="vyzkum"><span>${tx.rezimy.vyzkum}</span></label>` +
-    `<label data-rezim="film"><input type="radio" name="p_rez" value="film"><span>${tx.rezimy.film}</span></label>` +
-    `</div>`;
+  const T_ = vyzT();
+  bar.innerHTML = `<div id="p_rez" role="radiogroup" aria-label="${T_.rezimLabel}">${[
+    ['utes', ZNACKY.utes],
+    ['vyzkum', ZNACKY.vyzkum],
+    ['film', ZNACKY.film],
+  ]
+    .map(
+      ([k, z]) =>
+        `<label data-rezim="${k}"><input type="radio" name="p_rez" value="${k}"><span>${z}<b>${T_.rezimy[k]}</b><i>${tx('mode.' + k)}</i></span></label>`,
+    )
+    .join('')}</div>`;
   vyzMenuPrepinac = document.getElementById('p_rez');
   vyzMenuPrepinac.onchange = () => {
     const vybr = vyzMenuPrepinac.querySelector('input:checked');
