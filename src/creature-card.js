@@ -456,8 +456,7 @@ function creatureCreate() {
     const n = link.dataset.atlas;
     if (!n) return;
     creatureClose();
-    document.getElementById('z_atlas')?.click();
-    setTimeout(() => document.getElementById(`a_${n}`)?.scrollIntoView({ block: 'center' }), 100);
+    menuAtlas(n);
   });
   const h = e.querySelector('.cc-name');
   h.addEventListener('focus', () => {

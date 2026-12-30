@@ -412,6 +412,7 @@ function ekoNacti() {
       EKO_HIST.v = h.v.filter((q) => Array.isArray(q) && q.length == 17 && q.every(isFinite)).slice(-EKO_HIST_VZORKU);
       EKO_HIST.u = h.u.filter((q) => Array.isArray(q) && q.length == 6 && isFinite(q[0]) && typeof q[1] == 'string')
         .filter((q) => !(q[1] == 'lov' && q[5] > 0.9)) // dřív se úspěšný lov zapsal dvakrát: jako lov i jako úlovek
+        .map((q) => (q[1] == 'nova_koral' && q[2] == 'clovek' ? [q[0], 'hvezda_pryc', ...q.slice(2)] : q)) // odehnaná hvězdice se dřív zapisovala jako nový korál
         .slice(-EKO_HIST_UDALOSTI);
     } else EKO_HIST.t = +(ST.dny || 0);
   } catch {

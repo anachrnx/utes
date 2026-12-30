@@ -2,7 +2,7 @@
 // Část názvu scénáře jako parametr spustí jen ten: node tests/sound.mjs hudba
 // iPhone se jen napodobuje: zvuk smí pustit klepnutí, ne tah, a bez režimu „playback“ ho umlčí tichý režim.
 import { PREP } from './compare-renderers.mjs';
-import { chromium } from './browser-pool.mjs';
+import { chromium, bezKresleni } from './browser-pool.mjs';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
@@ -115,6 +115,8 @@ const Z = [
     { iphone: true },
     async (p) => {
       await otevriMenu(p);
+      await tuk(p, '#z_nast'); // zvuk je v Nastavení
+      await p.waitForTimeout(600);
       await tah(p, id, 0.05, 0.6);
       await slysi(p);
       await tah(p, id, 0.6, 0);
@@ -207,6 +209,7 @@ for (const [jm, o, f] of Z.filter(([n]) => !process.argv[2] || n.includes(proces
   p.setDefaultTimeout(30000);
   p.on('pageerror', (e) => ch.push(e.message));
   try {
+    await bezKresleni(p);
     await p.addInitScript(PRIPRAV, o);
     await p.goto(`http://localhost:${srv.address().port}/?webgl${o.adresa || ''}`);
     await p.waitForFunction(() => window.__sn && __sn() > 1, null, { polling: 200 });

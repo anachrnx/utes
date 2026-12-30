@@ -20,12 +20,12 @@ const otevri = (ST, NAHLED = false) =>
     let KORUB=0,rustDen=DNU,KUL=[];const KORUB_MAX=40,rust=()=>{rustDen=DNU},KOUL=()=>[];
     ${src};
     ${srcZas};
-    return {ekoHistorie,ekoUdalost,ekoPriciny,ekoHistorieVzorek,historie:EKO_HIST,EKO0,ekoKrok,ekoNacti,ekoUloz,ekoVstup,ekoRas,eko:()=>EKO,ZASAHY_PORADI,ZASAHY_TEXTY,zasahPridej,zasahVysvetleni,zasahPorovnejStav,zasahSrovnani,zasahSpust,zasahZnackyOsy}`,
+    return {ekoHistorie,ekoUdalost,ekoPriciny,ekoHistorieVzorek,historie:EKO_HIST,EKO0,ekoKrok,ekoNacti,ekoUloz,ekoVstup,ekoRas,eko:()=>EKO,ZASAHY_PORADI,zasahPridej,zasahVysvetleni,zasahPorovnejStav,zasahSrovnani,zasahSpust,zasahZnackyOsy}`,
   )(ST, NAHLED);
 const V = { sv: 0.8, bour: 0, klaun: true, den: 200 },
   DRAVCI = ['kan', 'per', 'mur', 'kra'],
   KORIST = ['c', 'a', 'h', 'b'];
-const { EKO0, ekoKrok, ekoRas, ZASAHY_PORADI, ZASAHY_TEXTY, zasahPridej, zasahVysvetleni, zasahPorovnejStav } = otevri({
+const { EKO0, ekoKrok, ekoRas, ZASAHY_PORADI, zasahPridej, zasahVysvetleni, zasahPorovnejStav } = otevri({
   dny: 200,
 });
 let chyb = 0;
@@ -246,11 +246,23 @@ const bez = (e, dny, v = V, pece = true, f = () => {}) => {
     );
   }
   {
+    // věta zásah skloňuje („Po odlovu dravců“), proto se hledá kmen slova, ne přesný název; nový zásah tu musí mít svůj
+    const KMEN = {
+      otepleni: /oteplení/i,
+      bylozravci: /býložravc/i,
+      dravci: /dravc/i,
+      ziviny: /splach\S* živin/i,
+      boure: /bouřk/i,
+      hvezda: /trnová koruna/i,
+      sit: /síť/i,
+      lahev: /lahev/i,
+      hlina: /hlína/i,
+    };
     const vsez = ZASAHY_PORADI.every((typ) => {
       const e = EKO0();
       zasahPridej(e, typ, 0.8, 200);
       const v = zasahVysvetleni(e);
-      return v.priciny.some((p) => p.typ == typ) && v.text.includes(ZASAHY_TEXTY.cs.druhy[typ].nazev);
+      return v.priciny.some((p) => p.typ == typ) && !!KMEN[typ] && KMEN[typ].test(v.text);
     });
     over('vysvětlení pojmenuje každý zásah jako příčinu', vsez && zasahVysvetleni(EKO0()).text === '');
   }
