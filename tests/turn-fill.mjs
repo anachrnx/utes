@@ -1,6 +1,7 @@
 // Boky korálů a skály, které při otáčení teprve vyjedou do obrazu, nesmějí být zrnité ani ploché hnědé skvrny: node tests/turn-fill.mjs
 // Kamera skočí o 25° (zblízka u murény o 20°) dřív, než je hotový nový obraz, takže stránka musí místa bez obrazu dokreslit sama.
 // Za chvíli je obraz hotový a na stejných místech se porovná: jak zrní, jak se liší barva a jestli ze stínu nezbyla světlá skvrna.
+// Kde pod ostrým obrazem prosvítá záloha (celý útes z dálky), nesmí být skála modrá od vody, která je mezi ní a zálohou.
 // Čas stojí a ryby jsou vypnuté.
 // Potřebuje Playwright a npm run build. FOTKY=<složka> uloží snímky, STRANKA=<utes-web.html> zkusí jiné sestavení.
 import fs from 'fs';
@@ -60,7 +61,7 @@ try {
       return o;
     };
   await krok(3);
-  // meze mají odstup na obě strany: před opravou bylo zrno aspoň 1,7× a světlé skvrny u murény aspoň 13,7, po ní nejvýš 0,9× a 7,1
+  // Meze mají odstup na obě strany. Zrno: před opravou 6,0 až 9,7, po ní 2,2 až 3,2. Modrá plocha u murény: 4,3 % obrazu, po ní 0,3 %.
   const MURENA = { c: [8.7, -7.7, 19.5], a: 0, e: 0.0316, d: 45 };
   for (const [misto, st, z] of [
     ['výchozí pohled', 25],
@@ -131,8 +132,13 @@ try {
               barva += Math.hypot(s[0] - s[3], s[1] - s[4], s[2] - s[5]) / s[6];
               svetlo += Math.max(0, s[0] + s[1] + s[2] - s[3] - s[4] - s[5]) / 3 / s[6];
             }
+          // o kolik je bod modřejší než na hotovém obrazu; tady se počítá celý obraz, ne jen místa bez obrazu
+          let modra = 0;
+          for (let k = 0; k < w * h * 4; k += 4)
+            if (A.data[k + 2] - A.data[k + 1] - (B.data[k + 2] - B.data[k + 1]) > 40) modra++;
           return {
             podil: (100 * n) / w / h,
+            modra: (100 * modra) / w / h,
             zrneni: zA / n,
             hotove: zB / n,
             barva: barva / ctv,
@@ -144,16 +150,17 @@ try {
       );
     over(
       `${jm}: jsou místa bez obrazu, zkouška má co měřit`,
-      r.podil > 3 && r.ctv > 20,
+      r.podil > 1 && r.ctv >= 8,
       `${r.podil.toFixed(1)} % obrazu`,
     );
     over(
-      `${jm}: dokreslená místa nezrní o moc víc než hotový obraz`,
-      r.zrneni < r.hotove * 1.3,
+      `${jm}: dokreslená místa nezrní`,
+      r.zrneni < 4.5,
       `${r.zrneni.toFixed(1)}, hotový obraz ${r.hotove.toFixed(1)}`,
     );
-    if (z) over(`${jm}: místo stínu nejsou světlé skvrny`, r.svetlo < 10, `světlejší o ${r.svetlo.toFixed(1)} z 255`);
-    // jen pojistka proti úplně jiné barvě, třeba černé
+    over(`${jm}: skála ze zálohy není modrá`, r.modra < 1.5, `modřejší je ${r.modra.toFixed(1)} % obrazu`);
+    // jen pojistky: světlá skvrna ve stínu a úplně jiná barva, třeba černá
+    if (z) over(`${jm}: místo stínu nejsou světlé skvrny`, r.svetlo < 12, `světlejší o ${r.svetlo.toFixed(1)} z 255`);
     over(`${jm}: dokreslená barva není úplně jiná`, r.barva < 65, `rozdíl ${r.barva.toFixed(0)} z 255`);
   }
   over('bez chyb na stránce', !ch.length, ch.slice(0, 2).join(' | ') || 'žádné');

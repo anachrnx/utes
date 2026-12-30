@@ -282,6 +282,17 @@ vec3 povrch(vec2 u,vec3 p){
   vec3 a=bod(u+vec2(t.x,0.))-p,b=p-bod(u-vec2(t.x,0.)),c=bod(u+vec2(0.,t.y))-p,d=p-bod(u-vec2(0.,t.y));
   return normalize(cross(dot(a,a)<dot(b,b)?a:b,dot(c,c)<dot(d,d)?c:d)+vec3(0.,0.,1e-5));
 }
+// Záloha je celý útes z dálky, takže je v ní o hodně víc vody než v pohledu zblízka a tmavá skála by v ní zmodrala.
+// Voda mezi zálohou a bodem p se odečte a přidá se ta, která je před bodem doopravdy. Červené z dálky skoro nic nezbývá,
+// proto se odstín drží v mezích, jaké skála a korály mají. Ostrých obrazů se to netýká.
+vec3 blize(vec3 c,vec3 p){
+  if(uZa<.5)return c;
+  vec3 v=p-uOb;
+  float d=length(v);
+  vec3 e=exp(-uSig*d*.01);
+  c=max(max(c-voda(v/d)*(1.-e),0.)/max(e,.15),(uHor+uNah)*.03); // úplně černá není ani škvíra ve stínu
+  return mlha(vec3(clamp(c.r,c.g*.8,c.g*1.8),c.g,min(c.b,c.g*1.1)),p);
+}
 void main(){
   vec2 u=q,du;
   float z=textureLod(uHl,u,0.).r;
@@ -347,7 +358,8 @@ void main(){
       vec3 vo=mlha(vec3(0.),p),kn=povrch(u,p);
       c=vo+max(mix(c,g.rgb,smoothstep(.02,.3,g.a))-vo,0.)*mix(vec3(.36,.47,.49),vec3(1.3,1.26,1.2),max(dot(kn,uS),0.)*stinM(p+kn*.3));
     }
-    c=mix(c,texture(uZ0,a.xy-du).rgb*wa+texture(uW0,e.xy-du).rgb*wb,f);
+    vec3 zb=blize(texture(uW0,e.xy-du).rgb,p);
+    c=mix(c,texture(uZ0,a.xy-du).rgb*wa+zb.rgb*wb,f);
   }
   if(s.r+s.g+s.b>.0008){
     st=mix(1.,stinR(p),.88)*uMr;
