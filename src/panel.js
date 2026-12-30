@@ -639,7 +639,7 @@ if (PANEL) {
   const summon = (i, f) =>
       ($(i).onclick = (e) => {
         const t = e.currentTarget,
-          b = t.closest('.tv') || t;
+          b = t.closest('.creature') || t;
         if (b.classList.contains('swim')) return;
         b.classList.add('swim');
         f();

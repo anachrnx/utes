@@ -114,6 +114,8 @@ const trials = {
       await p.click('#z_atlas');
       await p.click('#p_group label:nth-child(2)');
       await p.click(staysOn ? '#p_manta' : '#p_turtle');
+      const row = await p.evaluate(() => document.querySelector('#pn .swim')?.className);
+      over(`${window.width} px: the whole row of the creature swims, not only its button`, row == 'creature swim', row);
       await p.waitForTimeout(500);
       const s = await state(p);
       over(
